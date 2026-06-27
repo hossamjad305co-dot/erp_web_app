@@ -1,4 +1,3 @@
-import sqlite3 from 'sqlite3';
 import { open, Database } from 'sqlite';
 import path from 'path';
 import fs from 'fs';
@@ -49,6 +48,10 @@ export class SqliteDbService implements DbService {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
+
+    // Lazy-load sqlite3 dynamically only when initializing SQLite db. 
+    // This prevents Vercel build container from trying to link native sqlite3 binaries at build time.
+    const sqlite3 = require('sqlite3');
 
     globalDb = await open({
       filename: this.dbPath,
