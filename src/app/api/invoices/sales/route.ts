@@ -1,0 +1,456 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getRequestUser, hasApiPermission } from '@/services/api-guard';
+import { getDb } from '@/services/db';
+import { InventoryEngine } from '@/services/inventory-engine';
+import { AccountingEngine } from '@/services/accounting-engine';
+
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const isAuthorized = await hasApiPermission(user, 'Sales_Invoices', 'add');
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { message: 'Access Denied: Insufficient permissions. / لا تملك صلاحية إضافة فواتير بيع' },
+        { status: 403 }
+      );
+    }
+
+    const {
+      invoiceNo,
+      invoiceDate,
+      customerId,
+      paymentType, // 'Cash', 'Credit', 'Bank', 'Mixed'
+      currency, // 'ILS', 'USD'
+      exchangeRate,
+      subtotal,
+      discount,
+      tax,
+      taxRate,
+      grandTotal,
+      paidAmount,
+      paymentAccount, // '1001', '1002', etc.
+      paymentDate,
+      paymentNotes,
+      items // Array of { productId, quantity, unitPrice, unitUsed }
+    } = await req.json();
+
+    if (!invoiceNo || !customerId || !paymentType || !currency || !items || items.length === 0) {
+      return NextResponse.json(
+        { message: 'Required invoice details or items are missing. / تفاصيل الفاتورة أو البنود ناقصة' },
+        { status: 400 }
+      );
+    }
+
+    const db = await getDb();
+    const rate = Number(exchangeRate || 1.0);
+    const paidAmt = Number(paidAmount || 0);
+    const totalAmt = Number(grandTotal);
+
+    // Validation rules
+    if (paidAmt > totalAmt) {
+      return NextResponse.json(
+        { message: 'Paid amount cannot exceed invoice grand total. / لا يمكن أن يتجاوز المبلغ المدفوع إجمالي الفاتورة' },
+        { status: 400 }
+      );
+    }
+
+    // Determine payment status
+    let paymentStatus = 'Unpaid';
+    if (paidAmt === 0) {
+      paymentStatus = 'Unpaid';
+    } else if (paidAmt === totalAmt) {
+      paymentStatus = 'Paid';
+    } else {
+      paymentStatus = 'Partial';
+    }
+
+    const remainingAmount = totalAmt - paidAmt;
+
+    // Check duplicate invoice number
+    const dup = await db.query<any>(
+      `SELECT invoice_no FROM sales_invoices WHERE invoice_no = ? AND company_id = ?`,
+      [invoiceNo, user.companyId]
+    );
+    if (dup.length > 0) {
+      return NextResponse.json(
+        { message: 'Invoice number already exists. / رقم الفاتورة مكرر ومستخدم بالفعل' },
+        { status: 409 }
+      );
+    }
+
+    // 1. Fetch products to get cost prices and verify stock availability
+    let totalCostILS = 0;
+    const itemsWithCosts = [];
+    
+    for (const item of items) {
+      const prodRows = await db.query<any>(
+        `SELECT id, code, purchase_price, current_stock, base_unit, conversion_factor 
+         FROM products WHERE id = ? AND company_id = ?`,
+        [item.productId, user.companyId]
+      );
+      
+      if (prodRows.length === 0) {
+        return NextResponse.json({ message: `Product ID ${item.productId} not found.` }, { status: 404 });
+      }
+      
+      const prod = prodRows[0];
+      const factor = item.unitUsed === prod.base_unit ? 1.0 : (prod.conversion_factor || 1.0);
+      const qtyBase = Number(item.quantity) * factor;
+
+      // Check stock availability
+      if (prod.current_stock < qtyBase) {
+        return NextResponse.json(
+          { message: `Insufficient stock for product ${prod.code}. Available: ${prod.current_stock}, Requested: ${qtyBase} / لا يوجد كمية كافية بالمخزن` },
+          { status: 400 }
+        );
+      }
+
+      const costPriceILS = prod.purchase_price || 0;
+      const itemSubtotal = Number(item.quantity) * Number(item.unitPrice);
+      const itemCostILS = qtyBase * costPriceILS;
+      
+      totalCostILS += itemCostILS;
+      
+      itemsWithCosts.push({
+        ...item,
+        costPrice: costPriceILS,
+        subtotal: itemSubtotal,
+        profit: (itemSubtotal * rate) - itemCostILS // Profit in ILS base
+      });
+    }
+
+    // Helper to generate the sequential Receipt Voucher Number
+    let voucherNo: string | null = null;
+    if (paidAmt > 0) {
+      const prefixSetting = await db.query<any>(
+        `SELECT value FROM settings WHERE name = 'Prefix Receipt Voucher' AND company_id = ?`,
+        [user.companyId]
+      );
+      const prefix = prefixSetting.length > 0 ? prefixSetting[0].value : 'REC-';
+      
+      // Find max serial number for this prefix
+      const lastVouchers = await db.query<any>(
+        `SELECT ref_no FROM cashbox_transactions 
+         WHERE company_id = ? AND transaction_type = 'Receipt' AND ref_no LIKE ? 
+         ORDER BY ref_no DESC LIMIT 1`,
+        [user.companyId, `${prefix}%`]
+      );
+
+      let nextNum = 1;
+      if (lastVouchers.length > 0) {
+        const lastRef = lastVouchers[0].ref_no;
+        const numPart = lastRef.substring(prefix.length);
+        const parsedNum = parseInt(numPart, 10);
+        if (!isNaN(parsedNum)) {
+          nextNum = parsedNum + 1;
+        }
+      }
+      voucherNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
+    }
+
+    // Start database transaction for complete integrity
+    await db.beginTransaction();
+
+    let journalId: string | null = null;
+    let voucherJournalId: string | null = null;
+
+    try {
+      // 2. Write Invoice Header to DB
+      await db.execute(
+        `INSERT INTO sales_invoices (
+          invoice_no, company_id, invoice_date, customer_id, payment_type, payment_status, currency, exchange_rate, 
+          subtotal, discount, tax, tax_rate, grand_total, paid_amount, remaining_amount, payment_account, 
+          payment_date, linked_receipt_voucher_id, payment_notes, notes, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [
+          invoiceNo,
+          user.companyId,
+          invoiceDate,
+          customerId,
+          paymentType,
+          paymentStatus,
+          currency,
+          rate,
+          subtotal || 0,
+          discount || 0,
+          tax || 0,
+          taxRate !== undefined ? Number(taxRate) : 0.16,
+          totalAmt,
+          paidAmt,
+          remainingAmount,
+          paymentAccount || null,
+          paymentAmtDate(paymentDate, invoiceDate),
+          voucherNo,
+          paymentNotes || null,
+          `Sales Invoice / فاتورة مبيعات رقم ${invoiceNo}`,
+          user.username
+        ]
+      );
+
+      // 3. Write items and execute stock deduction movements
+      for (const item of itemsWithCosts) {
+        await db.execute(
+          `INSERT INTO sales_invoice_items (invoice_no, product_id, quantity, unit_price, unit_used, subtotal, cost_price, profit) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            invoiceNo,
+            item.productId,
+            item.quantity,
+            item.unitPrice,
+            item.unitUsed,
+            item.subtotal,
+            item.costPrice,
+            item.profit
+          ]
+        );
+
+        // Decrement stock and log movement
+        await InventoryEngine.recordMovement({
+          companyId: user.companyId,
+          productId: item.productId,
+          movementType: 'Sale',
+          refNo: invoiceNo,
+          quantity: item.quantity,
+          unitUsed: item.unitUsed,
+          costPrice: item.costPrice,
+          salesPrice: item.unitPrice,
+          notes: `Sold via Sales Invoice / مبيعات بموجب فاتورة رقم ${invoiceNo}`,
+          operator: user.username
+        });
+      }
+
+      // 4. Compile Double-entry Journal Lines for Invoice (Full amount routed through Customer Receivables 1200)
+      const grandTotalILS = totalAmt * rate;
+      const jvLines = [];
+
+      // Debit Customer A/R (1200) for full invoice amount
+      jvLines.push({
+        accountCode: '1200',
+        debit: grandTotalILS,
+        credit: 0,
+        notes: `Customer A/R debit for Sales Invoice / مبيعات بموجب فاتورة رقم ${invoiceNo}`
+      });
+
+      const revenueAmountILS = (Number(subtotal) - Number(discount || 0)) * rate;
+      const taxAmountILS = Number(tax || 0) * rate;
+
+      // Credit Sales Revenue account (4001)
+      jvLines.push({
+        accountCode: '4001',
+        debit: 0,
+        credit: revenueAmountILS,
+        notes: `Sales Revenue (excl. VAT) / إيرادات مبيعات فاتورة رقم ${invoiceNo}`
+      });
+
+      if (taxAmountILS > 0) {
+        // Credit VAT Tax Liability using configurable account
+        const vatAccount = await db.query<any>(
+          `SELECT value FROM settings WHERE name = 'VAT Account' AND company_id = ?`,
+          [user.companyId]
+        );
+        const accountCode = vatAccount.length > 0 ? vatAccount[0].value : '2200';
+        jvLines.push({
+          accountCode,
+          debit: 0,
+          credit: taxAmountILS,
+          notes: `VAT Tax Collected / أمانات ضريبة المبيعات فاتورة رقم ${invoiceNo}`
+        });
+      }
+
+      // Cost of Goods Sold (COGS) postings
+      if (totalCostILS > 0) {
+        jvLines.push({
+          accountCode: '5003',
+          debit: totalCostILS,
+          credit: 0,
+          notes: `COGS for Invoice / تكلفة المبيعات لفاتورة رقم ${invoiceNo}`
+        });
+        jvLines.push({
+          accountCode: '1300',
+          debit: 0,
+          credit: totalCostILS,
+          notes: `Inventory reduction cost / تخفيض بضاعة مخازن لفاتورة رقم ${invoiceNo}`
+        });
+      }
+
+      // Post invoice JV (already does its own transaction internally, but since we are wrapped in outer transaction, it works cleanly)
+      journalId = await AccountingEngine.postJournalEntry({
+        companyId: user.companyId,
+        entryDate: invoiceDate,
+        refType: 'Invoice',
+        refNo: invoiceNo,
+        description: `Sales Invoice / قيد فاتورة مبيعات رقم ${invoiceNo}`,
+        operator: user.username,
+        lines: jvLines
+      });
+
+      // 5. Automatic Receipt Voucher if paid amount > 0
+      if (paidAmt > 0 && voucherNo) {
+        const paidAmountILS = paidAmt * rate;
+        const pAccount = paymentAccount || '1001'; // Fallback to Cashbox
+
+        // Write Cashbox Transaction
+        await db.execute(
+          `INSERT INTO cashbox_transactions (
+            company_id, ref_no, transaction_date, account_code, party_type, party_id, amount, transaction_type, 
+            notes, currency, exchange_rate, created_by, source_type, source_id, invoice_no
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            user.companyId,
+            voucherNo,
+            paymentAmtDate(paymentDate, invoiceDate),
+            pAccount,
+            'Customer',
+            customerId,
+            paidAmt,
+            'Receipt',
+            paymentNotes || `Auto Receipt Voucher for Sales Invoice / سند قبض تلقائي لفاتورة مبيعات رقم ${invoiceNo}`,
+            currency,
+            rate,
+            user.username,
+            'Sales Invoice',
+            invoiceNo,
+            invoiceNo
+          ]
+        );
+
+        // Fetch Customer info for JV notes
+        const custRows = await db.query<any>(
+          `SELECT name FROM customers WHERE id = ? AND company_id = ?`,
+          [customerId, user.companyId]
+        );
+        const customerName = custRows.length > 0 ? custRows[0].name : '';
+
+        // Voucher JV Lines
+        const voucherJvLines = [
+          // Debit: selected Cash/Bank payment account
+          {
+            accountCode: pAccount,
+            debit: paidAmountILS,
+            credit: 0,
+            notes: `Auto Receipt Voucher / سند قبض تلقائي رقم ${voucherNo} - العميل: ${customerName}`
+          },
+          // Credit: Customer Receivables Control (1200)
+          {
+            accountCode: '1200',
+            debit: 0,
+            credit: paidAmountILS,
+            notes: `Customer Receivables Settlement / تسوية ذمم للعميل ${customerName} بموجب فاتورة رقم ${invoiceNo}`
+          }
+        ];
+
+        // Post Receipt Voucher JV
+        voucherJournalId = await AccountingEngine.postJournalEntry({
+          companyId: user.companyId,
+          entryDate: paymentAmtDate(paymentDate, invoiceDate),
+          refType: 'Voucher',
+          refNo: voucherNo,
+          description: `Receipt Voucher / سند قبض رقم ${voucherNo} - فاتورة مبيعات: ${invoiceNo}`,
+          operator: user.username,
+          lines: voucherJvLines
+        });
+      }
+
+      // 6. Update Customer Current Balance in customer profile
+      // Net change to customer balance is grandTotal - paidAmount = remainingAmount
+      await db.execute(
+        `UPDATE customers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?`,
+        [remainingAmount, customerId, user.companyId]
+      );
+
+      // Log invoice post action in audit logs
+      await db.execute(
+        `INSERT INTO audit_logs (company_id, operator, action_type, details) VALUES (?, ?, ?, ?)`,
+        [
+          user.companyId,
+          user.username,
+          'Sales Invoice Posted',
+          `Posted sales invoice ${invoiceNo} with status ${paymentStatus}. Paid: ${paidAmt} ${currency}, Remaining: ${remainingAmount} ${currency}.` +
+          (voucherNo ? ` Automatically generated receipt voucher ${voucherNo}.` : '')
+        ]
+      );
+
+      await db.commit();
+    } catch (txErr) {
+      await db.rollback();
+      throw txErr;
+    }
+
+    return NextResponse.json({
+      message: 'Sales invoice posted successfully / تم ترحيل فاتورة المبيعات والقيود بنجاح',
+      invoiceNo,
+      journalId,
+      linkedReceiptVoucher: voucherNo,
+      voucherJournalId
+    });
+  } catch (err: any) {
+    console.error('Invoice sales error:', err);
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+function paymentAmtDate(paymentDate: string | undefined, invoiceDate: string): string {
+  if (paymentDate && paymentDate.trim() !== '') {
+    return paymentDate;
+  }
+  return invoiceDate;
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const invoiceNo = searchParams.get('invoiceNo');
+
+    const db = await getDb();
+
+    if (invoiceNo) {
+      const invoiceRows = await db.query<any>(
+        `SELECT si.*, c.name as customer_name, c.code as customer_code 
+         FROM sales_invoices si
+         LEFT JOIN customers c ON si.customer_id = c.id
+         WHERE si.invoice_no = ? AND si.company_id = ?`,
+        [invoiceNo, user.companyId]
+      );
+
+      if (invoiceRows.length === 0) {
+        return NextResponse.json({ message: 'Invoice not found / الفاتورة غير موجودة' }, { status: 404 });
+      }
+
+      invoiceRows[0].taxRate = invoiceRows[0].tax_rate;
+
+      const items = await db.query<any>(
+        `SELECT sii.*, p.name_ar, p.name_en, p.code 
+         FROM sales_invoice_items sii
+         JOIN products p ON sii.product_id = p.id
+         WHERE sii.invoice_no = ?`,
+        [invoiceNo]
+      );
+
+      return NextResponse.json({ invoice: invoiceRows[0], items });
+    } else {
+      const invoices = await db.query<any>(
+        `SELECT si.*, c.name as customer_name 
+         FROM sales_invoices si
+         LEFT JOIN customers c ON si.customer_id = c.id
+         WHERE si.company_id = ?
+         ORDER BY si.invoice_date DESC, si.created_at DESC`,
+        [user.companyId]
+      );
+      invoices.forEach((inv: any) => {
+        inv.taxRate = inv.tax_rate;
+      });
+      return NextResponse.json({ invoices });
+    }
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}

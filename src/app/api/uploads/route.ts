@@ -1,0 +1,73 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getRequestUser } from '@/services/api-guard';
+import { getDb } from '@/services/db';
+import fs from 'fs';
+import path from 'path';
+
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const formData = await req.formData();
+    const file = formData.get('file') as File | null;
+    const entityType = formData.get('entityType') as string | null; // 'Invoice', 'Voucher', 'Partner'
+    const entityId = formData.get('entityId') as string | null;
+
+    if (!file || !entityType || !entityId) {
+      return NextResponse.json(
+        { message: 'File, entityType, and entityId are required. / ملف مرفق وتفاصيل السجل مطلوبة' },
+        { status: 400 }
+      );
+    }
+
+    // Ensure uploads folder exists in public directory so browser can serve it
+    const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+
+    const fileExtension = path.extname(file.name);
+    const hashName = `${entityType.toLowerCase()}_${entityId.replace(/[^a-zA-Z0-9_-]/g, '_')}_${Date.now()}${fileExtension}`;
+    const filePath = path.join(uploadDir, hashName);
+
+    // Write file data
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    await fs.promises.writeFile(filePath, buffer);
+
+    const relativeUrl = `/uploads/${hashName}`;
+
+    const db = await getDb();
+    if (entityType === 'branding') {
+      const settingName = entityId === 'logo' ? 'Company Logo' :
+                          entityId === 'stamp' ? 'Company Stamp' :
+                          entityId === 'invoice_watermark' ? 'Invoice Watermark' :
+                          entityId === 'report_watermark' ? 'Report Watermark' : entityId!;
+      await db.execute(
+        `INSERT INTO settings (name, company_id, value, description)
+         VALUES (?, ?, ?, 'Company branding media file path')
+         ON CONFLICT(name) DO UPDATE SET value = ?;`,
+        [settingName, user.companyId, relativeUrl, relativeUrl]
+      );
+    } else {
+      // Log attachment in database
+      await db.execute(
+        `INSERT INTO attachments (company_id, entity_type, entity_id, file_name, file_path) 
+         VALUES (?, ?, ?, ?, ?);`,
+        [user.companyId, entityType || 'General', entityId || '0', file.name, relativeUrl]
+      );
+    }
+
+    return NextResponse.json({
+      message: 'Attachment uploaded successfully / تم رفع المرفق بنجاح',
+      fileName: file.name,
+      fileUrl: relativeUrl
+    });
+  } catch (err: any) {
+    console.error('File upload error:', err);
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}

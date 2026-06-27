@@ -1,0 +1,1673 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTranslation } from '@/components/rtl-provider';
+import { 
+  LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
+  Package, Users, Receipt, Wallet, Database, Settings, LogOut, Globe, Search,
+  Trash2, CreditCard, Building2, X, Menu
+} from 'lucide-react';
+
+// Import subcomponents
+import DashboardKPIs from '@/components/dashboard-kpis';
+import AccountsTree from '@/components/accounts-tree';
+import JournalEntry from '@/components/journal-entry';
+import InvoiceForm from '@/components/invoice-form';
+import ReportsCenter from '@/components/reports-center';
+import CashVouchers from '@/components/cash-vouchers';
+import BackupsManager from '@/components/backups-manager';
+import SettingsPanel from '@/components/settings-panel';
+import OpeningBalancesSetup from '@/components/opening-balances';
+import UserManagement from '@/components/user-management';
+import EmployeesManager from '@/components/employees-manager';
+import PayrollManager from '@/components/payroll-manager';
+import WasteManager from '@/components/waste-manager';
+import AssetsManager from '@/components/assets-manager';
+import BarcodeScanner from '@/components/barcode-scanner';
+import SalesRegister from '@/components/sales-register';
+import InvoiceDetailsModal from '@/components/invoice-details-modal';
+import ReturnForm from '@/components/return-form';
+import EventListeners from '@/components/event-listeners';
+import CashierDashboard from '@/components/cashier-dashboard';
+import TreasurerDashboard from '@/components/treasurer-dashboard';
+
+
+interface UserProfile {
+  userId: number;
+  companyId: number;
+  username: string;
+  fullname: string;
+  role: string;
+  companyName: string;
+}
+
+export default function DashboardPage() {
+  const router = useRouter();
+  const { locale, setLocale, t } = useTranslation();
+  
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [ledgerAccountCode, setLedgerAccountCode] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
+  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+
+  // Inlined Directory States (Products, Customers/Suppliers)
+  const [itemsList, setItemsList] = useState<any[]>([]);
+  const [partnersList, setPartnersList] = useState<any[]>([]);
+  const [partnerTypeFilter, setPartnerTypeFilter] = useState<'customer' | 'supplier'>('customer');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Modals for inline creation
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [showPartnerModal, setShowPartnerModal] = useState(false);
+  
+  // Product Form State
+  const [prodCode, setProdCode] = useState('');
+  const [prodBarcode, setProdBarcode] = useState('');
+  const [prodNameAr, setProdNameAr] = useState('');
+  const [prodNameEn, setProdNameEn] = useState('');
+  const [prodBaseUnit, setProdBaseUnit] = useState('حبة / Pcs');
+  const [prodCost, setProdCost] = useState('0');
+  const [prodRetail, setProdRetail] = useState('0');
+  const [prodWholesale, setProdWholesale] = useState('0');
+  const [prodOpeningStock, setProdOpeningStock] = useState('0');
+
+  // Edit Product Modal State
+  const [showEditProductModal, setShowEditProductModal] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<number | null>(null);
+
+  // Partner Form State
+  const [partCode, setPartCode] = useState('');
+  const [partName, setPartName] = useState('');
+  const [partPhone, setPartPhone] = useState('');
+  const [partAddress, setPartAddress] = useState('');
+  const [partLimit, setPartLimit] = useState('100000');
+
+  // Edit Partner Modal State
+  const [showEditPartnerModal, setShowEditPartnerModal] = useState(false);
+  const [editingPartnerId, setEditingPartnerId] = useState<number | null>(null);
+
+  // Product Traceability / Stock Card States
+  const [showMovementModal, setShowMovementModal] = useState(false);
+  const [traceProductId, setTraceProductId] = useState<number | null>(null);
+  const [traceData, setTraceData] = useState<any>(null);
+  const [loadingTrace, setLoadingTrace] = useState(false);
+
+  const [filterType, setFilterType] = useState<string>('All');
+  const [filterStartDate, setFilterStartDate] = useState<string>('');
+  const [filterEndDate, setFilterEndDate] = useState<string>('');
+  const [filterPartner, setFilterPartner] = useState<string>('');
+  
+  const [selectedMovementDoc, setSelectedMovementDoc] = useState<any>(null);
+  const [showDocModal, setShowDocModal] = useState(false);
+  const [docType, setDocType] = useState<string | null>(null);
+  const [loadingDoc, setLoadingDoc] = useState(false);
+
+  // Invoice Details Modal States
+  const [selectedInvoiceNo, setSelectedInvoiceNo] = useState<string | null>(null);
+  const [selectedInvoiceType, setSelectedInvoiceType] = useState<'Sales' | 'Purchase' | null>(null);
+  const [showInvoiceDetailsModal, setShowInvoiceDetailsModal] = useState(false);
+
+  // Edit Invoice States
+  const [editInvoiceNo, setEditInvoiceNo] = useState<string | undefined>(undefined);
+  const [editInvoiceType, setEditInvoiceType] = useState<'Sales' | 'Purchase' | undefined>(undefined);
+  const [invoiceInitialType, setInvoiceInitialType] = useState<'Sales' | 'Purchase'>('Sales');
+
+  // Journal Prefilled State
+  const [selectedJournalId, setSelectedJournalId] = useState<string | null>(null);
+
+  const handleOpenTraceability = async (productId: number) => {
+    setTraceProductId(productId);
+    setTraceData(null);
+    setShowMovementModal(true);
+    setLoadingTrace(true);
+
+    try {
+      const res = await fetch(`/api/products/movements?productId=${productId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setTraceData(data);
+      } else {
+        alert(locale === 'ar' ? 'فشل تحميل سجل حركة الصنف' : 'Failed to load stock movements.');
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingTrace(false);
+    }
+  };
+
+  const handleOpenSourceDoc = async (refNo: string, movementType: string) => {
+    setSelectedMovementDoc(null);
+    setDocType(null);
+    setLoadingDoc(true);
+    setShowDocModal(true);
+
+    try {
+      if (movementType === 'Sale') {
+        setDocType('Sale');
+        const res = await fetch(`/api/invoices/sales?invoiceNo=${refNo}`);
+        if (res.ok) {
+          const data = await res.json();
+          setSelectedMovementDoc(data);
+        }
+      } else if (movementType === 'Purchase') {
+        setDocType('Purchase');
+        const res = await fetch(`/api/invoices/purchase?invoiceNo=${refNo}`);
+        if (res.ok) {
+          const data = await res.json();
+          setSelectedMovementDoc(data);
+        }
+      } else if (movementType === 'Inventory Loss' || movementType.includes('Loss') || refNo.startsWith('WST-')) {
+        setDocType('Waste');
+        const wasteId = refNo.replace('WST-', '');
+        const res = await fetch(`/api/waste?id=${wasteId}`);
+        if (res.ok) {
+          const data = await res.json();
+          setSelectedMovementDoc(data.wasteTransaction);
+        }
+      } else {
+        setDocType('Other');
+        setSelectedMovementDoc({ refNo, movementType });
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingDoc(false);
+    }
+  };
+
+  const handleEditInvoice = (invoiceNo: string, type: 'Sales' | 'Purchase') => {
+    setEditInvoiceNo(invoiceNo);
+    setEditInvoiceType(type);
+    setActiveTab('invoices');
+    setShowInvoiceDetailsModal(false);
+  };
+
+  const handleCancelEditInvoice = () => {
+    setEditInvoiceNo(undefined);
+    setEditInvoiceType(undefined);
+    setActiveTab('sales_register');
+  };
+
+  const applyThemeSettings = async () => {
+    try {
+      const res = await fetch('/api/settings');
+      if (!res.ok) return;
+      const data = await res.json();
+      const settings = data.settings || {};
+      
+      const theme = settings['Theme Mode'] || 'Dark';
+      const primary = settings['Primary Color'] || '#0d1117';
+      const size = settings['Font Size'] || 'Medium';
+      const arFont = settings['Arabic Font'] || 'Cairo';
+      const enFont = settings['English Font'] || 'Inter';
+      const layout = settings['Layout Style'] || 'Comfortable';
+
+      const docEl = document.documentElement;
+      
+      // 1. Theme mode
+      if (theme === 'Light') {
+        docEl.classList.add('light');
+        docEl.classList.remove('dark');
+        docEl.style.colorScheme = 'light';
+      } else {
+        docEl.classList.add('dark');
+        docEl.classList.remove('light');
+        docEl.style.colorScheme = 'dark';
+      }
+
+      // 2. Primary Color
+      docEl.style.setProperty('--color-primary', primary);
+      
+      // 3. Font Size
+      let fontSizePx = '14px';
+      if (size === 'Small') fontSizePx = '12px';
+      else if (size === 'Large') fontSizePx = '16px';
+      docEl.style.setProperty('--font-size-base', fontSizePx);
+
+      // 4. Fonts
+      docEl.style.setProperty('--font-arabic', `'${arFont}', sans-serif`);
+      docEl.style.setProperty('--font-english', `'${enFont}', sans-serif`);
+
+      // 5. Spacing
+      let spacingDensity = 'comfortable';
+      if (layout === 'Compact') spacingDensity = 'compact';
+      docEl.setAttribute('data-layout-density', spacingDensity);
+
+    } catch (err) {
+      console.error('Error applying theme settings:', err);
+    }
+  };
+
+  useEffect(() => {
+    checkSession();
+    const params = new URLSearchParams(window.location.search);
+    let changed = false;
+
+    if (params.get('tab') !== activeTab) {
+      params.set('tab', activeTab);
+      changed = true;
+    }
+
+    if (showMovementModal && traceProductId) {
+      if (params.get('productId') !== String(traceProductId)) {
+        params.set('productId', String(traceProductId));
+        changed = true;
+      }
+    } else {
+      if (params.has('productId')) {
+        params.delete('productId');
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      const newUrl = `?${params.toString()}`;
+      window.history.pushState({ tab: activeTab }, '', newUrl);
+    }
+  }, [activeTab, showMovementModal, traceProductId]);
+
+  const fetchTraceData = async (productId: number) => {
+    setLoadingTrace(true);
+    try {
+      const res = await fetch(`/api/products/movements?productId=${productId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setTraceData(data);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingTrace(false);
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab') || 'dashboard';
+      setActiveTab(tab);
+
+      const prodId = params.get('productId');
+      if (prodId) {
+        setTraceProductId(Number(prodId));
+        setShowMovementModal(true);
+        fetchTraceData(Number(prodId));
+      } else {
+        setShowMovementModal(false);
+        setTraceProductId(null);
+        setTraceData(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    
+    // Initial parse on load
+    const params = new URLSearchParams(window.location.search);
+    const initialTab = params.get('tab');
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+    const prodId = params.get('productId');
+    if (prodId) {
+      setTraceProductId(Number(prodId));
+      setShowMovementModal(true);
+      fetchTraceData(Number(prodId));
+    }
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'products') fetchProducts();
+    if (activeTab === 'partners') fetchPartners();
+  }, [activeTab, partnerTypeFilter]);
+
+  const fetchNotifications = async () => {
+    try {
+      const res = await fetch('/api/notifications');
+      if (res.ok) {
+        const data = await res.json();
+        setNotifications(data.notifications || []);
+      }
+    } catch (err) {
+      console.error('Error fetching notifications:', err);
+    }
+  };
+
+  const handleNotificationClick = async (notif: any) => {
+    try {
+      await fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'read', id: notif.id })
+      });
+      fetchNotifications();
+    } catch (err) {
+      console.error('Error marking notification as read:', err);
+    }
+
+    setShowNotificationDropdown(false);
+
+    const module = notif.target_module;
+    const targetId = notif.target_id;
+    const url = notif.target_url;
+
+    if (module === 'products') {
+      setActiveTab('products');
+      if (targetId) {
+        handleOpenTraceability(Number(targetId));
+      }
+    } else if (module === 'invoices') {
+      const params = new URLSearchParams(url.includes('?') ? url.substring(url.indexOf('?')) : '');
+      const type = params.get('type') || 'Sales';
+      const invNo = params.get('invoiceNo') || targetId;
+
+      setSelectedInvoiceNo(invNo);
+      setSelectedInvoiceType(type as 'Sales' | 'Purchase');
+      setShowInvoiceDetailsModal(true);
+    } else if (module === 'partners') {
+      setActiveTab('partners');
+      const params = new URLSearchParams(url.includes('?') ? url.substring(url.indexOf('?')) : '');
+      const partnerType = params.get('type') || 'customer';
+      setPartnerTypeFilter(partnerType as 'customer' | 'supplier');
+      if (targetId) {
+        setSearchQuery(targetId);
+      }
+    } else if (module === 'settings' || notif.type === 'Backup Warning' || notif.type === 'Deleted Record') {
+      setActiveTab('settings');
+      let subTab = 'general';
+      if (url.includes('tab=backups') || notif.type === 'Backup Warning') subTab = 'backups';
+      if (url.includes('tab=recycle-bin') || notif.type === 'Deleted Record') subTab = 'recycle-bin';
+      
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('switch-settings-subtab', { detail: { subTab } }));
+      }, 100);
+    } else if (module === 'journals') {
+      setActiveTab('journals');
+      if (targetId) {
+        setSelectedJournalId(targetId);
+      }
+    } else if (module === 'waste') {
+      setActiveTab('waste');
+    }
+  };
+
+  const checkSession = async () => {
+    try {
+      const res = await fetch('/api/auth/me');
+      if (!res.ok) {
+        throw new Error('Unauthorized');
+      }
+      const data = await res.json();
+      setUser(data.user);
+      fetchNotifications();
+    } catch {
+      router.push('/login');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      fetchNotifications();
+    }
+  }, [activeTab, user]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      router.push('/login');
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleBarcodeScan = (barcode: string) => {
+    const prod = itemsList.find(p => p.barcode === barcode);
+    if (prod) {
+      handleStartEditProduct(prod);
+    } else {
+      const confirmCreate = confirm(locale === 'ar' 
+        ? `المنتج بالباركود ${barcode} غير مسجل. هل تريد إضافة منتج جديد بهذا الباركود؟` 
+        : `Product with barcode ${barcode} not found. Create new product?`);
+      if (confirmCreate) {
+        setProdBarcode(barcode);
+        setProdCode('P' + Math.floor(Math.random() * 9000 + 1000));
+        setShowProductModal(true);
+      }
+    }
+  };
+
+  const fetchProducts = async () => {
+    try {
+      const res = await fetch('/api/products');
+      const data = await res.json();
+      if (res.ok) setItemsList(data.products || []);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const fetchPartners = async () => {
+    try {
+      const endpoint = partnerTypeFilter === 'customer' ? '/api/partners/customers' : '/api/partners/suppliers';
+      const res = await fetch(endpoint);
+      const data = await res.json();
+      if (res.ok) {
+        setPartnersList(partnerTypeFilter === 'customer' ? data.customers : data.suppliers);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleCreateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: prodCode,
+          barcode: prodBarcode,
+          nameAr: prodNameAr,
+          nameEn: prodNameEn,
+          baseUnit: prodBaseUnit,
+          purchaseUnit: prodBaseUnit,
+          salesUnit: prodBaseUnit,
+          purchasePrice: Number(prodCost),
+          retailPrice: Number(prodRetail),
+          wholesalePrice: Number(prodWholesale),
+          openingStock: Number(prodOpeningStock)
+        })
+      });
+      if (res.ok) {
+        // Reset and Reload
+        setShowProductModal(false);
+        setProdCode('');
+        setProdBarcode('');
+        setProdNameAr('');
+        setProdNameEn('');
+        setProdCost('0');
+        setProdRetail('0');
+        setProdWholesale('0');
+        setProdOpeningStock('0');
+        await fetchProducts();
+      } else {
+        const d = await res.json();
+        alert(d.message || 'Error creating product');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error occurred');
+    }
+  };
+
+  const handleStartEditProduct = (p: any) => {
+    setEditingProductId(p.id);
+    setProdCode(p.code);
+    setProdBarcode(p.barcode || '');
+    setProdNameAr(p.name_ar);
+    setProdNameEn(p.name_en);
+    setProdCost(String(p.purchase_price));
+    setProdRetail(String(p.retail_price));
+    setProdOpeningStock(String(p.current_stock));
+    setShowEditProductModal(true);
+  };
+
+  const handleEditProductSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProductId) return;
+    try {
+      const res = await fetch('/api/products', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingProductId,
+          code: prodCode,
+          barcode: prodBarcode,
+          nameAr: prodNameAr,
+          nameEn: prodNameEn,
+          purchasePrice: Number(prodCost),
+          retailPrice: Number(prodRetail),
+          currentStock: Number(prodOpeningStock)
+        })
+      });
+      if (res.ok) {
+        setShowEditProductModal(false);
+        setEditingProductId(null);
+        setProdCode('');
+        setProdBarcode('');
+        setProdNameAr('');
+        setProdNameEn('');
+        setProdCost('0');
+        setProdRetail('0');
+        setProdOpeningStock('0');
+        await fetchProducts();
+      } else {
+        const d = await res.json();
+        alert(d.message || 'Error updating product');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error occurred');
+    }
+  };
+
+  const handleDeleteProduct = async (id: number) => {
+    const confirmMsg = locale === 'ar' ? 'هل أنت متأكد من حذف هذا المنتج؟' : 'Are you sure you want to delete this product?';
+    if (!confirm(confirmMsg)) return;
+    try {
+      const res = await fetch(`/api/products?id=${id}`, {
+        method: 'DELETE'
+      });
+      if (res.ok) {
+        await fetchProducts();
+      } else {
+        const d = await res.json();
+        alert(d.message || 'Error deleting product');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error occurred');
+    }
+  };
+
+  const handleCreatePartner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const endpoint = partnerTypeFilter === 'customer' ? '/api/partners/customers' : '/api/partners/suppliers';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: partCode,
+          name: partName,
+          phone: partPhone,
+          address: partAddress,
+          creditLimit: Number(partLimit)
+        })
+      });
+      if (res.ok) {
+        setShowPartnerModal(false);
+        setPartCode('');
+        setPartName('');
+        setPartPhone('');
+        setPartAddress('');
+        await fetchPartners();
+      } else {
+        const d = await res.json();
+        alert(d.message || 'Error creating profile');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error occurred');
+    }
+  };
+
+  const handleStartEditPartner = (p: any) => {
+    setEditingPartnerId(p.id);
+    setPartCode(p.code);
+    setPartName(p.name);
+    setPartPhone(p.phone || '');
+    setPartAddress(p.address || '');
+    setPartLimit(String(p.credit_limit || 0));
+    setShowEditPartnerModal(true);
+  };
+
+  const handleEditPartnerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPartnerId) return;
+    try {
+      const endpoint = partnerTypeFilter === 'customer' ? '/api/partners/customers' : '/api/partners/suppliers';
+      const res = await fetch(endpoint, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingPartnerId,
+          code: partCode,
+          name: partName,
+          phone: partPhone,
+          address: partAddress,
+          creditLimit: Number(partLimit)
+        })
+      });
+      if (res.ok) {
+        setShowEditPartnerModal(false);
+        setEditingPartnerId(null);
+        setPartCode('');
+        setPartName('');
+        setPartPhone('');
+        setPartAddress('');
+        setPartLimit('100000');
+        await fetchPartners();
+      } else {
+        const d = await res.json();
+        alert(d.message || 'Error updating partner profile');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error occurred');
+    }
+  };
+
+  const handleDeletePartner = async (id: number) => {
+    const confirmMsg = locale === 'ar' ? 'هل أنت متأكد من حذف هذا الشريك التجاري؟' : 'Are you sure you want to delete this partner?';
+    if (!confirm(confirmMsg)) return;
+    try {
+      const endpoint = partnerTypeFilter === 'customer' ? `/api/partners/customers?id=${id}` : `/api/partners/suppliers?id=${id}`;
+      const res = await fetch(endpoint, {
+        method: 'DELETE'
+      });
+      if (res.ok) {
+        await fetchPartners();
+      } else {
+        const d = await res.json();
+        alert(d.message || 'Error deleting profile');
+      }
+    } catch (err: any) {
+      alert(err.message || 'Error occurred');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="h-full flex items-center justify-center bg-[#0d1117]">
+        <div className="text-teal-400 font-bold flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-4 border-t-teal-400 border-r-transparent border-b-teal-400 border-l-transparent rounded-full animate-spin"></div>
+          <span>{t('loading')}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  const renderNavLinks = (onItemClick?: () => void) => {
+    const handleLinkClick = (tab: string) => {
+      setActiveTab(tab);
+      if (onItemClick) onItemClick();
+    };
+
+    return (
+      <div className="space-y-1">
+        {/* General Tab */}
+        <button
+          onClick={() => handleLinkClick('dashboard')}
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+            activeTab === 'dashboard' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+          }`}
+        >
+          <LayoutDashboard size={18} />
+          <span>{t('dashboard')}</span>
+        </button>
+
+        {/* Accountant tab grouping */}
+        {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && (
+          <div className="pt-4 space-y-1">
+            <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
+              {locale === 'ar' ? 'المحاسبة والتقارير' : 'Finance & Ledger'}
+            </span>
+            <button
+              onClick={() => handleLinkClick('accounts')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'accounts' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <FolderTree size={18} />
+              <span>{t('chartOfAccounts')}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('opening-balances')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'opening-balances' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <FileSpreadsheet size={18} />
+              <span>{locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances'}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('journals')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'journals' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <BookOpen size={18} />
+              <span>{t('journalEntries')}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('reports')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'reports' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <FileSpreadsheet size={18} />
+              <span>{locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics'}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('assets')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'assets' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <Building2 size={18} />
+              <span>{locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets'}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('vouchers')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'vouchers' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <Wallet size={18} />
+              <span>{locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Operational tab grouping */}
+        {(user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && (
+          <div className="pt-4 space-y-1">
+            <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
+              {locale === 'ar' ? 'العمليات والمدخلات' : 'Operations Directory'}
+            </span>
+            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && (
+              <button
+                onClick={() => handleLinkClick('cashier')}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                  activeTab === 'cashier' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+                }`}
+              >
+                <CreditCard size={18} />
+                <span>{locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface'}</span>
+              </button>
+            )}
+            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && (
+              <button
+                onClick={() => handleLinkClick('treasurer')}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                  activeTab === 'treasurer' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+                }`}
+              >
+                <Wallet size={18} />
+                <span>{locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox'}</span>
+              </button>
+            )}
+            <button
+              onClick={() => handleLinkClick('products')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'products' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <Package size={18} />
+              <span>{t('products')}</span>
+            </button>
+            {(user.role === 'Administrator' || user.role === 'Warehouse') && (
+              <button
+                onClick={() => handleLinkClick('waste')}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                  activeTab === 'waste' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+                }`}
+              >
+                <Trash2 size={18} />
+                <span>{locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs'}</span>
+              </button>
+            )}
+            <button
+              onClick={() => handleLinkClick('partners')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'partners' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <Users size={18} />
+              <span>{locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory'}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('sales_register')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'sales_register' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <FileSpreadsheet size={18} />
+              <span>{locale === 'ar' ? 'سجل المبيعات' : 'Sales Register'}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('purchase_register')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'purchase_register' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <FileSpreadsheet size={18} />
+              <span>{locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register'}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('invoices')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'invoices' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <Receipt size={18} />
+              <span>{locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Human Resources tab grouping */}
+        {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') && (
+          <div className="pt-4 space-y-1">
+            <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
+              {locale === 'ar' ? 'الموارد البشرية والرواتب' : 'Human Resources'}
+            </span>
+            <button
+              onClick={() => handleLinkClick('employees')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'employees' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <Users size={18} />
+              <span>{locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances'}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('payroll')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'payroll' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <CreditCard size={18} />
+              <span>{locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* System Settings & Backups */}
+        {user.role === 'Administrator' && (
+          <div className="pt-4 space-y-1">
+            <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
+              {locale === 'ar' ? 'إدارة النظام' : 'System Administration'}
+            </span>
+            <button
+              onClick={() => handleLinkClick('settings')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'settings' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <Settings size={18} />
+              <span>{t('settings')}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // Filter lists based on search
+  const filteredProducts = itemsList.filter(p => 
+    p.code.includes(searchQuery) || 
+    p.name_ar.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    p.name_en.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const filteredPartners = partnersList.filter(p => 
+    p.code.includes(searchQuery) || 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <div className="min-h-full flex flex-col md:flex-row bg-[#0d1117] text-[#c9d1d9]">
+      {/* Mobile Top Header */}
+      <header className="flex md:hidden h-16 border-b border-[#30363d] bg-[#161b22] px-4 items-center justify-between no-print shrink-0 w-full">
+        <button
+          onClick={() => setShowMobileSidebar(true)}
+          className="p-1.5 rounded-lg border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] transition-all cursor-pointer"
+        >
+          <Menu size={20} />
+        </button>
+        <div className="text-sm font-bold text-teal-400 flex items-center gap-2">
+          <span>{user.companyName}</span>
+        </div>
+        <button
+          onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#30363d] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer"
+        >
+          <Globe size={14} />
+          <span>{locale === 'ar' ? 'English' : 'عربي'}</span>
+        </button>
+      </header>
+
+      {/* Mobile Sidebar Overlay Drawer */}
+      {showMobileSidebar && (
+        <div className="fixed inset-0 z-50 flex no-print md:hidden">
+          {/* Backdrop */}
+          <div 
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+            onClick={() => setShowMobileSidebar(false)}
+          />
+          {/* Drawer Content */}
+          <aside className={`relative w-80 max-w-[80vw] h-full bg-[#161b22] border-r border-[#30363d] flex flex-col z-50 transition-transform duration-300 ${
+            locale === 'ar' ? 'right-0' : 'left-0'
+          }`}>
+            <div className="p-6 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded bg-teal-400 flex items-center justify-center text-[#0d1117] font-bold">
+                  الب
+                </div>
+                <div className="text-start">
+                  <h1 className="text-sm font-bold text-[#f0f6fc]">نظام البركة ERP</h1>
+                  <p className="text-[10px] text-teal-400 font-bold">{user.companyName}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowMobileSidebar(false)}
+                className="p-1.5 rounded-lg border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] transition-all cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Navigation links */}
+            <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+              {renderNavLinks(() => setShowMobileSidebar(false))}
+            </nav>
+
+            {/* Profile footer in drawer */}
+            <div className="p-4 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+              <div className="text-start">
+                <p className="text-xs font-semibold text-[#f0f6fc]">{user.fullname}</p>
+                <p className="text-[10px] text-[#8b949e]">{user.role}</p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowMobileSidebar(false);
+                  handleLogout();
+                }}
+                className="p-1.5 rounded-lg border border-[#30363d] hover:bg-red-500/10 hover:text-red-400 text-[#8b949e] transition-all cursor-pointer"
+                title={t('logout')}
+              >
+                <LogOut size={16} />
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop Sidebar Navigation */}
+      <aside className="hidden md:flex w-64 bg-[#161b22] border-r border-[#30363d] flex-col no-print shrink-0">
+        <div className="p-6 border-b border-[#30363d] flex items-center gap-3 bg-[#0d1117]">
+          <div className="w-8 h-8 rounded bg-teal-400 flex items-center justify-center text-[#0d1117] font-bold">
+            الب
+          </div>
+          <div className="text-start">
+            <h1 className="text-sm font-bold text-[#f0f6fc]">نظام البركة ERP</h1>
+            <p className="text-[10px] text-teal-400 font-bold">{user.companyName}</p>
+          </div>
+        </div>
+
+        {/* Sidebar Nav links */}
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+          {renderNavLinks()}
+        </nav>
+
+        {/* User Footer Profile */}
+        <div className="p-4 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+          <div className="text-start">
+            <p className="text-xs font-semibold text-[#f0f6fc]">{user.fullname}</p>
+            <p className="text-[10px] text-[#8b949e]">{user.role}</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="p-1.5 rounded-lg border border-[#30363d] hover:bg-red-500/10 hover:text-red-400 text-[#8b949e] transition-all cursor-pointer"
+            title={t('logout')}
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+        {/* Top Header Bar */}
+        <header className="h-16 border-b border-[#30363d] bg-[#161b22] px-6 flex items-center justify-between no-print shrink-0">
+          <div className="text-sm font-bold text-teal-400 flex items-center gap-2">
+            <span>{user.companyName}</span>
+          </div>
+
+          <div className="flex items-center gap-4">
+            {/* Notification Bell */}
+            <div className="relative">
+              <button
+                onClick={() => setShowNotificationDropdown(!showNotificationDropdown)}
+                className="relative p-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] transition-all cursor-pointer flex items-center justify-center"
+              >
+                <span className="relative">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                  {notifications.filter(n => !n.is_read).length > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white leading-none">
+                      {notifications.filter(n => !n.is_read).length}
+                    </span>
+                  )}
+                </span>
+              </button>
+
+              {showNotificationDropdown && (
+                <div className={`absolute ${locale === 'ar' ? 'left-0' : 'right-0'} mt-2 w-80 rounded-xl border border-[#30363d] bg-[#161b22] shadow-2xl z-50 text-xs overflow-hidden`}>
+                  <div className="p-3 border-b border-[#30363d] bg-[#0d1117] font-bold text-[#f0f6fc] flex justify-between items-center">
+                    <span>{locale === 'ar' ? 'مركز التنبيهات' : 'Notification Center'}</span>
+                    <span className="text-[10px] bg-teal-400/10 text-teal-400 px-2 py-0.5 rounded font-mono">
+                      {notifications.filter(n => !n.is_read).length} {locale === 'ar' ? 'معلقة' : 'active'}
+                    </span>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto divide-y divide-[#21262d]">
+                    {notifications.length === 0 ? (
+                      <div className="p-6 text-center text-[#8b949e] italic">
+                        {locale === 'ar' ? 'لا يوجد تنبيهات معلقة حالياً' : 'No alerts active at this moment'}
+                      </div>
+                    ) : (
+                      notifications.map((item) => {
+                        let dotColor = 'bg-blue-400';
+                        if (item.severity === 'Critical') dotColor = 'bg-red-500 animate-pulse';
+                        else if (item.severity === 'High') dotColor = 'bg-red-400';
+                        else if (item.severity === 'Medium') dotColor = 'bg-amber-400';
+
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => handleNotificationClick(item)}
+                            className={`w-full p-3 hover:bg-[#21262d] text-[#c9d1d9] transition-all flex gap-2 cursor-pointer border-none text-xs bg-transparent text-start font-sans ${
+                              item.is_read ? 'opacity-50' : ''
+                            }`}
+                          >
+                            <span className={`h-2 w-2 rounded-full mt-1.5 flex-shrink-0 ${dotColor}`} />
+                            <div className="text-start flex-1">
+                              <p className="font-bold text-[#f0f6fc]">{locale === 'ar' ? item.title_ar : item.title_en}</p>
+                              <p className="text-[#8b949e] mt-0.5">{locale === 'ar' ? item.message_ar : item.message_en}</p>
+                              <p className="text-[9px] text-[#484f58] mt-1 font-mono">{new Date(item.created_at).toLocaleTimeString()}</p>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Language Switch */}
+            <button
+              onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#30363d] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer"
+            >
+              <Globe size={14} />
+              <span>{locale === 'ar' ? 'English' : 'عربي'}</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Central Workspace Tab Router */}
+        <div className="flex-1 p-6 overflow-y-auto scrollbar">
+          {activeTab === 'dashboard' && <DashboardKPIs />}
+          {activeTab === 'accounts' && <AccountsTree onViewLedger={(code) => { setLedgerAccountCode(code); setActiveTab('reports'); }} />}
+          {activeTab === 'journals' && <JournalEntry />}
+          {activeTab === 'invoices' && (
+            <InvoiceForm 
+              initialType={invoiceInitialType} 
+              editInvoiceNo={editInvoiceNo} 
+              editInvoiceType={editInvoiceType} 
+              onCancelEdit={handleCancelEditInvoice} 
+            />
+          )}
+          {activeTab === 'vouchers' && <CashVouchers />}
+          {activeTab === 'reports' && <ReportsCenter prefilledAccountCode={ledgerAccountCode} clearPrefilled={() => setLedgerAccountCode('')} />}
+          {activeTab === 'opening-balances' && <OpeningBalancesSetup />}
+          {activeTab === 'settings' && <SettingsPanel />}
+          {activeTab === 'employees' && <EmployeesManager />}
+          {activeTab === 'payroll' && <PayrollManager />}
+          {activeTab === 'waste' && <WasteManager />}
+          {activeTab === 'assets' && <AssetsManager />}
+          {activeTab === 'cashier' && <CashierDashboard />}
+          {activeTab === 'treasurer' && <TreasurerDashboard />}
+          {activeTab === 'sales_register' && <SalesRegister initialType="Sales" />}
+          {activeTab === 'purchase_register' && <SalesRegister initialType="Purchase" />}
+
+          {/* Inlined Product Management directory tab */}
+          {activeTab === 'products' && (
+            <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
+              <div className="flex items-center justify-between border-b border-[#30363d] pb-4">
+                <div>
+                  <h2 className="text-xl font-bold text-[#f0f6fc]">{locale === 'ar' ? 'دليل إدارة المنتجات والأصناف' : 'Products Stock Directory'}</h2>
+                  <p className="text-xs text-[#8b949e] mt-1">{locale === 'ar' ? 'إضافة المنتجات والباركود وتسعير الشراء والبيع والتحقق من الكميات المتوفرة' : 'Manage safety stock limits, barcodes, cost prices, and wholesale levels'}</p>
+                </div>
+                <button
+                  onClick={() => setShowProductModal(true)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer"
+                >
+                  <Plus size={16} />
+                  <span>{locale === 'ar' ? 'إضافة منتج جديد' : 'Add New Item'}</span>
+                </button>
+              </div>
+
+              {/* Barcode Scanner */}
+              <div className="mb-4">
+                <BarcodeScanner onScan={handleBarcodeScan} />
+              </div>
+
+              {/* Search */}
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8b949e]">
+                  <Search size={18} />
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={locale === 'ar' ? 'البحث برمز المنتج أو اسم الصنف...' : 'Search by code or barcode...'}
+                  className="w-full pl-10 pr-4 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                />
+              </div>
+
+              {/* List */}
+              <div className="border border-[#30363d] rounded-lg overflow-x-auto bg-[#0d1117]">
+                <table className="w-full text-sm">
+                  <thead className="bg-[#161b22] text-[#8b949e]">
+                    <tr>
+                      <th className="py-2 px-3 text-start">{locale === 'ar' ? 'رمز المنتج' : 'Code'}</th>
+                      <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الباركود' : 'Barcode'}</th>
+                      <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم الصنف' : 'Item Name'}</th>
+                      <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'سعر التكلفة' : 'Cost Price'}</th>
+                      <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'سعر البيع' : 'Retail Price'}</th>
+                      <th className="py-2 px-3 text-start w-24">{locale === 'ar' ? 'المخزون المتوفر' : 'Stock'}</th>
+                      <th className="py-2 px-3 text-center w-36">{locale === 'ar' ? 'العمليات' : 'Actions'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#21262d]">
+                    {filteredProducts.map(p => (
+                      <tr key={p.id} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                        <td className="p-3 text-start font-bold text-teal-400">
+                          <button
+                            onClick={() => handleOpenTraceability(p.id)}
+                            className="hover:underline text-teal-400 font-bold focus:outline-none cursor-pointer text-start"
+                          >
+                            {p.code}
+                          </button>
+                        </td>
+                        <td className="p-3 text-start text-[#8b949e]">{p.barcode || '-'}</td>
+                        <td className="p-3 text-start text-[#f0f6fc] font-sans font-medium text-sm text-start">
+                          <button
+                            onClick={() => handleOpenTraceability(p.id)}
+                            className="hover:underline text-[#f0f6fc] font-semibold focus:outline-none cursor-pointer text-start"
+                          >
+                            {locale === 'ar' ? p.name_ar : p.name_en}
+                          </button>
+                        </td>
+                        <td className="p-3 text-start">{p.purchase_price.toFixed(2)} ₪</td>
+                        <td className="p-3 text-start">{p.retail_price.toFixed(2)} ₪</td>
+                        <td className="p-3 text-start font-bold text-teal-400">{p.current_stock}</td>
+                        <td className="p-3 text-center flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => handleStartEditProduct(p)}
+                            className="px-2.5 py-1 rounded bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 text-xs transition-all cursor-pointer font-sans"
+                          >
+                            {locale === 'ar' ? 'تعديل' : 'Edit'}
+                          </button>
+                          <button
+                            onClick={() => handleDeleteProduct(p.id)}
+                            className="px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-all cursor-pointer font-sans"
+                          >
+                            {locale === 'ar' ? 'حذف' : 'Delete'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Inline Add Product Modal */}
+              {showProductModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+                    <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+                      <h3 className="text-md font-bold text-[#f0f6fc]">
+                        {locale === 'ar' ? 'إضافة منتج / صنف جديد للمستودع' : 'Add New Product item'}
+                      </h3>
+                      <button onClick={() => setShowProductModal(false)} className="text-[#8b949e] text-xl">&times;</button>
+                    </div>
+                    <form onSubmit={handleCreateProduct} className="p-6 space-y-4 text-start">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'}</label>
+                          <input type="text" required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الباركود' : 'Barcode'}</label>
+                          <input type="text" value={prodBarcode} onChange={(e) => setProdBarcode(e.target.value)} placeholder="622..." className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (عربي)' : 'Name (Arabic)'}</label>
+                          <input type="text" required value={prodNameAr} onChange={(e) => setProdNameAr(e.target.value)} placeholder="حلاوة طحينية" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'}</label>
+                          <input type="text" required value={prodNameEn} onChange={(e) => setProdNameEn(e.target.value)} placeholder="Halawa" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر التكلفة' : 'Cost Price (ILS)'}</label>
+                          <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر البيع' : 'Retail Price'}</label>
+                          <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رصيد أول المدة' : 'Opening Qty'}</label>
+                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
+                        <button type="button" onClick={() => setShowProductModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e]">{t('cancel')}</button>
+                        <button type="submit" className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold">{t('save')}</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* Inline Edit Product Modal */}
+              {showEditProductModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+                    <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+                      <h3 className="text-md font-bold text-[#f0f6fc]">
+                        {locale === 'ar' ? 'تعديل المنتج / الصنف' : 'Edit Product item'}
+                      </h3>
+                      <button onClick={() => { setShowEditProductModal(false); setEditingProductId(null); }} className="text-[#8b949e] text-xl">&times;</button>
+                    </div>
+                    <form onSubmit={handleEditProductSubmit} className="p-6 space-y-4 text-start">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'}</label>
+                          <input type="text" required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الباركود' : 'Barcode'}</label>
+                          <input type="text" value={prodBarcode} onChange={(e) => setProdBarcode(e.target.value)} placeholder="622..." className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (عربي)' : 'Name (Arabic)'}</label>
+                          <input type="text" required value={prodNameAr} onChange={(e) => setProdNameAr(e.target.value)} placeholder="حلاوة طحينية" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'}</label>
+                          <input type="text" required value={prodNameEn} onChange={(e) => setProdNameEn(e.target.value)} placeholder="Halawa" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر التكلفة' : 'Cost Price (ILS)'}</label>
+                          <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر البيع' : 'Retail Price'}</label>
+                          <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الكمية المتوفرة' : 'Current Stock'}</label>
+                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
+                        <button type="button" onClick={() => { setShowEditProductModal(false); setEditingProductId(null); }} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e]">{t('cancel')}</button>
+                        <button type="submit" className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold">{t('save')}</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* Product Stock Card and Source Document Modals temporarily disabled */}
+            </div>
+          )}
+
+          {/* Inlined Partners Management directory tab */}
+          {activeTab === 'partners' && (
+            <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[#30363d] pb-4 gap-4">
+                <div>
+                  <h2 className="text-xl font-bold text-[#f0f6fc]">
+                    {partnerTypeFilter === 'customer' ? (locale === 'ar' ? 'دليل إدارة العملاء' : 'Customers Ledger') : (locale === 'ar' ? 'دليل إدارة الموردين' : 'Suppliers Ledger')}
+                  </h2>
+                  <p className="text-xs text-[#8b949e] mt-1">
+                    {locale === 'ar' ? 'تهيئة وتفصيل بيانات الشركاء التجاريين وحدود الائتمان ومتابعة ديونهم الإجمالية' : 'View credit limit payment terms, details, and totals balances'}
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <div className="flex rounded-lg border border-[#30363d] p-0.5 bg-[#0d1117]">
+                    <button onClick={() => setPartnerTypeFilter('customer')} className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${partnerTypeFilter === 'customer' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e]'}`}>
+                      {locale === 'ar' ? 'العملاء' : 'Customers'}
+                    </button>
+                    <button onClick={() => setPartnerTypeFilter('supplier')} className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${partnerTypeFilter === 'supplier' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e]'}`}>
+                      {locale === 'ar' ? 'الموردين' : 'Suppliers'}
+                    </button>
+                  </div>
+                  <button
+                    onClick={() => setShowPartnerModal(true)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer"
+                  >
+                    <Plus size={16} />
+                    <span>{locale === 'ar' ? 'إضافة جديد' : 'Add New'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Search */}
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8b949e]">
+                  <Search size={18} />
+                </div>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={locale === 'ar' ? 'البحث برمز الحساب أو اسم الشريك...' : 'Search by code or name...'}
+                  className="w-full pl-10 pr-4 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                />
+              </div>
+
+              {/* List */}
+              <div className="border border-[#30363d] rounded-lg overflow-x-auto bg-[#0d1117]">
+                <table className="w-full text-sm">
+                  <thead className="bg-[#161b22] text-[#8b949e]">
+                    <tr>
+                      <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الرمز' : 'Code'}</th>
+                      <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الاسم الكامل' : 'Name'}</th>
+                      <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الهاتف' : 'Phone'}</th>
+                      <th className="py-2 px-3 text-start">{locale === 'ar' ? 'العنوان' : 'Address'}</th>
+                      <th className="py-2 px-3 text-start w-32">{locale === 'ar' ? 'الرصيد الحالي' : 'Current Balance'}</th>
+                      <th className="py-2 px-3 text-center w-36">{locale === 'ar' ? 'العمليات' : 'Actions'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#21262d]">
+                    {filteredPartners.map(p => (
+                      <tr key={p.id} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                        <td className="p-3 text-start font-bold text-teal-400">{p.code}</td>
+                        <td className="p-3 text-start text-[#f0f6fc] font-sans font-medium text-sm">{p.name}</td>
+                        <td className="p-3 text-start text-[#8b949e]">{p.phone || '-'}</td>
+                        <td className="p-3 text-start text-[#8b949e] font-sans">{p.address || '-'}</td>
+                        <td className="p-3 text-start font-bold text-teal-400">{p.current_balance.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</td>
+                        <td className="p-3 text-center flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => handleStartEditPartner(p)}
+                            className="px-2.5 py-1 rounded bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 text-xs transition-all cursor-pointer font-sans"
+                          >
+                            {locale === 'ar' ? 'تعديل' : 'Edit'}
+                          </button>
+                          <button
+                            onClick={() => handleDeletePartner(p.id)}
+                            className="px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-all cursor-pointer font-sans"
+                          >
+                            {locale === 'ar' ? 'حذف' : 'Delete'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Partner Modal */}
+              {showPartnerModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+                    <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+                      <h3 className="text-md font-bold text-[#f0f6fc]">
+                        {partnerTypeFilter === 'customer' 
+                          ? (locale === 'ar' ? 'إضافة عميل جديد للدليل' : 'Add New Customer Profile')
+                          : (locale === 'ar' ? 'إضافة مورد جديد للدليل' : 'Add New Supplier Profile')}
+                      </h3>
+                      <button onClick={() => setShowPartnerModal(false)} className="text-[#8b949e] text-xl">&times;</button>
+                    </div>
+                    <form onSubmit={handleCreatePartner} className="p-6 space-y-4 text-start">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'}</label>
+                        <input type="text" required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'}</label>
+                        <input type="text" required value={partName} onChange={(e) => setPartName(e.target.value)} placeholder={locale === 'ar' ? 'شركة الاستيراد المميزة' : 'Partner business name'} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رقم الهاتف' : 'Phone'}</label>
+                          <input type="text" value={partPhone} onChange={(e) => setPartPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العنوان الجغرافي' : 'Address'}</label>
+                          <input type="text" value={partAddress} onChange={(e) => setPartAddress(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      {partnerTypeFilter === 'customer' && (
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سقف الائتمان المدين المسموح' : 'Credit Limit (ILS)'}</label>
+                          <input type="number" value={partLimit} onChange={(e) => setPartLimit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      )}
+
+                      <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
+                        <button type="button" onClick={() => setShowPartnerModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e]">{t('cancel')}</button>
+                        <button type="submit" className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold">{t('save')}</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* Edit Partner Modal */}
+              {showEditPartnerModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+                    <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+                      <h3 className="text-md font-bold text-[#f0f6fc]">
+                        {partnerTypeFilter === 'customer' 
+                          ? (locale === 'ar' ? 'تعديل العميل' : 'Edit Customer Profile')
+                          : (locale === 'ar' ? 'تعديل المورد' : 'Edit Supplier Profile')}
+                      </h3>
+                      <button onClick={() => { setShowEditPartnerModal(false); setEditingPartnerId(null); }} className="text-[#8b949e] text-xl">&times;</button>
+                    </div>
+                    <form onSubmit={handleEditPartnerSubmit} className="p-6 space-y-4 text-start">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'}</label>
+                        <input type="text" required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'}</label>
+                        <input type="text" required value={partName} onChange={(e) => setPartName(e.target.value)} placeholder={locale === 'ar' ? 'شركة الاستيراد المميزة' : 'Partner business name'} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رقم الهاتف' : 'Phone'}</label>
+                          <input type="text" value={partPhone} onChange={(e) => setPartPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العنوان الجغرافي' : 'Address'}</label>
+                          <input type="text" value={partAddress} onChange={(e) => setPartAddress(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      {partnerTypeFilter === 'customer' && (
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سقف الائتمان المدين المسموح' : 'Credit Limit (ILS)'}</label>
+                          <input type="number" value={partLimit} onChange={(e) => setPartLimit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      )}
+
+                      <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
+                        <button type="button" onClick={() => { setShowEditPartnerModal(false); setEditingPartnerId(null); }} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e]">{t('cancel')}</button>
+                        <button type="submit" className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold">{t('save')}</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </main>
+      {/* Mobile Bottom Navigation Bar */}
+      <div className="fixed bottom-0 left-0 right-0 h-16 bg-[#161b22] border-t border-[#30363d] flex items-center justify-around md:hidden no-print z-40 px-2">
+        <button
+          onClick={() => setActiveTab('dashboard')}
+          className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
+            activeTab === 'dashboard' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+          }`}
+        >
+          <LayoutDashboard size={20} />
+          <span className="text-[10px] mt-1">{t('dashboard')}</span>
+        </button>
+        
+        <button
+          onClick={() => setActiveTab('invoices')}
+          className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
+            activeTab === 'invoices' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+          }`}
+        >
+          <Receipt size={20} />
+          <span className="text-[10px] mt-1">{locale === 'ar' ? 'الفواتير' : 'Invoices'}</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('products')}
+          className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
+            activeTab === 'products' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+          }`}
+        >
+          <Package size={20} />
+          <span className="text-[10px] mt-1">{t('products')}</span>
+        </button>
+
+        {user.role === 'Administrator' && (
+          <button
+            onClick={() => setActiveTab('settings')}
+            className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
+              activeTab === 'settings' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+            }`}
+          >
+            <Settings size={20} />
+            <span className="text-[10px] mt-1">{t('settings')}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Dedicated Print View for Product Stock Card */}
+      {showMovementModal && traceData && (
+        <div className="hidden print:block w-full bg-white text-black p-8 font-sans text-start" style={{ direction: locale === 'ar' ? 'rtl' : 'ltr' }}>
+          <div className="text-center space-y-4 pb-6 border-b border-gray-300">
+            <h2 className="text-xl font-bold uppercase">{locale === 'ar' ? 'تقرير كارت حركة الصنف' : 'Product Stock Card Report'}</h2>
+            <p className="text-xs text-gray-500">
+              {locale === 'ar' ? `تاريخ الطباعة: ${new Date().toLocaleString()}` : `Print Date: ${new Date().toLocaleString()}`}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 py-6 text-sm">
+            <div>
+              <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'رمز الصنف:' : 'Item Code:'}</span>
+              <span className="font-bold">{traceData.product.code}</span>
+            </div>
+            <div>
+              <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'اسم الصنف:' : 'Item Name:'}</span>
+              <span>{locale === 'ar' ? traceData.product.name_ar : traceData.product.name_en}</span>
+            </div>
+            <div>
+              <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'الرصيد الحالي:' : 'Current Stock:'}</span>
+              <span className="font-bold">{traceData.product.current_stock} {traceData.product.base_unit}</span>
+            </div>
+            <div>
+              <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'متوسط التكلفة:' : 'Average Cost:'}</span>
+              <span className="font-bold">{(traceData.product.average_cost || 0).toFixed(2)} ₪</span>
+            </div>
+            <div>
+              <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'آخر سعر شراء:' : 'Last Purchase Price:'}</span>
+              <span>{(traceData.product.last_purchase_price || 0).toFixed(2)} ₪</span>
+            </div>
+            <div>
+              <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'آخر سعر بيع:' : 'Last Sale Price:'}</span>
+              <span>{(traceData.product.last_sale_price || 0).toFixed(2)} ₪</span>
+            </div>
+            <div>
+              <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'قيمة المخزون:' : 'Inventory Value:'}</span>
+              <span className="font-bold">{(traceData.product.inventory_value || 0).toFixed(2)} ₪</span>
+            </div>
+          </div>
+
+          <h3 className="text-md font-bold mt-6 mb-3 border-b pb-2">{locale === 'ar' ? 'تفاصيل الحركة التاريخية' : 'Historical Stock Movements'}</h3>
+          <table className="w-full text-xs text-left border-collapse border border-gray-300">
+            <thead>
+              <tr className="bg-gray-100 border-b">
+                <th className="p-2 border border-gray-300 text-start">{locale === 'ar' ? 'التاريخ' : 'Date'}</th>
+                <th className="p-2 border border-gray-300 text-start">{locale === 'ar' ? 'العملية' : 'Type'}</th>
+                <th className="p-2 border border-gray-300 text-start">{locale === 'ar' ? 'رقم الفاتورة/المرجع' : 'Invoice Number'}</th>
+                <th className="p-2 border border-gray-300 text-start">{locale === 'ar' ? 'العميل' : 'Customer'}</th>
+                <th className="p-2 border border-gray-300 text-start">{locale === 'ar' ? 'المورد' : 'Supplier'}</th>
+                <th className="p-2 border border-gray-300 text-right">{locale === 'ar' ? 'الكمية' : 'Quantity'}</th>
+                <th className="p-2 border border-gray-300 text-right">{locale === 'ar' ? 'سعر التكلفة' : 'Cost'}</th>
+                <th className="p-2 border border-gray-300 text-right">{locale === 'ar' ? 'سعر البيع' : 'Selling Price'}</th>
+                <th className="p-2 border border-gray-300 text-start">{locale === 'ar' ? 'المستخدم' : 'User'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {traceData.movements.map((m: any) => {
+                const isAddition = ['Purchase', 'Sale Return', 'Adjustment In', 'Opening Stock'].includes(m.movement_type);
+                const qtyValue = m.quantity < 0 ? -m.quantity : m.quantity;
+                return (
+                  <tr key={m.id} className="border-b">
+                    <td className="p-2 border border-gray-300 text-start">{m.movement_date.split(' ')[0]}</td>
+                    <td className="p-2 border border-gray-300 text-start">{m.movement_type}</td>
+                    <td className="p-2 border border-gray-300 text-start font-bold">{m.ref_no}</td>
+                    <td className="p-2 border border-gray-300 text-start">{m.movement_type === 'Sale' ? (m.partner_name || '-') : '-'}</td>
+                    <td className="p-2 border border-gray-300 text-start">{m.movement_type === 'Purchase' ? (m.partner_name || '-') : '-'}</td>
+                    <td className="p-2 border border-gray-300 text-right font-bold">{isAddition ? `+${qtyValue}` : `-${qtyValue}`}</td>
+                    <td className="p-2 border border-gray-300 text-right">{(m.cost_price || 0).toFixed(2)} ₪</td>
+                    <td className="p-2 border border-gray-300 text-right">{(m.sales_price || 0).toFixed(2)} ₪</td>
+                    <td className="p-2 border border-gray-300 text-start">{m.created_by || '-'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <EventListeners
+        setActiveTab={setActiveTab}
+        setSelectedInvoiceNo={setSelectedInvoiceNo}
+        setSelectedInvoiceType={setSelectedInvoiceType}
+        setShowInvoiceDetailsModal={setShowInvoiceDetailsModal}
+        setTraceProductId={setTraceProductId}
+        setShowMovementModal={setShowMovementModal}
+        fetchTraceData={fetchTraceData}
+        setPartnerTypeFilter={setPartnerTypeFilter}
+        setSelectedJournalId={setSelectedJournalId}
+        setInvoiceInitialType={setInvoiceInitialType}
+      />
+    </div>
+  );
+}

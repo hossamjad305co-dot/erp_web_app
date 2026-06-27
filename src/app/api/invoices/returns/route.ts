@@ -1,0 +1,446 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getRequestUser, hasApiPermission } from '@/services/api-guard';
+import { getDb } from '@/services/db';
+import { InventoryEngine } from '@/services/inventory-engine';
+import { AccountingEngine } from '@/services/accounting-engine';
+
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const {
+      type, // 'Sales' or 'Purchase'
+      originalInvoiceNo,
+      partnerId, // customerId or supplierId
+      returnDate,
+      paymentType, // 'Cash', 'Credit'
+      refundMethod, // 'Cash' (refund cash), 'Store Credit' (credit balance)
+      currency,
+      exchangeRate,
+      subtotal,
+      discount,
+      tax,
+      taxRate,
+      grandTotal,
+      paymentAccount, // for cash refunds (e.g. 1001 or 1002)
+      reason,
+      notes,
+      items // Array of { productId, quantity, unitPrice, unitUsed }
+    } = await req.json();
+
+    if (!type || !partnerId || !items || items.length === 0) {
+      return NextResponse.json({ message: 'Required fields are missing.' }, { status: 400 });
+    }
+
+    const db = await getDb();
+    const rate = Number(exchangeRate || 1.0);
+    const totalAmt = Number(grandTotal);
+
+    // Verify permissions
+    const permissionModule = type === 'Sales' ? 'Sales_Invoices' : 'Purchase_Invoices';
+    const isAuthorized = await hasApiPermission(user, permissionModule, 'add');
+    if (!isAuthorized) {
+      return NextResponse.json({ message: 'Access Denied: Insufficient permissions.' }, { status: 403 });
+    }
+
+    // 1. Validate returned quantity against original invoice (if originalInvoiceNo is provided)
+    if (originalInvoiceNo) {
+      const origItemTable = type === 'Sales' ? 'sales_invoice_items' : 'purchase_invoice_items';
+      for (const item of items) {
+        const origItems = await db.query<any>(
+          `SELECT quantity FROM ${origItemTable} WHERE invoice_no = ? AND product_id = ?`,
+          [originalInvoiceNo, item.productId]
+        );
+        const origQty = origItems.length > 0 ? origItems[0].quantity : 0;
+        
+        // Sum any already returned quantities for this product and invoice
+        const returnTable = type === 'Sales' ? 'sales_returns' : 'purchase_returns';
+        const returnItemTable = type === 'Sales' ? 'sales_return_items' : 'purchase_return_items';
+        const returnColumn = type === 'Sales' ? 'return_no' : 'return_no';
+        
+        const prevReturns = await db.query<any>(
+          `SELECT SUM(ri.quantity) as total_returned 
+           FROM ${returnItemTable} ri
+           JOIN ${returnTable} r ON ri.return_no = r.return_no
+           WHERE r.original_invoice_no = ? AND ri.product_id = ? AND r.company_id = ?`,
+          [originalInvoiceNo, item.productId, user.companyId]
+        );
+        const prevQty = prevReturns.length > 0 ? (prevReturns[0].total_returned || 0) : 0;
+
+        if (Number(item.quantity) + prevQty > origQty) {
+          return NextResponse.json(
+            { message: `Return quantity (${item.quantity}) exceeds original invoiced quantity (${origQty}) minus previous returns (${prevQty}) for product ID ${item.productId}.` },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
+    // 2. Generate Return Document Number
+    const prefix = type === 'Sales' ? 'RET-' : 'PRET-';
+    const returnTable = type === 'Sales' ? 'sales_returns' : 'purchase_returns';
+    const lastReturns = await db.query<any>(
+      `SELECT return_no FROM ${returnTable} 
+       WHERE company_id = ? AND return_no LIKE ? 
+       ORDER BY return_no DESC LIMIT 1`,
+      [user.companyId, `${prefix}%`]
+    );
+    let nextNum = 1;
+    if (lastReturns.length > 0) {
+      const lastNo = lastReturns[0].return_no;
+      const numPart = lastNo.substring(prefix.length);
+      const parsedNum = parseInt(numPart, 10);
+      if (!isNaN(parsedNum)) {
+        nextNum = parsedNum + 1;
+      }
+    }
+    const returnNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
+
+    // Start transaction
+    await db.beginTransaction();
+    try {
+      // 3. Write Return Header
+      if (type === 'Sales') {
+        await db.execute(
+          `INSERT INTO sales_returns (
+            return_no, company_id, return_date, original_invoice_no, customer_id, payment_type, 
+            currency, exchange_rate, subtotal, discount, tax, tax_rate, grand_total, refund_method, reason, notes, created_by
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            returnNo,
+            user.companyId,
+            returnDate,
+            originalInvoiceNo || null,
+            partnerId,
+            paymentType,
+            currency,
+            rate,
+            subtotal || 0,
+            discount || 0,
+            tax || 0,
+            taxRate !== undefined ? Number(taxRate) : 0.16,
+            totalAmt,
+            refundMethod,
+            reason || null,
+            notes || `Sales Return / مردودات مبيعات رقم ${returnNo}`,
+            user.username
+          ]
+        );
+      } else {
+        await db.execute(
+          `INSERT INTO purchase_returns (
+            return_no, company_id, return_date, original_invoice_no, supplier_id, payment_type, 
+            currency, exchange_rate, subtotal, discount, tax, tax_rate, grand_total, refund_method, reason, notes, created_by
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            returnNo,
+            user.companyId,
+            returnDate,
+            originalInvoiceNo || null,
+            partnerId,
+            paymentType,
+            currency,
+            rate,
+            subtotal || 0,
+            discount || 0,
+            tax || 0,
+            taxRate !== undefined ? Number(taxRate) : 0.16,
+            totalAmt,
+            refundMethod,
+            reason || null,
+            notes || `Purchase Return / مردودات مشتريات رقم ${returnNo}`,
+            user.username
+          ]
+        );
+      }
+
+      // 4. Write return items and adjust stock levels
+      const returnItemTable = type === 'Sales' ? 'sales_return_items' : 'purchase_return_items';
+      let totalCostILS = 0;
+
+      for (const item of items) {
+        const itemSubtotal = Number(item.quantity) * Number(item.unitPrice);
+        
+        // Fetch product cost price for sales returns profit calculation
+        const prodRows = await db.query<any>(
+          `SELECT purchase_price, base_unit, conversion_factor FROM products WHERE id = ? AND company_id = ?`,
+          [item.productId, user.companyId]
+        );
+        const prod = prodRows[0];
+        const factor = item.unitUsed === prod.base_unit ? 1.0 : (prod.conversion_factor || 1.0);
+        const costPriceILS = prod.purchase_price || 0;
+        const baseQty = Number(item.quantity) * factor;
+        const itemCostILS = baseQty * costPriceILS;
+        totalCostILS += itemCostILS;
+
+        if (type === 'Sales') {
+          await db.execute(
+            `INSERT INTO sales_return_items (return_no, product_id, quantity, unit_price, unit_used, subtotal, cost_price, profit) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+            [
+              returnNo,
+              item.productId,
+              item.quantity,
+              item.unitPrice,
+              item.unitUsed,
+              itemSubtotal,
+              costPriceILS,
+              (itemSubtotal * rate) - itemCostILS
+            ]
+          );
+        } else {
+          await db.execute(
+            `INSERT INTO purchase_return_items (return_no, product_id, quantity, unit_price, unit_used, subtotal) 
+             VALUES (?, ?, ?, ?, ?, ?);`,
+            [
+              returnNo,
+              item.productId,
+              item.quantity,
+              item.unitPrice,
+              item.unitUsed,
+              itemSubtotal
+            ]
+          );
+        }
+
+        // Adjust stock
+        // Sales Return: stock goes UP. Purchase Return: stock goes DOWN.
+        await InventoryEngine.recordMovement({
+          companyId: user.companyId,
+          productId: item.productId,
+          movementType: type === 'Sales' ? 'Sale Return' : 'Purchase Return',
+          refNo: returnNo,
+          quantity: item.quantity,
+          unitUsed: item.unitUsed,
+          costPrice: item.unitPrice,
+          salesPrice: type === 'Sales' ? item.unitPrice : 0,
+          notes: `Return Document / مردودات بموجب سند رقم ${returnNo}`,
+          operator: user.username
+        });
+      }
+
+      // 5. Compile Double-Entry Accounting entries
+      const grandTotalILS = totalAmt * rate;
+      const subtotalILS = (Number(subtotal) - Number(discount || 0)) * rate;
+      const taxAmountILS = Number(tax || 0) * rate;
+      const jvLines = [];
+
+      if (type === 'Sales') {
+        // Sales Return: Debit Sales Returns Revenue 4002, Debit VAT Tax Liability 2200
+        // Credit: Customer Receivables 1200 (if Store Credit) or Cashbox/Bank (if Cash refund)
+        jvLines.push({
+          accountCode: '4002', // Sales Returns
+          debit: subtotalILS,
+          credit: 0,
+          notes: `Sales Returns (excl. VAT) / مردودات مبيعات سند رقم ${returnNo}`
+        });
+
+        if (taxAmountILS > 0) {
+          jvLines.push({
+            accountCode: '2200', // VAT Liability
+            debit: taxAmountILS,
+            credit: 0,
+            notes: `VAT Tax Reversed on returns / عكس ضريبة المبيعات سند رقم ${returnNo}`
+          });
+        }
+
+        const refundAccount = refundMethod === 'Store Credit' ? '1200' : (paymentAccount || '1001');
+        jvLines.push({
+          accountCode: refundAccount,
+          debit: 0,
+          credit: grandTotalILS,
+          notes: refundMethod === 'Store Credit' 
+            ? `Customer account credit for returns / قيد ذمة العميل لمردودات مبيعات رقم ${returnNo}`
+            : `Cash refund for sales return / دفع نقدي مردودات مبيعات رقم ${returnNo}`
+        });
+
+        // Reverse COGS: Debit Inventory 1300, Credit COGS 5003
+        if (totalCostILS > 0) {
+          jvLines.push({
+            accountCode: '1300',
+            debit: totalCostILS,
+            credit: 0,
+            notes: `Restock inventory value / إرجاع قيمة بضاعة للمخازن سند رقم ${returnNo}`
+          });
+          jvLines.push({
+            accountCode: '5003',
+            debit: 0,
+            credit: totalCostILS,
+            notes: `COGS reversal / عكس تكلفة المبيعات سند رقم ${returnNo}`
+          });
+        }
+      } else {
+        // Purchase Return: Debit Supplier Payables 2100 (if Credit) or Debit Cashbox/Bank (if Cash refund)
+        // Credit: Purchase Returns 5002, Credit VAT Liability 2200
+        const refundAccount = refundMethod === 'Store Credit' ? '2100' : (paymentAccount || '1001');
+        jvLines.push({
+          accountCode: refundAccount,
+          debit: grandTotalILS,
+          credit: 0,
+          notes: refundMethod === 'Store Credit'
+            ? `Debit supplier account for returns / قيد ذمة المورد لمردودات مشتريات رقم ${returnNo}`
+            : `Cash refund received for purchase return / قبض نقدي مردودات مشتريات رقم ${returnNo}`
+        });
+
+        jvLines.push({
+          accountCode: '5002', // Purchase Returns
+          debit: 0,
+          credit: subtotalILS,
+          notes: `Purchase Returns (excl. VAT) / مردودات مشتريات سند رقم ${returnNo}`
+        });
+
+        if (taxAmountILS > 0) {
+          jvLines.push({
+            accountCode: '2200',
+            debit: 0,
+            credit: taxAmountILS,
+            notes: `Input VAT reversed on returns / عكس ضريبة المشتريات سند رقم ${returnNo}`
+          });
+        }
+      }
+
+      // Post JV
+      const journalId = await AccountingEngine.postJournalEntry({
+        companyId: user.companyId,
+        entryDate: returnDate,
+        refType: 'Invoice',
+        refNo: returnNo,
+        description: `${type === 'Sales' ? 'Sales' : 'Purchase'} Return Invoice / قيد مردودات رقم ${returnNo}`,
+        operator: user.username,
+        lines: jvLines
+      });
+
+      // 6. Update Customer/Supplier Balance in profile if refund method is Store Credit
+      if (refundMethod === 'Store Credit') {
+        if (type === 'Sales') {
+          // Decrement customer outstanding balance
+          await db.execute(
+            `UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
+            [totalAmt, partnerId, user.companyId]
+          );
+        } else {
+          // Decrement supplier outstanding balance
+          await db.execute(
+            `UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
+            [totalAmt, partnerId, user.companyId]
+          );
+        }
+      }
+
+      // 7. Write Cashbox Transaction if refund method is Cash
+      if (refundMethod === 'Cash') {
+        const pAccount = paymentAccount || '1001';
+        await db.execute(
+          `INSERT INTO cashbox_transactions (
+            company_id, ref_no, transaction_date, account_code, party_type, party_id, amount, transaction_type, 
+            notes, currency, exchange_rate, created_by, source_type, source_id, invoice_no
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            user.companyId,
+            returnNo,
+            returnDate,
+            pAccount,
+            type === 'Sales' ? 'Customer' : 'Supplier',
+            partnerId,
+            totalAmt,
+            type === 'Sales' ? 'Payment' : 'Receipt', // Sales return refund pays cash OUT (Payment). Purchase return refund gets cash IN (Receipt).
+            notes || `${type === 'Sales' ? 'Refund Cash for Sales Return' : 'Refund Cash Received for Purchase Return'} رقم ${returnNo}`,
+            currency,
+            rate,
+            user.username,
+            type === 'Sales' ? 'Sales Return' : 'Purchase Return',
+            returnNo,
+            originalInvoiceNo || null
+          ]
+        );
+      }
+
+      // Log action
+      await db.execute(
+        `INSERT INTO audit_logs (company_id, operator, action_type, details) VALUES (?, ?, ?, ?)`,
+        [
+          user.companyId,
+          user.username,
+          type === 'Sales' ? 'Sales Return Posted' : 'Purchase Return Posted',
+          `Posted return invoice ${returnNo} for ${type === 'Sales' ? 'Customer' : 'Supplier'} ID ${partnerId}. Total: ${totalAmt} ${currency}.`
+        ]
+      );
+
+      await db.commit();
+      
+      return NextResponse.json({
+        message: 'Return invoice posted successfully / تم ترحيل فاتورة المردودات بنجاح',
+        returnNo,
+        journalId
+      });
+    } catch (txErr) {
+      await db.rollback();
+      throw txErr;
+    }
+  } catch (err: any) {
+    console.error('Return invoice error:', err);
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const type = searchParams.get('type') || 'Sales';
+    const returnNo = searchParams.get('returnNo');
+
+    const db = await getDb();
+
+    if (returnNo) {
+      const table = type === 'Sales' ? 'sales_returns' : 'purchase_returns';
+      const partnerJoin = type === 'Sales' ? 'customers c ON r.customer_id = c.id' : 'suppliers s ON r.supplier_id = s.id';
+      const selectFields = type === 'Sales' ? 'r.*, c.name as customer_name, c.code as customer_code' : 'r.*, s.name as supplier_name, s.code as supplier_code';
+
+      const rows = await db.query<any>(
+        `SELECT ${selectFields} FROM ${table} r
+         LEFT JOIN ${partnerJoin}
+         WHERE r.return_no = ? AND r.company_id = ?`,
+        [returnNo, user.companyId]
+      );
+
+      if (rows.length === 0) {
+        return NextResponse.json({ message: 'Return not found' }, { status: 404 });
+      }
+
+      const itemTable = type === 'Sales' ? 'sales_return_items' : 'purchase_return_items';
+      const items = await db.query<any>(
+        `SELECT ri.*, p.name_ar, p.name_en, p.code 
+         FROM ${itemTable} ri
+         JOIN products p ON ri.product_id = p.id
+         WHERE ri.return_no = ?`,
+        [returnNo]
+      );
+
+      return NextResponse.json({ returnInvoice: rows[0], items });
+    } else {
+      const table = type === 'Sales' ? 'sales_returns' : 'purchase_returns';
+      const partnerJoin = type === 'Sales' ? 'customers c ON r.customer_id = c.id' : 'suppliers s ON r.supplier_id = s.id';
+      const selectFields = type === 'Sales' ? 'r.*, c.name as customer_name' : 'r.*, s.name as supplier_name';
+
+      const returns = await db.query<any>(
+        `SELECT ${selectFields} FROM ${table} r
+         LEFT JOIN ${partnerJoin}
+         WHERE r.company_id = ?
+         ORDER BY r.return_date DESC`,
+        [user.companyId]
+      );
+
+      return NextResponse.json({ returns });
+    }
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
