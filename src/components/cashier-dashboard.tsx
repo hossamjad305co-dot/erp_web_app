@@ -1,0 +1,793 @@
+'use client';
+
+import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from './rtl-provider';
+import { 
+  Barcode, Search, ShoppingBag, CreditCard, User, 
+  Plus, Minus, Trash2, Printer, XCircle, Pause, Play, CheckCircle2
+} from 'lucide-react';
+
+interface Product {
+  id: number;
+  code: string;
+  barcode: string;
+  name_ar: string;
+  name_en: string;
+  base_unit: string;
+  purchase_unit: string;
+  sales_unit: string;
+  purchase_price: number;
+  retail_price: number;
+  current_stock: number;
+}
+
+interface Customer {
+  id: number;
+  code: string;
+  name: string;
+  current_balance: number;
+}
+
+interface CartItem {
+  product: Product;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+  taxable: boolean; // new field: whether VAT applies to this line
+  taxRate: number; // per-line VAT rate (e.g., 0.16 for 16%)
+}
+
+export default function CashierDashboard() {
+  const { locale, t } = useTranslation();
+
+  // Directory lists
+  const [products, setProducts] = useState<Product[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  
+  // Cart & checkout
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [barcodeInput, setBarcodeInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
+  const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Bank' | 'Mixed'>('Cash');
+  const [paidAmount, setPaidAmount] = useState<string>('');
+  const [discountTotal, setDiscountTotal] = useState<string>('0');
+  
+  // App States
+  const [loading, setLoading] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [taxRate, setTaxRate] = useState(0.16); // Default 16% VAT
+  const [settings, setSettings] = useState<Record<string, string>>({});
+  
+  // Drafts / Hold sales
+  const [heldSales, setHeldSales] = useState<{ id: string; time: string; cart: CartItem[]; customerId: string }[]>([]);
+  
+  // Print preview
+  const [showPrintModal, setShowPrintModal] = useState(false);
+  const [lastInvoice, setLastInvoice] = useState<any>(null);
+
+  // Refs for keyboard controls
+  const barcodeRef = useRef<HTMLInputElement>(null);
+  const paidAmountRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    fetchDirectoryData();
+    // Focus barcode on load
+    setTimeout(() => {
+      barcodeRef.current?.focus();
+    }, 100);
+
+    // Keyboard listener for shortcuts
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F8') {
+        e.preventDefault();
+        handleCompleteSale();
+      } else if (e.key === 'F9') {
+        e.preventDefault();
+        barcodeRef.current?.focus();
+      } else if (e.key === 'F2') {
+        e.preventDefault();
+        handleCancelSale();
+      } else if (e.key === 'F4') {
+        e.preventDefault();
+        handleHoldSale();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Update paidAmount automatically when cart or discount changes
+  const subtotal = cart.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+  const discountVal = Number(discountTotal) || 0;
+  // Tax per line based on taxable flag and taxRate
+  const taxAmount = cart.reduce((sum, item) => {
+    if (item.taxable) {
+      return sum + (item.quantity * item.unitPrice * (item.taxRate ?? taxRate));
+    }
+    return sum;
+  }, 0);
+  const grandTotal = Math.max(0, subtotal - discountVal + taxAmount);
+  
+  useEffect(() => {
+    if (paymentMethod !== 'Mixed') {
+      setPaidAmount(grandTotal.toFixed(2));
+    }
+  }, [grandTotal, paymentMethod]);
+
+  const fetchDirectoryData = async () => {
+    try {
+      const [prodRes, custRes, settingsRes] = await Promise.all([
+        fetch('/api/products'),
+        fetch('/api/partners/customers'),
+        fetch('/api/settings')
+      ]);
+
+      if (prodRes.ok) {
+        const prodData = await prodRes.json();
+        setProducts(prodData.products || []);
+      }
+      if (custRes.ok) {
+        const custData = await custRes.json();
+        const custs: Customer[] = custData.customers || [];
+        setCustomers(custs);
+        
+        // Find C1001 walk-in customer and set as default
+        const walkIn = custs.find(c => c.code === 'C1001');
+        if (walkIn) {
+          setSelectedCustomerId(String(walkIn.id));
+        } else if (custs.length > 0) {
+          setSelectedCustomerId(String(custs[0].id));
+        }
+      }
+      if (settingsRes.ok) {
+        const settingsData = await settingsRes.json();
+        setSettings(settingsData.settings || {});
+        if (settingsData.settings['Tax Rate']) {
+          setTaxRate(Number(settingsData.settings['Tax Rate']) || 0.16);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching directory data:', err);
+    }
+  };
+
+  // Barcode input scan handler
+  const handleBarcodeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!barcodeInput.trim()) return;
+
+    const trimmed = barcodeInput.trim();
+    // Search by barcode or code
+    const prod = products.find(p => p.barcode === trimmed || p.code.toLowerCase() === trimmed.toLowerCase());
+    
+    if (prod) {
+      addToCart(prod);
+      setSuccessMsg(locale === 'ar' ? `تمت إضافة: ${prod.name_ar}` : `Added: ${prod.name_en}`);
+      setErrorMsg('');
+    } else {
+      setErrorMsg(locale === 'ar' ? `المنتج بالرمز ${trimmed} غير موجود` : `Product with code ${trimmed} not found`);
+      setSuccessMsg('');
+    }
+    
+    setBarcodeInput('');
+    barcodeRef.current?.focus();
+  };
+
+  // Search input handler
+  const handleSearchChange = (val: string) => {
+    setSearchQuery(val);
+    if (!val.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    const query = val.toLowerCase();
+    const filtered = products.filter(p => 
+      p.code.toLowerCase().includes(query) ||
+      (p.barcode && p.barcode.includes(query)) ||
+      p.name_ar.toLowerCase().includes(query) ||
+      p.name_en.toLowerCase().includes(query)
+    );
+    setSearchResults(filtered.slice(0, 10));
+  };
+
+  const addToCart = (prod: Product) => {
+    const existing = cart.find(item => item.product.id === prod.id);
+    if (existing) {
+      setCart(cart.map(item => 
+        item.product.id === prod.id 
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      ));
+    } else {
+      setCart([...cart, { product: prod, quantity: 1, unitPrice: prod.retail_price, discount: 0, taxable: true, taxRate: taxRate }]);
+    }
+    setSearchQuery('');
+    setSearchResults([]);
+    barcodeRef.current?.focus();
+  };
+
+  const updateCartQty = (productId: number, qty: number) => {
+    if (qty <= 0) {
+      setCart(cart.filter(item => item.product.id !== productId));
+      return;
+    }
+    setCart(cart.map(item => 
+      item.product.id === productId ? { ...item, quantity: qty } : item
+    ));
+  };
+
+  const updateCartPrice = (productId: number, price: number) => {
+    setCart(cart.map(item => 
+      item.product.id === productId ? { ...item, unitPrice: price } : item
+    ));
+  };
+
+  const removeFromCart = (productId: number) => {
+    setCart(cart.filter(item => item.product.id !== productId));
+  };
+
+  const handleCancelSale = () => {
+    if (cart.length === 0) return;
+    const confirmMsg = locale === 'ar' ? 'هل أنت متأكد من إلغاء العملية الحالية؟' : 'Are you sure you want to cancel the current sale?';
+    if (window.confirm(confirmMsg)) {
+      setCart([]);
+      setDiscountTotal('0');
+      setSuccessMsg('');
+      setErrorMsg('');
+      barcodeRef.current?.focus();
+    }
+  };
+
+  const handleHoldSale = () => {
+    if (cart.length === 0) {
+      setErrorMsg(locale === 'ar' ? 'السلة فارغة حالياً' : 'Cart is empty');
+      return;
+    }
+    const newHold = {
+      id: 'HOLD-' + Math.floor(Math.random() * 9000 + 1000),
+      time: new Date().toLocaleTimeString(),
+      cart: [...cart],
+      customerId: selectedCustomerId
+    };
+    setHeldSales([...heldSales, newHold]);
+    setCart([]);
+    setDiscountTotal('0');
+    setSuccessMsg(locale === 'ar' ? `تم تعليق العملية برقم: ${newHold.id}` : `Sale suspended with ID: ${newHold.id}`);
+    setErrorMsg('');
+    barcodeRef.current?.focus();
+  };
+
+  const resumeHeldSale = (holdId: string) => {
+    const held = heldSales.find(h => h.id === holdId);
+    if (!held) return;
+    setCart(held.cart);
+    setSelectedCustomerId(held.customerId);
+    setHeldSales(heldSales.filter(h => h.id !== holdId));
+    setSuccessMsg(locale === 'ar' ? `تم استئناف العملية: ${holdId}` : `Resumed suspended sale: ${holdId}`);
+    barcodeRef.current?.focus();
+  };
+
+  const handleCompleteSale = async () => {
+    setErrorMsg('');
+    setSuccessMsg('');
+
+    if (cart.length === 0) {
+      setErrorMsg(locale === 'ar' ? 'السلة فارغة. يرجى إضافة منتجات أولاً.' : 'Cart is empty. Please add items.');
+      return;
+    }
+    if (!selectedCustomerId) {
+      setErrorMsg(locale === 'ar' ? 'يرجى اختيار العميل.' : 'Please select customer.');
+      return;
+    }
+
+    const paidAmt = Number(paidAmount) || 0;
+    if (paidAmt < 0) {
+      setErrorMsg(locale === 'ar' ? 'المبلغ المدفوع غير صالح' : 'Invalid paid amount');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const prefix = settings['Prefix Sales Invoice'] || 'INV-';
+      const randomPart = Math.floor(Math.random() * 900000 + 100000);
+      const invoiceNo = `${prefix}${randomPart}`;
+
+      const payload = {
+        invoiceNo,
+        invoiceDate: new Date().toISOString().split('T')[0],
+        customerId: Number(selectedCustomerId),
+        paymentType: paymentMethod,
+        currency: 'ILS',
+        exchangeRate: 1.0,
+        subtotal,
+        discount: discountVal,
+        tax: taxAmount,
+        taxRate,
+        grandTotal,
+        paidAmount: paidAmt,
+        paymentAccount: paymentMethod === 'Bank' ? '1002' : '1001',
+        paymentDate: new Date().toISOString().split('T')[0],
+        paymentNotes: locale === 'ar' ? 'عملية بيع سريعة عبر واجهة الكاشير' : 'POS sale via cashier interface',
+        items: cart.map(item => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          unitUsed: item.product.sales_unit
+        }))
+      };
+
+      const res = await fetch('/api/invoices/sales', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Sale posting failed');
+      }
+
+      setSuccessMsg(locale === 'ar' ? 'تمت عملية البيع بنجاح!' : 'Sale completed successfully!');
+      setLastInvoice({
+        ...payload,
+        invoiceNo: data.invoiceNo || invoiceNo,
+        customerName: customers.find(c => String(c.id) === selectedCustomerId)?.name || 'زبون نقدي',
+        changeAmount: Math.max(0, paidAmt - grandTotal)
+      });
+
+      // Clear cart
+      setCart([]);
+      setDiscountTotal('0');
+      
+      setShowPrintModal(true);
+      fetchDirectoryData();
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Error occurred');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const changeAmt = Math.max(0, (Number(paidAmount) || 0) - grandTotal);
+  const remainingAmt = Math.max(0, grandTotal - (Number(paidAmount) || 0));
+
+  return (
+    <div className="space-y-6 text-start" style={{ direction: 'rtl' }}>
+      {successMsg && (
+        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
+          <CheckCircle2 size={16} />
+          <span>{successMsg}</span>
+        </div>
+      )}
+      {errorMsg && (
+        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
+          <XCircle size={16} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg flex flex-col space-y-4">
+          <div className="flex items-center justify-between border-b border-[#30363d] pb-3">
+            <h2 className="text-lg font-bold text-[#f0f6fc] flex items-center gap-2">
+              <ShoppingBag className="text-teal-400" size={20} />
+              <span>{locale === 'ar' ? 'سلة المبيعات الحالية' : 'Current Sales Cart'}</span>
+            </h2>
+            <div className="flex gap-2">
+              <span className="text-xs bg-[#21262d] text-[#8b949e] px-2 py-1 rounded">F9: باركود</span>
+              <span className="text-xs bg-[#21262d] text-[#8b949e] px-2 py-1 rounded">F8: دفع</span>
+              <span className="text-xs bg-[#21262d] text-[#8b949e] px-2 py-1 rounded">F4: تعليق</span>
+            </div>
+          </div>
+
+          <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
+            <div className="relative flex-1">
+              <Barcode className="absolute right-3 top-2.5 text-[#8b949e]" size={18} />
+              <input
+                ref={barcodeRef}
+                type="text"
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                placeholder={locale === 'ar' ? 'امسح الباركود أو اكتب رمز الصنف ثم اضغط Enter...' : 'Scan barcode or enter code...'}
+                className="w-full pr-10 pl-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono text-right"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-teal-400 hover:bg-teal-300 text-[#0d1117] rounded-lg font-semibold text-sm transition-all"
+            >
+              {locale === 'ar' ? 'إضافة' : 'Add'}
+            </button>
+          </form>
+
+          <div className="flex-1 border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] min-h-[300px]">
+            <table className="w-full text-sm">
+              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+                <tr>
+                  <th className="py-2 px-3 text-right">{locale === 'ar' ? 'الصنف' : 'Item'}</th>
+                  <th className="py-2 px-3 text-center w-28">{locale === 'ar' ? 'الكمية' : 'Qty'}</th>
+                  <th className="py-2 px-3 text-center w-28">{locale === 'ar' ? 'السعر (₪)' : 'Price'}</th>
+                  <th className="py-2 px-3 text-left w-28">{locale === 'ar' ? 'المجموع (₪)' : 'Total'}</th>
+                  <th className="py-2 px-2 text-center w-12">&nbsp;</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#21262d]">
+                {cart.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-[#8b949e] italic font-sans">
+                      {locale === 'ar' ? 'السلة فارغة. ابدأ بمسح الباركود أو البحث عن صنف' : 'Cart is empty. Scan products to start.'}
+                    </td>
+                  </tr>
+                ) : (
+                  cart.map((item) => (
+                    <tr key={item.product.id} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                      <td className="p-3 text-right">
+                        <span className="font-semibold text-[#f0f6fc] block font-sans text-start">
+                          {locale === 'ar' ? item.product.name_ar : item.product.name_en}
+                        </span>
+                        <span className="text-[10px] text-[#8b949e] block font-mono text-start">
+                          {item.product.code} {item.product.barcode ? `| ${item.product.barcode}` : ''}
+                        </span>
+                      </td>
+                      <td className="p-3 text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => updateCartQty(item.product.id, item.quantity - 1)}
+                            className="p-1 rounded bg-[#21262d] text-[#c9d1d9] hover:bg-[#30363d] cursor-pointer"
+                          >
+                            <Minus size={12} />
+                          </button>
+                          <input
+                            type="number"
+                            value={item.quantity}
+                            onChange={(e) => updateCartQty(item.product.id, Number(e.target.value) || 1)}
+                            className="w-12 text-center bg-[#0d1117] border border-[#30363d] rounded text-[#f0f6fc] font-bold py-0.5 text-xs focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => updateCartQty(item.product.id, item.quantity + 1)}
+                            className="p-1 rounded bg-[#21262d] text-[#c9d1d9] hover:bg-[#30363d] cursor-pointer"
+                          >
+                            <Plus size={12} />
+                          </button>
+                        </div>
+                      </td>
+                      <td className="p-3 text-center">
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={item.unitPrice}
+                          onChange={(e) => updateCartPrice(item.product.id, Number(e.target.value) || 0)}
+                          className="w-16 text-center bg-[#0d1117] border border-[#30363d] rounded text-[#f0f6fc] py-0.5 text-xs focus:outline-none"
+                        />
+                      </td>
+                      <td className="p-3 text-left font-bold text-teal-400">
+                        {(item.quantity * item.unitPrice).toFixed(2)}
+                      </td>
+                      <td className="p-3 text-center">
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.product.id)}
+                          className="text-red-400 hover:text-red-300 transition-all cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-4">
+            <h3 className="text-sm font-bold text-[#f0f6fc] flex items-center gap-1.5 border-b border-[#30363d] pb-2">
+              <Search size={16} className="text-teal-400" />
+              <span>{locale === 'ar' ? 'البحث السريع عن الأصناف' : 'Quick Item Search'}</span>
+            </h3>
+            
+            <div className="relative">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                placeholder={locale === 'ar' ? 'ابحث بالاسم أو الباركود...' : 'Search by name or code...'}
+                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 font-sans text-right"
+              />
+              {searchResults.length > 0 && (
+                <div className="absolute left-0 right-0 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl z-10 max-h-60 overflow-y-auto divide-y divide-[#21262d]">
+                  {searchResults.map(p => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => addToCart(p)}
+                      className="w-full text-right p-2.5 hover:bg-[#21262d] transition-all flex justify-between items-center text-xs text-start"
+                    >
+                      <div className="text-right">
+                        <p className="font-bold text-[#f0f6fc] font-sans text-start">{locale === 'ar' ? p.name_ar : p.name_en}</p>
+                        <p className="text-[10px] text-[#8b949e] font-mono text-start">{p.code} | {p.barcode || '-'}</p>
+                      </div>
+                      <span className="font-bold text-teal-400 font-mono">{p.retail_price.toFixed(2)} ₪</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-4">
+            <h3 className="text-sm font-bold text-[#f0f6fc] flex items-center gap-1.5 border-b border-[#30363d] pb-2">
+              <User size={16} className="text-teal-400" />
+              <span>{locale === 'ar' ? 'بيانات الزبون وطريقة الدفع' : 'Customer & Checkout details'}</span>
+            </h3>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                {locale === 'ar' ? 'العميل / المشتري' : 'Select Customer'}
+              </label>
+              <select
+                value={selectedCustomerId}
+                onChange={(e) => setSelectedCustomerId(e.target.value)}
+                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+              >
+                {customers.map(c => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                {locale === 'ar' ? 'طريقة الدفع' : 'Payment Method'}
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(['Cash', 'Bank', 'Mixed'] as const).map(method => (
+                  <button
+                    key={method}
+                    type="button"
+                    onClick={() => setPaymentMethod(method)}
+                    className={`py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                      paymentMethod === method
+                        ? 'border-teal-400 bg-teal-400/10 text-teal-400'
+                        : 'border-[#30363d] bg-[#0d1117] text-[#8b949e] hover:text-[#f0f6fc]'
+                    }`}
+                  >
+                    {method === 'Cash' ? (locale === 'ar' ? 'نقدي' : 'Cash') : method === 'Bank' ? (locale === 'ar' ? 'شيك/بنك' : 'Bank') : (locale === 'ar' ? 'مختلط' : 'Mixed')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-3 bg-[#0d1117] rounded-lg border border-[#30363d] text-xs space-y-2 font-mono">
+              <div className="flex justify-between">
+                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
+                <span className="font-bold text-[#f0f6fc]">{subtotal.toFixed(2)} ₪</span>
+              </div>
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'خصم إضافي:' : 'Extra Discount:'}</span>
+                <input
+                  type="number"
+                  value={discountTotal}
+                  onChange={(e) => setDiscountTotal(e.target.value)}
+                  className="w-16 text-left bg-[#161b22] border border-[#30363d] rounded text-[#f0f6fc] font-bold px-1.5 py-0.5 text-xs focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'ضريبة القيمة المضافة (16%):' : 'VAT (16%):'}</span>
+                <span className="font-bold text-[#f0f6fc]">{taxAmount.toFixed(2)} ₪</span>
+              </div>
+              <div className="border-t border-[#30363d] my-1"></div>
+              <div className="flex justify-between text-sm font-bold">
+                <span className="text-teal-400 font-sans">{locale === 'ar' ? 'المجموع النهائي:' : 'Net Total:'}</span>
+                <span className="text-teal-400">{grandTotal.toFixed(2)} ₪</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                  {locale === 'ar' ? 'المبلغ المقبوض' : 'Paid Amount'}
+                </label>
+                <input
+                  ref={paidAmountRef}
+                  type="number"
+                  step="0.01"
+                  disabled={paymentMethod !== 'Mixed'}
+                  value={paidAmount}
+                  onChange={(e) => setPaidAmount(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                  {remainingAmt > 0 
+                    ? (locale === 'ar' ? 'المتبقي ذمم' : 'Remaining') 
+                    : (locale === 'ar' ? 'المتبقي فكة' : 'Change')}
+                </label>
+                <div className={`w-full px-3 py-1.5 rounded-lg border text-sm font-bold font-mono text-center ${
+                  remainingAmt > 0 
+                    ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' 
+                    : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                }`}>
+                  {remainingAmt > 0 ? remainingAmt.toFixed(2) : changeAmt.toFixed(2)} ₪
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={handleCompleteSale}
+                disabled={loading}
+                className="col-span-2 py-2.5 bg-teal-400 hover:bg-teal-300 text-[#0d1117] rounded-lg font-bold text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+              >
+                <CreditCard size={16} />
+                <span>{loading ? t('loading') : (locale === 'ar' ? 'إتمام البيع والسداد (F8)' : 'Complete Sale (F8)')}</span>
+              </button>
+              
+              <button
+                type="button"
+                onClick={handleHoldSale}
+                className="py-1.5 bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 text-amber-400 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1"
+              >
+                <Pause size={12} />
+                <span>{locale === 'ar' ? 'تعليق (F4)' : 'Suspend (F4)'}</span>
+              </button>
+              
+              <button
+                type="button"
+                onClick={handleCancelSale}
+                className="py-1.5 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 text-red-400 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1"
+              >
+                <Trash2 size={12} />
+                <span>{locale === 'ar' ? 'إلغاء (F2)' : 'Cancel (F2)'}</span>
+              </button>
+            </div>
+          </div>
+
+          {heldSales.length > 0 && (
+            <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-3">
+              <h4 className="text-xs font-bold text-amber-400 border-b border-[#30363d] pb-2 uppercase tracking-wider">
+                {locale === 'ar' ? 'العمليات المعلقة حالياً' : 'Suspended Transactions'}
+              </h4>
+              <div className="space-y-2">
+                {heldSales.map(h => (
+                  <div key={h.id} className="flex justify-between items-center bg-[#0d1117] p-2 rounded border border-[#30363d] text-xs">
+                    <div>
+                      <span className="font-bold text-[#f0f6fc] block text-start">{h.id}</span>
+                      <span className="text-[10px] text-[#8b949e] text-start block">{h.time} | {h.cart.length} {locale === 'ar' ? 'أصناف' : 'items'}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => resumeHeldSale(h.id)}
+                      className="px-2 py-1 bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 rounded font-semibold cursor-pointer flex items-center gap-1"
+                    >
+                      <Play size={10} />
+                      <span>{locale === 'ar' ? 'استرجاع' : 'Resume'}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {showPrintModal && lastInvoice && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn">
+            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+              <h3 className="text-sm font-bold text-[#f0f6fc]">
+                {locale === 'ar' ? 'طباعة إيصال الفاتورة' : 'Print Invoice Receipt'}
+              </h3>
+              <button 
+                onClick={() => { setShowPrintModal(false); setLastInvoice(null); barcodeRef.current?.focus(); }} 
+                className="text-[#8b949e] text-xl cursor-pointer"
+              >
+                &times;
+              </button>
+            </div>
+            
+            <div className="p-4 flex flex-col items-center">
+              <div className="w-full bg-white text-black p-4 font-mono text-[10px] space-y-2 border border-gray-300 rounded shadow-inner" style={{ direction: 'rtl' }}>
+                <div className="text-center font-bold border-b border-dashed border-gray-400 pb-2">
+                  <h4 className="text-xs uppercase">{settings['Store Name'] || 'نظام البركة ERP'}</h4>
+                  <p className="text-[8px] font-sans text-center">هاتف: {settings['Company Phone'] || '059-1234567'}</p>
+                </div>
+                
+                <div className="border-b border-dashed border-gray-400 pb-2 space-y-1 text-right">
+                  <p>رقم الفاتورة: {lastInvoice.invoiceNo}</p>
+                  <p>التاريخ: {lastInvoice.invoiceDate}</p>
+                  <p>العميل: {lastInvoice.customerName}</p>
+                </div>
+
+                <table className="w-full text-[8px] border-b border-dashed border-gray-400 pb-2">
+                  <thead>
+                    <tr className="border-b border-gray-200">
+                      <th className="text-right py-1">الصنف</th>
+                      <th className="text-center py-1">الكمية</th>
+                      <th className="text-left py-1">المجموع</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lastInvoice.items?.map((item: any, idx: number) => {
+                      const prod = products.find(p => p.id === item.productId);
+                      return (
+                        <tr key={idx}>
+                          <td className="text-right py-0.5">{prod ? (locale === 'ar' ? prod.name_ar : prod.name_en) : 'صنف مجهول'}</td>
+                          <td className="text-center py-0.5">{item.quantity}</td>
+                          <td className="text-left py-0.5">{(item.quantity * item.unitPrice).toFixed(2)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+
+                <div className="space-y-1 text-right font-bold">
+                  <div className="flex justify-between">
+                    <span className="font-sans">المجموع الفرعي:</span>
+                    <span>{lastInvoice.subtotal.toFixed(2)} ₪</span>
+                  </div>
+                  {lastInvoice.discount > 0 && (
+                    <div className="flex justify-between">
+                      <span className="font-sans">الخصم:</span>
+                      <span>-{lastInvoice.discount.toFixed(2)} ₪</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="font-sans">الضريبة (16%):</span>
+                    <span>{lastInvoice.tax.toFixed(2)} ₪</span>
+                  </div>
+                  <div className="flex justify-between text-xs font-black border-t border-dashed border-gray-400 pt-1">
+                    <span className="font-sans">الإجمالي:</span>
+                    <span>{lastInvoice.grandTotal.toFixed(2)} ₪</span>
+                  </div>
+                  <div className="flex justify-between font-normal text-gray-700">
+                    <span className="font-sans">المدفوع:</span>
+                    <span>{lastInvoice.paidAmount.toFixed(2)} ₪</span>
+                  </div>
+                  {lastInvoice.changeAmount > 0 && (
+                    <div className="flex justify-between font-normal text-gray-700">
+                      <span className="font-sans">الفكة المرتجعة:</span>
+                      <span>{lastInvoice.changeAmount.toFixed(2)} ₪</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="text-center pt-3 border-t border-dashed border-gray-400 text-[8px] font-sans text-gray-500">
+                  <p className="text-center">شكراً لزيارتكم</p>
+                  <p className="text-center">نظام البركة المحاسبي الذكي</p>
+                </div>
+              </div>
+
+              <div className="mt-4 flex gap-3 w-full">
+                <button
+                  onClick={() => window.print()}
+                  className="flex-1 py-2 bg-teal-400 hover:bg-teal-300 text-[#0d1117] rounded-lg font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Printer size={16} />
+                  <span>{locale === 'ar' ? 'طباعة الآن' : 'Print Receipt'}</span>
+                </button>
+                <button
+                  onClick={() => { setShowPrintModal(false); setLastInvoice(null); barcodeRef.current?.focus(); }}
+                  className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] hover:text-[#f0f6fc] cursor-pointer"
+                >
+                  {locale === 'ar' ? 'إغلاق' : 'Close'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

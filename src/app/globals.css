@@ -1,0 +1,182 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Tajawal:wght@300;400;500;700&family=Almarai:wght@300;400;700&family=Inter:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+@import "tailwindcss";
+
+:root {
+  --font-arabic: 'Cairo', sans-serif;
+  --font-english: 'Inter', sans-serif;
+  --font-size-base: 14px;
+}
+
+html {
+  font-size: var(--font-size-base) !important;
+}
+
+body {
+  font-family: var(--font-arabic), var(--font-english), system-ui, sans-serif;
+  background-color: #0d1117;
+  color: #c9d1d9;
+  margin: 0;
+}
+
+/* Custom Scrollbar for Desktop Professional feel */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0d1117;
+}
+::-webkit-scrollbar-thumb {
+  background: #21262d;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #30363d;
+}
+
+/* RTL Arabic Font Override */
+[dir="rtl"] {
+  font-family: var(--font-arabic), sans-serif !important;
+}
+
+/* LTR English Font Override */
+[dir="ltr"] {
+  font-family: var(--font-english), sans-serif !important;
+}
+
+/* Layout density spacing overrides */
+[data-layout-density="compact"] input,
+[data-layout-density="compact"] select,
+[data-layout-density="compact"] button,
+[data-layout-density="compact"] td,
+[data-layout-density="compact"] th {
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+}
+
+[data-layout-density="compact"] .p-6 {
+  padding: 1rem !important;
+}
+
+[data-layout-density="compact"] .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse))) !important;
+  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse)) !important;
+}
+
+/* --- LIGHT MODE COLOR OVERRIDES --- */
+.light,
+.light body {
+  background-color: #f6f8fa !important;
+  color: #24292f !important;
+}
+
+.light .bg-\[\#0d1117\] {
+  background-color: #f6f8fa !important;
+}
+
+.light .bg-\[\#161b22\] {
+  background-color: #ffffff !important;
+}
+
+.light .bg-\[\#21262d\] {
+  background-color: #f3f4f6 !important;
+}
+
+.light .border-\[\#30363d\] {
+  border-color: #d0d7de !important;
+}
+
+.light .text-\[\#c9d1d9\] {
+  color: #24292f !important;
+}
+
+.light .text-\[\#f0f6fc\] {
+  color: #1f2328 !important;
+}
+
+.light .text-\[\#8b949e\] {
+  color: #57606a !important;
+}
+
+.light .hover\:bg-\[\#21262d\]:hover {
+  background-color: #eaeef2 !important;
+}
+
+.light .hover\:text-\[\#f0f6fc\]:hover {
+  color: #1f2328 !important;
+}
+
+.light input, 
+.light select, 
+.light textarea {
+  background-color: #ffffff !important;
+  color: #1f2328 !important;
+  border-color: #d0d7de !important;
+}
+
+.light input:focus, 
+.light select:focus, 
+.light textarea:focus {
+  border-color: #0969da !important;
+  outline: none;
+}
+
+/* Custom scrollbars in light mode */
+.light ::-webkit-scrollbar-track {
+  background: #f6f8fa;
+}
+.light ::-webkit-scrollbar-thumb {
+  background: #d0d7de;
+}
+.light ::-webkit-scrollbar-thumb:hover {
+  background: #afb8c1;
+}
+
+/* CSS Printing overrides for Reports & Invoices */
+@media print {
+  body {
+    background-color: white !important;
+    color: black !important;
+  }
+
+  .no-print,
+  header,
+  nav,
+  aside,
+  footer,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .print\:block {
+    display: block !important;
+  }
+
+  .print-area {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+  }
+
+  th, td {
+    padding: 8px !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+

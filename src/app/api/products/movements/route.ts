@@ -1,0 +1,136 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getRequestUser } from '@/services/api-guard';
+import { getDb } from '@/services/db';
+
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const productId = searchParams.get('productId');
+
+    if (!productId) {
+      return NextResponse.json({ message: 'Product ID is required. / معرف الصنف مطلوب' }, { status: 400 });
+    }
+
+    const db = await getDb();
+
+    // 1. Fetch Product basic info
+    const productRows = await db.query<any>(
+      `SELECT id, code, barcode, name_ar, name_en, current_stock, purchase_price, retail_price, base_unit 
+       FROM products 
+       WHERE id = ? AND company_id = ?`,
+      [Number(productId), user.companyId]
+    );
+
+    if (productRows.length === 0) {
+      return NextResponse.json({ message: 'Product not found / المنتج غير موجود' }, { status: 404 });
+    }
+
+    const product = productRows[0];
+
+    // Fetch last purchase price, last sale price, and average cost
+    const lastPurchaseRows = await db.query<any>(
+      `SELECT cost_price FROM inventory_movements 
+       WHERE product_id = ? AND company_id = ? AND movement_type = 'Purchase' 
+       ORDER BY movement_date DESC, id DESC LIMIT 1`,
+      [Number(productId), user.companyId]
+    );
+    const lastPurchasePrice = lastPurchaseRows.length > 0 ? lastPurchaseRows[0].cost_price : product.purchase_price;
+
+    const lastSaleRows = await db.query<any>(
+      `SELECT sales_price FROM inventory_movements 
+       WHERE product_id = ? AND company_id = ? AND movement_type = 'Sale' 
+       ORDER BY movement_date DESC, id DESC LIMIT 1`,
+      [Number(productId), user.companyId]
+    );
+    const lastSalePrice = lastSaleRows.length > 0 ? lastSaleRows[0].sales_price : product.retail_price;
+
+    const avgCostRows = await db.query<any>(
+      `SELECT AVG(cost_price) as avg_cost FROM inventory_movements 
+       WHERE product_id = ? AND company_id = ? AND (movement_type = 'Purchase' OR movement_type = 'Opening Stock')`,
+      [Number(productId), user.companyId]
+    );
+    const averageCost = (avgCostRows.length > 0 && avgCostRows[0].avg_cost !== null) ? avgCostRows[0].avg_cost : product.purchase_price;
+
+    product.last_purchase_price = lastPurchasePrice;
+    product.last_sale_price = lastSalePrice;
+    product.average_cost = averageCost;
+    product.inventory_value = product.current_stock * averageCost;
+
+    // 2. Fetch inventory movements
+    // Left-join with invoices and partners to identify the partner (customer/supplier)
+    const movements = await db.query<any>(
+      `SELECT 
+        im.id,
+        im.movement_type,
+        im.ref_no,
+        im.movement_date,
+        im.quantity,
+        im.cost_price,
+        im.sales_price,
+        im.notes,
+        im.created_by,
+        CASE 
+          WHEN im.movement_type = 'Sale' THEN c.name
+          WHEN im.movement_type = 'Purchase' THEN s.name
+          ELSE NULL
+        END as partner_name
+       FROM inventory_movements im
+       LEFT JOIN sales_invoices si ON si.invoice_no = im.ref_no AND si.company_id = im.company_id
+       LEFT JOIN customers c ON si.customer_id = c.id
+       LEFT JOIN purchase_invoices pi ON pi.invoice_no = im.ref_no AND pi.company_id = im.company_id
+       LEFT JOIN suppliers s ON pi.supplier_id = s.id
+       WHERE im.product_id = ? AND im.company_id = ?
+       ORDER BY im.movement_date DESC, im.id DESC`,
+      [Number(productId), user.companyId]
+    );
+
+    // 3. Customer analysis (who bought this product)
+    const customerAnalysis = await db.query<any>(
+      `SELECT 
+        c.name as customer_name,
+        SUM(im.quantity) as total_qty,
+        SUM(im.quantity * im.sales_price) as total_value,
+        SUM(im.quantity * (im.sales_price - im.cost_price)) as total_profit,
+        MAX(im.movement_date) as last_sold_date
+       FROM inventory_movements im
+       JOIN sales_invoices si ON si.invoice_no = im.ref_no AND si.company_id = im.company_id
+       JOIN customers c ON si.customer_id = c.id
+       WHERE im.product_id = ? AND im.company_id = ? AND im.movement_type = 'Sale'
+       GROUP BY c.id
+       ORDER BY total_qty DESC`,
+      [Number(productId), user.companyId]
+    );
+
+    // 4. Supplier analysis (who supplied this product)
+    const supplierAnalysis = await db.query<any>(
+      `SELECT 
+        s.name as supplier_name,
+        SUM(im.quantity) as total_qty,
+        SUM(im.quantity * im.cost_price) as total_value,
+        MAX(im.movement_date) as last_purchased_date,
+        AVG(im.cost_price) as avg_purchased_price
+       FROM inventory_movements im
+       JOIN purchase_invoices pi ON pi.invoice_no = im.ref_no AND pi.company_id = im.company_id
+       JOIN suppliers s ON pi.supplier_id = s.id
+       WHERE im.product_id = ? AND im.company_id = ? AND im.movement_type = 'Purchase'
+       GROUP BY s.id
+       ORDER BY total_qty DESC`,
+      [Number(productId), user.companyId]
+    );
+
+    return NextResponse.json({
+      product,
+      movements,
+      customerAnalysis,
+      supplierAnalysis
+    });
+
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}

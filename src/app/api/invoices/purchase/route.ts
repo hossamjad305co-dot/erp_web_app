@@ -1,0 +1,413 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getRequestUser, hasApiPermission } from '@/services/api-guard';
+import { getDb } from '@/services/db';
+import { InventoryEngine } from '@/services/inventory-engine';
+import { AccountingEngine } from '@/services/accounting-engine';
+
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const isAuthorized = await hasApiPermission(user, 'Purchase_Invoices', 'add');
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { message: 'Access Denied: Insufficient permissions. / لا تملك صلاحية إضافة فواتير شراء' },
+        { status: 403 }
+      );
+    }
+
+    const {
+      invoiceNo,
+      invoiceDate,
+      supplierId,
+      paymentType, // 'Cash', 'Credit', 'Bank', 'Mixed'
+      currency, // 'ILS', 'USD'
+      exchangeRate,
+      subtotal,
+      discount,
+      tax,
+      taxRate,
+      grandTotal,
+      paidAmount,
+      paymentAccount, // Cashbox (e.g. 1001), Bank (e.g. 1002), etc.
+      paymentDate,
+      paymentNotes,
+      items // Array of { productId, quantity, unitPrice, unitUsed }
+    } = await req.json();
+
+    if (!invoiceNo || !supplierId || !paymentType || !currency || !items || items.length === 0) {
+      return NextResponse.json(
+        { message: 'Required purchase details or items are missing. / تفاصيل الفاتورة أو البنود ناقصة' },
+        { status: 400 }
+      );
+    }
+
+    const db = await getDb();
+    const rate = Number(exchangeRate || 1.0);
+    const paidAmt = Number(paidAmount || 0);
+    const totalAmt = Number(grandTotal);
+
+    // Validation rules
+    if (paidAmt > totalAmt) {
+      return NextResponse.json(
+        { message: 'Paid amount cannot exceed invoice grand total. / لا يمكن أن يتجاوز المبلغ المدفوع إجمالي الفاتورة' },
+        { status: 400 }
+      );
+    }
+
+    // Determine payment status
+    let paymentStatus = 'Unpaid';
+    if (paidAmt === 0) {
+      paymentStatus = 'Unpaid';
+    } else if (paidAmt === totalAmt) {
+      paymentStatus = 'Paid';
+    } else {
+      paymentStatus = 'Partial';
+    }
+
+    const remainingAmount = totalAmt - paidAmt;
+
+    // Check duplicate invoice number
+    const dup = await db.query<any>(
+      `SELECT invoice_no FROM purchase_invoices WHERE invoice_no = ? AND company_id = ?`,
+      [invoiceNo, user.companyId]
+    );
+    if (dup.length > 0) {
+      return NextResponse.json(
+        { message: 'Invoice number already exists. / رقم الفاتورة مكرر ومستخدم بالفعل' },
+        { status: 409 }
+      );
+    }
+
+    // Generate sequential Payment Voucher Number if paid amount > 0
+    let voucherNo: string | null = null;
+    if (paidAmt > 0) {
+      const prefixSetting = await db.query<any>(
+        `SELECT value FROM settings WHERE name = 'Prefix Payment Voucher' AND company_id = ?`,
+        [user.companyId]
+      );
+      const prefix = prefixSetting.length > 0 ? prefixSetting[0].value : 'PAY-';
+
+      // Find max serial number for this prefix
+      const lastVouchers = await db.query<any>(
+        `SELECT ref_no FROM cashbox_transactions 
+         WHERE company_id = ? AND transaction_type = 'Payment' AND ref_no LIKE ? 
+         ORDER BY ref_no DESC LIMIT 1`,
+        [user.companyId, `${prefix}%`]
+      );
+
+      let nextNum = 1;
+      if (lastVouchers.length > 0) {
+        const lastRef = lastVouchers[0].ref_no;
+        const numPart = lastRef.substring(prefix.length);
+        const parsedNum = parseInt(numPart, 10);
+        if (!isNaN(parsedNum)) {
+          nextNum = parsedNum + 1;
+        }
+      }
+      voucherNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
+    }
+
+    // Start database transaction
+    await db.beginTransaction();
+
+    let journalId: string | null = null;
+    let voucherJournalId: string | null = null;
+
+    try {
+      // 1. Write Purchase Invoice Header
+      await db.execute(
+        `INSERT INTO purchase_invoices (
+          invoice_no, company_id, invoice_date, supplier_id, payment_type, payment_status, currency, exchange_rate, 
+          subtotal, discount, tax, tax_rate, grand_total, paid_amount, remaining_amount, payment_account, 
+          payment_date, linked_payment_voucher_id, payment_notes, notes, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [
+          invoiceNo,
+          user.companyId,
+          invoiceDate,
+          supplierId,
+          paymentType,
+          paymentStatus,
+          currency,
+          rate,
+          subtotal || 0,
+          discount || 0,
+          tax || 0,
+          taxRate !== undefined ? Number(taxRate) : 0.16,
+          totalAmt,
+          paidAmt,
+          remainingAmount,
+          paymentAccount || null,
+          paymentAmtDate(paymentDate, invoiceDate),
+          voucherNo,
+          paymentNotes || null,
+          `Purchase Invoice / فاتورة مشتريات رقم ${invoiceNo}`,
+          user.username
+        ]
+      );
+
+      // 2. Write items, update products cost price, and increment inventory stock
+      for (const item of items) {
+        const itemSubtotal = Number(item.quantity) * Number(item.unitPrice);
+        
+        await db.execute(
+          `INSERT INTO purchase_invoice_items (invoice_no, product_id, quantity, unit_price, unit_used, subtotal) 
+           VALUES (?, ?, ?, ?, ?, ?);`,
+          [
+            invoiceNo,
+            item.productId,
+            item.quantity,
+            item.unitPrice,
+            item.unitUsed,
+            itemSubtotal
+          ]
+        );
+
+        // Update purchase price in product details
+        const prodRows = await db.query<any>(
+          `SELECT base_unit, conversion_factor FROM products WHERE id = ? AND company_id = ?`,
+          [item.productId, user.companyId]
+        );
+        
+        if (prodRows.length > 0) {
+          const prod = prodRows[0];
+          const factor = item.unitUsed === prod.base_unit ? 1.0 : (prod.conversion_factor || 1.0);
+          
+          // Base unit cost price = unitPrice in original * rate / factor
+          const baseCostILS = (Number(item.unitPrice) * rate) / factor;
+          
+          await db.execute(
+            `UPDATE products SET purchase_price = ? WHERE id = ? AND company_id = ?`,
+            [baseCostILS, item.productId, user.companyId]
+          );
+        }
+
+        // Record stock addition movement
+        await InventoryEngine.recordMovement({
+          companyId: user.companyId,
+          productId: item.productId,
+          movementType: 'Purchase',
+          refNo: invoiceNo,
+          quantity: item.quantity,
+          unitUsed: item.unitUsed,
+          costPrice: item.unitPrice,
+          salesPrice: 0,
+          notes: `Purchased via Purchase Invoice / مشتريات بموجب فاتورة رقم ${invoiceNo}`,
+          operator: user.username
+        });
+      }
+
+      // 3. Compile Double-entry Journal Lines for Purchase Invoice (routed fully through Accounts Payable 2100)
+      const grandTotalILS = totalAmt * rate;
+      const jvLines = [];
+
+      const inventoryAmountILS = (Number(subtotal) - Number(discount || 0)) * rate;
+      const taxAmountILS = Number(tax || 0) * rate;
+
+      // Debit: Inventory Asset (1300)
+      jvLines.push({
+        accountCode: '1300',
+        debit: inventoryAmountILS,
+        credit: 0,
+        notes: `Purchase Inventory Asset (excl. VAT) / توريد مخازن فاتورة مشتريات رقم ${invoiceNo}`
+      });
+
+      if (taxAmountILS > 0) {
+        // Debit: VAT Tax Liability (2200)
+        jvLines.push({
+          accountCode: '2200',
+          debit: taxAmountILS,
+          credit: 0,
+          notes: `Input VAT paid on purchases / أمانات ضريبة المشتريات فاتورة رقم ${invoiceNo}`
+        });
+      }
+
+      // Credit: Accounts Payable (2100) for full invoice amount
+      jvLines.push({
+        accountCode: '2100',
+        debit: 0,
+        credit: grandTotalILS,
+        notes: `Credit supplier account for Purchase Invoice / ذمم الموردين بموجب فاتورة رقم ${invoiceNo}`
+      });
+
+      // Post Purchase Invoice JV
+      journalId = await AccountingEngine.postJournalEntry({
+        companyId: user.companyId,
+        entryDate: invoiceDate,
+        refType: 'Invoice',
+        refNo: invoiceNo,
+        description: `Purchase Invoice / قيد فاتورة مشتريات رقم ${invoiceNo}`,
+        operator: user.username,
+        lines: jvLines
+      });
+
+      // 4. Automatic Payment Voucher if paid amount > 0
+      if (paidAmt > 0 && voucherNo) {
+        const paidAmountILS = paidAmt * rate;
+        const pAccount = paymentAccount || '1001';
+
+        // Write Cashbox Transaction
+        await db.execute(
+          `INSERT INTO cashbox_transactions (
+            company_id, ref_no, transaction_date, account_code, party_type, party_id, amount, transaction_type, 
+            notes, currency, exchange_rate, created_by, source_type, source_id, invoice_no
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [
+            user.companyId,
+            voucherNo,
+            paymentAmtDate(paymentDate, invoiceDate),
+            pAccount,
+            'Supplier',
+            supplierId,
+            paidAmt,
+            'Payment',
+            paymentNotes || `Auto Payment Voucher for Purchase Invoice / سند صرف تلقائي لفاتورة مشتريات رقم ${invoiceNo}`,
+            currency,
+            rate,
+            user.username,
+            'Purchase Invoice',
+            invoiceNo,
+            invoiceNo
+          ]
+        );
+
+        // Fetch Supplier info for JV notes
+        const suppRows = await db.query<any>(
+          `SELECT name FROM suppliers WHERE id = ? AND company_id = ?`,
+          [supplierId, user.companyId]
+        );
+        const supplierName = suppRows.length > 0 ? suppRows[0].name : '';
+
+        // Voucher JV Lines
+        const voucherJvLines = [
+          // Debit: Supplier Payables Control (2100)
+          {
+            accountCode: '2100',
+            debit: paidAmountILS,
+            credit: 0,
+            notes: `Supplier Payables Settlement / تسوية ذمم للمورد ${supplierName} بموجب فاتورة رقم ${invoiceNo}`
+          },
+          // Credit: selected Cash/Bank payment account
+          {
+            accountCode: pAccount,
+            debit: 0,
+            credit: paidAmountILS,
+            notes: `Auto Payment Voucher / سند صرف تلقائي رقم ${voucherNo} - المورد: ${supplierName}`
+          }
+        ];
+
+        // Post Payment Voucher JV
+        voucherJournalId = await AccountingEngine.postJournalEntry({
+          companyId: user.companyId,
+          entryDate: paymentAmtDate(paymentDate, invoiceDate),
+          refType: 'Voucher',
+          refNo: voucherNo,
+          description: `Payment Voucher / سند صرف رقم ${voucherNo} - فاتورة مشتريات: ${invoiceNo}`,
+          operator: user.username,
+          lines: voucherJvLines
+        });
+      }
+
+      // 5. Update Supplier Current Balance in supplier profile
+      // Net change to supplier outstanding balance is grandTotal - paidAmount = remainingAmount
+      await db.execute(
+        `UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?`,
+        [remainingAmount, supplierId, user.companyId]
+      );
+
+      // Log invoice post action in audit logs
+      await db.execute(
+        `INSERT INTO audit_logs (company_id, operator, action_type, details) VALUES (?, ?, ?, ?)`,
+        [
+          user.companyId,
+          user.username,
+          'Purchase Invoice Posted',
+          `Posted purchase invoice ${invoiceNo} with status ${paymentStatus}. Paid: ${paidAmt} ${currency}, Remaining: ${remainingAmount} ${currency}.` +
+          (voucherNo ? ` Automatically generated payment voucher ${voucherNo}.` : '')
+        ]
+      );
+
+      await db.commit();
+    } catch (txErr) {
+      await db.rollback();
+      throw txErr;
+    }
+
+    return NextResponse.json({
+      message: 'Purchase invoice posted successfully / تم ترحيل فاتورة المشتريات والقيود بنجاح',
+      invoiceNo,
+      journalId,
+      linkedPaymentVoucher: voucherNo,
+      voucherJournalId
+    });
+  } catch (err: any) {
+    console.error('Invoice purchase error:', err);
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+function paymentAmtDate(paymentDate: string | undefined, invoiceDate: string): string {
+  if (paymentDate && paymentDate.trim() !== '') {
+    return paymentDate;
+  }
+  return invoiceDate;
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const invoiceNo = searchParams.get('invoiceNo');
+
+    const db = await getDb();
+
+    if (invoiceNo) {
+      const invoiceRows = await db.query<any>(
+        `SELECT pi.*, s.name as supplier_name, s.code as supplier_code 
+         FROM purchase_invoices pi
+         LEFT JOIN suppliers s ON pi.supplier_id = s.id
+         WHERE pi.invoice_no = ? AND pi.company_id = ?`,
+        [invoiceNo, user.companyId]
+      );
+
+      if (invoiceRows.length === 0) {
+        return NextResponse.json({ message: 'Invoice not found / الفاتورة غير موجودة' }, { status: 404 });
+      }
+
+      invoiceRows[0].taxRate = invoiceRows[0].tax_rate;
+
+      const items = await db.query<any>(
+        `SELECT pii.*, p.name_ar, p.name_en, p.code 
+         FROM purchase_invoice_items pii
+         JOIN products p ON pii.product_id = p.id
+         WHERE pii.invoice_no = ?`,
+        [invoiceNo]
+      );
+
+      return NextResponse.json({ invoice: invoiceRows[0], items });
+    } else {
+      const invoices = await db.query<any>(
+        `SELECT pi.*, s.name as supplier_name 
+         FROM purchase_invoices pi
+         LEFT JOIN suppliers s ON pi.supplier_id = s.id
+         WHERE pi.company_id = ?
+         ORDER BY pi.invoice_date DESC, pi.created_at DESC`,
+        [user.companyId]
+      );
+      invoices.forEach((inv: any) => {
+        inv.taxRate = inv.tax_rate;
+      });
+      return NextResponse.json({ invoices });
+    }
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}

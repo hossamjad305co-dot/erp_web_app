@@ -1,0 +1,220 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getRequestUser, hasApiPermission } from '@/services/api-guard';
+import { getDb } from '@/services/db';
+
+// GET all deleted records
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user || user.role !== 'Administrator') {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const db = await getDb();
+    const rows = await db.query<any>(
+      `SELECT *, 
+              (45 - CAST((JulianDay(CURRENT_TIMESTAMP) - JulianDay(deleted_at)) AS INTEGER)) as days_remaining 
+       FROM deleted_records 
+       ORDER BY deleted_at DESC`
+    );
+
+    return NextResponse.json({ deletedRecords: rows });
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+// POST restore or purge a record
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user || user.role !== 'Administrator') {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    const { action, id, forceOverride } = await req.json();
+    const db = await getDb();
+
+    if (action === 'restore') {
+      const records = await db.query<any>('SELECT * FROM deleted_records WHERE id = ?', [id]);
+      if (records.length === 0) {
+        return NextResponse.json({ message: 'Record not found in Recycle Bin.' }, { status: 404 });
+      }
+
+      const rec = records[0];
+      await db.beginTransaction();
+
+      try {
+        // 1. Restore the main record row(s)
+        await db.execute(`UPDATE ${rec.source_table} SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ${rec.source_table.includes('invoices') ? 'invoice_no' : rec.source_table.includes('journal_entries') ? 'journal_id' : 'id'} = ?`, [user.username, rec.source_id]);
+
+        // 2. Perform type-specific restore accounting/inventory corrections
+        if (rec.record_type === 'journal_entry') {
+          // Re-apply account balance adjustments
+          await db.execute(`UPDATE journal_entry_lines SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE journal_id = ?`, [user.username, rec.source_id]);
+          const lines = await db.query<any>('SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?', [rec.source_id]);
+          for (const line of lines) {
+            const accounts = await db.query<any>('SELECT nature, current_balance FROM accounts WHERE account_code = ?', [line.account_code]);
+            if (accounts.length > 0) {
+              const account = accounts[0];
+              let adjustment = 0;
+              if (account.nature.toLowerCase() === 'debit') {
+                adjustment = line.debit - line.credit;
+              } else {
+                adjustment = line.credit - line.debit;
+              }
+              await db.execute('UPDATE accounts SET current_balance = current_balance + ? WHERE account_code = ?', [adjustment, line.account_code]);
+            }
+          }
+        } 
+        else if (rec.record_type === 'sales_invoice') {
+          await db.execute(`UPDATE sales_invoice_items SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE invoice_no = ?`, [user.username, rec.source_id]);
+          // Re-apply customer balance
+          const invoice = await db.query<any>('SELECT customer_id, payment_type, remaining_amount FROM sales_invoices WHERE invoice_no = ?', [rec.source_id]);
+          if (invoice.length > 0 && invoice[0].payment_type === 'Credit') {
+            await db.execute('UPDATE customers SET current_balance = current_balance + ? WHERE id = ?', [invoice[0].remaining_amount, invoice[0].customer_id]);
+          }
+          // Re-apply inventory movements
+          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ?', [rec.source_id]);
+          for (const m of movements) {
+            await db.execute('UPDATE products SET current_stock = current_stock - ? WHERE id = ?', [m.quantity, m.product_id]);
+          }
+          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ?', [user.username, rec.source_id]);
+        }
+        else if (rec.record_type === 'purchase_invoice') {
+          await db.execute(`UPDATE purchase_invoice_items SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE invoice_no = ?`, [user.username, rec.source_id]);
+          // Re-apply supplier balance
+          const invoice = await db.query<any>('SELECT supplier_id, payment_type, remaining_amount FROM purchase_invoices WHERE invoice_no = ?', [rec.source_id]);
+          if (invoice.length > 0 && invoice[0].payment_type === 'Credit') {
+            await db.execute('UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ?', [invoice[0].remaining_amount, invoice[0].supplier_id]);
+          }
+          // Re-apply inventory movements
+          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ?', [rec.source_id]);
+          for (const m of movements) {
+            await db.execute('UPDATE products SET current_stock = current_stock + ? WHERE id = ?', [m.quantity, m.product_id]);
+          }
+          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ?', [user.username, rec.source_id]);
+        }
+        else if (rec.record_type === 'Receipt') {
+          const trans = await db.query<any>('SELECT party_id, amount FROM cashbox_transactions WHERE ref_no = ?', [rec.source_id]);
+          if (trans.length > 0 && trans[0].party_id) {
+            await db.execute('UPDATE customers SET current_balance = current_balance - ? WHERE id = ?', [trans[0].amount, trans[0].party_id]);
+          }
+        }
+        else if (rec.record_type === 'Payment') {
+          const trans = await db.query<any>('SELECT party_id, amount FROM cashbox_transactions WHERE ref_no = ?', [rec.source_id]);
+          if (trans.length > 0 && trans[0].party_id) {
+            await db.execute('UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ?', [trans[0].amount, trans[0].party_id]);
+          }
+        }
+        else if (rec.record_type === 'Waste') {
+          const waste = await db.query<any>('SELECT product_id, quantity FROM waste_transactions WHERE id = ?', [rec.source_id]);
+          if (waste.length > 0) {
+            await db.execute('UPDATE products SET current_stock = current_stock - ? WHERE id = ?', [waste[0].quantity, waste[0].product_id]);
+          }
+          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ?', [user.username, 'WST-' + rec.source_id]);
+        }
+        else if (rec.record_type === 'payroll') {
+          await db.execute('UPDATE payroll_items SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE payroll_run_id = ?', [user.username, rec.source_id]);
+        }
+
+        // Delete recycle bin record
+        await db.execute('DELETE FROM deleted_records WHERE id = ?', [id]);
+
+        // Insert Audit Log
+        await db.execute(
+          `INSERT INTO audit_logs (company_id, operator, action_type, details) 
+           VALUES (?, ?, ?, ?);`,
+          [user.companyId, user.username, 'Restore Record', `Restored ${rec.record_type} Ref: ${rec.record_number} (Source ID: ${rec.source_id})`]
+        );
+
+        await db.commit();
+        return NextResponse.json({ message: 'Record restored successfully / تمت استعادة السجل بنجاح' });
+      } catch (err: any) {
+        await db.rollback();
+        throw err;
+      }
+    }
+
+    if (action === 'purge') {
+      const records = await db.query<any>(
+        `SELECT *, 
+                (45 - CAST((JulianDay(CURRENT_TIMESTAMP) - JulianDay(deleted_at)) AS INTEGER)) as days_remaining 
+         FROM deleted_records WHERE id = ?`,
+        [id]
+      );
+      if (records.length === 0) {
+        return NextResponse.json({ message: 'Record not found in Recycle Bin.' }, { status: 404 });
+      }
+
+      const rec = records[0];
+
+      // Block permanent deletion before 45 days unless forced override
+      if (rec.days_remaining > 0 && !forceOverride) {
+        return NextResponse.json(
+          { message: 'Cannot permanently delete record before 45 days retention limit without override.' },
+          { status: 400 }
+        );
+      }
+
+      await db.beginTransaction();
+      try {
+        // Permanently delete the actual rows in the original tables
+        if (rec.record_type === 'journal_entry') {
+          await db.execute('DELETE FROM journal_entry_lines WHERE journal_id = ?', [rec.source_id]);
+          await db.execute('DELETE FROM journal_entries WHERE journal_id = ?', [rec.source_id]);
+        } 
+        else if (rec.record_type === 'sales_invoice') {
+          await db.execute('DELETE FROM sales_invoice_items WHERE invoice_no = ?', [rec.source_id]);
+          await db.execute('DELETE FROM sales_invoices WHERE invoice_no = ?', [rec.source_id]);
+          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ?', [rec.source_id]);
+        }
+        else if (rec.record_type === 'purchase_invoice') {
+          await db.execute('DELETE FROM purchase_invoice_items WHERE invoice_no = ?', [rec.source_id]);
+          await db.execute('DELETE FROM purchase_invoices WHERE invoice_no = ?', [rec.source_id]);
+          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ?', [rec.source_id]);
+        }
+        else if (rec.record_type === 'Receipt' || rec.record_type === 'Payment') {
+          await db.execute('DELETE FROM cashbox_transactions WHERE ref_no = ?', [rec.source_id]);
+        }
+        else if (rec.record_type === 'Expense') {
+          await db.execute('DELETE FROM expenses WHERE voucher_no = ?', [rec.source_id]);
+        }
+        else if (rec.record_type === 'Waste') {
+          await db.execute('DELETE FROM waste_transactions WHERE id = ?', [rec.source_id]);
+          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ?', ['WST-' + rec.source_id]);
+        }
+        else if (rec.record_type === 'payroll') {
+          await db.execute('DELETE FROM payroll_items WHERE payroll_run_id = ?', [rec.source_id]);
+          await db.execute('DELETE FROM payroll_runs WHERE id = ?', [rec.source_id]);
+        }
+        else if (rec.record_type === 'Employee Advance') {
+          await db.execute('DELETE FROM employee_advances WHERE id = ?', [rec.source_id]);
+        }
+        else if (rec.record_type === 'Fixed Asset') {
+          await db.execute('DELETE FROM fixed_assets WHERE code = ?', [rec.source_id]);
+        }
+
+        // Delete recycle bin record
+        await db.execute('DELETE FROM deleted_records WHERE id = ?', [id]);
+
+        // Insert Audit Log
+        await db.execute(
+          `INSERT INTO audit_logs (company_id, operator, action_type, details) 
+           VALUES (?, ?, ?, ?);`,
+          [user.companyId, user.username, 'Permanent Delete', `Permanently purged ${rec.record_type} Ref: ${rec.record_number}`]
+        );
+
+        await db.commit();
+        return NextResponse.json({ message: 'Record permanently deleted / تم حذف السجل نهائياً' });
+      } catch (err: any) {
+        await db.rollback();
+        throw err;
+      }
+    }
+
+    return NextResponse.json({ message: 'Invalid action.' }, { status: 400 });
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}

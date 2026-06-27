@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getRequestUser, hasApiPermission } from '@/services/api-guard';
+import { ReportEngine } from '@/services/report-engine';
+
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
+
+    // Dynamic modules map to check permissions
+    const reportPermissionsMap: Record<string, string> = {
+      sales: 'Reports',
+      purchase: 'Reports',
+      inventory: 'Reports',
+      customer_statement: 'Customers',
+      supplier_statement: 'Suppliers',
+      cashbox: 'Cashbox',
+      expenses: 'Expenses',
+      general_ledger: 'Reports',
+      trial_balance: 'Reports',
+      profit_loss: 'Reports',
+      balance_sheet: 'Reports',
+      low_stock: 'Products',
+      best_selling: 'Reports',
+      profit_by_product: 'Reports',
+      sales_by_user: 'Reports',
+      sales_returns: 'Reports',
+      purchase_returns: 'Reports',
+    };
+
+    const reportType = req.nextUrl.searchParams.get('type') || '';
+    const isDashboardReport = reportType === 'sales_dashboard' || reportType === 'chart_data';
+
+    if (!isDashboardReport) {
+      const targetModule = reportPermissionsMap[reportType] || 'Reports';
+      const isAuthorized = await hasApiPermission(user, targetModule, 'view');
+      
+      if (!isAuthorized) {
+        return NextResponse.json(
+          { message: 'Access Denied: Insufficient permissions to view reports. / لا تملك صلاحية عرض هذا التقرير' },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (!reportType) {
+      return NextResponse.json({ message: 'Report type query param is required.' }, { status: 400 });
+    }
+
+    const params = await req.json();
+
+    const reportData = await ReportEngine.compileReport(user.companyId, reportType, params);
+    return NextResponse.json({ report: reportData });
+  } catch (err: any) {
+    console.error('Report execution error:', err);
+    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  }
+}
