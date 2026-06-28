@@ -33,8 +33,11 @@ export class PostgresDbService implements DbService {
     pgSql = pgSql.replace(/INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/gi, 'SERIAL PRIMARY KEY');
     pgSql = pgSql.replace(/DATETIME/gi, 'TIMESTAMP');
 
-    // 2. strftime('%Y-%m', column) -> to_char(column, 'YYYY-MM')
-    pgSql = pgSql.replace(/strftime\s*\(\s*['"]%Y-%m['"]\s*,\s*([^)]+)\)/gi, "to_char($1, 'YYYY-MM')");
+    // 2. strftime('%Y-%m', column) -> to_char(column, 'YYYY-MM') (cast parameters if present)
+    pgSql = pgSql.replace(/strftime\s*\(\s*['"]%Y-%m['"]\s*,\s*([^)]+)\)/gi, (match, arg) => {
+      const formattedArg = arg.trim() === '?' ? 'CAST(? AS TIMESTAMP)' : arg;
+      return `to_char(${formattedArg}, 'YYYY-MM')`;
+    });
 
     // 3. DATE(column) -> CAST(column AS DATE)
     pgSql = pgSql.replace(/DATE\s*\(\s*([^)]+)\)/gi, "CAST($1 AS DATE)");
@@ -45,6 +48,17 @@ export class PostgresDbService implements DbService {
     // 5. Converts ? placeholders to $1, $2 style placeholders
     let index = 1;
     pgSql = pgSql.replace(/\?/g, () => `$${index++}`);
+
+    // 6. Auto-append RETURNING * to INSERT statements if not already present
+    if (pgSql.trim().toUpperCase().startsWith('INSERT ')) {
+      let trimmed = pgSql.trim();
+      if (!trimmed.toUpperCase().includes(' RETURNING ')) {
+        if (trimmed.endsWith(';')) {
+          trimmed = trimmed.slice(0, -1);
+        }
+        pgSql = trimmed + ' RETURNING *;';
+      }
+    }
 
     return pgSql;
   }
@@ -69,7 +83,10 @@ export class PostgresDbService implements DbService {
     // If it is an INSERT statement and returns a row, we can return the ID.
     // In PostgreSQL, returning IDs typically requires a RETURNING clause.
     // We try to extract id if returned.
-    const lastID = result.rows && result.rows[0] ? (result.rows[0].id || result.rows[0].account_code) : undefined;
+    const row = result.rows && (result.rows[0] as any);
+    const lastID = row 
+      ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name) 
+      : undefined;
 
     return {
       lastID,
