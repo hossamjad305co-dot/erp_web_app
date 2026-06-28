@@ -903,191 +903,220 @@ export async function initializeDatabase() {
   }
 
   // Check if seeding is already done
+  let companyId: number;
   const existingCompanies = await dbService.query<any>('SELECT id FROM companies LIMIT 1');
-  if (existingCompanies.length > 0) {
-    return; // Already initialized
-  }
 
   await dbService.beginTransaction();
   try {
-    // 1. Seed Company
-    const companyResult = await dbService.execute(
-      `INSERT INTO companies (name_ar, name_en, tax_number, phone, address) 
-       VALUES (?, ?, ?, ?, ?);`,
-      ['شركة العرض التوضيحي للـ ERP', 'ERP Demo Company', '999-888-777', '+972-59-1234567', 'Gaza, Palestine']
-    );
-    const companyId = companyResult.lastID as number;
+    if (existingCompanies.length === 0) {
+      // 1. Seed Company
+      const companyResult = await dbService.execute(
+        `INSERT INTO companies (name_ar, name_en, tax_number, phone, address) 
+         VALUES (?, ?, ?, ?, ?);`,
+        ['شركة العرض التوضيحي للـ ERP', 'ERP Demo Company', '999-888-777', '+972-59-1234567', 'Gaza, Palestine']
+      );
+      companyId = companyResult.lastID as number;
+    } else {
+      companyId = existingCompanies[0].id;
+    }
 
     // 2. Seed Roles
-    const roles = [
-      ['Administrator', 'Primary System Admin Access / مدير النظام'],
-      ['Accountant', 'Default Accountant Access / محاسب'],
-      ['Data Entry', 'Default Operations & Data Entry / مدخل بيانات'],
-      ['Sales', 'Default Salesperson Access / مبيعات'],
-      ['Warehouse', 'Default Warehouse Keeper Access / أمين مخزن'],
-      ['Cashier', 'Default Cashbox Keeper Access / أمين صندوق'],
-      ['Owner', 'Executive Dashboard & View Access / مالك الشركة'],
-      ['Viewer', 'Default Read-Only Viewer / مستعرض']
-    ];
+    const existingRoles = await dbService.query<any>('SELECT role FROM roles LIMIT 1');
+    if (existingRoles.length === 0) {
+      const roles = [
+        ['Administrator', 'Primary System Admin Access / مدير النظام'],
+        ['Accountant', 'Default Accountant Access / محاسب'],
+        ['Data Entry', 'Default Operations & Data Entry / مدخل بيانات'],
+        ['Sales', 'Default Salesperson Access / مبيعات'],
+        ['Warehouse', 'Default Warehouse Keeper Access / أمين مخزن'],
+        ['Cashier', 'Default Cashbox Keeper Access / أمين صندوق'],
+        ['Owner', 'Executive Dashboard & View Access / مالك الشركة'],
+        ['Viewer', 'Default Read-Only Viewer / مستعرض']
+      ];
 
-    for (const [role, desc] of roles) {
-      await dbService.execute(`INSERT INTO roles (role, description) VALUES (?, ?);`, [role, desc]);
+      for (const [role, desc] of roles) {
+        await dbService.execute(`INSERT INTO roles (role, description) VALUES (?, ?);`, [role, desc]);
+      }
     }
 
     // 3. Seed Permissions Matrix
-    const permissions = [
-      // Format: [role, module_name, view, add, edit, delete, print, export]
-      ['Administrator', '*', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes'],
-      
-      ['Accountant', 'Chart_of_Accounts', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Accountant', 'Journal_Entries', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Accountant', 'Reports', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes'],
-      ['Accountant', 'Cashbox', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Accountant', 'Expenses', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Accountant', 'Customers', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Accountant', 'Suppliers', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      
-      ['Sales', 'Sales_Invoices', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Sales', 'Customers', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Sales', 'Cashbox', 'Yes', 'Yes', 'No', 'No', 'Yes', 'Yes'],
-      
-      ['Warehouse', 'Products', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Warehouse', 'Purchase_Invoices', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Warehouse', 'Inventory_Adjustments', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      
-      ['Cashier', 'Cashbox', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      ['Cashier', 'Expenses', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
-      
-      ['Owner', '*', 'Yes', 'No', 'No', 'No', 'Yes', 'Yes'],
-      ['Viewer', '*', 'Yes', 'No', 'No', 'No', 'Yes', 'No']
-    ];
+    const existingPermissions = await dbService.query<any>('SELECT id FROM permissions LIMIT 1');
+    if (existingPermissions.length === 0) {
+      const permissions = [
+        // Format: [role, module_name, view, add, edit, delete, print, export]
+        ['Administrator', '*', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes'],
+        
+        ['Accountant', 'Chart_of_Accounts', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Accountant', 'Journal_Entries', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Accountant', 'Reports', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes'],
+        ['Accountant', 'Cashbox', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Accountant', 'Expenses', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Accountant', 'Customers', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Accountant', 'Suppliers', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        
+        ['Sales', 'Sales_Invoices', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Sales', 'Customers', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Sales', 'Cashbox', 'Yes', 'Yes', 'No', 'No', 'Yes', 'Yes'],
+        
+        ['Warehouse', 'Products', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Warehouse', 'Purchase_Invoices', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Warehouse', 'Inventory_Adjustments', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        
+        ['Cashier', 'Cashbox', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        ['Cashier', 'Expenses', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'Yes'],
+        
+        ['Owner', '*', 'Yes', 'No', 'No', 'No', 'Yes', 'Yes'],
+        ['Viewer', '*', 'Yes', 'No', 'No', 'No', 'Yes', 'No']
+      ];
 
-    for (const p of permissions) {
-      await dbService.execute(
-        `INSERT INTO permissions (role, module_name, can_view, can_add, can_edit, can_delete, can_print, can_export) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
-        p
-      );
+      for (const p of permissions) {
+        await dbService.execute(
+          `INSERT INTO permissions (role, module_name, can_view, can_add, can_edit, can_delete, can_print, can_export) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+          p
+        );
+      }
     }
 
     // 4. Seed Currencies (ILS Base, USD Secondary)
-    await dbService.execute(
-      `INSERT INTO currencies (currency_code, company_id, name_ar, name_en, symbol, exchange_rate, is_base) 
-       VALUES (?, ?, ?, ?, ?, ?, ?);`,
-      ['ILS', companyId, 'شيكل إسرائيلي', 'Israeli New Shekel', '₪', 1.0, 1]
-    );
-    await dbService.execute(
-      `INSERT INTO currencies (currency_code, company_id, name_ar, name_en, symbol, exchange_rate, is_base) 
-       VALUES (?, ?, ?, ?, ?, ?, ?);`,
-      ['USD', companyId, 'دولار أمريكي', 'US Dollar', '$', 3.7, 0] // 1 USD = 3.7 ILS
-    );
+    const existingCurrencies = await dbService.query<any>('SELECT currency_code FROM currencies LIMIT 1');
+    if (existingCurrencies.length === 0) {
+      await dbService.execute(
+        `INSERT INTO currencies (currency_code, company_id, name_ar, name_en, symbol, exchange_rate, is_base) 
+         VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        ['ILS', companyId, 'شيكل إسرائيلي', 'Israeli New Shekel', '₪', 1.0, 1]
+      );
+      await dbService.execute(
+        `INSERT INTO currencies (currency_code, company_id, name_ar, name_en, symbol, exchange_rate, is_base) 
+         VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        ['USD', companyId, 'دولار أمريكي', 'US Dollar', '$', 3.7, 0] // 1 USD = 3.7 ILS
+      );
+    }
 
     // 5. Seed Users (Default admin user)
-    const adminPasswordHash = bcrypt.hashSync('admin123', 10);
-    await dbService.execute(
-      `INSERT INTO users (company_id, username, password_hash, fullname, role, status) 
-       VALUES (?, ?, ?, ?, ?, ?);`,
-      [companyId, 'admin', adminPasswordHash, 'مدير النظام / System Admin', 'Administrator', 'Active']
-    );
+    const existingUsers = await dbService.query<any>('SELECT id FROM users LIMIT 1');
+    if (existingUsers.length === 0) {
+      const adminPasswordHash = bcrypt.hashSync('admin123', 10);
+      await dbService.execute(
+        `INSERT INTO users (company_id, username, password_hash, fullname, role, status) 
+         VALUES (?, ?, ?, ?, ?, ?);`,
+        [companyId, 'admin', adminPasswordHash, 'مدير النظام / System Admin', 'Administrator', 'Active']
+      );
+    }
 
     // 6. Seed Default Chart of Accounts
-    const defaultAccounts = [
-      // Code, Name AR, Name EN, Parent, Type, Nature, Currency, OpBal, CurBal, Notes
-      ['1000', 'الأصول', 'Assets', null, 'Asset', 'Debit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
-      ['1001', 'الصندوق', 'Cashbox', '1000', 'Asset', 'Debit', 'ILS', 50000, 50000, 'Cash Account / حساب النقدية بالصندوق'],
-      ['1002', 'البنك', 'Bank', '1000', 'Asset', 'Debit', 'ILS', 250000, 250000, 'Bank Account / حساب البنك الرئيسي'],
-      ['1200', 'ذمم العملاء', 'Customer Receivables', '1000', 'Asset', 'Debit', 'ILS', 0, 0, 'A/R Ledger Account / ذمم العملاء المدينين'],
-      ['1300', 'المخزون', 'Inventory', '1000', 'Asset', 'Debit', 'ILS', 0, 0, 'Inventory Valuation / حساب بضاعة المخازن'],
-      
-      ['2000', 'الالتزامات', 'Liabilities', null, 'Liability', 'Credit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
-      ['2100', 'ذمم الموردين', 'Supplier Payables', '2000', 'Liability', 'Credit', 'ILS', 0, 0, 'A/P Ledger Account / ذمم الموردين الدائنين'],
-      
-      ['3000', 'حقوق الملكية', 'Equity', null, 'Equity', 'Credit', 'ILS', 300000, 300000, 'Control Account / حساب رئيسي'],
-      ['3001', 'رأس المال', 'Capital', '3000', 'Equity', 'Credit', 'ILS', 300000, 300000, 'Company Capital / رأس مال الشركة'],
-      ['3002', 'مسحوبات المالك', 'Owner Withdrawals', '3000', 'Equity', 'Debit', 'ILS', 0, 0, 'Owner personal drawings / مسحوبات شخصية للمالك'],
+    const existingAccounts = await dbService.query<any>('SELECT account_code FROM accounts LIMIT 1');
+    if (existingAccounts.length === 0) {
+      const defaultAccounts = [
+        // Code, Name AR, Name EN, Parent, Type, Nature, Currency, OpBal, CurBal, Notes
+        ['1000', 'الأصول', 'Assets', null, 'Asset', 'Debit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
+        ['1001', 'الصندوق', 'Cashbox', '1000', 'Asset', 'Debit', 'ILS', 50000, 50000, 'Cash Account / حساب النقدية بالصندوق'],
+        ['1002', 'البنك', 'Bank', '1000', 'Asset', 'Debit', 'ILS', 250000, 250000, 'Bank Account / حساب البنك الرئيسي'],
+        ['1200', 'ذمم العملاء', 'Customer Receivables', '1000', 'Asset', 'Debit', 'ILS', 0, 0, 'A/R Ledger Account / ذمم العملاء المدينين'],
+        ['1300', 'المخزون', 'Inventory', '1000', 'Asset', 'Debit', 'ILS', 0, 0, 'Inventory Valuation / حساب بضاعة المخازن'],
+        
+        ['2000', 'الالتزامات', 'Liabilities', null, 'Liability', 'Credit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
+        ['2100', 'ذمم الموردين', 'Supplier Payables', '2000', 'Liability', 'Credit', 'ILS', 0, 0, 'A/P Ledger Account / ذمم الموردين الدائنين'],
+        
+        ['3000', 'حقوق الملكية', 'Equity', null, 'Equity', 'Credit', 'ILS', 300000, 300000, 'Control Account / حساب رئيسي'],
+        ['3001', 'رأس المال', 'Capital', '3000', 'Equity', 'Credit', 'ILS', 300000, 300000, 'Company Capital / رأس مال الشركة'],
+        ['3002', 'مسحوبات المالك', 'Owner Withdrawals', '3000', 'Equity', 'Debit', 'ILS', 0, 0, 'Owner personal drawings / مسحوبات شخصية للمالك'],
 
-      ['4000', 'الإيرادات', 'Revenue', null, 'Revenue', 'Credit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
-      ['4001', 'إيرادات المبيعات', 'Sales Revenue', '4000', 'Revenue', 'Credit', 'ILS', 0, 0, 'Operating Revenue / مبيعات البضائع'],
-      ['4002', 'مردودات المبيعات', 'Sales Returns', '4000', 'Revenue', 'Debit', 'ILS', 0, 0, 'Sales returns / مرتجعات المبيعات'],
+        ['4000', 'الإيرادات', 'Revenue', null, 'Revenue', 'Credit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
+        ['4001', 'إيرادات المبيعات', 'Sales Revenue', '4000', 'Revenue', 'Credit', 'ILS', 0, 0, 'Operating Revenue / مبيعات البضائع'],
+        ['4002', 'مردودات المبيعات', 'Sales Returns', '4000', 'Revenue', 'Debit', 'ILS', 0, 0, 'Sales returns / مرتجعات المبيعات'],
 
-      ['5000', 'المشتريات وتكلفة البضاعة', 'Purchases & Cost of Sales', null, 'Expense', 'Debit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
-      ['5001', 'المشتريات', 'Purchases', '5000', 'Expense', 'Debit', 'ILS', 0, 0, 'Inventory purchases / تكلفة المشتريات'],
-      ['5002', 'مردودات المشتريات', 'Purchase Returns', '5000', 'Expense', 'Credit', 'ILS', 0, 0, 'Purchase returns / مرتجعات المشتريات'],
-      ['5003', 'تكلفة البضاعة المباعة', 'Cost of Goods Sold', '5000', 'Expense', 'Debit', 'ILS', 0, 0, 'COGS ledger account / تكلفة المبيعات'],
+        ['5000', 'المشتريات وتكلفة البضاعة', 'Purchases & Cost of Sales', null, 'Expense', 'Debit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
+        ['5001', 'المشتريات', 'Purchases', '5000', 'Expense', 'Debit', 'ILS', 0, 0, 'Inventory purchases / تكلفة المشتريات'],
+        ['5002', 'مردودات المشتريات', 'Purchase Returns', '5000', 'Expense', 'Credit', 'ILS', 0, 0, 'Purchase returns / مرتجعات المشتريات'],
+        ['5003', 'تكلفة البضاعة المباعة', 'Cost of Goods Sold', '5000', 'Expense', 'Debit', 'ILS', 0, 0, 'COGS ledger account / تكلفة المبيعات'],
 
-      ['5100', 'المصاريف التشغيلية', 'Operating Expenses', null, 'Expense', 'Debit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
-      ['5101', 'مصروف الإيجار', 'Rent Expense', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Office/Warehouse rent / مصاريف إيجار المقرات'],
-      ['5102', 'الرواتب', 'Salaries', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Staff Salaries / مصاريف الرواتب والأجور'],
-      ['5103', 'الكهرباء والمياه', 'Electricity & Water', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Utilities expense / مصاريف المياه والإنارة'],
-      ['5104', 'النقل والشحن', 'Transportation', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Freight charges / شحن البضائع والنقل'],
-      ['5105', 'الصيانة', 'Maintenance', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Equipment maintenance / مصاريف الصيانة والترميم'],
-      ['5106', 'الإنترنت والاتصالات', 'Internet & Communications', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Comms expenses / مصاريف الاتصال والإنترنت'],
-      ['5107', 'التغليف', 'Packaging', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Packing materials / مصاريف اللف والتعليب'],
-      ['5108', 'مصاريف متنوعة', 'Miscellaneous Expenses', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'General other expenses / مصاريف إدارية عمومية متنوعة']
-    ];
+        ['5100', 'المصاريف التشغيلية', 'Operating Expenses', null, 'Expense', 'Debit', 'ILS', 0, 0, 'Control Account / حساب رئيسي'],
+        ['5101', 'مصروف الإيجار', 'Rent Expense', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Office/Warehouse rent / مصاريف إيجار المقرات'],
+        ['5102', 'الرواتب', 'Salaries', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Staff Salaries / مصاريف الرواتب والأجور'],
+        ['5103', 'الكهرباء والمياه', 'Electricity & Water', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Utilities expense / مصاريف المياه والإنارة'],
+        ['5104', 'النقل والشحن', 'Transportation', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Freight charges / شحن البضائع والنقل'],
+        ['5105', 'الصيانة', 'Maintenance', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Equipment maintenance / مصاريف الصيانة والترميم'],
+        ['5106', 'الإنترنت والاتصالات', 'Internet & Communications', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Comms expenses / مصاريف الاتصال والإنترنت'],
+        ['5107', 'التغليف', 'Packaging', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Packing materials / مصاريف اللف والتعليب'],
+        ['5108', 'مصاريف متنوعة', 'Miscellaneous Expenses', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'General other expenses / مصاريف إدارية عمومية متنوعة']
+      ];
 
-    for (const acc of defaultAccounts) {
-      await dbService.execute(
-        `INSERT INTO accounts (account_code, company_id, name_ar, name_en, parent_code, account_type, nature, currency, opening_balance, current_balance) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-        [acc[0], companyId, acc[1], acc[2], acc[3], acc[4], acc[5], acc[6], acc[7], acc[8]]
-      );
+      for (const acc of defaultAccounts) {
+        await dbService.execute(
+          `INSERT INTO accounts (account_code, company_id, name_ar, name_en, parent_code, account_type, nature, currency, opening_balance, current_balance) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [acc[0], companyId, acc[1], acc[2], acc[3], acc[4], acc[5], acc[6], acc[7], acc[8]]
+        );
+      }
     }
 
     // 7. Seed Settings
-    const defaultSettings = [
-      ['Store Name', 'مستودع البركة للمواد الغذائية بالجملة / Al-Barakah Foods'],
-      ['Tax Rate', '0.16'], // Default Palestinian tax rate is 16%
-      ['Auto-Backup on Close', 'Yes'],
-      ['Prefix Sales Invoice', 'INV-'],
-      ['Prefix Purchase Invoice', 'PINV-'],
-      ['Prefix Receipt Voucher', 'REC-'],
-      ['Prefix Payment Voucher', 'PAY-'],
-      ['Prefix Journal Voucher', 'JV-'],
-      ['Prefix Expense', 'EXP-']
-    ];
+    const existingSettings = await dbService.query<any>('SELECT name FROM settings LIMIT 1');
+    if (existingSettings.length === 0) {
+      const defaultSettings = [
+        ['Store Name', 'مستودع البركة للمواد الغذائية بالجملة / Al-Barakah Foods'],
+        ['Tax Rate', '0.16'], // Default Palestinian tax rate is 16%
+        ['Auto-Backup on Close', 'Yes'],
+        ['Prefix Sales Invoice', 'INV-'],
+        ['Prefix Purchase Invoice', 'PINV-'],
+        ['Prefix Receipt Voucher', 'REC-'],
+        ['Prefix Payment Voucher', 'PAY-'],
+        ['Prefix Journal Voucher', 'JV-'],
+        ['Prefix Expense', 'EXP-']
+      ];
 
-    for (const [name, val] of defaultSettings) {
-      await dbService.execute(
-        `INSERT INTO settings (name, company_id, value, description) VALUES (?, ?, ?, ?);`,
-        [name, companyId, val, 'Default Seeded Config Setting']
-      );
+      for (const [name, val] of defaultSettings) {
+        await dbService.execute(
+          `INSERT INTO settings (name, company_id, value, description) VALUES (?, ?, ?, ?);`,
+          [name, companyId, val, 'Default Seeded Config Setting']
+        );
+      }
     }
 
     // 8. Seed a Default Customer & Supplier
-    await dbService.execute(
-      `INSERT INTO suppliers (company_id, code, name, phone, address, tax_number, payment_terms, opening_balance, current_balance) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-      [companyId, 'S1001', 'مورّد الأغذية العالمي / Al-Watan Foods Co.', '059-888-222', 'Hebron, Palestine', '562134', 'Net 30', 0, 0]
-    );
-    await dbService.execute(
-      `INSERT INTO customers (company_id, code, name, phone, address, tax_number, sales_rep, credit_limit, payment_terms, opening_balance, current_balance) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-      [companyId, 'C1001', 'زبون نقدي عام / Walking Cash Client', '0000000000', 'Nablus, Palestine', '000000', 'Hossam', 100000, 'COD', 0, 0]
-    );
-
-    // 9. Seed some Default Products
-    const defaultProducts = [
-      // Code, Barcode, Name AR, Name EN, Category, Brand, Base Unit, Purchase Unit, Sales Unit, Conversion Factor, Purchase Price, Retail Price, Wholesale Price, Stock, MinStock, Expiry
-      ['P1001', '6221001234567', 'حليب كامل الدسم 1 لتر', 'Whole Milk 1L', 'ألبان / Dairy', 'الجنيدي / Juneidi', 'كرتونة / Box', 'كرتونة / Box', 'كرتونة / Box', 1.0, 48.0, 60.0, 55.0, 100.0, 10.0, 1],
-      ['P1002', '6221009876543', 'أرز مصري ممتاز 5 كغم', 'Egyptian Rice 5kg', 'بقوليات / Grains', 'الشمس / Al-Shams', 'شوال / Bag', 'شوال / Bag', 'شوال / Bag', 1.0, 22.0, 30.0, 27.0, 50.0, 5.0, 0],
-      ['P1003', '6223001122334', 'زيت نباتي سعة 3 لتر', 'Vegetable Oil 3L', 'زيوت / Oils', 'الصافي / Al-Safi', 'حبة / Bottle', 'كرتونة / Box', 'حبة / Bottle', 6.0, 120.0, 28.0, 25.0, 200.0, 15.0, 0]
-    ];
-
-    for (const p of defaultProducts) {
+    const existingSuppliers = await dbService.query<any>('SELECT id FROM suppliers LIMIT 1');
+    if (existingSuppliers.length === 0) {
       await dbService.execute(
-        `INSERT INTO products (company_id, code, barcode, name_ar, name_en, category, brand, base_unit, purchase_unit, sales_unit, conversion_factor, purchase_price, retail_price, wholesale_price, current_stock, min_stock_level, track_expiry) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-        [companyId, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], p[12], p[13], p[14], p[15]]
+        `INSERT INTO suppliers (company_id, code, name, phone, address, tax_number, payment_terms, opening_balance, current_balance) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [companyId, 'S1001', 'مورّد الأغذية العالمي / Al-Watan Foods Co.', '059-888-222', 'Hebron, Palestine', '562134', 'Net 30', 0, 0]
       );
+    }
 
-      // Seed initial stock movement for the product to make it consistent with double-entry
-      const nextMoveId = 'M' + Math.floor(Math.random() * 100000000);
+    const existingCustomers = await dbService.query<any>('SELECT id FROM customers LIMIT 1');
+    if (existingCustomers.length === 0) {
       await dbService.execute(
-        `INSERT INTO inventory_movements (company_id, product_id, movement_type, ref_no, movement_date, quantity, cost_price, sales_price, notes, created_by) 
-         VALUES (?, (SELECT id FROM products WHERE code = ?), ?, ?, ?, ?, ?, ?, ?, ?);`,
-        [companyId, p[0], 'Opening Stock', 'INIT', new Date().toISOString(), p[13], p[10], p[12], 'Initial Opening Seed Stock', 'System']
+        `INSERT INTO customers (company_id, code, name, phone, address, tax_number, sales_rep, credit_limit, payment_terms, opening_balance, current_balance) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [companyId, 'C1001', 'زبون نقدي عام / Walking Cash Client', '0000000000', 'Nablus, Palestine', '000000', 'Hossam', 100000, 'COD', 0, 0]
       );
+    }
+
+    // 9. Seed Default Products
+    const existingProducts = await dbService.query<any>('SELECT id FROM products LIMIT 1');
+    if (existingProducts.length === 0) {
+      const defaultProducts = [
+        // Code, Barcode, Name AR, Name EN, Category, Brand, Base Unit, Purchase Unit, Sales Unit, Conversion Factor, Purchase Price, Retail Price, Wholesale Price, Stock, MinStock, Expiry
+        ['P1001', '6221001234567', 'حليب كامل الدسم 1 لتر', 'Whole Milk 1L', 'ألبان / Dairy', 'الجنيدي / Juneidi', 'كرتونة / Box', 'كرتونة / Box', 'كرتونة / Box', 1.0, 48.0, 60.0, 55.0, 100.0, 10.0, 1],
+        ['P1002', '6221009876543', 'أرز مصري ممتاز 5 كغم', 'Egyptian Rice 5kg', 'بقوليات / Grains', 'الشمس / Al-Shams', 'شوال / Bag', 'شوال / Bag', 'شوال / Bag', 1.0, 22.0, 30.0, 27.0, 50.0, 5.0, 0],
+        ['P1003', '6223001122334', 'زيت نباتي سعة 3 لتر', 'Vegetable Oil 3L', 'زيوت / Oils', 'الصافي / Al-Safi', 'حبة / Bottle', 'كرتونة / Box', 'حبة / Bottle', 6.0, 120.0, 28.0, 25.0, 200.0, 15.0, 0]
+      ];
+
+      for (const p of defaultProducts) {
+        await dbService.execute(
+          `INSERT INTO products (company_id, code, barcode, name_ar, name_en, category, brand, base_unit, purchase_unit, sales_unit, conversion_factor, purchase_price, retail_price, wholesale_price, current_stock, min_stock_level, track_expiry) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [companyId, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], p[12], p[13], p[14], p[15]]
+        );
+
+        // Seed initial stock movement for the product to make it consistent with double-entry
+        await dbService.execute(
+          `INSERT INTO inventory_movements (company_id, product_id, movement_type, ref_no, movement_date, quantity, cost_price, sales_price, notes, created_by) 
+           VALUES (?, (SELECT id FROM products WHERE code = ?), ?, ?, ?, ?, ?, ?, ?, ?);`,
+          [companyId, p[0], 'Opening Stock', 'INIT', new Date().toISOString(), p[13], p[10], p[12], 'Initial Opening Seed Stock', 'System']
+        );
+      }
     }
 
     await dbService.commit();
@@ -1095,5 +1124,4 @@ export async function initializeDatabase() {
     await dbService.rollback();
     throw err;
   }
-
-  }
+}
