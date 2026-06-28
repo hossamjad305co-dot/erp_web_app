@@ -878,7 +878,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العملة الافتراضية للنظام' : 'Default Ledger Currency'}</label>
               <select value={companyDefaultCurrency} onChange={(e) => setCompanyDefaultCurrency(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
-                <option value="ILS">ש"ח / ILS</option>
+                <option value="ILS">{"ש\"ח / ILS"}</option>
                 <option value="USD">$ / USD</option>
                 <option value="JOD">JD / JOD</option>
               </select>

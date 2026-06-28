@@ -1,64 +1,73 @@
-# Cloud Deployment Guide (VPS, Hostinger, Supabase, Railway)
+# Production Deployment Guide - ERP Web Application
 
-This ERP web application is production-ready. The database abstraction layer (`DbService`) allows swapping between SQLite (for local development) and PostgreSQL/Supabase (for cloud staging/production) without modifying any application business logic.
+This document provides step-by-step instructions on deploying the ERP Web Application to **Vercel** with a **Supabase PostgreSQL** database.
 
 ---
 
 ## 🌐 Environment Variables Configuration
 
-Create a `.env.production` (or `.env.local` for staging) in the project root:
+In production (e.g., Vercel Dashboard), you must configure the following environment variables:
 
-```ini
-# Database Type: 'sqlite' or 'postgres'
-DB_TYPE=postgres
-
-# Database URL Connection String
-# For PostgreSQL/Supabase: postgresql://username:password@hostname:port/database_name
-# For SQLite: C:\path\to\erp.db (or leave empty to default to project-root erp.db)
-DATABASE_URL=postgresql://postgres:my-secure-password@db.supabase.co:5432/postgres
-
-# JWT Secret Session Key (Change in production!)
-JWT_SECRET=my-production-jwt-secured-secret-key-321-ils-palestine
-
-# Node Environment
-NODE_ENV=production
-```
+| Variable Name | Required | Default Value (Dev) | Description |
+| :--- | :--- | :--- | :--- |
+| `DB_TYPE` | Yes | `sqlite` | Set to `postgres` in production. SQLite is strictly forbidden in production. |
+| `DATABASE_URL` | Yes | `erp.db` | The connection string for your PostgreSQL database (starts with `postgresql://` or `postgres://`). |
+| `JWT_SECRET` | Yes | N/A | A highly secure, random secret key for signing session tokens. **Do not use the development fallback.** |
+| `NODE_ENV` | Yes | `development` | Set to `production` in your hosting dashboard. |
 
 ---
 
-## 🚀 Hosting Deployment Strategies
+## 🚀 Database Setup: Supabase PostgreSQL
 
-### 1. Vercel or Supabase (Recommended Serverless Setup)
-* **Hosting Frontend:** Deploy the Next.js project on Vercel or Supabase.
-* **Database:** Spin up a free PostgreSQL database on Supabase.
-* **Environment variables:** Insert `DB_TYPE=postgres`, `DATABASE_URL`, and `JWT_SECRET` in the hosting dashboard settings.
-* Vercel will automatically compile the Next.js API Routes and React client bundle.
+1. **Create a Supabase Project:**
+   - Log in to [Supabase](https://supabase.com/).
+   - Click **New Project**, choose a name, select a secure database password, and set your region.
 
-### 2. VPS Staging (Hostinger VPS, DigitalOcean, or Linode)
-For deployment on a Virtual Private Server (Linux Ubuntu):
-1. **Install Node.js & PM2:**
-   ```bash
-   sudo apt update
-   sudo apt install nodejs npm
-   sudo npm install -g pm2
-   ```
-2. **Clone and Scaffold:**
-   Copy the project folder to the server, configure `.env` file with environment variables.
-3. **Build the Production Bundle:**
-   ```bash
-   npm install
-   npm run build
-   ```
-4. **Launch Application Process via PM2:**
-   ```bash
-   pm2 start npm --name "erp-web-app" -- run start -- -p 3000
-   pm2 save
-   pm2 startup
-   ```
-5. **Nginx Reverse Proxy Config:**
-   Configure `/etc/nginx/sites-available/default` to forward incoming traffic from port 80/443 to `http://localhost:3000`.
+2. **Retrieve Connection String:**
+   - Go to your Supabase Project Dashboard.
+   - Navigate to **Project Settings** > **Database**.
+   - Copy the **URI** connection string under **Connection string** (ensure you choose the **Transaction** pooler mode (port 6543) or direct connection mode (port 5432) depending on serverless concurrency).
+   - The URI should look like: `postgresql://postgres.[username]:[password]@aws-0-[region].pooler.supabase.com:6543/postgres`
+   - Swap the password placeholder with the database password you chose during project creation.
 
-### 3. Railway / Render / Heroku (Container/PaaS hosting)
-* Import the repository to Railway/Render.
-* Add your environment variables (`DB_TYPE=postgres`, `DATABASE_URL`, `JWT_SECRET`).
-* Railway will automatically detect Next.js project settings, install dependencies, run `npm run build`, and expose it to a public URL.
+3. **Database Auto-Schema Generation & Seeding:**
+   - The ERP app uses a dynamic schema synchronization layer. You do **not** need to run manual SQL setup files!
+   - On the very first request to any page or API route, the app will connect to Supabase, run the PostgreSQL dialect translator, build all required tables (`companies`, `users`, `roles`, etc.), set up permissions, and create the default admin user:
+     - **Username:** `admin`
+     - **Password:** `admin123` (Change this password immediately in the Settings Panel!)
+
+---
+
+## 🚀 Frontend Deployment: Vercel
+
+1. **Deploy Repository:**
+   - Create a repository on GitHub/GitLab/Bitbucket and push the codebase.
+   - Link your repository to your [Vercel](https://vercel.com/) account.
+   - Click **Add New** > **Project** and select your repository.
+
+2. **Configure Build Settings:**
+   - Vercel automatically detects Next.js configuration. Keep default framework settings.
+   - Expand the **Environment Variables** accordion and add the following keys:
+     - `DB_TYPE=postgres`
+     - `DATABASE_URL=your_supabase_connection_uri`
+     - `JWT_SECRET=your_long_random_jwt_secret_string`
+     - `NODE_ENV=production`
+
+3. **Deploy:**
+   - Click **Deploy**. Vercel will install dependencies, compile TypeScript, run the ESLint checks, build optimized pages, and launch your application.
+
+---
+
+## 🛠 Troubleshooting Production Issues
+
+### 1. Database Connection Failures (SSL Errors)
+- **Symptom:** Next.js logs `Failed to connect to PostgreSQL database: self-signed certificate`.
+- **Solution:** Our `PostgresDbService` automatically configures SSL connection rules in production with `{ rejectUnauthorized: false }` to support self-signed certificates (such as those used by Supabase/Render/Heroku RDS). Ensure your `NODE_ENV` is set to `production`.
+
+### 2. Startup Fail-Fast Errors
+- **Symptom:** Next.js build fails or page crash with `CRITICAL CONFIGURATION ERROR` message.
+- **Solution:** This indicates a missing or invalid environment configuration. Check Vercel logs and ensure `DB_TYPE` is set to `postgres` (lowercase) and `DATABASE_URL` starts with `postgresql://` or `postgres://`.
+
+### 3. Session Authentication Expired immediately
+- **Symptom:** Users login successfully but immediately get redirected to `/login`.
+- **Solution:** Our production authentication relies on secure cookies. Cookies are flagged with `secure: true` (only served over HTTPS). If you are testing production bundles locally on HTTP, secure cookies will be rejected. Always run local staging previews in development mode or configure SSL certificates locally.

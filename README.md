@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Advanced localized ERP Web Application
 
-## Getting Started
+A localized Enterprise Resource Planning (ERP) Web Application built with Next.js App Router (Turbopack), TailwindCSS v4, and React 19. It features double-entry bookkeeping, multi-currency support (ILS/USD/JOD), advanced inventory traceability (batches, expiries, waste), employee payroll with advances, fixed asset management (depreciation schedules), an integrated recycle bin with audit logs, and automated notifications.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Features
+
+- **Double-Entry Accounting:** Automated general ledger entries for invoicing, returns, and cash/expense transactions.
+- **Bilingual Support:** Full Right-to-Left (RTL) Arabic and Left-to-Right (LTR) English interfaces.
+- **Inventory Management:** Product catalog, stock tracking, and automated stock cards with full movement traceability.
+- **Sales & Purchase Invoices:** Credit/cash billing, VAT calculation (default 16%), returns processing, and automated ledger postings.
+- **Cashbox & Expenses:** Multi-currency cashbox transactions and expense tracking.
+- **Human Resources & Payroll:** Employee profiles, salary advance requests, and net payroll calculations.
+- **Fixed Asset Management:** Purchase registry, asset accounts, contra-asset accumulation, and depreciation schedules.
+- **Security & Recycle Bin:** Soft-deletes across all data records, user authorization permission checks, and audit trails.
+
+---
+
+## 🛠 Tech Stack
+
+- **Core Framework:** Next.js 16.2.9 (App Router)
+- **UI Logic:** React 19.2.4
+- **Database Engine:** Dual-driver layer supporting SQLite (Local Development) & PostgreSQL/Supabase (Production)
+- **Styling:** TailwindCSS v4 + Vanilla CSS Design tokens
+- **Auth:** HTTP-Only Lax Secure JWT Sessions + Bcrypt hashing
+
+---
+
+## 🔒 Configuration & Environment Variables
+
+Create a `.env` or `.env.local` file in the project root:
+
+```env
+# Database Type: 'postgres' or 'sqlite'
+DB_TYPE=sqlite
+
+# Database Connection:
+# For SQLite (Local dev): Path to db file (e.g., erp.db)
+# For PostgreSQL (Production): postgresql://user:password@host:port/database
+DATABASE_URL=erp.db
+
+# JWT Secret Session Key (Mandatory, must be a secure key in production)
+JWT_SECRET=your_secure_jwt_secret_here
+
+# Environment Type: 'development' or 'production'
+NODE_ENV=development
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🚀 Getting Started
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1. Installation
 
-## Learn More
+Install project dependencies:
+```bash
+npm install
+```
 
-To learn more about Next.js, take a look at the following resources:
+### 2. Development Setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Start the dev server (defaults to SQLite local storage):
+```bash
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The database tables will automatically create and seed with default demo records (Company, Chart of Accounts, Admin User `admin` / `admin123`) on your first request.
 
-## Deploy on Vercel
+### 3. Production Build
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Verify linting and build optimization:
+```bash
+npm run lint
+npm run build
+npm start
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## 📄 Database Portability Architecture
+
+The application implements a unique `DbService` interface that dynamically routes queries through either `SqliteDbService` or `PostgresDbService` based on the value of `DB_TYPE`.
+- SQL queries are dynamically translated using a custom dialect converter in `PostgresDbService` to translate SQLite syntax (such as `AUTOINCREMENT`, `DATETIME`, and `strftime`) to standard PostgreSQL/Supabase SQL.
+- Primary key sequence values are dynamically synchronized after database restores to ensure no conflicts occur during normal operation.
