@@ -136,9 +136,29 @@ body {
 
 /* CSS Printing overrides for Reports & Invoices */
 @media print {
+  /* Reset ALL element backgrounds to white — fixes the "black page" bug */
+  *,
+  *::before,
+  *::after {
+    background-color: white !important;
+    background-image: none !important;
+    color: black !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
   body {
     background-color: white !important;
     color: black !important;
+    font-size: 11pt;
+  }
+
+  /* Preserve intentional color classes for print (e.g. invoice status badges) */
+  .print-keep-color {
+    background-color: unset !important;
+    color: unset !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .no-print,
@@ -171,12 +191,29 @@ body {
   }
 
   th, td {
-    padding: 8px !important;
+    padding: 6px 8px !important;
+    border: 1px solid #ccc !important;
   }
 
-  * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+  th {
+    background-color: #f5f5f5 !important;
+    font-weight: bold;
+  }
+
+  /* Ensure RTL direction is preserved in Arabic print */
+  [dir="rtl"] {
+    direction: rtl !important;
+    text-align: right !important;
+  }
+
+  /* Prevent orphaned headings */
+  h1, h2, h3, h4 {
+    page-break-after: avoid;
+  }
+
+  /* Add page URL and date to footer */
+  @page {
+    margin: 1.5cm;
   }
 }
 

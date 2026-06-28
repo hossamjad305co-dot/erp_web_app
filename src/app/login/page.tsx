@@ -134,10 +134,8 @@ export default function LoginPage() {
         </form>
 
         <div className="pt-4 border-t border-[#30363d] text-center text-xs text-[#8b949e]">
-          <p>{locale === 'ar' ? 'الحساب الافتراضي للتجربة:' : 'Demo developer credentials:'}</p>
-          <code className="text-teal-400 bg-[#0d1117] px-2 py-0.5 rounded mt-1 inline-block">
-            admin / admin123
-          </code>
+          <p>{locale === 'ar' ? 'نظام البركة للمحاسبة والمستودعات' : 'Al-Barakah Accounting & ERP System'}</p>
+          <p className="mt-1 text-[#484f58]">{locale === 'ar' ? 'للمساعدة تواصل مع مسؤول النظام' : 'Contact your system administrator for access'}</p>
         </div>
       </div>
     </div>

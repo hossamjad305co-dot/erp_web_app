@@ -34,6 +34,8 @@ export async function initializeDatabase() {
       role TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'Active',
       phone TEXT,
+      last_login DATETIME,
+      force_password_change INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(role) REFERENCES roles(role)
@@ -1120,8 +1122,86 @@ export async function initializeDatabase() {
     }
 
     await dbService.commit();
+
+    // -----------------------------------------------------------------------
+    // SCHEMA MIGRATIONS: Patch existing databases that were created before
+    // these columns/indexes were added. These are safe to run multiple times.
+    // -----------------------------------------------------------------------
+    await runSchemaMigrations();
   } catch (err) {
     await dbService.rollback();
     throw err;
   }
+}
+
+/**
+ * Safe, idempotent schema migrations for databases that were initialized
+ * before new columns or indexes were introduced. Each migration is wrapped
+ * in its own try/catch so one failure does not block the others.
+ */
+async function runSchemaMigrations(): Promise<void> {
+  await dbService.initialize();
+
+  // 1. Add last_login column to users (if missing)
+  try {
+    await dbService.execute(`ALTER TABLE users ADD COLUMN last_login DATETIME`);
+  } catch {
+    // Column already exists — ignore
+  }
+
+  // 2. Add force_password_change column to users (if missing)
+  try {
+    await dbService.execute(`ALTER TABLE users ADD COLUMN force_password_change INTEGER DEFAULT 0`);
+  } catch {
+    // Column already exists — ignore
+  }
+
+  // 3. Index: users.username  (speeds up every login)
+  try {
+    await dbService.execute(
+      `CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)`
+    );
+  } catch { /* ignore */ }
+
+  // 4. Index: products.barcode  (speeds up barcode scanner lookups)
+  try {
+    await dbService.execute(
+      `CREATE INDEX IF NOT EXISTS idx_products_barcode ON products(barcode)`
+    );
+  } catch { /* ignore */ }
+
+  // 5. Composite index: sales_invoices(company_id, invoice_date)  (speeds up all date-range reports)
+  try {
+    await dbService.execute(
+      `CREATE INDEX IF NOT EXISTS idx_sales_invoices_company_date ON sales_invoices(company_id, invoice_date)`
+    );
+  } catch { /* ignore */ }
+
+  // 6. Composite index: purchase_invoices(company_id, invoice_date)
+  try {
+    await dbService.execute(
+      `CREATE INDEX IF NOT EXISTS idx_purchase_invoices_company_date ON purchase_invoices(company_id, invoice_date)`
+    );
+  } catch { /* ignore */ }
+
+  // 7. Index: inventory_movements.product_id  (speeds up stock card & traceability)
+  try {
+    await dbService.execute(
+      `CREATE INDEX IF NOT EXISTS idx_inventory_movements_product ON inventory_movements(product_id)`
+    );
+  } catch { /* ignore */ }
+
+  // 8. Index: journal_entry_lines.account_code  (speeds up general ledger)
+  try {
+    await dbService.execute(
+      `CREATE INDEX IF NOT EXISTS idx_jel_account_code ON journal_entry_lines(account_code)`
+    );
+  } catch { /* ignore */ }
+
+  // 9. Index: audit_logs(company_id, created_at)  (speeds up log browsing)
+  try {
+    await dbService.execute(
+      `CREATE INDEX IF NOT EXISTS idx_audit_logs_company_date ON audit_logs(company_id, created_at)`
+    );
+  } catch { /* ignore */ }
 }

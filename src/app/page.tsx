@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
 import { 
@@ -9,28 +10,38 @@ import {
   Trash2, CreditCard, Building2, X, Menu
 } from 'lucide-react';
 
-// Import subcomponents
-import DashboardKPIs from '@/components/dashboard-kpis';
-import AccountsTree from '@/components/accounts-tree';
-import JournalEntry from '@/components/journal-entry';
-import InvoiceForm from '@/components/invoice-form';
-import ReportsCenter from '@/components/reports-center';
-import CashVouchers from '@/components/cash-vouchers';
-import BackupsManager from '@/components/backups-manager';
-import SettingsPanel from '@/components/settings-panel';
-import OpeningBalancesSetup from '@/components/opening-balances';
-import UserManagement from '@/components/user-management';
-import EmployeesManager from '@/components/employees-manager';
-import PayrollManager from '@/components/payroll-manager';
-import WasteManager from '@/components/waste-manager';
-import AssetsManager from '@/components/assets-manager';
-import BarcodeScanner from '@/components/barcode-scanner';
-import SalesRegister from '@/components/sales-register';
-import InvoiceDetailsModal from '@/components/invoice-details-modal';
-import ReturnForm from '@/components/return-form';
-import EventListeners from '@/components/event-listeners';
-import CashierDashboard from '@/components/cashier-dashboard';
-import TreasurerDashboard from '@/components/treasurer-dashboard';
+// --- Skeleton loader shown while a lazy component is loading ---
+const TabSkeleton = () => (
+  <div className="flex items-center justify-center h-64 w-full">
+    <div className="animate-pulse flex flex-col items-center gap-3">
+      <div className="h-8 w-8 rounded-full bg-[#21262d]"></div>
+      <div className="h-3 w-32 rounded bg-[#21262d]"></div>
+    </div>
+  </div>
+);
+
+// --- Lazy-loaded subcomponents (loaded on first use, then cached) ---
+const DashboardKPIs        = dynamic(() => import('@/components/dashboard-kpis'),        { loading: TabSkeleton });
+const AccountsTree         = dynamic(() => import('@/components/accounts-tree'),         { loading: TabSkeleton });
+const JournalEntry         = dynamic(() => import('@/components/journal-entry'),         { loading: TabSkeleton });
+const InvoiceForm          = dynamic(() => import('@/components/invoice-form'),          { loading: TabSkeleton });
+const ReportsCenter        = dynamic(() => import('@/components/reports-center'),        { loading: TabSkeleton });
+const CashVouchers         = dynamic(() => import('@/components/cash-vouchers'),         { loading: TabSkeleton });
+const BackupsManager       = dynamic(() => import('@/components/backups-manager'),       { loading: TabSkeleton });
+const SettingsPanel        = dynamic(() => import('@/components/settings-panel'),        { loading: TabSkeleton });
+const OpeningBalancesSetup = dynamic(() => import('@/components/opening-balances'),      { loading: TabSkeleton });
+const UserManagement       = dynamic(() => import('@/components/user-management'),       { loading: TabSkeleton });
+const EmployeesManager     = dynamic(() => import('@/components/employees-manager'),     { loading: TabSkeleton });
+const PayrollManager       = dynamic(() => import('@/components/payroll-manager'),       { loading: TabSkeleton });
+const WasteManager         = dynamic(() => import('@/components/waste-manager'),         { loading: TabSkeleton });
+const AssetsManager        = dynamic(() => import('@/components/assets-manager'),        { loading: TabSkeleton });
+const BarcodeScanner       = dynamic(() => import('@/components/barcode-scanner'),       { loading: TabSkeleton });
+const SalesRegister        = dynamic(() => import('@/components/sales-register'),        { loading: TabSkeleton });
+const InvoiceDetailsModal  = dynamic(() => import('@/components/invoice-details-modal'), { loading: TabSkeleton });
+const ReturnForm           = dynamic(() => import('@/components/return-form'),           { loading: TabSkeleton });
+const EventListeners       = dynamic(() => import('@/components/event-listeners'),       { ssr: false });
+const CashierDashboard     = dynamic(() => import('@/components/cashier-dashboard'),     { loading: TabSkeleton });
+const TreasurerDashboard   = dynamic(() => import('@/components/treasurer-dashboard'),   { loading: TabSkeleton });
 
 
 interface UserProfile {
@@ -243,8 +254,15 @@ export default function DashboardPage() {
     }
   };
 
+  // Run once at mount: check session + apply theme
   useEffect(() => {
     checkSession();
+    applyThemeSettings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync active tab and traceability modal to URL query params
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     let changed = false;
 
@@ -415,11 +433,16 @@ export default function DashboardPage() {
     }
   };
 
+  // Fetch notifications once when the user object is first set (after login),
+  // then every 5 minutes in the background. NOT on every tab switch.
+  const fetchNotificationsCallback = useCallback(fetchNotifications, []);
   useEffect(() => {
-    if (user) {
-      fetchNotifications();
-    }
-  }, [activeTab, user]);
+    if (!user) return;
+    fetchNotificationsCallback();
+    const interval = setInterval(fetchNotificationsCallback, 5 * 60 * 1000); // every 5 minutes
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const handleLogout = async () => {
     try {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import path from 'path';
+import fs from 'fs';
 
 // GET list of available database backups
 export async function GET(req: NextRequest) {
@@ -74,10 +75,11 @@ export async function POST(req: NextRequest) {
       // Get file size safely
       let fileSize = 0;
       try {
-        const fs = require('fs');
         const stats = fs.statSync(filePath);
         fileSize = stats.size;
-      } catch (e) {}
+      } catch {
+        // File stats unavailable (e.g., Vercel serverless /tmp) — continue with size 0
+      }
 
       // Log in backups table
       await db.execute(

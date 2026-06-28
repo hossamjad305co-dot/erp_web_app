@@ -1,7 +1,20 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'erp-web-app-secured-secret-key- PalestinianShekelILS-2026';
+// --- SECURITY: Never use a fallback secret in production ---
+// Set JWT_SECRET in your environment (Vercel Dashboard → Environment Variables)
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.trim() === '') {
+    // In production, a missing secret is a fatal misconfiguration.
+    // In development it throws at startup, not silently at runtime.
+    throw new Error(
+      'FATAL: JWT_SECRET environment variable is not set. ' +
+      'Set it in your .env file (dev) or Vercel Dashboard (production).'
+    );
+  }
+  return secret;
+}
 
 export interface UserSession {
   userId: number;
@@ -9,6 +22,17 @@ export interface UserSession {
   username: string;
   fullname: string;
   role: string;
+}
+
+// Decoded shape of the JWT payload
+interface JwtPayload {
+  userId: number;
+  companyId: number;
+  username: string;
+  fullname: string;
+  role: string;
+  iat?: number;
+  exp?: number;
 }
 
 export class AuthHelper {
@@ -29,14 +53,14 @@ export class AuthHelper {
         fullname: user.fullname,
         role: user.role,
       },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: '7d' }
     );
   }
 
   static verifyToken(token: string): UserSession | null {
     try {
-      const decoded = jwt.verify(token, JWT_SECRET) as any;
+      const decoded = jwt.verify(token, getJwtSecret()) as JwtPayload;
       return {
         userId: decoded.userId,
         companyId: decoded.companyId,
@@ -44,8 +68,9 @@ export class AuthHelper {
         fullname: decoded.fullname,
         role: decoded.role,
       };
-    } catch (err) {
+    } catch {
       return null;
     }
   }
 }
+

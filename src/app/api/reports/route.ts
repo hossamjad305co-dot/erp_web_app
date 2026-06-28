@@ -9,6 +9,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
     }
 
+    // Validate reportType FIRST before any permission checks
+    const reportType = req.nextUrl.searchParams.get('type') || '';
+    if (!reportType) {
+      return NextResponse.json({ message: 'Report type query param is required. / نوع التقرير مطلوب' }, { status: 400 });
+    }
+
     // Dynamic modules map to check permissions
     const reportPermissionsMap: Record<string, string> = {
       sales: 'Reports',
@@ -30,7 +36,6 @@ export async function POST(req: NextRequest) {
       purchase_returns: 'Reports',
     };
 
-    const reportType = req.nextUrl.searchParams.get('type') || '';
     const isDashboardReport = reportType === 'sales_dashboard' || reportType === 'chart_data';
 
     if (!isDashboardReport) {
@@ -45,16 +50,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (!reportType) {
-      return NextResponse.json({ message: 'Report type query param is required.' }, { status: 400 });
-    }
-
     const params = await req.json();
 
     const reportData = await ReportEngine.compileReport(user.companyId, reportType, params);
     return NextResponse.json({ report: reportData });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Internal Server Error';
     console.error('Report execution error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ message }, { status: 500 });
   }
 }
+
