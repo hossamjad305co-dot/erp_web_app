@@ -355,16 +355,16 @@ export default function DashboardPage() {
 
     setShowNotificationDropdown(false);
 
-    const targetModule = notif.target_module;
+    const module = notif.target_module;
     const targetId = notif.target_id;
     const url = notif.target_url;
 
-    if (targetModule === 'products') {
+    if (module === 'products') {
       setActiveTab('products');
       if (targetId) {
         handleOpenTraceability(Number(targetId));
       }
-    } else if (targetModule === 'invoices') {
+    } else if (module === 'invoices') {
       const params = new URLSearchParams(url.includes('?') ? url.substring(url.indexOf('?')) : '');
       const type = params.get('type') || 'Sales';
       const invNo = params.get('invoiceNo') || targetId;
@@ -372,7 +372,7 @@ export default function DashboardPage() {
       setSelectedInvoiceNo(invNo);
       setSelectedInvoiceType(type as 'Sales' | 'Purchase');
       setShowInvoiceDetailsModal(true);
-    } else if (targetModule === 'partners') {
+    } else if (module === 'partners') {
       setActiveTab('partners');
       const params = new URLSearchParams(url.includes('?') ? url.substring(url.indexOf('?')) : '');
       const partnerType = params.get('type') || 'customer';
@@ -380,7 +380,7 @@ export default function DashboardPage() {
       if (targetId) {
         setSearchQuery(targetId);
       }
-    } else if (targetModule === 'settings' || notif.type === 'Backup Warning' || notif.type === 'Deleted Record') {
+    } else if (module === 'settings' || notif.type === 'Backup Warning' || notif.type === 'Deleted Record') {
       setActiveTab('settings');
       let subTab = 'general';
       if (url.includes('tab=backups') || notif.type === 'Backup Warning') subTab = 'backups';
@@ -389,12 +389,12 @@ export default function DashboardPage() {
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent('switch-settings-subtab', { detail: { subTab } }));
       }, 100);
-    } else if (targetModule === 'journals') {
+    } else if (module === 'journals') {
       setActiveTab('journals');
       if (targetId) {
         setSelectedJournalId(targetId);
       }
-    } else if (targetModule === 'waste') {
+    } else if (module === 'waste') {
       setActiveTab('waste');
     }
   };
