@@ -108,7 +108,8 @@ export default function DashboardKPIs() {
         const list = backupData.backups || [];
         if (list.length > 0) {
           // Sort by date/name (first item is latest backup)
-          setLastBackup(list[0].name.replace('backup_', '').replace('.db', ''));
+          const displayName = list[0].backupName || list[0].fileName || '';
+          setLastBackup(displayName.replace('backup_', '').replace('.db', ''));
         }
       }
     } catch (err) {

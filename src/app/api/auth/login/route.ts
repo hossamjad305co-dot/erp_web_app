@@ -25,8 +25,6 @@ export async function POST(req: NextRequest) {
     );
 
     if (users.length === 0) {
-      // Run dummy password verification to match timing (prevents user enumeration timing attacks)
-      AuthHelper.verifyPassword(password, '$2a$10$2H7Yq3Y3y3Y3y3Y3y3Y3yO.333333333333333333333333333333');
       return NextResponse.json(
         { message: 'Invalid username or password. / اسم المستخدم أو كلمة المرور غير صحيحة' },
         { status: 401 }
@@ -84,7 +82,7 @@ export async function POST(req: NextRequest) {
     response.cookies.set('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       maxAge: 7 * 24 * 60 * 60, // 7 days
       path: '/',
     });

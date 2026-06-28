@@ -51,7 +51,7 @@ export class SqliteDbService implements DbService {
 
     // Lazy-load sqlite3 dynamically only when initializing SQLite db. 
     // This prevents Vercel build container from trying to link native sqlite3 binaries at build time.
-    const sqlite3 = await import('sqlite3');
+    const sqlite3 = require('sqlite3');
 
     globalDb = await open({
       filename: this.dbPath,
@@ -69,17 +69,14 @@ export class SqliteDbService implements DbService {
     return globalDb;
   }
 
-  async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  async query<T>(sql: string, params: any[] = []): Promise<T[]> {
     const db = this.getDb();
-    // Convert array of unknown to any[] to satisfy sqlite signature
-    const castedParams = params as any[];
-    return db.all<T[]>(sql, ...castedParams);
+    return db.all<T[]>(sql, ...params);
   }
 
-  async execute(sql: string, params: unknown[] = []): Promise<{ lastID?: number | string; rowsAffected: number }> {
+  async execute(sql: string, params: any[] = []): Promise<{ lastID?: number | string; rowsAffected: number }> {
     const db = this.getDb();
-    const castedParams = params as any[];
-    const result = await db.run(sql, ...castedParams);
+    const result = await db.run(sql, ...params);
     return {
       lastID: result.lastID,
       rowsAffected: result.changes ?? 0,
