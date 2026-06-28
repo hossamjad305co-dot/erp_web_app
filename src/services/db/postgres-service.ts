@@ -121,8 +121,6 @@ export class PostgresDbService implements DbService {
   }
 
   async backup(backupName: string): Promise<string> {
-    // Postgres backup typically uses pg_dump. In Next.js App router context, we can stub this 
-    // or log database tables content as JSON file export. We will dump to a JSON file backup.
     const backupDir = path.join(process.cwd(), 'backups');
     if (!fs.existsSync(backupDir)) {
       fs.mkdirSync(backupDir, { recursive: true });
@@ -132,13 +130,49 @@ export class PostgresDbService implements DbService {
     const filename = `${backupName}_pg_${timestamp}.json`;
     const backupPath = path.join(backupDir, filename);
 
-    // List of tables to dump
+    // List of tables to dump in dependency order
     const tables = [
-      'companies', 'users', 'roles', 'permissions', 'accounts', 'products',
-      'customers', 'suppliers', 'sales_invoices', 'sales_invoice_items',
-      'purchase_invoices', 'purchase_invoice_items', 'inventory_movements',
-      'cashbox_transactions', 'expenses', 'journal_entries', 'journal_entry_lines',
-      'currencies', 'settings', 'attachments', 'user_dashboard_settings'
+      'companies',
+      'roles',
+      'users',
+      'permissions',
+      'currencies',
+      'accounts',
+      'products',
+      'customers',
+      'suppliers',
+      'settings',
+      'notifications',
+      'audit_logs',
+      'print_logs',
+      'draft_invoices',
+      'draft_invoice_items',
+      'expense_categories',
+      'recurring_expenses',
+      'employees',
+      'employee_advances',
+      'payroll_runs',
+      'payroll_items',
+      'fixed_assets',
+      'asset_depreciation_schedule',
+      'asset_transactions',
+      'waste_transactions',
+      'sales_invoices',
+      'sales_invoice_items',
+      'purchase_invoices',
+      'purchase_invoice_items',
+      'inventory_movements',
+      'cashbox_transactions',
+      'expenses',
+      'journal_entries',
+      'journal_entry_lines',
+      'attachments',
+      'user_dashboard_settings',
+      'sales_returns',
+      'sales_return_items',
+      'purchase_returns',
+      'purchase_return_items',
+      'backups'
     ];
 
     const dataDump: Record<string, any[]> = {};
@@ -164,23 +198,60 @@ export class PostgresDbService implements DbService {
     const fileContent = await fs.promises.readFile(backupFilePath, 'utf8');
     const dataDump = JSON.parse(fileContent);
 
+    // List of tables to restore in dependency order
+    const tables = [
+      'companies',
+      'roles',
+      'users',
+      'permissions',
+      'currencies',
+      'accounts',
+      'products',
+      'customers',
+      'suppliers',
+      'settings',
+      'notifications',
+      'audit_logs',
+      'print_logs',
+      'draft_invoices',
+      'draft_invoice_items',
+      'expense_categories',
+      'recurring_expenses',
+      'employees',
+      'employee_advances',
+      'payroll_runs',
+      'payroll_items',
+      'fixed_assets',
+      'asset_depreciation_schedule',
+      'asset_transactions',
+      'waste_transactions',
+      'sales_invoices',
+      'sales_invoice_items',
+      'purchase_invoices',
+      'purchase_invoice_items',
+      'inventory_movements',
+      'cashbox_transactions',
+      'expenses',
+      'journal_entries',
+      'journal_entry_lines',
+      'attachments',
+      'user_dashboard_settings',
+      'sales_returns',
+      'sales_return_items',
+      'purchase_returns',
+      'purchase_return_items',
+      'backups'
+    ];
+
     await this.beginTransaction();
     try {
-      // Disable triggers/constraints if possible, or truncate in reverse dependency order
-      const tables = [
-        'user_dashboard_settings', 'attachments', 'journal_entry_lines', 'journal_entries',
-        'expenses', 'cashbox_transactions', 'inventory_movements', 'purchase_invoice_items',
-        'purchase_invoices', 'sales_invoice_items', 'sales_invoices', 'suppliers',
-        'customers', 'products', 'accounts', 'permissions', 'users', 'roles',
-        'settings', 'currencies', 'companies'
-      ];
-
-      for (const table of tables) {
+      // Truncate tables in reverse dependency order to avoid constraint issues
+      for (const table of [...tables].reverse()) {
         await this.execute(`TRUNCATE TABLE ${table} CASCADE;`);
       }
 
-      // Re-insert data from backup
-      for (const table of tables.reverse()) {
+      // Re-insert data from backup in forward dependency order (parents before children)
+      for (const table of tables) {
         const rows = dataDump[table];
         if (!rows || rows.length === 0) continue;
 
@@ -192,6 +263,25 @@ export class PostgresDbService implements DbService {
           await this.execute(sql, values);
         }
       }
+
+      // Synchronize all PostgreSQL serial sequences to match the maximum ID in each table
+      await this.execute(`
+        DO $$ 
+        DECLARE 
+            r RECORD;
+        BEGIN
+            FOR r IN (
+                SELECT table_name, column_name 
+                FROM information_schema.columns 
+                WHERE table_schema = 'public' AND column_default LIKE 'nextval%'
+            ) LOOP
+                IF pg_get_serial_sequence(r.table_name, r.column_name) IS NOT NULL THEN
+                    EXECUTE 'SELECT setval(pg_get_serial_sequence(''' || r.table_name || ''', ''' || r.column_name || '''), COALESCE(MAX(' || r.column_name || '), 1)) FROM ' || r.table_name;
+                END IF;
+            END LOOP;
+        END $$;
+      `);
+
       await this.commit();
     } catch (err) {
       await this.rollback();
@@ -199,3 +289,4 @@ export class PostgresDbService implements DbService {
     }
   }
 }
+
