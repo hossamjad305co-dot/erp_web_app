@@ -27,6 +27,8 @@ interface Employee {
   photo_path: string | null;
   notes: string;
   created_at: string;
+  weekly_salary?: number;
+  current_balance?: number;
 }
 
 interface Advance {
@@ -79,6 +81,7 @@ export default function EmployeesManager() {
   const [deductions, setDeductions] = useState('');
   const [status, setStatus] = useState<'Active' | 'Suspended' | 'Resigned'>('Active');
   const [notes, setNotes] = useState('');
+  const [weeklySalary, setWeeklySalary] = useState('0');
 
   // Advance Form State
   const [showAdvModal, setShowAdvModal] = useState(false);
@@ -160,6 +163,7 @@ export default function EmployeesManager() {
       setBasicSalary(String(emp.basic_salary));
       setAllowances(String(emp.allowances));
       setDeductions(String(emp.deductions));
+      setWeeklySalary(String(emp.weekly_salary || 0));
       setStatus(emp.status);
       setNotes(emp.notes);
     } else {
@@ -178,6 +182,7 @@ export default function EmployeesManager() {
       setBasicSalary('0');
       setAllowances('0');
       setDeductions('0');
+      setWeeklySalary('0');
       setStatus('Active');
       setNotes('');
     }
@@ -203,9 +208,10 @@ export default function EmployeesManager() {
         department,
         hireDate,
         salaryType,
-        basicSalary: Number(basicSalary) || 0,
-        allowances: Number(allowances) || 0,
-        deductions: Number(deductions) || 0,
+        basicSalary: Number(basicSalary),
+        allowances: Number(allowances),
+        deductions: Number(deductions),
+        weeklySalary: Number(weeklySalary),
         status,
         notes
       };
@@ -810,6 +816,17 @@ export default function EmployeesManager() {
                     required
                     value={basicSalary}
                     onChange={(e) => setBasicSalary(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'الراتب الأسبوعي (للبصمة)' : 'Weekly Salary (Fingerprint)'}</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={weeklySalary}
+                    onChange={(e) => setWeeklySalary(e.target.value)}
                     className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
                   />
                 </div>

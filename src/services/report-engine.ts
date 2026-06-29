@@ -78,6 +78,10 @@ export class ReportEngine {
         return this.getSalesReturnsReport(companyId, start, end);
       case 'purchase_returns':
         return this.getPurchaseReturnsReport(companyId, start, end);
+      case 'customer_debts':
+        return this.getCustomerDebtsReport(companyId);
+      case 'supplier_debts':
+        return this.getSupplierDebtsReport(companyId);
       default:
         throw new Error(`Report type '${reportType}' is not supported.`);
     }
@@ -1360,6 +1364,67 @@ export class ReportEngine {
       ],
       rows,
       summary: { totalILS }
+    };
+  }
+
+  // 23. Customer Debts Report
+  private static async getCustomerDebtsReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT id, code, name, phone, opening_balance, current_balance, credit_limit
+      FROM customers
+      WHERE company_id = ? AND current_balance > 0 AND deleted_at IS NULL
+      ORDER BY current_balance DESC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId]);
+    
+    let totalDebts = 0;
+    for (const r of rows) {
+      totalDebts += r.current_balance || 0;
+    }
+
+    return {
+      titleAr: 'تقرير مديونية العملاء الإجمالي',
+      titleEn: 'Customer Debt Ledger / Balances Report',
+      headers: [
+        { key: 'code', labelAr: 'كود العميل', labelEn: 'Customer Code' },
+        { key: 'name', labelAr: 'اسم العميل', labelEn: 'Customer Name' },
+        { key: 'phone', labelAr: 'رقم الهاتف', labelEn: 'Phone Number' },
+        { key: 'opening_balance', labelAr: 'الرصيد الافتتاحي', labelEn: 'Opening Balance', type: 'number' },
+        { key: 'current_balance', labelAr: 'الدين المستحق (شيكل)', labelEn: 'Total Debt (ILS)', type: 'currency' },
+        { key: 'credit_limit', labelAr: 'سقف الائتمان', labelEn: 'Credit Limit', type: 'number' }
+      ],
+      rows,
+      summary: { totalILS: totalDebts }
+    };
+  }
+
+  // 24. Supplier Debts Report
+  private static async getSupplierDebtsReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT id, code, name, phone, opening_balance, current_balance
+      FROM suppliers
+      WHERE company_id = ? AND current_balance > 0 AND deleted_at IS NULL
+      ORDER BY current_balance DESC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId]);
+    
+    let totalDebts = 0;
+    for (const r of rows) {
+      totalDebts += r.current_balance || 0;
+    }
+
+    return {
+      titleAr: 'تقرير مديونية الموردين الإجمالي',
+      titleEn: 'Supplier Debt Ledger / Balances Report',
+      headers: [
+        { key: 'code', labelAr: 'كود المورد', labelEn: 'Supplier Code' },
+        { key: 'name', labelAr: 'اسم المورد', labelEn: 'Supplier Name' },
+        { key: 'phone', labelAr: 'رقم الهاتف', labelEn: 'Phone Number' },
+        { key: 'opening_balance', labelAr: 'الرصيد الافتتاحي', labelEn: 'Opening Balance', type: 'number' },
+        { key: 'current_balance', labelAr: 'الدين المستحق له (شيكل)', labelEn: 'Owed Amount (ILS)', type: 'currency' }
+      ],
+      rows,
+      summary: { totalILS: totalDebts }
     };
   }
 }

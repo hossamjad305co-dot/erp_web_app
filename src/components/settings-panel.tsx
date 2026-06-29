@@ -156,6 +156,9 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
   const [showUnpaid, setShowUnpaid] = useState('Yes');
   const [showPartial, setShowPartial] = useState('Yes');
   const [showCreditLimit, setShowCreditLimit] = useState('Yes');
+  const [taxDefaultBehavior, setTaxDefaultBehavior] = useState('Enable');
+  const [tableCount, setTableCount] = useState('10');
+  const [receiptUploadRequired, setReceiptUploadRequired] = useState('Yes');
   const [primaryColor, setPrimaryColor] = useState('#0d1117');
   const [sidebarStyle, setSidebarStyle] = useState('Dark');
   const [fontSize, setFontSize] = useState('Medium');
@@ -287,6 +290,9 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         setShowUnpaid(data.settings['Show Unpaid Invoices'] || 'Yes');
         setShowPartial(data.settings['Show Partial Invoices'] || 'Yes');
         setShowCreditLimit(data.settings['Show Credit Limit Warnings'] || 'Yes');
+        setTaxDefaultBehavior(data.settings['Tax Default Behavior'] || 'Enable');
+        setTableCount(data.settings['Table Count'] || '10');
+        setReceiptUploadRequired(data.settings['Receipt Upload Required'] || 'Yes');
       }
     } catch (err) {
       console.error(err);
@@ -310,7 +316,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
   const filterRolePermissions = (role: string, permissionsList: any[]) => {
     const modules = [
       'Products', 'Customers', 'Suppliers', 'Sales_Invoices', 'Purchase_Invoices', 
-      'Chart_of_Accounts', 'Journal_Entries', 'Cashbox', 'Expenses', 'Reports', 'Settings', 'Backups'
+      'Chart_of_Accounts', 'Journal_Entries', 'Cashbox', 'Expenses', 'Reports', 'Settings', 'Backups',
+      'Manufacturing', 'Restaurant_Tables', 'Sales_Discount', 'Sales_Tax', 'Table_Pay', 'Table_Receipt'
     ];
     
     const matrix = modules.map(mod => {
@@ -382,6 +389,9 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
           taxRate,
           autoBackup,
           usdExchangeRate: Number(usdRate),
+          'Tax Default Behavior': taxDefaultBehavior,
+          'Table Count': tableCount,
+          'Receipt Upload Required': receiptUploadRequired,
           'Prefix Sales Invoice': prefixSales,
           'Prefix Purchase Invoice': prefixPurchase,
           'Prefix Receipt Voucher': prefixReceipt,
@@ -649,6 +659,48 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               >
                 <option value="Yes">{locale === 'ar' ? 'تفعيل / Yes' : 'Yes'}</option>
                 <option value="No">{locale === 'ar' ? 'تعطيل / No' : 'No'}</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                {locale === 'ar' ? 'سلوك الضريبة الافتراضي في الكاشير' : 'POS Tax Default Behavior'}
+              </label>
+              <select
+                value={taxDefaultBehavior}
+                onChange={(e) => setTaxDefaultBehavior(e.target.value)}
+                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+              >
+                <option value="Enable">{locale === 'ar' ? 'تطبيق الضريبة تلقائياً / Enable' : 'Enable'}</option>
+                <option value="Disable">{locale === 'ar' ? 'عدم تطبيق الضريبة / Disable' : 'Disable'}</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                {locale === 'ar' ? 'عدد طاولات صالة الطعام بالمطعم' : 'Restaurant Table Count'}
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="100"
+                value={tableCount}
+                onChange={(e) => setTableCount(e.target.value)}
+                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+              />
+            </div>
+
+            <div className="col-span-2">
+              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                {locale === 'ar' ? 'اشتراط رفع إيصال التحويل البنكي لطاولات المطعم' : 'Require Bank Receipt Upload'}
+              </label>
+              <select
+                value={receiptUploadRequired}
+                onChange={(e) => setReceiptUploadRequired(e.target.value)}
+                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+              >
+                <option value="Yes">{locale === 'ar' ? 'نعم / Yes' : 'Yes'}</option>
+                <option value="No">{locale === 'ar' ? 'لا / No' : 'No'}</option>
               </select>
             </div>
           </div>
