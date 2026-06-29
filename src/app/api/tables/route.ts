@@ -176,7 +176,23 @@ export async function POST(req: NextRequest) {
       }
 
       // We will create a standard Sales Invoice in the database
-      const invoiceNo = `INV-T${order.table_number}-${Math.floor(Math.random() * 9000 + 1000)}`;
+      const lastInvoices = await db.query<any>(
+        `SELECT invoice_no FROM sales_invoices 
+         WHERE company_id = ? AND invoice_no LIKE 'TBL-%' 
+         ORDER BY invoice_no DESC LIMIT 1`,
+        [user.companyId]
+      );
+
+      let nextInvoiceNum = 1;
+      if (lastInvoices.length > 0) {
+        const lastRef = lastInvoices[0].invoice_no;
+        const numPart = lastRef.substring(4);
+        const parsedNum = parseInt(numPart, 10);
+        if (!isNaN(parsedNum)) {
+          nextInvoiceNum = parsedNum + 1;
+        }
+      }
+      const invoiceNo = `TBL-${String(nextInvoiceNum).padStart(6, '0')}`;
       const invoiceDate = new Date().toISOString().split('T')[0];
       const customerId = 1; // Default C1001 walk-in customer is typically ID 1
 

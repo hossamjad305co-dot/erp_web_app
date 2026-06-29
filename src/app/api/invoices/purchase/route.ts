@@ -177,12 +177,13 @@ export async function POST(req: NextRequest) {
           const prod = prodRows[0];
           const factor = item.unitUsed === prod.base_unit ? 1.0 : (prod.conversion_factor || 1.0);
           
-          // Base unit cost price = unitPrice in original * rate / factor
-          const baseCostILS = (Number(item.unitPrice) * rate) / factor;
+          const isCarton = item.unitUsed !== prod.base_unit;
+          const cartonPriceILS = isCarton ? (Number(item.unitPrice) * rate) : (Number(item.unitPrice) * rate * factor);
+          const baseCostILS = isCarton ? ((Number(item.unitPrice) * rate) / factor) : (Number(item.unitPrice) * rate);
           
           await db.execute(
-            `UPDATE products SET purchase_price = ? WHERE id = ? AND company_id = ?`,
-            [baseCostILS, item.productId, user.companyId]
+            `UPDATE products SET purchase_price = ?, purchase_carton_price = ? WHERE id = ? AND company_id = ?`,
+            [baseCostILS, cartonPriceILS, item.productId, user.companyId]
           );
         }
 

@@ -137,9 +137,21 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     if (isEditMode && editInvoiceNo) {
       loadInvoiceForEdit();
     } else {
-      // Generate random invoice number for new invoice
-      const prefix = invoiceType === 'Sales' ? 'INV-' : 'PINV-';
-      setInvoiceNo(prefix + Math.floor(Math.random() * 900000 + 100000));
+      const typeParam = invoiceType === 'Sales' ? 'SAL' : 'PUR';
+      fetch(`/api/settings/next-number?type=${typeParam}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.invoiceNo) {
+            setInvoiceNo(data.invoiceNo);
+          } else {
+            const prefix = invoiceType === 'Sales' ? 'SAL-' : 'PUR-';
+            setInvoiceNo(prefix + Math.floor(Math.random() * 900000 + 100000));
+          }
+        })
+        .catch(() => {
+          const prefix = invoiceType === 'Sales' ? 'SAL-' : 'PUR-';
+          setInvoiceNo(prefix + Math.floor(Math.random() * 900000 + 100000));
+        });
     }
   }, [editInvoiceNo, isEditMode, invoiceType]);
 

@@ -11,10 +11,17 @@ export async function GET(req: NextRequest) {
 
     const db = await getDb();
     const rows = await db.query<any>(
-      `SELECT id, code, name, phone, address, tax_number, sales_rep, credit_limit, payment_terms, opening_balance, current_balance, notes 
-       FROM customers 
-       WHERE company_id = ? 
-       ORDER BY code ASC`,
+      `SELECT 
+        c.id, c.code, c.name, c.phone, c.address, c.tax_number, c.sales_rep, c.credit_limit, c.payment_terms, c.opening_balance, c.notes,
+        (
+          COALESCE(c.opening_balance, 0) +
+          COALESCE((SELECT SUM(grand_total) FROM sales_invoices WHERE customer_id = c.id AND deleted_at IS NULL), 0) -
+          COALESCE((SELECT SUM(amount) FROM cashbox_transactions WHERE party_type = 'Customer' AND party_id = c.id AND transaction_type = 'Receipt' AND deleted_at IS NULL), 0) +
+          COALESCE((SELECT SUM(amount) FROM cashbox_transactions WHERE party_type = 'Customer' AND party_id = c.id AND transaction_type = 'Payment' AND deleted_at IS NULL), 0)
+        ) AS current_balance
+      FROM customers c
+      WHERE c.company_id = ? AND c.deleted_at IS NULL
+      ORDER BY c.code ASC`,
       [user.companyId]
     );
 
