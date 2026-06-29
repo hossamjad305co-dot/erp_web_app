@@ -6,6 +6,28 @@
   --font-arabic: 'Cairo', sans-serif;
   --font-english: 'Inter', sans-serif;
   --font-size-base: 14px;
+
+  /* Color variables - Dark Theme (Default) */
+  --bg-base: #0d1117;
+  --bg-surface: #161b22;
+  --bg-hover: #21262d;
+  --border-base: #30363d;
+  --border-hover: #8b949e;
+  --text-base: #c9d1d9;
+  --text-muted: #8b949e;
+  --text-bright: #f0f6fc;
+}
+
+/* Light Theme Variables overrides */
+.light {
+  --bg-base: #f6f8fa;
+  --bg-surface: #ffffff;
+  --bg-hover: #eaeef2;
+  --border-base: #d0d7de;
+  --border-hover: #57606a;
+  --text-base: #24292f;
+  --text-muted: #57606a;
+  --text-bright: #1f2328;
 }
 
 html {
@@ -14,8 +36,8 @@ html {
 
 body {
   font-family: var(--font-arabic), var(--font-english), system-ui, sans-serif;
-  background-color: #0d1117;
-  color: #c9d1d9;
+  background-color: var(--bg-base);
+  color: var(--text-base);
   margin: 0;
 }
 
@@ -25,14 +47,14 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #0d1117;
+  background: var(--bg-base);
 }
 ::-webkit-scrollbar-thumb {
-  background: #21262d;
+  background: var(--bg-hover);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #30363d;
+  background: var(--border-base);
 }
 
 /* RTL Arabic Font Override */
@@ -65,73 +87,98 @@ body {
   margin-bottom: calc(0.75rem * var(--tw-space-y-reverse)) !important;
 }
 
-/* --- LIGHT MODE COLOR OVERRIDES --- */
-.light,
-.light body {
-  background-color: #f6f8fa !important;
-  color: #24292f !important;
+/* --- THEME SELECTORS MAPPINGS --- */
+.bg-\[\#0d1117\] {
+  background-color: var(--bg-base) !important;
+}
+.bg-\[\#161b22\] {
+  background-color: var(--bg-surface) !important;
+}
+.bg-\[\#21262d\] {
+  background-color: var(--bg-hover) !important;
+}
+.hover\:bg-\[\#21262d\]:hover {
+  background-color: var(--bg-hover) !important;
+}
+.border-\[\#30363d\] {
+  border-color: var(--border-base) !important;
+}
+.border-\[\#21262d\] {
+  border-color: var(--bg-hover) !important;
+}
+.text-\[\#c9d1d9\] {
+  color: var(--text-base) !important;
+}
+.text-\[\#f0f6fc\] {
+  color: var(--text-bright) !important;
+}
+.text-\[\#8b949e\] {
+  color: var(--text-muted) !important;
+}
+.hover\:text-\[\#f0f6fc\]:hover {
+  color: var(--text-bright) !important;
 }
 
-.light .bg-\[\#0d1117\] {
-  background-color: #f6f8fa !important;
+/* Centralized support for hardcoded light classes inside dark mode */
+.dark .bg-white {
+  background-color: var(--bg-surface) !important;
+}
+.dark .bg-gray-50 {
+  background-color: var(--bg-surface) !important;
+}
+.dark .bg-gray-100 {
+  background-color: var(--bg-hover) !important;
+}
+.dark .text-black {
+  color: var(--text-bright) !important;
+}
+.dark .text-gray-700 {
+  color: var(--text-base) !important;
+}
+.dark .border-black {
+  border-color: var(--border-base) !important;
+}
+.dark .border-gray-200,
+.dark .border-gray-300 {
+  border-color: var(--border-base) !important;
 }
 
-.light .bg-\[\#161b22\] {
-  background-color: #ffffff !important;
+/* Centralized support for hardcoded dark classes inside light mode */
+.light .bg-gray-900,
+.light .bg-black {
+  background-color: var(--bg-base) !important;
+}
+.light .bg-gray-800 {
+  background-color: var(--bg-surface) !important;
+}
+.light .text-white {
+  color: var(--text-bright) !important;
+}
+.light .border-gray-700,
+.light .border-gray-800 {
+  border-color: var(--border-base) !important;
 }
 
-.light .bg-\[\#21262d\] {
-  background-color: #f3f4f6 !important;
+/* Standard Inputs under themes */
+input, select, textarea {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-bright) !important;
+  border-color: var(--border-base) !important;
 }
-
-.light .border-\[\#30363d\] {
-  border-color: #d0d7de !important;
-}
-
-.light .text-\[\#c9d1d9\] {
-  color: #24292f !important;
-}
-
-.light .text-\[\#f0f6fc\] {
-  color: #1f2328 !important;
-}
-
-.light .text-\[\#8b949e\] {
-  color: #57606a !important;
-}
-
-.light .hover\:bg-\[\#21262d\]:hover {
-  background-color: #eaeef2 !important;
-}
-
-.light .hover\:text-\[\#f0f6fc\]:hover {
-  color: #1f2328 !important;
-}
-
-.light input, 
-.light select, 
-.light textarea {
-  background-color: #ffffff !important;
-  color: #1f2328 !important;
-  border-color: #d0d7de !important;
-}
-
-.light input:focus, 
-.light select:focus, 
-.light textarea:focus {
-  border-color: #0969da !important;
+input:focus, select:focus, textarea:focus {
+  border-color: var(--color-primary, #0d9488) !important;
   outline: none;
 }
 
 /* Custom scrollbars in light mode */
 .light ::-webkit-scrollbar-track {
-  background: #f6f8fa;
+  background: var(--bg-base);
 }
 .light ::-webkit-scrollbar-thumb {
-  background: #d0d7de;
+  background: var(--border-base);
 }
 .light ::-webkit-scrollbar-thumb:hover {
-  background: #afb8c1;
+  background: var(--border-hover);
 }
 
 /* CSS Printing overrides for Reports & Invoices */

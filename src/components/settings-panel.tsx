@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useTheme } from './theme-provider';
 import { 
   Settings, CheckCircle, AlertCircle, Building2, Image, 
   Paintbrush, Printer, Users, Database, Upload, Trash2, Globe, History, Hash, Eye
@@ -18,6 +19,14 @@ interface SettingsPanelProps {
 
 export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}) {
   const { locale, t } = useTranslation();
+  const {
+    setTheme,
+    setPrimaryColor: setThemeColor,
+    setFontSize: setThemeSize,
+    setArabicFont: setThemeArFont,
+    setEnglishFont: setThemeEnFont,
+    setLayoutStyle: setThemeLayout
+  } = useTheme();
   const [activeSubTab, setActiveSubTab] = useState<string>('general');
 
   // Audit Logs states
@@ -253,14 +262,28 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         setReportWatermark(data.settings['Report Watermark'] || '');
 
         // Theme values
-        setThemeMode(data.settings['Theme Mode'] || 'Dark');
-        setPrimaryColor(data.settings['Primary Color'] || '#0d1117');
+        const loadedTheme = data.settings['Theme Mode'] || 'Dark';
+        const loadedPrimaryColor = data.settings['Primary Color'] || '#0d1117';
+        const loadedFontSize = data.settings['Font Size'] || 'Medium';
+        const loadedArabicFont = data.settings['Arabic Font'] || 'Cairo';
+        const loadedEnglishFont = data.settings['English Font'] || 'Inter';
+        const loadedLayout = data.settings['Layout Style'] || 'Comfortable';
+
+        setThemeMode(loadedTheme);
+        setPrimaryColor(loadedPrimaryColor);
         setSidebarStyle(data.settings['Sidebar Style'] || 'Dark');
-        setFontSize(data.settings['Font Size'] || 'Medium');
-        setArabicFont(data.settings['Arabic Font'] || 'Cairo');
-        setEnglishFont(data.settings['English Font'] || 'Inter');
-        setLayoutStyle(data.settings['Layout Style'] || 'Comfortable');
+        setFontSize(loadedFontSize);
+        setArabicFont(loadedArabicFont);
+        setEnglishFont(loadedEnglishFont);
+        setLayoutStyle(loadedLayout);
         setLanguageDirection(data.settings['Language Direction'] || 'RTL');
+
+        setTheme(loadedTheme);
+        setThemeColor(loadedPrimaryColor);
+        setThemeSize(loadedFontSize);
+        setThemeArFont(loadedArabicFont);
+        setThemeEnFont(loadedEnglishFont);
+        setThemeLayout(loadedLayout);
 
         // Print values
         setPrintPaperSize(data.settings['Print Paper Size'] || 'A4');
@@ -1073,7 +1096,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وضع الألوان العام' : 'Theme Mode'}</label>
-              <select value={themeMode} onChange={(e) => setThemeMode(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <select value={themeMode} onChange={(e) => { const val = e.target.value; setThemeMode(val); setTheme(val as 'Light' | 'Dark'); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
                 <option value="Dark">{locale === 'ar' ? 'داكن / Dark mode' : 'Dark Mode'}</option>
                 <option value="Light">{locale === 'ar' ? 'مضيء / Light mode' : 'Light Mode'}</option>
               </select>
@@ -1082,8 +1105,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اللون الرئيسي للواجهات' : 'Primary Brand Color'}</label>
               <div className="flex gap-2 items-center">
-                <input type="color" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="w-10 h-8 bg-transparent border-0 cursor-pointer" />
-                <input type="text" value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} className="flex-1 px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                <input type="color" value={primaryColor} onChange={(e) => { const val = e.target.value; setPrimaryColor(val); setThemeColor(val); }} className="w-10 h-8 bg-transparent border-0 cursor-pointer" />
+                <input type="text" value={primaryColor} onChange={(e) => { const val = e.target.value; setPrimaryColor(val); setThemeColor(val); }} className="flex-1 px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
               </div>
             </div>
 
@@ -1097,7 +1120,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'حجم الخط الافتراضي للواجهات' : 'Base Font Size'}</label>
-              <select value={fontSize} onChange={(e) => setFontSize(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <select value={fontSize} onChange={(e) => { const val = e.target.value; setFontSize(val); setThemeSize(val as any); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
                 <option value="Small">{locale === 'ar' ? 'صغير / Small' : 'Small'}</option>
                 <option value="Medium">{locale === 'ar' ? 'متوسط / Medium' : 'Medium'}</option>
                 <option value="Large">{locale === 'ar' ? 'كبير / Large' : 'Large'}</option>
@@ -1106,7 +1129,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'خط الواجهة العربية' : 'Arabic UI Font'}</label>
-              <select value={arabicFont} onChange={(e) => setArabicFont(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <select value={arabicFont} onChange={(e) => { const val = e.target.value; setArabicFont(val); setThemeArFont(val); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
                 <option value="Cairo">Cairo (خط متوازن)</option>
                 <option value="Tajawal">Tajawal (خط مستدير)</option>
                 <option value="Almarai">Almarai (خط صحفي)</option>
@@ -1115,7 +1138,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'خط الواجهة الإنجليزية' : 'English UI Font'}</label>
-              <select value={englishFont} onChange={(e) => setEnglishFont(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <select value={englishFont} onChange={(e) => { const val = e.target.value; setEnglishFont(val); setThemeEnFont(val); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
                 <option value="Inter">Inter (Sans-serif)</option>
                 <option value="Roboto">Roboto (Slab-serif)</option>
                 <option value="Outfit">Outfit (Geometric)</option>
@@ -1124,7 +1147,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'تباعد وترتيب العناصر بالواجهة' : 'UI Spacing Density'}</label>
-              <select value={layoutStyle} onChange={(e) => setLayoutStyle(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <select value={layoutStyle} onChange={(e) => { const val = e.target.value; setLayoutStyle(val); setThemeLayout(val as any); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
                 <option value="Comfortable">{locale === 'ar' ? 'مريح ومتباعد / Comfortable' : 'Comfortable'}</option>
                 <option value="Compact">{locale === 'ar' ? 'مضغوط ومكثف / Compact' : 'Compact'}</option>
               </select>

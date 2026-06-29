@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
+import { useTheme } from '@/components/theme-provider';
 import { 
   LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
   Package, Users, Receipt, Wallet, Database, Settings, LogOut, Globe, Search,
@@ -59,6 +60,7 @@ interface UserProfile {
 export default function DashboardPage() {
   const router = useRouter();
   const { locale, setLocale, t } = useTranslation();
+  const { refreshTheme } = useTheme();
   
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -210,60 +212,10 @@ export default function DashboardPage() {
     setActiveTab('sales_register');
   };
 
-  const applyThemeSettings = async () => {
-    try {
-      const res = await fetch('/api/settings');
-      if (!res.ok) return;
-      const data = await res.json();
-      const settings = data.settings || {};
-      
-      const theme = settings['Theme Mode'] || 'Dark';
-      const primary = settings['Primary Color'] || '#0d1117';
-      const size = settings['Font Size'] || 'Medium';
-      const arFont = settings['Arabic Font'] || 'Cairo';
-      const enFont = settings['English Font'] || 'Inter';
-      const layout = settings['Layout Style'] || 'Comfortable';
-
-      const docEl = document.documentElement;
-      
-      // 1. Theme mode
-      if (theme === 'Light') {
-        docEl.classList.add('light');
-        docEl.classList.remove('dark');
-        docEl.style.colorScheme = 'light';
-      } else {
-        docEl.classList.add('dark');
-        docEl.classList.remove('light');
-        docEl.style.colorScheme = 'dark';
-      }
-
-      // 2. Primary Color
-      docEl.style.setProperty('--color-primary', primary);
-      
-      // 3. Font Size
-      let fontSizePx = '14px';
-      if (size === 'Small') fontSizePx = '12px';
-      else if (size === 'Large') fontSizePx = '16px';
-      docEl.style.setProperty('--font-size-base', fontSizePx);
-
-      // 4. Fonts
-      docEl.style.setProperty('--font-arabic', `'${arFont}', sans-serif`);
-      docEl.style.setProperty('--font-english', `'${enFont}', sans-serif`);
-
-      // 5. Spacing
-      let spacingDensity = 'comfortable';
-      if (layout === 'Compact') spacingDensity = 'compact';
-      docEl.setAttribute('data-layout-density', spacingDensity);
-
-    } catch (err) {
-      console.error('Error applying theme settings:', err);
-    }
-  };
-
-  // Run once at mount: check session + apply theme
+  // Run once at mount: check session and sync theme
   useEffect(() => {
     checkSession();
-    applyThemeSettings();
+    refreshTheme();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
