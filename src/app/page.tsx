@@ -93,6 +93,10 @@ export default function DashboardPage() {
   const [prodPurchaseUnit, setProdPurchaseUnit] = useState('كرتونة / Carton');
   const [prodSalesUnit, setProdSalesUnit] = useState('حبة / Pcs');
   const [prodConversionFactor, setProdConversionFactor] = useState('24');
+  const [prodPurchaseCartonPrice, setProdPurchaseCartonPrice] = useState('0');
+  const [prodSaleCartonPrice, setProdSaleCartonPrice] = useState('0');
+  const [prodDefaultPurchaseUnit, setProdDefaultPurchaseUnit] = useState('piece');
+  const [prodDefaultSaleUnit, setProdDefaultSaleUnit] = useState('piece');
 
   // Edit Product Modal State
   const [showEditProductModal, setShowEditProductModal] = useState(false);
@@ -471,7 +475,11 @@ export default function DashboardPage() {
           purchasePrice: Number(prodCost),
           retailPrice: Number(prodRetail),
           wholesalePrice: Number(prodWholesale),
-          openingStock: Number(prodOpeningStock)
+          openingStock: Number(prodOpeningStock),
+          purchaseCartonPrice: Number(prodPurchaseCartonPrice),
+          saleCartonPrice: Number(prodSaleCartonPrice),
+          defaultPurchaseUnit: prodDefaultPurchaseUnit,
+          defaultSaleUnit: prodDefaultSaleUnit
         })
       });
       if (res.ok) {
@@ -489,6 +497,10 @@ export default function DashboardPage() {
         setProdRetail('0');
         setProdWholesale('0');
         setProdOpeningStock('0');
+        setProdPurchaseCartonPrice('0');
+        setProdSaleCartonPrice('0');
+        setProdDefaultPurchaseUnit('piece');
+        setProdDefaultSaleUnit('piece');
         await fetchProducts();
       } else {
         const d = await res.json();
@@ -512,6 +524,10 @@ export default function DashboardPage() {
     setProdPurchaseUnit(p.purchase_unit || 'كرتونة / Carton');
     setProdSalesUnit(p.sales_unit || 'حبة / Pcs');
     setProdConversionFactor(String(p.conversion_factor || 1));
+    setProdPurchaseCartonPrice(String(p.purchase_carton_price || 0));
+    setProdSaleCartonPrice(String(p.sale_carton_price || 0));
+    setProdDefaultPurchaseUnit(p.default_purchase_unit || 'piece');
+    setProdDefaultSaleUnit(p.default_sale_unit || 'piece');
     setShowEditProductModal(true);
   };
 
@@ -534,7 +550,11 @@ export default function DashboardPage() {
           conversionFactor: Number(prodConversionFactor) || 1,
           purchasePrice: Number(prodCost),
           retailPrice: Number(prodRetail),
-          currentStock: Number(prodOpeningStock)
+          currentStock: Number(prodOpeningStock),
+          purchaseCartonPrice: Number(prodPurchaseCartonPrice),
+          saleCartonPrice: Number(prodSaleCartonPrice),
+          defaultPurchaseUnit: prodDefaultPurchaseUnit,
+          defaultSaleUnit: prodDefaultSaleUnit
         })
       });
       if (res.ok) {
@@ -551,6 +571,10 @@ export default function DashboardPage() {
         setProdCost('0');
         setProdRetail('0');
         setProdOpeningStock('0');
+        setProdPurchaseCartonPrice('0');
+        setProdSaleCartonPrice('0');
+        setProdDefaultPurchaseUnit('piece');
+        setProdDefaultSaleUnit('piece');
         await fetchProducts();
       } else {
         const d = await res.json();
@@ -1309,29 +1333,57 @@ export default function DashboardPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-3 gap-4">
                         <div>
                           <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Sales Unit'}</label>
                           <input type="text" required value={prodSalesUnit} onChange={(e) => setProdSalesUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'معامل التحويل (قطع بالكرتونة)' : 'Conversion Factor (Pcs/Carton)'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'عدد القطع بالكرتونة' : 'Pieces per Carton'}</label>
                           <input type="number" required value={prodConversionFactor} onChange={(e) => setProdConversionFactor(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رصيد أول المدة (حبة)' : 'Opening Qty (Pcs)'}</label>
+                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-4">
+                      <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر التكلفة' : 'Cost Price (ILS)'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر شراء الكرتونة' : 'Purchase Carton Price'}</label>
+                          <input type="number" required value={prodPurchaseCartonPrice} onChange={(e) => setProdPurchaseCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع الكرتونة' : 'Sale Carton Price'}</label>
+                          <input type="number" required value={prodSaleCartonPrice} onChange={(e) => setProdSaleCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر تكلفة القطعة المفردة' : 'Cost per Single Piece'}</label>
                           <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر البيع' : 'Retail Price'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع القطعة المفردة' : 'Retail Price per Piece'}</label>
                           <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رصيد أول المدة' : 'Opening Qty'}</label>
-                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة الشراء الافتراضية' : 'Default Purchase Unit'}</label>
+                          <select value={prodDefaultPurchaseUnit} onChange={(e) => setProdDefaultPurchaseUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+                            <option value="piece">{locale === 'ar' ? 'قطعة / Piece' : 'Piece'}</option>
+                            <option value="carton">{locale === 'ar' ? 'كرتونة / Carton' : 'Carton'}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Default Sale Unit'}</label>
+                          <select value={prodDefaultSaleUnit} onChange={(e) => setProdDefaultSaleUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+                            <option value="piece">{locale === 'ar' ? 'قطعة / Piece' : 'Piece'}</option>
+                            <option value="carton">{locale === 'ar' ? 'كرتونة / Carton' : 'Carton'}</option>
+                          </select>
                         </div>
                       </div>
 
@@ -1388,29 +1440,57 @@ export default function DashboardPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-3 gap-4">
                         <div>
                           <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Sales Unit'}</label>
                           <input type="text" required value={prodSalesUnit} onChange={(e) => setProdSalesUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'معامل التحويل (قطع بالكرتونة)' : 'Conversion Factor (Pcs/Carton)'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'عدد القطع بالكرتونة' : 'Pieces per Carton'}</label>
                           <input type="number" required value={prodConversionFactor} onChange={(e) => setProdConversionFactor(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الكمية المتوفرة (حبة)' : 'Current Stock (Pcs)'}</label>
+                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-4">
+                      <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر التكلفة' : 'Cost Price (ILS)'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر شراء الكرتونة' : 'Purchase Carton Price'}</label>
+                          <input type="number" required value={prodPurchaseCartonPrice} onChange={(e) => setProdPurchaseCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع الكرتونة' : 'Sale Carton Price'}</label>
+                          <input type="number" required value={prodSaleCartonPrice} onChange={(e) => setProdSaleCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر تكلفة القطعة المفردة' : 'Cost per Single Piece'}</label>
                           <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر البيع' : 'Retail Price'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع القطعة المفردة' : 'Retail Price per Piece'}</label>
                           <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الكمية المتوفرة' : 'Current Stock'}</label>
-                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة الشراء الافتراضية' : 'Default Purchase Unit'}</label>
+                          <select value={prodDefaultPurchaseUnit} onChange={(e) => setProdDefaultPurchaseUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+                            <option value="piece">{locale === 'ar' ? 'قطعة / Piece' : 'Piece'}</option>
+                            <option value="carton">{locale === 'ar' ? 'كرتونة / Carton' : 'Carton'}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Default Sale Unit'}</label>
+                          <select value={prodDefaultSaleUnit} onChange={(e) => setProdDefaultSaleUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+                            <option value="piece">{locale === 'ar' ? 'قطعة / Piece' : 'Piece'}</option>
+                            <option value="carton">{locale === 'ar' ? 'كرتونة / Carton' : 'Carton'}</option>
+                          </select>
                         </div>
                       </div>
 

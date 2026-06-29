@@ -14,7 +14,8 @@ export async function GET(req: NextRequest) {
     const rows = await db.query<any>(
       `SELECT id, code, barcode, name_ar, name_en, category, brand, base_unit, purchase_unit, sales_unit, 
               conversion_factor, purchase_price, retail_price, wholesale_price, current_stock, min_stock_level, 
-              track_batch, track_expiry, preferred_supplier, notes 
+              track_batch, track_expiry, preferred_supplier, notes,
+              purchase_carton_price, sale_carton_price, default_purchase_unit, default_sale_unit
        FROM products 
        WHERE company_id = ? 
        ORDER BY code ASC`,
@@ -62,6 +63,10 @@ export async function POST(req: NextRequest) {
       trackExpiry,
       preferredSupplier,
       notes,
+      purchaseCartonPrice,
+      saleCartonPrice,
+      defaultPurchaseUnit,
+      defaultSaleUnit,
     } = await req.json();
 
     if (!code || !nameAr || !nameEn || !baseUnit || !purchaseUnit || !salesUnit) {
@@ -91,8 +96,9 @@ export async function POST(req: NextRequest) {
       `INSERT INTO products (
         company_id, code, barcode, name_ar, name_en, category, brand, base_unit, purchase_unit, sales_unit, 
         conversion_factor, purchase_price, retail_price, wholesale_price, current_stock, min_stock_level, 
-        track_batch, track_expiry, preferred_supplier, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        track_batch, track_expiry, preferred_supplier, notes,
+        purchase_carton_price, sale_carton_price, default_purchase_unit, default_sale_unit
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       [
         user.companyId,
         code,
@@ -114,6 +120,10 @@ export async function POST(req: NextRequest) {
         trackExpiry ? 1 : 0,
         preferredSupplier || '',
         notes || '',
+        purchaseCartonPrice || 0,
+        saleCartonPrice || 0,
+        defaultPurchaseUnit || 'piece',
+        defaultSaleUnit || 'piece',
       ]
     );
 
@@ -181,6 +191,10 @@ export async function PUT(req: NextRequest) {
       trackExpiry,
       preferredSupplier,
       notes,
+      purchaseCartonPrice,
+      saleCartonPrice,
+      defaultPurchaseUnit,
+      defaultSaleUnit,
     } = body;
 
     if (!id || !code || !nameAr || !nameEn) {
@@ -226,7 +240,11 @@ export async function PUT(req: NextRequest) {
         track_batch = ?, 
         track_expiry = ?, 
         preferred_supplier = ?, 
-        notes = ?
+        notes = ?,
+        purchase_carton_price = ?,
+        sale_carton_price = ?,
+        default_purchase_unit = ?,
+        default_sale_unit = ?
       WHERE id = ? AND company_id = ?;`,
       [
         code,
@@ -248,6 +266,10 @@ export async function PUT(req: NextRequest) {
         trackExpiry ? 1 : 0,
         preferredSupplier || '',
         notes || '',
+        purchaseCartonPrice || 0,
+        saleCartonPrice || 0,
+        defaultPurchaseUnit || 'piece',
+        defaultSaleUnit || 'piece',
         id,
         user.companyId
       ]

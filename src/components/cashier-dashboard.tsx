@@ -335,9 +335,9 @@ export default function CashierDashboard() {
     setLoading(true);
 
     try {
-      const prefix = settings['Prefix Sales Invoice'] || 'INV-';
-      const randomPart = Math.floor(Math.random() * 900000 + 100000);
-      const invoiceNo = `${prefix}${randomPart}`;
+      const seqRes = await fetch('/api/settings/next-number?type=POS');
+      const seqData = await seqRes.json();
+      const invoiceNo = seqData.invoiceNo || `POS-${Math.floor(Math.random() * 900000 + 100000)}`;
 
       const payload: any = {
         invoiceNo,
