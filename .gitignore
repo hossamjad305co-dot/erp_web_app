@@ -45,6 +45,7 @@ next-env.d.ts
 
 # Local SQLite databases
 /*.db
+/*.sqlite
 /*.db-journal
 
 # Local PostgreSQL binaries and directories
@@ -52,4 +53,7 @@ next-env.d.ts
 /database/pg_temp/
 /database/pg_data/
 /database/pg_log.txt
-/database/backups/*.json.gz
+/database/backups/
+/data/
+/uploads/
+/uploads/private/
