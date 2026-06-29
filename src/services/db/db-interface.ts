@@ -5,6 +5,7 @@ export interface DbService {
   beginTransaction(): Promise<void>;
   commit(): Promise<void>;
   rollback(): Promise<void>;
+  runInTransaction<T>(work: (db: DbService) => Promise<T>): Promise<T>;
   backup(backupName: string): Promise<string>;
   restore(backupFilePath: string): Promise<void>;
 }

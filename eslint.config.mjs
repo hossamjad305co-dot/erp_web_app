@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "database/**",
   ]),
   {
     // Downgrade pre-existing codebase-wide patterns to warnings.
