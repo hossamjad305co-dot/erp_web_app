@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:migrate": "node database/scripts/migrate.js",
+    "db:import-sqlite": "node database/scripts/data-migrator.js",
+    "db:backup": "node database/scripts/backup-restore.js backup",
+    "db:restore": "node database/scripts/backup-restore.js restore",
+    "db:verify": "node database/scripts/verify-db.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

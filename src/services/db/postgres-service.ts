@@ -35,7 +35,7 @@ export class PostgresDbService implements DbService {
     return pgSql;
   }
 
-  async query<T>(sql: string, params: any[] = []): Promise<T[]> {
+  async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     const pgSql = this.convertSql(sql);
     const client = this.clientForTransaction || this.getPool();
     const result = await client.query(pgSql, params);
@@ -44,7 +44,7 @@ export class PostgresDbService implements DbService {
     return result.rows as T[];
   }
 
-  async execute(sql: string, params: any[] = []): Promise<{ lastID?: number | string; rowsAffected: number }> {
+  async execute(sql: string, params: unknown[] = []): Promise<{ lastID?: number | string; rowsAffected: number }> {
     const pgSql = this.convertSql(sql);
     const client = this.clientForTransaction || this.getPool();
     const result = await client.query(pgSql, params);
@@ -55,6 +55,7 @@ export class PostgresDbService implements DbService {
     // If it is an INSERT statement and returns a row, we can return the ID.
     // In PostgreSQL, returning IDs typically requires a RETURNING clause.
     // We try to extract id if returned.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const row = result.rows && (result.rows[0] as any);
     const lastID = row 
       ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name) 
