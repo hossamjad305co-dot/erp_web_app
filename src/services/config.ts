@@ -23,7 +23,7 @@ export function validateConfig(): void {
   }
 
   // 2. Prevent SQLite in production
-  if (isProd && process.env.DB_TYPE === 'sqlite') {
+  if (isProd && process.env.DB_TYPE === 'sqlite' && process.env.ALLOW_SQLITE_PROD !== 'true') {
     throw new Error(
       'CRITICAL CONFIGURATION ERROR: SQLite cannot be used in production. ' +
       'Production MUST use PostgreSQL (set DB_TYPE=postgres).'
