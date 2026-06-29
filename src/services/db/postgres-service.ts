@@ -27,41 +27,11 @@ export class PostgresDbService implements DbService {
     return globalPool;
   }
 
-  // Translates SQLite dialect to standard PostgreSQL dialect and formats placeholders
+  // Translates positional ? placeholders to standard PostgreSQL $1, $2... style placeholders
   private convertSql(sql: string): string {
     let pgSql = sql;
-
-    // 1. DDL Conversion
-    pgSql = pgSql.replace(/INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/gi, 'SERIAL PRIMARY KEY');
-    pgSql = pgSql.replace(/DATETIME/gi, 'TIMESTAMP');
-
-    // 2. strftime('%Y-%m', column) -> to_char(column, 'YYYY-MM') (cast parameters if present)
-    pgSql = pgSql.replace(/strftime\s*\(\s*['"]%Y-%m['"]\s*,\s*([^)]+)\)/gi, (match, arg) => {
-      const formattedArg = arg.trim() === '?' ? 'CAST(? AS TIMESTAMP)' : arg;
-      return `to_char(${formattedArg}, 'YYYY-MM')`;
-    });
-
-    // 3. DATE(column) -> CAST(column AS DATE)
-    pgSql = pgSql.replace(/DATE\s*\(\s*([^)]+)\)/gi, "CAST($1 AS DATE)");
-
-    // 4. LIKE -> ILIKE (case-insensitivity)
-    pgSql = pgSql.replace(/\bLIKE\b/gi, 'ILIKE');
-
-    // 5. Converts ? placeholders to $1, $2 style placeholders
     let index = 1;
     pgSql = pgSql.replace(/\?/g, () => `$${index++}`);
-
-    // 6. Auto-append RETURNING * to INSERT statements if not already present
-    if (pgSql.trim().toUpperCase().startsWith('INSERT ')) {
-      let trimmed = pgSql.trim();
-      if (!trimmed.toUpperCase().includes(' RETURNING ')) {
-        if (trimmed.endsWith(';')) {
-          trimmed = trimmed.slice(0, -1);
-        }
-        pgSql = trimmed + ' RETURNING *;';
-      }
-    }
-
     return pgSql;
   }
 
@@ -119,6 +89,18 @@ export class PostgresDbService implements DbService {
     } finally {
       this.clientForTransaction.release();
       this.clientForTransaction = null;
+    }
+  }
+
+  async runInTransaction<T>(work: (db: DbService) => Promise<T>): Promise<T> {
+    await this.beginTransaction();
+    try {
+      const result = await work(this);
+      await this.commit();
+      return result;
+    } catch (err) {
+      await this.rollback();
+      throw err;
     }
   }
 

@@ -115,6 +115,18 @@ export class SqliteDbService implements DbService {
     }
   }
 
+  async runInTransaction<T>(work: (db: DbService) => Promise<T>): Promise<T> {
+    await this.beginTransaction();
+    try {
+      const result = await work(this);
+      await this.commit();
+      return result;
+    } catch (err) {
+      await this.rollback();
+      throw err;
+    }
+  }
+
   async backup(backupName: string): Promise<string> {
     const backupDir = path.join(process.cwd(), 'backups');
     if (!fs.existsSync(backupDir)) {

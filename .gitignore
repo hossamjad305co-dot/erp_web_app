@@ -42,3 +42,14 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Local SQLite databases
+/*.db
+/*.db-journal
+
+# Local PostgreSQL binaries and directories
+/database/postgres.zip
+/database/pg_temp/
+/database/pg_data/
+/database/pg_log.txt
+/database/backups/*.json.gz
