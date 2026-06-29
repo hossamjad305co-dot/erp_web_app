@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const body = await req.json();
     const {
       invoiceNo,
       invoiceDate,
@@ -35,8 +36,11 @@ export async function POST(req: NextRequest) {
       paymentAccount, // '1001', '1002', etc.
       paymentDate,
       paymentNotes,
-      items // Array of { productId, quantity, unitPrice, unitUsed }
-    } = await req.json();
+      items, // Array of { productId, quantity, unitPrice, unitUsed }
+      keepChange,
+      tableNumber,
+      waiterName
+    } = body;
 
     if (!invoiceNo || !customerId || !paymentType || !currency || !items || items.length === 0) {
       return NextResponse.json(
@@ -50,25 +54,31 @@ export async function POST(req: NextRequest) {
     const paidAmt = Number(paidAmount || 0);
     const totalAmt = Number(grandTotal);
 
-    // Validation rules
-    if (paidAmt > totalAmt) {
-      return NextResponse.json(
-        { message: 'Paid amount cannot exceed invoice grand total. / لا يمكن أن يتجاوز المبلغ المدفوع إجمالي الفاتورة' },
-        { status: 400 }
-      );
-    }
+    const isKeepChange = Number(keepChange || 0) === 1 || keepChange === true;
+    const changeAmt = paidAmt > totalAmt ? (paidAmt - totalAmt) : 0;
 
-    // Determine payment status
+    // Determine payment status and actual cash received/remaining amount
     let paymentStatus = 'Unpaid';
+    let remainingAmount = 0;
+    let actualPaidAmountForInvoice = paidAmt;
+
     if (paidAmt === 0) {
       paymentStatus = 'Unpaid';
-    } else if (paidAmt === totalAmt) {
+      remainingAmount = totalAmt;
+    } else if (paidAmt >= totalAmt) {
       paymentStatus = 'Paid';
+      if (isKeepChange) {
+        remainingAmount = totalAmt - paidAmt; // Negative value (credited to customer balance)
+        actualPaidAmountForInvoice = paidAmt;
+      } else {
+        remainingAmount = 0;
+        actualPaidAmountForInvoice = totalAmt; // returned change
+      }
     } else {
       paymentStatus = 'Partial';
+      remainingAmount = totalAmt - paidAmt;
+      actualPaidAmountForInvoice = paidAmt;
     }
-
-    const remainingAmount = totalAmt - paidAmt;
 
     // Check duplicate invoice number
     const dup = await db.query<any>(
@@ -164,8 +174,8 @@ export async function POST(req: NextRequest) {
         `INSERT INTO sales_invoices (
           invoice_no, company_id, invoice_date, customer_id, payment_type, payment_status, currency, exchange_rate, 
           subtotal, discount, tax, tax_rate, grand_total, paid_amount, remaining_amount, payment_account, 
-          payment_date, linked_receipt_voucher_id, payment_notes, notes, created_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          payment_date, linked_receipt_voucher_id, payment_notes, notes, created_by, keep_change, change_amount, table_number, waiter_name
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           invoiceNo,
           user.companyId,
@@ -180,14 +190,18 @@ export async function POST(req: NextRequest) {
           tax || 0,
           taxRate !== undefined ? Number(taxRate) : 0.16,
           totalAmt,
-          paidAmt,
+          actualPaidAmountForInvoice,
           remainingAmount,
           paymentAccount || null,
           paymentAmtDate(paymentDate, invoiceDate),
           voucherNo,
           paymentNotes || null,
           `Sales Invoice / فاتورة مبيعات رقم ${invoiceNo}`,
-          user.username
+          user.username,
+          isKeepChange ? 1 : 0,
+          changeAmt,
+          tableNumber || null,
+          waiterName || null
         ]
       );
 
@@ -289,8 +303,8 @@ export async function POST(req: NextRequest) {
       });
 
       // 5. Automatic Receipt Voucher if paid amount > 0
-      if (paidAmt > 0 && voucherNo) {
-        const paidAmountILS = paidAmt * rate;
+      if (actualPaidAmountForInvoice > 0 && voucherNo) {
+        const paidAmountILS = actualPaidAmountForInvoice * rate;
         const pAccount = paymentAccount || '1001'; // Fallback to Cashbox
 
         // Write Cashbox Transaction
@@ -306,7 +320,7 @@ export async function POST(req: NextRequest) {
             pAccount,
             'Customer',
             customerId,
-            paidAmt,
+            actualPaidAmountForInvoice,
             'Receipt',
             paymentNotes || `Auto Receipt Voucher for Sales Invoice / سند قبض تلقائي لفاتورة مبيعات رقم ${invoiceNo}`,
             currency,

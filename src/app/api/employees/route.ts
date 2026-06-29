@@ -193,6 +193,7 @@ export async function POST(req: NextRequest) {
       hireDate,
       salaryType,
       basicSalary,
+      weeklySalary,
       allowances,
       deductions,
       status,
@@ -219,9 +220,9 @@ export async function POST(req: NextRequest) {
     const result = await db.execute(
       `INSERT INTO employees (
         company_id, code, name_ar, name_en, national_id, phone, address, 
-        position, department, hire_date, salary_type, basic_salary, 
-        allowances, deductions, status, photo_path, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        position, department, hire_date, salary_type, basic_salary, weekly_salary, 
+        allowances, deductions, status, photo_path, notes, current_balance
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0.0);`,
       [
         user.companyId,
         code,
@@ -235,6 +236,7 @@ export async function POST(req: NextRequest) {
         hireDate || null,
         salaryType,
         Number(basicSalary) || 0,
+        Number(weeklySalary) || 0,
         Number(allowances) || 0,
         Number(deductions) || 0,
         status || 'Active',
@@ -283,11 +285,13 @@ export async function PUT(req: NextRequest) {
       hireDate,
       salaryType,
       basicSalary,
+      weeklySalary,
       allowances,
       deductions,
       status,
       notes,
-      photoPath
+      photoPath,
+      currentBalance
     } = body;
 
     if (!id || !code || !nameAr || !nameEn || !salaryType) {
@@ -311,8 +315,8 @@ export async function PUT(req: NextRequest) {
     await db.execute(
       `UPDATE employees SET 
         code = ?, name_ar = ?, name_en = ?, national_id = ?, phone = ?, address = ?,
-        position = ?, department = ?, hire_date = ?, salary_type = ?, basic_salary = ?,
-        allowances = ?, deductions = ?, status = ?, photo_path = ?, notes = ?
+        position = ?, department = ?, hire_date = ?, salary_type = ?, basic_salary = ?, weekly_salary = ?,
+        allowances = ?, deductions = ?, status = ?, photo_path = ?, notes = ?, current_balance = ?
        WHERE id = ? AND company_id = ?`,
       [
         code,
@@ -326,11 +330,13 @@ export async function PUT(req: NextRequest) {
         hireDate || null,
         salaryType,
         Number(basicSalary) || 0,
+        Number(weeklySalary) || 0,
         Number(allowances) || 0,
         Number(deductions) || 0,
         status,
         photoPath || null,
         notes || '',
+        Number(currentBalance !== undefined ? currentBalance : 0),
         Number(id),
         user.companyId
       ]

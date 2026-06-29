@@ -34,6 +34,8 @@ export async function POST(req: NextRequest) {
       sales_by_user: 'Reports',
       sales_returns: 'Reports',
       purchase_returns: 'Reports',
+      customer_debts: 'Reports',
+      supplier_debts: 'Reports',
     };
 
     const isDashboardReport = reportType === 'sales_dashboard' || reportType === 'chart_data';

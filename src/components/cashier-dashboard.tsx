@@ -19,6 +19,7 @@ interface Product {
   purchase_price: number;
   retail_price: number;
   current_stock: number;
+  conversion_factor?: number;
 }
 
 interface Customer {
@@ -35,6 +36,7 @@ interface CartItem {
   discount: number;
   taxable: boolean; // new field: whether VAT applies to this line
   taxRate: number; // per-line VAT rate (e.g., 0.16 for 16%)
+  unitUsed?: string;
 }
 
 export default function CashierDashboard() {
@@ -43,6 +45,10 @@ export default function CashierDashboard() {
   // Directory lists
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [applyTax, setApplyTax] = useState(true);
+  const [keepChangeInBalance, setKeepChangeInBalance] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [permissions, setPermissions] = useState<any[]>([]);
   
   // Cart & checkout
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -103,12 +109,12 @@ export default function CashierDashboard() {
   const subtotal = cart.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
   const discountVal = Number(discountTotal) || 0;
   // Tax per line based on taxable flag and taxRate
-  const taxAmount = cart.reduce((sum, item) => {
+  const taxAmount = applyTax ? cart.reduce((sum, item) => {
     if (item.taxable) {
       return sum + (item.quantity * item.unitPrice * (item.taxRate ?? taxRate));
     }
     return sum;
-  }, 0);
+  }, 0) : 0;
   const grandTotal = Math.max(0, subtotal - discountVal + taxAmount);
   
   useEffect(() => {
@@ -148,10 +154,47 @@ export default function CashierDashboard() {
         if (settingsData.settings['Tax Rate']) {
           setTaxRate(Number(settingsData.settings['Tax Rate']) || 0.16);
         }
+        const taxDefault = settingsData.settings['Tax Default Behavior'] || 'Enable';
+        setApplyTax(taxDefault === 'Enable');
+      }
+
+      const userRes = await fetch('/api/auth/me');
+      if (userRes.ok) {
+        const userData = await userRes.json();
+        setUser(userData.user);
+      }
+      const rolesRes = await fetch('/api/roles');
+      if (rolesRes.ok) {
+        const rolesData = await rolesRes.json();
+        setPermissions(rolesData.permissions || []);
       }
     } catch (err) {
       console.error('Error fetching directory data:', err);
     }
+  };
+
+  const checkPermission = (moduleName: string, action: 'view' | 'add' | 'edit' | 'delete' | 'print' | 'export') => {
+    if (user?.role === 'Administrator') return true;
+    const userPerm = permissions.find(p => p.role === user?.role && p.module_name === moduleName);
+    if (!userPerm) return false;
+    const col = `can_${action}`;
+    return userPerm[col] === 'Yes';
+  };
+
+  const handleCartUnitChange = (productId: number, newUnit: string) => {
+    setCart(prev => prev.map(item => {
+      if (item.product.id !== productId) return item;
+      const factor = item.product.conversion_factor || 1.0;
+      let newPrice = item.product.retail_price;
+      if (newUnit !== item.product.base_unit) {
+        newPrice = item.product.retail_price * factor;
+      }
+      return {
+        ...item,
+        unitUsed: newUnit,
+        unitPrice: Number(newPrice.toFixed(2))
+      };
+    }));
   };
 
   // Barcode input scan handler
@@ -296,7 +339,7 @@ export default function CashierDashboard() {
       const randomPart = Math.floor(Math.random() * 900000 + 100000);
       const invoiceNo = `${prefix}${randomPart}`;
 
-      const payload = {
+      const payload: any = {
         invoiceNo,
         invoiceDate: new Date().toISOString().split('T')[0],
         customerId: Number(selectedCustomerId),
@@ -316,8 +359,9 @@ export default function CashierDashboard() {
           productId: item.product.id,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
-          unitUsed: item.product.sales_unit
-        }))
+          unitUsed: item.unitUsed || item.product.sales_unit
+        })),
+        keepChange: keepChangeInBalance ? 1 : 0
       };
 
       const res = await fetch('/api/invoices/sales', {
@@ -336,12 +380,14 @@ export default function CashierDashboard() {
         ...payload,
         invoiceNo: data.invoiceNo || invoiceNo,
         customerName: customers.find(c => String(c.id) === selectedCustomerId)?.name || 'زبون نقدي',
-        changeAmount: Math.max(0, paidAmt - grandTotal)
+        changeAmount: Math.max(0, paidAmt - grandTotal),
+        keepChange: payload.keepChange
       });
 
       // Clear cart
       setCart([]);
       setDiscountTotal('0');
+      setKeepChangeInBalance(false);
       
       setShowPrintModal(true);
       fetchDirectoryData();
@@ -409,16 +455,17 @@ export default function CashierDashboard() {
               <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
                 <tr>
                   <th className="py-2 px-3 text-right">{locale === 'ar' ? 'الصنف' : 'Item'}</th>
-                  <th className="py-2 px-3 text-center w-28">{locale === 'ar' ? 'الكمية' : 'Qty'}</th>
-                  <th className="py-2 px-3 text-center w-28">{locale === 'ar' ? 'السعر (₪)' : 'Price'}</th>
-                  <th className="py-2 px-3 text-left w-28">{locale === 'ar' ? 'المجموع (₪)' : 'Total'}</th>
+                  <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'الكمية' : 'Qty'}</th>
+                  <th className="py-2 px-3 text-center w-20">{locale === 'ar' ? 'الوحدة' : 'Unit'}</th>
+                  <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'السعر (₪)' : 'Price'}</th>
+                  <th className="py-2 px-3 text-left w-24">{locale === 'ar' ? 'المجموع (₪)' : 'Total'}</th>
                   <th className="py-2 px-2 text-center w-12">&nbsp;</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#21262d]">
                 {cart.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-[#8b949e] italic font-sans">
+                    <td colSpan={6} className="p-8 text-center text-[#8b949e] italic font-sans">
                       {locale === 'ar' ? 'السلة فارغة. ابدأ بمسح الباركود أو البحث عن صنف' : 'Cart is empty. Scan products to start.'}
                     </td>
                   </tr>
@@ -456,6 +503,20 @@ export default function CashierDashboard() {
                             <Plus size={12} />
                           </button>
                         </div>
+                      </td>
+                      <td className="p-3 text-center">
+                        {item.product.conversion_factor && item.product.conversion_factor > 1 ? (
+                          <select
+                            value={item.unitUsed || item.product.base_unit}
+                            onChange={(e) => handleCartUnitChange(item.product.id, e.target.value)}
+                            className="px-1 py-0.5 border border-[#30363d] bg-[#0d1117] rounded text-xs text-[#f0f6fc] focus:outline-none cursor-pointer font-sans"
+                          >
+                            <option value={item.product.base_unit}>{item.product.base_unit}</option>
+                            <option value={item.product.sales_unit}>{item.product.sales_unit}</option>
+                          </select>
+                        ) : (
+                          <span className="text-xs text-[#8b949e] font-sans">{item.unitUsed || item.product.base_unit}</span>
+                        )}
                       </td>
                       <td className="p-3 text-center">
                         <input
@@ -577,12 +638,23 @@ export default function CashierDashboard() {
                 <input
                   type="number"
                   value={discountTotal}
+                  disabled={!checkPermission('Sales_Discount', 'add')}
                   onChange={(e) => setDiscountTotal(e.target.value)}
-                  className="w-16 text-left bg-[#161b22] border border-[#30363d] rounded text-[#f0f6fc] font-bold px-1.5 py-0.5 text-xs focus:outline-none"
+                  className="w-16 text-left bg-[#161b22] border border-[#30363d] rounded text-[#f0f6fc] font-bold px-1.5 py-0.5 text-xs focus:outline-none disabled:opacity-50"
+                />
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'تطبيق ضريبة القيمة المضافة:' : 'Apply VAT Tax:'}</span>
+                <input
+                  type="checkbox"
+                  checked={applyTax}
+                  disabled={!checkPermission('Sales_Tax', 'edit')}
+                  onChange={(e) => setApplyTax(e.target.checked)}
+                  className="rounded border-[#30363d] bg-[#161b22] focus:ring-teal-500 h-4 w-4 text-teal-400 cursor-pointer disabled:opacity-50"
                 />
               </div>
               <div className="flex justify-between">
-                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'ضريبة القيمة المضافة (16%):' : 'VAT (16%):'}</span>
+                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? `ضريبة القيمة المضافة (${(taxRate*100).toFixed(0)}%):` : `VAT (${(taxRate*100).toFixed(0)}%):`}</span>
                 <span className="font-bold text-[#f0f6fc]">{taxAmount.toFixed(2)} ₪</span>
               </div>
               <div className="border-t border-[#30363d] my-1"></div>
@@ -622,6 +694,21 @@ export default function CashierDashboard() {
                 </div>
               </div>
             </div>
+
+            {changeAmt > 0 && selectedCustomerId && selectedCustomerId !== '1' && (
+              <div className="flex items-center gap-2 p-2 bg-[#0d1117] border border-[#30363d] rounded-lg">
+                <input
+                  type="checkbox"
+                  id="keepChange"
+                  checked={keepChangeInBalance}
+                  onChange={(e) => setKeepChangeInBalance(e.target.checked)}
+                  className="rounded border-[#30363d] bg-[#161b22] focus:ring-teal-500 h-4 w-4 text-teal-400 cursor-pointer"
+                />
+                <label htmlFor="keepChange" className="text-xs text-[#8b949e] font-sans cursor-pointer select-none">
+                  {locale === 'ar' ? 'حفظ المتبقي (الفكة) في رصيد حساب العميل' : 'Keep change in customer account balance'}
+                </label>
+              </div>
+            )}
 
             <div className="pt-2 grid grid-cols-2 gap-3">
               <button
@@ -744,8 +831,8 @@ export default function CashierDashboard() {
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="font-sans">الضريبة (16%):</span>
-                    <span>{lastInvoice.tax.toFixed(2)} ₪</span>
+                    <span className="font-sans">الضريبة:</span>
+                    <span>{lastInvoice.tax > 0 ? `${lastInvoice.tax.toFixed(2)} ₪` : 'معفى (0.00 ₪)'}</span>
                   </div>
                   <div className="flex justify-between text-xs font-black border-t border-dashed border-gray-400 pt-1">
                     <span className="font-sans">الإجمالي:</span>
@@ -757,7 +844,9 @@ export default function CashierDashboard() {
                   </div>
                   {lastInvoice.changeAmount > 0 && (
                     <div className="flex justify-between font-normal text-gray-700">
-                      <span className="font-sans">الفكة المرتجعة:</span>
+                      <span className="font-sans">
+                        {lastInvoice.keepChange === 1 ? 'رصيد فكة مضاف للحساب:' : 'الفكة المرتجعة:'}
+                      </span>
                       <span>{lastInvoice.changeAmount.toFixed(2)} ₪</span>
                     </div>
                   )}

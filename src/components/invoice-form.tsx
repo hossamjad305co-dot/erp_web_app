@@ -23,6 +23,7 @@ interface Product {
   purchase_price: number;
   retail_price: number;
   current_stock: number;
+  conversion_factor?: number;
 }
 
 interface InvoiceItem {
@@ -199,11 +200,14 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     }
   };
 
+  const [permissions, setPermissions] = useState<any[]>([]);
+
   const fetchSettingsAndUser = async () => {
     try {
-      const [settingsRes, userRes] = await Promise.all([
+      const [settingsRes, userRes, rolesRes] = await Promise.all([
         fetch('/api/settings'),
-        fetch('/api/auth/me')
+        fetch('/api/auth/me'),
+        fetch('/api/roles')
       ]);
       if (settingsRes.ok) {
         const settingsData = await settingsRes.json();
@@ -223,9 +227,21 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
         const userData = await userRes.json();
         setUser(userData.user);
       }
+      if (rolesRes.ok) {
+        const rolesData = await rolesRes.json();
+        setPermissions(rolesData.permissions || []);
+      }
     } catch (err) {
       console.error('Error fetching settings/user in invoice-form:', err);
     }
+  };
+
+  const checkPermission = (moduleName: string, action: 'view' | 'add' | 'edit' | 'delete' | 'print' | 'export') => {
+    if (user?.role === 'Administrator') return true;
+    const userPerm = permissions.find(p => p.role === user?.role && p.module_name === moduleName);
+    if (!userPerm) return false;
+    const col = `can_${action}`;
+    return userPerm[col] === 'Yes';
   };
 
   const logPrintAction = async (actionType: 'Print' | 'Export PDF') => {
@@ -320,6 +336,26 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     const defaultPrice = invoiceType === 'Sales' ? prod.retail_price : prod.purchase_price;
     updated[index].unitPrice = Number((defaultPrice / exchangeRate).toFixed(2));
     
+    setItems(updated);
+  };
+
+  const handleUnitChange = (index: number, newUnit: string) => {
+    const updated = [...items];
+    const item = updated[index];
+    const prod = products.find(p => p.id === item.productId);
+    if (!prod) return;
+
+    const isSales = invoiceType === 'Sales';
+    const basePrice = isSales ? prod.retail_price : prod.purchase_price;
+    const factor = prod.conversion_factor || 1.0;
+
+    let newPrice = basePrice;
+    if (newUnit !== prod.base_unit) {
+      newPrice = basePrice * factor;
+    }
+
+    updated[index].unitUsed = newUnit;
+    updated[index].unitPrice = Number((newPrice / exchangeRate).toFixed(2));
     setItems(updated);
   };
 
@@ -845,8 +881,9 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
               </label>
               <select
                 value={taxRate}
+                disabled={!checkPermission('Sales_Tax', 'edit')}
                 onChange={(e) => setTaxRate(Number(e.target.value))}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer"
+                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <option value="0.16">
                   {locale === 'ar' ? 'الضريبة القياسية 16%' : 'Palestine Standard 16%'}
@@ -915,13 +952,33 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                       />
                     </td>
                     <td className="p-2">
-                      <input
-                        type="text"
-                        readOnly
-                        value={item.unitUsed}
-                        placeholder="UoM"
-                        className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#8b949e] focus:outline-none text-center bg-opacity-30"
-                      />
+                      {(() => {
+                        const prod = products.find(p => p.id === item.productId);
+                        if (prod && prod.conversion_factor && prod.conversion_factor > 1) {
+                          const secondaryUnit = invoiceType === 'Sales' ? prod.sales_unit : prod.purchase_unit;
+                          return (
+                            <select
+                              value={item.unitUsed}
+                              onChange={(e) => handleUnitChange(idx, e.target.value)}
+                              className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none cursor-pointer"
+                            >
+                              <option value={prod.base_unit}>{prod.base_unit}</option>
+                              {secondaryUnit !== prod.base_unit && (
+                                <option value={secondaryUnit}>{secondaryUnit}</option>
+                              )}
+                            </select>
+                          );
+                        }
+                        return (
+                          <input
+                            type="text"
+                            readOnly
+                            value={item.unitUsed}
+                            placeholder="UoM"
+                            className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#8b949e] focus:outline-none text-center bg-opacity-30"
+                          />
+                        );
+                      })()}
                     </td>
                     <td className="p-2">
                       <input
@@ -1107,8 +1164,9 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                   type="number"
                   step="0.01"
                   value={discount}
+                  disabled={!checkPermission('Sales_Discount', 'add')}
                   onChange={(e) => setDiscount(e.target.value)}
-                  className="w-24 px-1.5 py-0.5 border border-[#30363d] bg-[#161b22] rounded text-right text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                  className="w-24 px-1.5 py-0.5 border border-[#30363d] bg-[#161b22] rounded text-right text-sm text-[#f0f6fc] focus:outline-none font-mono disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
 

@@ -1204,4 +1204,183 @@ async function runSchemaMigrations(): Promise<void> {
       `CREATE INDEX IF NOT EXISTS idx_audit_logs_company_date ON audit_logs(company_id, created_at)`
     );
   } catch { /* ignore */ }
+
+  // 10. Add new tables for manufacturing, restaurant tables, employee attendance & payments
+  const erpNewTables = [
+    `CREATE TABLE IF NOT EXISTS employee_attendance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      company_id INTEGER NOT NULL,
+      employee_id INTEGER NOT NULL,
+      date TEXT NOT NULL,
+      check_in TEXT,
+      check_out TEXT,
+      hours_worked REAL DEFAULT 0,
+      status TEXT DEFAULT 'Present',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      notes TEXT,
+      FOREIGN KEY(company_id) REFERENCES companies(id),
+      FOREIGN KEY(employee_id) REFERENCES employees(id)
+    );`,
+    `CREATE TABLE IF NOT EXISTS salary_payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      company_id INTEGER NOT NULL,
+      employee_id INTEGER NOT NULL,
+      payment_date TEXT NOT NULL,
+      amount REAL NOT NULL,
+      payment_method TEXT NOT NULL,
+      paid_from_account TEXT,
+      notes TEXT,
+      created_by TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(company_id) REFERENCES companies(id),
+      FOREIGN KEY(employee_id) REFERENCES employees(id)
+    );`,
+    `CREATE TABLE IF NOT EXISTS bom_formulas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      company_id INTEGER NOT NULL,
+      finished_product_id INTEGER NOT NULL,
+      production_quantity REAL DEFAULT 1.0,
+      name_ar TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(company_id) REFERENCES companies(id),
+      FOREIGN KEY(finished_product_id) REFERENCES products(id)
+    );`,
+    `CREATE TABLE IF NOT EXISTS bom_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      bom_formula_id INTEGER NOT NULL,
+      raw_product_id INTEGER NOT NULL,
+      quantity REAL NOT NULL,
+      FOREIGN KEY(bom_formula_id) REFERENCES bom_formulas(id) ON DELETE CASCADE,
+      FOREIGN KEY(raw_product_id) REFERENCES products(id)
+    );`,
+    `CREATE TABLE IF NOT EXISTS manufacturing_operations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      company_id INTEGER NOT NULL,
+      bom_formula_id INTEGER NOT NULL,
+      finished_product_id INTEGER NOT NULL,
+      quantity_produced REAL NOT NULL,
+      operation_date TEXT NOT NULL,
+      notes TEXT,
+      created_by TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(company_id) REFERENCES companies(id),
+      FOREIGN KEY(bom_formula_id) REFERENCES bom_formulas(id),
+      FOREIGN KEY(finished_product_id) REFERENCES products(id)
+    );`,
+    `CREATE TABLE IF NOT EXISTS restaurant_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      company_id INTEGER NOT NULL,
+      table_number INTEGER NOT NULL,
+      waiter_name TEXT NOT NULL,
+      status TEXT DEFAULT 'Occupied',
+      subtotal REAL DEFAULT 0,
+      discount REAL DEFAULT 0,
+      tax REAL DEFAULT 0,
+      grand_total REAL DEFAULT 0,
+      payment_method TEXT,
+      receipt_image_path TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(company_id) REFERENCES companies(id)
+    );`,
+    `CREATE TABLE IF NOT EXISTS restaurant_order_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL,
+      product_id INTEGER NOT NULL,
+      quantity REAL NOT NULL,
+      unit_price REAL NOT NULL,
+      unit_used TEXT NOT NULL,
+      subtotal REAL NOT NULL,
+      FOREIGN KEY(order_id) REFERENCES restaurant_orders(id) ON DELETE CASCADE,
+      FOREIGN KEY(product_id) REFERENCES products(id)
+    );`
+  ];
+
+  for (const newTable of erpNewTables) {
+    try {
+      await dbService.execute(newTable);
+    } catch (err) {
+      console.error('Error creating new table:', err);
+    }
+  }
+
+  // 11. Add new columns to existing tables
+  try {
+    await dbService.execute(`ALTER TABLE employees ADD COLUMN weekly_salary REAL DEFAULT 0;`);
+  } catch {}
+  try {
+    await dbService.execute(`ALTER TABLE employees ADD COLUMN current_balance REAL DEFAULT 0;`);
+  } catch {}
+
+  try {
+    await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN keep_change INTEGER DEFAULT 0;`);
+  } catch {}
+  try {
+    await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN change_amount REAL DEFAULT 0;`);
+  } catch {}
+  try {
+    await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN table_number INTEGER;`);
+  } catch {}
+  try {
+    await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN waiter_name TEXT;`);
+  } catch {}
+
+  // 12. Seed Waiter Role & Default Permissions
+  try {
+    const existingWaiter = await dbService.query<any>('SELECT role FROM roles WHERE role = ?', ['Waiter']);
+    if (existingWaiter.length === 0) {
+      await dbService.execute(`INSERT INTO roles (role, description) VALUES (?, ?);`, ['Waiter', 'Default Waiter / Host Access / نادل/مضيف']);
+    }
+
+    const waiterPerms = [
+      ['Waiter', 'Restaurant_Tables', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'No'],
+      ['Waiter', 'Sales_Discount', 'No', 'No', 'No', 'No', 'No', 'No'],
+      ['Waiter', 'Sales_Tax', 'No', 'No', 'No', 'No', 'No', 'No'],
+      ['Waiter', 'Table_Pay', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'No'],
+      ['Waiter', 'Table_Receipt', 'Yes', 'Yes', 'Yes', 'No', 'Yes', 'No'],
+      ['Waiter', 'Manufacturing', 'No', 'No', 'No', 'No', 'No', 'No']
+    ];
+
+    for (const p of waiterPerms) {
+      const existing = await dbService.query<any>(
+        'SELECT id FROM permissions WHERE role = ? AND module_name = ?',
+        [p[0], p[1]]
+      );
+      if (existing.length === 0) {
+        await dbService.execute(
+          `INSERT INTO permissions (role, module_name, can_view, can_add, can_edit, can_delete, can_print, can_export) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+          p
+        );
+      }
+    }
+  } catch (err) {
+    console.error('Seeding Waiter role and permissions error:', err);
+  }
+
+  // 13. Seed default Settings
+  try {
+    const defaultSettings = [
+      ['Tax Default Behavior', 'Enable', 'Default behavior for applying POS tax (Enable/Disable)'],
+      ['Table Count', '10', 'Total number of tables in restaurant settings'],
+      ['Receipt Upload Required', 'Yes', 'Requirement to upload receipt for bank transfers (Yes/No)']
+    ];
+
+    for (const [name, val, desc] of defaultSettings) {
+      const existing = await dbService.query<any>('SELECT name FROM settings WHERE name = ?', [name]);
+      if (existing.length === 0) {
+        const companies = await dbService.query<any>('SELECT id FROM companies');
+        for (const company of companies) {
+          await dbService.execute(
+            `INSERT INTO settings (name, company_id, value, description) VALUES (?, ?, ?, ?);`,
+            [name, company.id, val, desc]
+          );
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Seeding default settings error:', err);
+  }
 }

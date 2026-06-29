@@ -7,7 +7,7 @@ import { useTranslation } from '@/components/rtl-provider';
 import { 
   LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
   Package, Users, Receipt, Wallet, Database, Settings, LogOut, Globe, Search,
-  Trash2, CreditCard, Building2, X, Menu
+  Trash2, CreditCard, Building2, X, Menu, UtensilsCrossed, Layers, Calendar
 } from 'lucide-react';
 
 // --- Skeleton loader shown while a lazy component is loading ---
@@ -42,6 +42,9 @@ const ReturnForm           = dynamic(() => import('@/components/return-form'),  
 const EventListeners       = dynamic(() => import('@/components/event-listeners'),       { ssr: false });
 const CashierDashboard     = dynamic(() => import('@/components/cashier-dashboard'),     { loading: TabSkeleton });
 const TreasurerDashboard   = dynamic(() => import('@/components/treasurer-dashboard'),   { loading: TabSkeleton });
+const ManufacturingManager = dynamic(() => import('@/components/manufacturing-manager'), { loading: TabSkeleton });
+const TablesManager        = dynamic(() => import('@/components/tables-manager'),        { loading: TabSkeleton });
+const AttendancePayroll    = dynamic(() => import('@/components/attendance-payroll'),    { loading: TabSkeleton });
 
 
 interface UserProfile {
@@ -85,6 +88,9 @@ export default function DashboardPage() {
   const [prodRetail, setProdRetail] = useState('0');
   const [prodWholesale, setProdWholesale] = useState('0');
   const [prodOpeningStock, setProdOpeningStock] = useState('0');
+  const [prodPurchaseUnit, setProdPurchaseUnit] = useState('كرتونة / Carton');
+  const [prodSalesUnit, setProdSalesUnit] = useState('حبة / Pcs');
+  const [prodConversionFactor, setProdConversionFactor] = useState('24');
 
   // Edit Product Modal State
   const [showEditProductModal, setShowEditProductModal] = useState(false);
@@ -435,7 +441,10 @@ export default function DashboardPage() {
 
   // Fetch notifications once when the user object is first set (after login),
   // then every 5 minutes in the background. NOT on every tab switch.
-  const fetchNotificationsCallback = useCallback(fetchNotifications, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fetchNotificationsCallback = useCallback(() => {
+    fetchNotifications();
+  }, []);
   useEffect(() => {
     if (!user) return;
     fetchNotificationsCallback();
@@ -504,8 +513,9 @@ export default function DashboardPage() {
           nameAr: prodNameAr,
           nameEn: prodNameEn,
           baseUnit: prodBaseUnit,
-          purchaseUnit: prodBaseUnit,
-          salesUnit: prodBaseUnit,
+          purchaseUnit: prodPurchaseUnit,
+          salesUnit: prodSalesUnit,
+          conversionFactor: Number(prodConversionFactor) || 1,
           purchasePrice: Number(prodCost),
           retailPrice: Number(prodRetail),
           wholesalePrice: Number(prodWholesale),
@@ -519,6 +529,10 @@ export default function DashboardPage() {
         setProdBarcode('');
         setProdNameAr('');
         setProdNameEn('');
+        setProdBaseUnit('حبة / Pcs');
+        setProdPurchaseUnit('كرتونة / Carton');
+        setProdSalesUnit('حبة / Pcs');
+        setProdConversionFactor('24');
         setProdCost('0');
         setProdRetail('0');
         setProdWholesale('0');
@@ -542,6 +556,10 @@ export default function DashboardPage() {
     setProdCost(String(p.purchase_price));
     setProdRetail(String(p.retail_price));
     setProdOpeningStock(String(p.current_stock));
+    setProdBaseUnit(p.base_unit || 'حبة / Pcs');
+    setProdPurchaseUnit(p.purchase_unit || 'كرتونة / Carton');
+    setProdSalesUnit(p.sales_unit || 'حبة / Pcs');
+    setProdConversionFactor(String(p.conversion_factor || 1));
     setShowEditProductModal(true);
   };
 
@@ -558,6 +576,10 @@ export default function DashboardPage() {
           barcode: prodBarcode,
           nameAr: prodNameAr,
           nameEn: prodNameEn,
+          baseUnit: prodBaseUnit,
+          purchaseUnit: prodPurchaseUnit,
+          salesUnit: prodSalesUnit,
+          conversionFactor: Number(prodConversionFactor) || 1,
           purchasePrice: Number(prodCost),
           retailPrice: Number(prodRetail),
           currentStock: Number(prodOpeningStock)
@@ -570,6 +592,10 @@ export default function DashboardPage() {
         setProdBarcode('');
         setProdNameAr('');
         setProdNameEn('');
+        setProdBaseUnit('حبة / Pcs');
+        setProdPurchaseUnit('كرتونة / Carton');
+        setProdSalesUnit('حبة / Pcs');
+        setProdConversionFactor('24');
         setProdCost('0');
         setProdRetail('0');
         setProdOpeningStock('0');
@@ -792,7 +818,7 @@ export default function DashboardPage() {
         )}
 
         {/* Operational tab grouping */}
-        {(user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && (
+        {(user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Waiter') && (
           <div className="pt-4 space-y-1">
             <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
               {locale === 'ar' ? 'العمليات والمدخلات' : 'Operations Directory'}
@@ -806,6 +832,28 @@ export default function DashboardPage() {
               >
                 <CreditCard size={18} />
                 <span>{locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface'}</span>
+              </button>
+            )}
+            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && (
+              <button
+                onClick={() => handleLinkClick('tables')}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                  activeTab === 'tables' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+                }`}
+              >
+                <UtensilsCrossed size={18} className="text-amber-400" />
+                <span>{locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables'}</span>
+              </button>
+            )}
+            {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && (
+              <button
+                onClick={() => handleLinkClick('manufacturing')}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                  activeTab === 'manufacturing' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+                }`}
+              >
+                <Layers size={18} className="text-teal-400" />
+                <span>{locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)'}</span>
               </button>
             )}
             {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && (
@@ -892,6 +940,15 @@ export default function DashboardPage() {
             >
               <Users size={18} />
               <span>{locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances'}</span>
+            </button>
+            <button
+              onClick={() => handleLinkClick('attendance-payroll')}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+                activeTab === 'attendance-payroll' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+              }`}
+            >
+              <Calendar size={18} />
+              <span>{locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll'}</span>
             </button>
             <button
               onClick={() => handleLinkClick('payroll')}
@@ -1155,6 +1212,9 @@ export default function DashboardPage() {
           {activeTab === 'treasurer' && <TreasurerDashboard />}
           {activeTab === 'sales_register' && <SalesRegister initialType="Sales" />}
           {activeTab === 'purchase_register' && <SalesRegister initialType="Purchase" />}
+          {activeTab === 'manufacturing' && <ManufacturingManager />}
+          {activeTab === 'tables' && <TablesManager />}
+          {activeTab === 'attendance-payroll' && <AttendancePayroll />}
 
           {/* Inlined Product Management directory tab */}
           {activeTab === 'products' && (
@@ -1200,9 +1260,10 @@ export default function DashboardPage() {
                       <th className="py-2 px-3 text-start">{locale === 'ar' ? 'رمز المنتج' : 'Code'}</th>
                       <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الباركود' : 'Barcode'}</th>
                       <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم الصنف' : 'Item Name'}</th>
-                      <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'سعر التكلفة' : 'Cost Price'}</th>
-                      <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'سعر البيع' : 'Retail Price'}</th>
-                      <th className="py-2 px-3 text-start w-24">{locale === 'ar' ? 'المخزون المتوفر' : 'Stock'}</th>
+                      <th className="py-2 px-3 text-start w-32">{locale === 'ar' ? 'الوحدة والتحويل' : 'Unit & Conversion'}</th>
+                      <th className="py-2 px-3 text-start w-24">{locale === 'ar' ? 'سعر التكلفة' : 'Cost Price'}</th>
+                      <th className="py-2 px-3 text-start w-24">{locale === 'ar' ? 'سعر البيع' : 'Retail Price'}</th>
+                      <th className="py-2 px-3 text-start w-20">{locale === 'ar' ? 'المخزون' : 'Stock'}</th>
                       <th className="py-2 px-3 text-center w-36">{locale === 'ar' ? 'العمليات' : 'Actions'}</th>
                     </tr>
                   </thead>
@@ -1225,6 +1286,9 @@ export default function DashboardPage() {
                           >
                             {locale === 'ar' ? p.name_ar : p.name_en}
                           </button>
+                        </td>
+                        <td className="p-3 text-start text-[#8b949e] font-sans">
+                          {p.base_unit} ({p.conversion_factor || 1} {p.purchase_unit})
                         </td>
                         <td className="p-3 text-start">{p.purchase_price.toFixed(2)} ₪</td>
                         <td className="p-3 text-start">{p.retail_price.toFixed(2)} ₪</td>
@@ -1282,6 +1346,28 @@ export default function DashboardPage() {
                         </div>
                       </div>
 
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الوحدة الأساسية (الحبة)' : 'Base Unit (Piece)'}</label>
+                          <input type="text" required value={prodBaseUnit} onChange={(e) => setProdBaseUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة الشراء (الكرتونة)' : 'Purchase Unit (Carton)'}</label>
+                          <input type="text" required value={prodPurchaseUnit} onChange={(e) => setProdPurchaseUnit(e.target.value)} placeholder="كرتونة / Carton" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Sales Unit'}</label>
+                          <input type="text" required value={prodSalesUnit} onChange={(e) => setProdSalesUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'معامل التحويل (قطع بالكرتونة)' : 'Conversion Factor (Pcs/Carton)'}</label>
+                          <input type="number" required value={prodConversionFactor} onChange={(e) => setProdConversionFactor(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-3 gap-4">
                         <div>
                           <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر التكلفة' : 'Cost Price (ILS)'}</label>
@@ -1336,6 +1422,28 @@ export default function DashboardPage() {
                         <div>
                           <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'}</label>
                           <input type="text" required value={prodNameEn} onChange={(e) => setProdNameEn(e.target.value)} placeholder="Halawa" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الوحدة الأساسية (الحبة)' : 'Base Unit (Piece)'}</label>
+                          <input type="text" required value={prodBaseUnit} onChange={(e) => setProdBaseUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة الشراء (الكرتونة)' : 'Purchase Unit (Carton)'}</label>
+                          <input type="text" required value={prodPurchaseUnit} onChange={(e) => setProdPurchaseUnit(e.target.value)} placeholder="كرتونة / Carton" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Sales Unit'}</label>
+                          <input type="text" required value={prodSalesUnit} onChange={(e) => setProdSalesUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'معامل التحويل (قطع بالكرتونة)' : 'Conversion Factor (Pcs/Carton)'}</label>
+                          <input type="number" required value={prodConversionFactor} onChange={(e) => setProdConversionFactor(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
                         </div>
                       </div>
 

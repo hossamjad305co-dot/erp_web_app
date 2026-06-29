@@ -102,8 +102,31 @@ export async function POST(req: NextRequest) {
         [user.companyId]
       );
 
+      // Parse dates for attendance range
+      const parts = periodName.split('-');
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10);
+      const startD = `${periodName}-01`;
+      const lastDay = !isNaN(year) && !isNaN(month) ? new Date(year, month, 0).getDate() : 30;
+      const endD = `${periodName}-${String(lastDay).padStart(2, '0')}`;
+
       const items = [];
       for (const emp of employees) {
+        // Calculate basic salary based on salary type and attendance
+        let basic = emp.basic_salary;
+        if (emp.salary_type === 'Weekly') {
+          const attRows = await db.query<any>(
+            `SELECT COUNT(*) as worked_days 
+             FROM employee_attendance 
+             WHERE employee_id = ? AND company_id = ? AND date >= ? AND date <= ? AND status = 'Present'`,
+            [emp.id, user.companyId, startD, endD]
+          );
+          const workedDays = attRows[0]?.worked_days || 0;
+          const weeklySalary = emp.weekly_salary || 0;
+          // Calculate daily rate assuming a 6-day work week
+          basic = Number((workedDays * (weeklySalary / 6.0)).toFixed(2));
+        }
+
         // Calculate pending advances sum
         const advRows = await db.query<any>(
           `SELECT SUM(amount - settled_amount) as total FROM employee_advances 
@@ -114,7 +137,7 @@ export async function POST(req: NextRequest) {
         const pendingAdvances = advRow?.total || 0;
 
         // Auto-deduct advance up to gross salary or employee's basic_salary + allowances
-        const maxDeductible = emp.basic_salary + emp.allowances - emp.deductions;
+        const maxDeductible = basic + emp.allowances - emp.deductions;
         const advancesDeducted = Math.min(pendingAdvances, Math.max(0, maxDeductible));
 
         items.push({
@@ -124,13 +147,13 @@ export async function POST(req: NextRequest) {
           nameEn: emp.name_en,
           position: emp.position,
           department: emp.department,
-          basicSalary: emp.basic_salary,
+          basicSalary: basic,
           allowances: emp.allowances,
           overtime: 0,
           bonuses: 0,
           advancesDeducted,
           otherDeductions: emp.deductions,
-          netSalary: emp.basic_salary + emp.allowances - advancesDeducted - emp.deductions
+          netSalary: basic + emp.allowances - advancesDeducted - emp.deductions
         });
       }
 
@@ -315,7 +338,15 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // C. Update Run Header Status
+        // C. Update Employee current remaining balances
+        for (const item of items) {
+          await db.execute(
+            `UPDATE employees SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?`,
+            [item.net_salary, item.employee_id, user.companyId]
+          );
+        }
+
+        // D. Update Run Header Status
         await db.execute(
           `UPDATE payroll_runs SET status = 'Approved' WHERE id = ?`,
           [Number(payrollRunId)]
