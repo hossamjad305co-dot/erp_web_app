@@ -11,8 +11,8 @@ export class AuditTrail {
     companyId: number,
     operator: string,
     actionType: string,
-    oldValues: Record<string, any> | null = null,
-    newValues: Record<string, any> | null = null,
+    oldValues: Record<string, unknown> | null = null,
+    newValues: Record<string, unknown> | null = null,
     req?: NextRequest
   ): Promise<void> {
     try {
