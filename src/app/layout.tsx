@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { RtlProvider } from '@/components/rtl-provider';
+import { ThemeProvider } from '@/components/theme-provider';
 
 export const metadata: Metadata = {
   title: 'نظام البركة للمحاسبة والمستودعات - ERP System',
@@ -15,9 +16,11 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className="h-full" suppressHydrationWarning>
       <body className="h-full antialiased bg-[#0d1117] text-[#c9d1d9] overflow-x-hidden">
-        <RtlProvider>
-          {children}
-        </RtlProvider>
+        <ThemeProvider>
+          <RtlProvider>
+            {children}
+          </RtlProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
