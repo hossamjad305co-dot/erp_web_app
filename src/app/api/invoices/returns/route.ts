@@ -380,9 +380,12 @@ export async function POST(req: NextRequest) {
       await db.rollback();
       throw txErr;
     }
-  } catch (err: any) {
-    console.error('Return invoice error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in invoices/returns/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -440,7 +443,11 @@ export async function GET(req: NextRequest) {
 
       return NextResponse.json({ returns });
     }
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in invoices/returns/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }

@@ -60,8 +60,12 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json({ accounts: rows });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in accounts/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -138,8 +142,12 @@ export async function POST(req: NextRequest) {
       message: 'Account created successfully / تم إنشاء الحساب بنجاح',
       account: { accountCode, nameAr, nameEn },
     });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in accounts/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -227,8 +235,12 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({
       message: 'Account updated successfully / تم تعديل الحساب بنجاح',
     });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in accounts/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -300,8 +312,12 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({
       message: 'Account deleted successfully / تم حذف الحساب بنجاح',
     });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in accounts/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 

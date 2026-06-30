@@ -126,8 +126,11 @@ export async function POST(req: NextRequest) {
       message: 'Account balance adjusted successfully / تم تسوية رصيد الحساب بنجاح',
       journalId
     });
-  } catch (err: any) {
-    console.error('Balance adjust API error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in accounts/adjust-balance/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }

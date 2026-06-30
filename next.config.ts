@@ -39,6 +39,11 @@ const securityHeaders = [
       "frame-ancestors 'self'",
     ].join("; "),
   },
+  {
+    // HSTS for production
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains; preload",
+  }
 ];
 
 const nextConfig: NextConfig = {
@@ -57,13 +62,7 @@ const nextConfig: NextConfig = {
   },
 
   async redirects() {
-    return [
-      {
-        source: '/:path*',
-        destination: 'https://erp-web-app-8jyb.vercel.app/:path*',
-        permanent: true,
-      },
-    ];
+    return [];
   },
 };
 

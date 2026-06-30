@@ -1,57 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/services/db';
 import { AuthHelper } from '@/services/auth-helper';
+import { handleApiRoute } from '@/services/route-helper';
+import { LoginSchema } from '@/services/validation';
 
-// --- Rate Limiting ---
-// In-memory store: { ip -> { count, resetAt } }
-// NOTE: This resets on each cold-start in Vercel serverless.
-// For persistent rate limiting across instances, use Redis/Upstash.
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT_MAX = 5;          // max attempts
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-
-  if (!entry || now > entry.resetAt) {
-    // First attempt or window expired — reset
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return false;
-  }
-
-  if (entry.count >= RATE_LIMIT_MAX) {
-    return true;
-  }
-
-  entry.count++;
-  return false;
-}
-
-export async function POST(req: NextRequest) {
-  try {
-    // Extract client IP (Vercel provides x-real-ip, fallback to x-forwarded-for)
-    const ip =
-      req.headers.get('x-real-ip') ||
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      'unknown';
-
-    if (isRateLimited(ip)) {
-      return NextResponse.json(
-        { message: 'Too many login attempts. Please wait 15 minutes and try again. / محاولات تسجيل دخول كثيرة، يرجى الانتظار 15 دقيقة.' },
-        { status: 429 }
-      );
-    }
-
-    const { username, password } = await req.json();
-
-    if (!username || !password) {
-      return NextResponse.json(
-        { message: 'Username and password are required. / يرجى إدخال اسم المستخدم وكلمة المرور' },
-        { status: 400 }
-      );
-    }
-
+export const POST = handleApiRoute(
+  {
+    requireAuth: false,
+    schema: LoginSchema,
+  },
+  async (req, { body }) => {
+    const { username, password } = body;
     const db = await getDb();
     
     // Find user in database
@@ -127,10 +86,7 @@ export async function POST(req: NextRequest) {
     });
 
     return response;
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    console.error('Login error:', err);
-    return NextResponse.json({ message }, { status: 500 });
   }
-}
+);
+
 

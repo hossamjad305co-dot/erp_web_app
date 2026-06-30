@@ -14,8 +14,12 @@ export async function GET(req: NextRequest) {
     const permissions = await db.query<any>('SELECT id, role, module_name, can_view, can_add, can_edit, can_delete, can_print, can_export FROM permissions');
 
     return NextResponse.json({ roles, permissions });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in roles/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -74,7 +78,11 @@ export async function POST(req: NextRequest) {
       await db.rollback();
       throw err;
     }
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in roles/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
