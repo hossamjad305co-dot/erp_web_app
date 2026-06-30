@@ -8,14 +8,14 @@ export async function initializeDatabase() {
   const tables = [
     // 1. Companies
     `CREATE TABLE IF NOT EXISTS companies (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       name_ar TEXT NOT NULL,
       name_en TEXT NOT NULL,
       tax_number TEXT,
       phone TEXT,
       address TEXT,
       logo_path TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );`,
 
     // 2. Roles
@@ -26,7 +26,7 @@ export async function initializeDatabase() {
 
     // 3. Users
     `CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       username TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
@@ -34,16 +34,16 @@ export async function initializeDatabase() {
       role TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'Active',
       phone TEXT,
-      last_login DATETIME,
+      last_login TIMESTAMP,
       force_password_change INTEGER DEFAULT 0,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(role) REFERENCES roles(role)
     );`,
 
     // 4. Permissions
     `CREATE TABLE IF NOT EXISTS permissions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       role TEXT NOT NULL,
       module_name TEXT NOT NULL,
       can_view TEXT DEFAULT 'No',
@@ -87,7 +87,7 @@ export async function initializeDatabase() {
 
     // 7. Products (Advanced Inventory)
     `CREATE TABLE IF NOT EXISTS products (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       code TEXT UNIQUE NOT NULL,
       barcode TEXT,
@@ -113,7 +113,7 @@ export async function initializeDatabase() {
 
     // 8. Customers
     `CREATE TABLE IF NOT EXISTS customers (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       code TEXT UNIQUE NOT NULL,
       name TEXT NOT NULL,
@@ -131,7 +131,7 @@ export async function initializeDatabase() {
 
     // 9. Suppliers
     `CREATE TABLE IF NOT EXISTS suppliers (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       code TEXT UNIQUE NOT NULL,
       name TEXT NOT NULL,
@@ -149,7 +149,7 @@ export async function initializeDatabase() {
     `CREATE TABLE IF NOT EXISTS sales_invoices (
       invoice_no TEXT PRIMARY KEY,
       company_id INTEGER NOT NULL,
-      invoice_date DATETIME NOT NULL,
+      invoice_date TIMESTAMP NOT NULL,
       customer_id INTEGER NOT NULL,
       payment_type TEXT NOT NULL, -- Cash, Credit, Bank, Mixed
       payment_status TEXT DEFAULT 'Unpaid',
@@ -162,19 +162,19 @@ export async function initializeDatabase() {
       paid_amount REAL DEFAULT 0,
       remaining_amount REAL DEFAULT 0,
       payment_account TEXT,
-      payment_date DATETIME,
+      payment_date TIMESTAMP,
       linked_receipt_voucher_id TEXT,
       payment_notes TEXT,
       notes TEXT,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(customer_id) REFERENCES customers(id)
     );`,
 
     // 11. Sales Invoice Items
     `CREATE TABLE IF NOT EXISTS sales_invoice_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       invoice_no TEXT NOT NULL,
       product_id INTEGER NOT NULL,
       quantity REAL NOT NULL,
@@ -191,7 +191,7 @@ export async function initializeDatabase() {
     `CREATE TABLE IF NOT EXISTS purchase_invoices (
       invoice_no TEXT PRIMARY KEY,
       company_id INTEGER NOT NULL,
-      invoice_date DATETIME NOT NULL,
+      invoice_date TIMESTAMP NOT NULL,
       supplier_id INTEGER NOT NULL,
       payment_type TEXT NOT NULL, -- Cash, Credit, Bank, Mixed
       payment_status TEXT DEFAULT 'Unpaid',
@@ -204,19 +204,19 @@ export async function initializeDatabase() {
       paid_amount REAL DEFAULT 0,
       remaining_amount REAL DEFAULT 0,
       payment_account TEXT,
-      payment_date DATETIME,
+      payment_date TIMESTAMP,
       linked_payment_voucher_id TEXT,
       payment_notes TEXT,
       notes TEXT,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(supplier_id) REFERENCES suppliers(id)
     );`,
 
     // 13. Purchase Invoice Items
     `CREATE TABLE IF NOT EXISTS purchase_invoice_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       invoice_no TEXT NOT NULL,
       product_id INTEGER NOT NULL,
       quantity REAL NOT NULL,
@@ -229,28 +229,28 @@ export async function initializeDatabase() {
 
     // 14. Inventory Movements
     `CREATE TABLE IF NOT EXISTS inventory_movements (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       product_id INTEGER NOT NULL,
       movement_type TEXT NOT NULL, -- Purchase, Sale, Adjustment In, Adjustment Out
       ref_no TEXT NOT NULL,
-      movement_date DATETIME NOT NULL,
+      movement_date TIMESTAMP NOT NULL,
       quantity REAL NOT NULL,
       cost_price REAL DEFAULT 0,
       sales_price REAL DEFAULT 0,
       notes TEXT,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(product_id) REFERENCES products(id)
     );`,
 
     // 15. Cashbox Transactions
     `CREATE TABLE IF NOT EXISTS cashbox_transactions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       ref_no TEXT NOT NULL,
-      transaction_date DATETIME NOT NULL,
+      transaction_date TIMESTAMP NOT NULL,
       account_code TEXT NOT NULL,
       party_type TEXT, -- Customer, Supplier, Expense, Capital, None
       party_id INTEGER,
@@ -263,23 +263,23 @@ export async function initializeDatabase() {
       currency TEXT NOT NULL,
       exchange_rate REAL DEFAULT 1.0,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(account_code) REFERENCES accounts(account_code)
     );`,
 
     // 16. Expenses
     `CREATE TABLE IF NOT EXISTS expenses (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       voucher_no TEXT UNIQUE NOT NULL,
-      expense_date DATETIME NOT NULL,
+      expense_date TIMESTAMP NOT NULL,
       account_code TEXT NOT NULL,
       amount REAL NOT NULL,
       notes TEXT,
       paid_from TEXT NOT NULL, -- Account Code of Cash/Bank
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(account_code) REFERENCES accounts(account_code)
     );`,
@@ -288,18 +288,18 @@ export async function initializeDatabase() {
     `CREATE TABLE IF NOT EXISTS journal_entries (
       journal_id TEXT PRIMARY KEY,
       company_id INTEGER NOT NULL,
-      entry_date DATETIME NOT NULL,
+      entry_date TIMESTAMP NOT NULL,
       ref_type TEXT, -- Invoice, Voucher, Manual
       ref_no TEXT,
       description TEXT,
       authorized_operator TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
 
     // 18. Journal Entry Lines
     `CREATE TABLE IF NOT EXISTS journal_entry_lines (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       journal_id TEXT NOT NULL,
       account_code TEXT NOT NULL,
       debit REAL DEFAULT 0,
@@ -320,19 +320,19 @@ export async function initializeDatabase() {
 
     // 20. Attachments
     `CREATE TABLE IF NOT EXISTS attachments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       entity_type TEXT NOT NULL, -- Invoice, Voucher, Partner
       entity_id TEXT NOT NULL,
       file_name TEXT NOT NULL,
       file_path TEXT NOT NULL,
-      upload_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+      upload_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
 
     // 21. User Dashboard Settings
     `CREATE TABLE IF NOT EXISTS user_dashboard_settings (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       user_id INTEGER NOT NULL,
       company_id INTEGER NOT NULL,
       card_id TEXT NOT NULL,
@@ -346,7 +346,7 @@ export async function initializeDatabase() {
     `CREATE TABLE IF NOT EXISTS sales_returns (
       return_no TEXT PRIMARY KEY,
       company_id INTEGER NOT NULL,
-      return_date DATETIME NOT NULL,
+      return_date TIMESTAMP NOT NULL,
       original_invoice_no TEXT,
       customer_id INTEGER NOT NULL,
       payment_type TEXT NOT NULL,
@@ -361,14 +361,14 @@ export async function initializeDatabase() {
       reason TEXT,
       notes TEXT,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(customer_id) REFERENCES customers(id)
     );`,
 
     // 23. Sales Return Items
     `CREATE TABLE IF NOT EXISTS sales_return_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       return_no TEXT NOT NULL,
       product_id INTEGER NOT NULL,
       quantity REAL NOT NULL,
@@ -385,7 +385,7 @@ export async function initializeDatabase() {
     `CREATE TABLE IF NOT EXISTS purchase_returns (
       return_no TEXT PRIMARY KEY,
       company_id INTEGER NOT NULL,
-      return_date DATETIME NOT NULL,
+      return_date TIMESTAMP NOT NULL,
       original_invoice_no TEXT,
       supplier_id INTEGER NOT NULL,
       payment_type TEXT NOT NULL,
@@ -400,14 +400,14 @@ export async function initializeDatabase() {
       reason TEXT,
       notes TEXT,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(supplier_id) REFERENCES suppliers(id)
     );`,
 
     // 25. Purchase Return Items
     `CREATE TABLE IF NOT EXISTS purchase_return_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       return_no TEXT NOT NULL,
       product_id INTEGER NOT NULL,
       quantity REAL NOT NULL,
@@ -431,7 +431,7 @@ export async function initializeDatabase() {
     await dbService.execute(`ALTER TABLE users ADD COLUMN notes TEXT;`);
   } catch (err) {}
   try {
-    await dbService.execute(`ALTER TABLE users ADD COLUMN last_login DATETIME;`);
+    await dbService.execute(`ALTER TABLE users ADD COLUMN last_login TIMESTAMP;`);
   } catch (err) {}
   try {
     await dbService.execute(`ALTER TABLE users ADD COLUMN force_password_change INTEGER DEFAULT 0;`);
@@ -440,12 +440,12 @@ export async function initializeDatabase() {
   // Create audit_logs table
   await dbService.execute(`
     CREATE TABLE IF NOT EXISTS audit_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       operator TEXT NOT NULL,
       action_type TEXT NOT NULL,
       details TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );
   `);
@@ -453,13 +453,13 @@ export async function initializeDatabase() {
   // Create print_logs table
   await dbService.execute(`
     CREATE TABLE IF NOT EXISTS print_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       document_type TEXT NOT NULL,
       document_number TEXT NOT NULL,
       operator TEXT NOT NULL,
       action_type TEXT NOT NULL, -- 'Print' or 'Export PDF'
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );
   `);
@@ -489,17 +489,17 @@ export async function initializeDatabase() {
   // Create waste_transactions table
   await dbService.execute(`
     CREATE TABLE IF NOT EXISTS waste_transactions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       product_id INTEGER NOT NULL,
       batch_no TEXT,
       quantity REAL NOT NULL,
       unit TEXT NOT NULL,
       reason TEXT NOT NULL,
-      transaction_date DATETIME NOT NULL,
+      transaction_date TIMESTAMP NOT NULL,
       notes TEXT,
       approved_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(product_id) REFERENCES products(id)
     );
@@ -577,7 +577,7 @@ export async function initializeDatabase() {
     `CREATE TABLE IF NOT EXISTS draft_invoices (
       invoice_no TEXT PRIMARY KEY,
       company_id INTEGER NOT NULL,
-      invoice_date DATETIME NOT NULL,
+      invoice_date TIMESTAMP NOT NULL,
       customer_id INTEGER,
       supplier_id INTEGER,
       payment_type TEXT NOT NULL,
@@ -592,13 +592,13 @@ export async function initializeDatabase() {
       notes TEXT,
       invoice_type TEXT NOT NULL,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       status TEXT DEFAULT 'Draft',
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
 
     `CREATE TABLE IF NOT EXISTS draft_invoice_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       invoice_no TEXT NOT NULL,
       product_id INTEGER NOT NULL,
       quantity REAL NOT NULL,
@@ -614,17 +614,17 @@ export async function initializeDatabase() {
     );`,
 
     `CREATE TABLE IF NOT EXISTS expense_categories (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       name_ar TEXT NOT NULL,
       name_en TEXT NOT NULL,
       description TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
 
     `CREATE TABLE IF NOT EXISTS recurring_expenses (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       category_id INTEGER NOT NULL,
       account_code TEXT NOT NULL,
@@ -632,13 +632,13 @@ export async function initializeDatabase() {
       frequency TEXT NOT NULL,
       last_posted TEXT,
       status TEXT DEFAULT 'Active',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(category_id) REFERENCES expense_categories(id)
     );`,
 
     `CREATE TABLE IF NOT EXISTS employees (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       code TEXT UNIQUE NOT NULL,
       name_ar TEXT NOT NULL,
@@ -656,12 +656,12 @@ export async function initializeDatabase() {
       status TEXT DEFAULT 'Active',
       photo_path TEXT,
       notes TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
 
     `CREATE TABLE IF NOT EXISTS employee_advances (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       employee_id INTEGER NOT NULL,
       advance_date TEXT NOT NULL,
@@ -669,13 +669,13 @@ export async function initializeDatabase() {
       settled_amount REAL DEFAULT 0,
       status TEXT DEFAULT 'Pending',
       notes TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(employee_id) REFERENCES employees(id)
     );`,
 
     `CREATE TABLE IF NOT EXISTS payroll_runs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       period_name TEXT NOT NULL,
       run_date TEXT NOT NULL,
@@ -684,12 +684,12 @@ export async function initializeDatabase() {
       total_deductions REAL DEFAULT 0,
       total_net REAL DEFAULT 0,
       status TEXT DEFAULT 'Draft',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
 
     `CREATE TABLE IF NOT EXISTS payroll_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       payroll_run_id INTEGER NOT NULL,
       employee_id INTEGER NOT NULL,
@@ -702,14 +702,14 @@ export async function initializeDatabase() {
       net_salary REAL NOT NULL,
       payment_method TEXT,
       paid_from_account TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(payroll_run_id) REFERENCES payroll_runs(id) ON DELETE CASCADE,
       FOREIGN KEY(employee_id) REFERENCES employees(id)
     );`,
 
     `CREATE TABLE IF NOT EXISTS fixed_assets (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       code TEXT UNIQUE NOT NULL,
       name_ar TEXT NOT NULL,
@@ -728,25 +728,25 @@ export async function initializeDatabase() {
       deprec_expense_account TEXT NOT NULL,
       status TEXT DEFAULT 'Active',
       notes TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
 
     `CREATE TABLE IF NOT EXISTS asset_depreciation_schedule (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       asset_id INTEGER NOT NULL,
       period_name TEXT NOT NULL,
       depreciation_amount REAL NOT NULL,
       status TEXT DEFAULT 'Planned',
       posted_date TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(asset_id) REFERENCES fixed_assets(id) ON DELETE CASCADE
     );`,
 
     `CREATE TABLE IF NOT EXISTS asset_transactions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       asset_id INTEGER NOT NULL,
       transaction_type TEXT NOT NULL,
@@ -754,7 +754,7 @@ export async function initializeDatabase() {
       amount REAL NOT NULL,
       journal_id TEXT,
       notes TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(asset_id) REFERENCES fixed_assets(id) ON DELETE CASCADE
     );`
@@ -771,7 +771,7 @@ export async function initializeDatabase() {
     // Create deleted_records table
     await dbService.execute(`
       CREATE TABLE IF NOT EXISTS deleted_records (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         company_id INTEGER NOT NULL,
         record_type TEXT NOT NULL,
         source_table TEXT NOT NULL,
@@ -779,9 +779,9 @@ export async function initializeDatabase() {
         record_number TEXT NOT NULL,
         description TEXT,
         deleted_by TEXT NOT NULL,
-        deleted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         delete_reason TEXT,
-        restore_deadline DATETIME NOT NULL,
+        restore_deadline TIMESTAMP NOT NULL,
         original_module TEXT NOT NULL,
         json_snapshot TEXT,
         FOREIGN KEY(company_id) REFERENCES companies(id)
@@ -791,16 +791,16 @@ export async function initializeDatabase() {
     // Create backups table if missing
     await dbService.execute(`
       CREATE TABLE IF NOT EXISTS backups (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         company_id INTEGER NOT NULL,
         backup_name TEXT NOT NULL,
-        backup_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+        backup_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         file_path TEXT NOT NULL,
         file_size INTEGER DEFAULT 0,
         status TEXT NOT NULL,
         created_by TEXT,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-        restored_at DATETIME,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        restored_at TIMESTAMP,
         restored_by TEXT,
         notes TEXT,
         FOREIGN KEY(company_id) REFERENCES companies(id)
@@ -822,7 +822,7 @@ export async function initializeDatabase() {
         target_url TEXT,
         severity TEXT DEFAULT 'Info',
         is_read INTEGER DEFAULT 0,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY(company_id) REFERENCES companies(id)
       );
     `);
@@ -854,7 +854,7 @@ export async function initializeDatabase() {
 
     for (const table of softDeleteTables) {
       try {
-        await dbService.execute(`ALTER TABLE ${table} ADD COLUMN deleted_at DATETIME;`);
+        await dbService.execute(`ALTER TABLE ${table} ADD COLUMN deleted_at TIMESTAMP;`);
       } catch (err) {}
       try {
         await dbService.execute(`ALTER TABLE ${table} ADD COLUMN deleted_by TEXT;`);
@@ -863,7 +863,7 @@ export async function initializeDatabase() {
         await dbService.execute(`ALTER TABLE ${table} ADD COLUMN delete_reason TEXT;`);
       } catch (err) {}
       try {
-        await dbService.execute(`ALTER TABLE ${table} ADD COLUMN restored_at DATETIME;`);
+        await dbService.execute(`ALTER TABLE ${table} ADD COLUMN restored_at TIMESTAMP;`);
       } catch (err) {}
       try {
         await dbService.execute(`ALTER TABLE ${table} ADD COLUMN restored_by TEXT;`);
@@ -883,7 +883,7 @@ export async function initializeDatabase() {
     try { await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN paid_amount REAL DEFAULT 0;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN remaining_amount REAL DEFAULT 0;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN payment_account TEXT;`); } catch (err) {}
-    try { await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN payment_date DATETIME;`); } catch (err) {}
+    try { await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN payment_date TIMESTAMP;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN linked_receipt_voucher_id TEXT;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE sales_invoices ADD COLUMN payment_notes TEXT;`); } catch (err) {}
 
@@ -892,7 +892,7 @@ export async function initializeDatabase() {
     try { await dbService.execute(`ALTER TABLE purchase_invoices ADD COLUMN paid_amount REAL DEFAULT 0;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE purchase_invoices ADD COLUMN remaining_amount REAL DEFAULT 0;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE purchase_invoices ADD COLUMN payment_account TEXT;`); } catch (err) {}
-    try { await dbService.execute(`ALTER TABLE purchase_invoices ADD COLUMN payment_date DATETIME;`); } catch (err) {}
+    try { await dbService.execute(`ALTER TABLE purchase_invoices ADD COLUMN payment_date TIMESTAMP;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE purchase_invoices ADD COLUMN linked_payment_voucher_id TEXT;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE purchase_invoices ADD COLUMN payment_notes TEXT;`); } catch (err) {}
 
@@ -1144,7 +1144,7 @@ async function runSchemaMigrations(): Promise<void> {
 
   // 1. Add last_login column to users (if missing)
   try {
-    await dbService.execute(`ALTER TABLE users ADD COLUMN last_login DATETIME`);
+    await dbService.execute(`ALTER TABLE users ADD COLUMN last_login TIMESTAMP`);
   } catch {
     // Column already exists — ignore
   }
@@ -1208,7 +1208,7 @@ async function runSchemaMigrations(): Promise<void> {
   // 10. Add new tables for manufacturing, restaurant tables, employee attendance & payments
   const erpNewTables = [
     `CREATE TABLE IF NOT EXISTS employee_attendance (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       employee_id INTEGER NOT NULL,
       date TEXT NOT NULL,
@@ -1216,13 +1216,13 @@ async function runSchemaMigrations(): Promise<void> {
       check_out TEXT,
       hours_worked REAL DEFAULT 0,
       status TEXT DEFAULT 'Present',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       notes TEXT,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(employee_id) REFERENCES employees(id)
     );`,
     `CREATE TABLE IF NOT EXISTS salary_payments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       employee_id INTEGER NOT NULL,
       payment_date TEXT NOT NULL,
@@ -1231,24 +1231,24 @@ async function runSchemaMigrations(): Promise<void> {
       paid_from_account TEXT,
       notes TEXT,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(employee_id) REFERENCES employees(id)
     );`,
     `CREATE TABLE IF NOT EXISTS bom_formulas (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       finished_product_id INTEGER NOT NULL,
       production_quantity REAL DEFAULT 1.0,
       name_ar TEXT NOT NULL,
       name_en TEXT NOT NULL,
       notes TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(finished_product_id) REFERENCES products(id)
     );`,
     `CREATE TABLE IF NOT EXISTS bom_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       bom_formula_id INTEGER NOT NULL,
       raw_product_id INTEGER NOT NULL,
       quantity REAL NOT NULL,
@@ -1256,7 +1256,7 @@ async function runSchemaMigrations(): Promise<void> {
       FOREIGN KEY(raw_product_id) REFERENCES products(id)
     );`,
     `CREATE TABLE IF NOT EXISTS manufacturing_operations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       bom_formula_id INTEGER NOT NULL,
       finished_product_id INTEGER NOT NULL,
@@ -1264,13 +1264,13 @@ async function runSchemaMigrations(): Promise<void> {
       operation_date TEXT NOT NULL,
       notes TEXT,
       created_by TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(bom_formula_id) REFERENCES bom_formulas(id),
       FOREIGN KEY(finished_product_id) REFERENCES products(id)
     );`,
     `CREATE TABLE IF NOT EXISTS restaurant_orders (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       company_id INTEGER NOT NULL,
       table_number INTEGER NOT NULL,
       waiter_name TEXT NOT NULL,
@@ -1281,12 +1281,12 @@ async function runSchemaMigrations(): Promise<void> {
       grand_total REAL DEFAULT 0,
       payment_method TEXT,
       receipt_image_path TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
     `CREATE TABLE IF NOT EXISTS restaurant_order_items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id SERIAL PRIMARY KEY,
       order_id INTEGER NOT NULL,
       product_id INTEGER NOT NULL,
       quantity REAL NOT NULL,
