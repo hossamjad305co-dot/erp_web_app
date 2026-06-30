@@ -138,9 +138,12 @@ export async function GET(req: NextRequest) {
     const wasteTransactions = await db.query<any>(sql, params);
 
     return NextResponse.json({ wasteTransactions });
-  } catch (err: any) {
-    console.error('GET waste error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in waste/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -282,9 +285,12 @@ export async function POST(req: NextRequest) {
       await db.rollback();
       throw err;
     }
-  } catch (err: any) {
-    console.error('POST waste error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in waste/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -502,8 +508,11 @@ export async function PUT(req: NextRequest) {
       await db.rollback();
       throw err;
     }
-  } catch (err: any) {
-    console.error('PUT waste error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in waste/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }

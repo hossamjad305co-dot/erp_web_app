@@ -1,10 +1,11 @@
 // src/app/api/settings/maintenance/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { getRequestUser } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import { backup, restore } from '../../../../../database/scripts/backup-restore';
 import path from 'path';
 import fs from 'fs';
+import { handleApiRoute } from '@/services/route-helper';
+import { MaintenanceSchema } from '@/services/validation';
 
 const tablesList = [
   'companies', 'roles', 'users', 'permissions', 'currencies', 'accounts',
@@ -22,14 +23,14 @@ const tablesList = [
   'audit_trail_logs'
 ];
 
-export async function POST(req: NextRequest) {
-  try {
-    const user = await getRequestUser(req);
-    if (!user || user.role !== 'Administrator') {
-      return NextResponse.json({ message: 'Access Denied: Admin privileges required. / غير مصرح بالدخول' }, { status: 403 });
-    }
-
-    const { action, backupFile } = await req.json();
+export const POST = handleApiRoute(
+  {
+    requireAuth: true,
+    requireAdmin: true,
+    schema: MaintenanceSchema,
+  },
+  async (req, { body, user }) => {
+    const { action, backupFile } = body;
     const db = await getDb();
 
     if (action === 'get-stats') {
@@ -96,7 +97,6 @@ export async function POST(req: NextRequest) {
 
     if (action === 'vacuum') {
       console.log('Running database vacuum optimize...');
-      // Vacuum cannot run inside transactions. Since db.execute does simple queries, this is fine
       await db.execute('VACUUM ANALYZE;');
       return NextResponse.json({ message: 'Database optimized successfully / تم تحسين وتنظيف قاعدة البيانات بنجاح' });
     }
@@ -122,10 +122,15 @@ export async function POST(req: NextRequest) {
       if (!backupFile) {
         return NextResponse.json({ message: 'Backup filename is required. / اسم ملف النسخة الاحتياطية مطلوب' }, { status: 400 });
       }
+
+      // Safe check to avoid directory traversal / path manipulation
+      if (backupFile.includes('..') || !/^[a-zA-Z0-9_\-\.]+$/.test(backupFile)) {
+        return NextResponse.json({ message: 'Invalid backup path. / مسار غير صحيح' }, { status: 400 });
+      }
+
       const backupsDir = path.join(process.cwd(), 'database', 'backups');
       const backupPath = path.resolve(backupsDir, backupFile);
 
-      // Safe check to avoid directory traversal
       if (!backupPath.startsWith(backupsDir)) {
         return NextResponse.json({ message: 'Invalid backup path. / مسار غير صحيح' }, { status: 400 });
       }
@@ -135,9 +140,5 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ message: 'Invalid action / إجراء غير مدعوم' }, { status: 400 });
-
-  } catch (err: any) {
-    console.error('Database maintenance error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
   }
-}
+);

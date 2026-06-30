@@ -1,15 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getRequestUser, hasApiPermission } from '@/services/api-guard';
+import { handleApiRoute } from '@/services/route-helper';
+import { DeletedRecordsSchema } from '@/services/validation';
 import { getDb } from '@/services/db';
+import { AccountingEngine } from '@/services/accounting-engine';
+
+const ALLOWED_RECYCLE_TABLES = [
+  'journal_entries', 'journal_entry_lines',
+  'sales_invoices', 'sales_invoice_items',
+  'purchase_invoices', 'purchase_invoice_items',
+  'cashbox_transactions', 'expenses', 'waste_transactions',
+  'payroll_runs', 'payroll_items', 'employee_advances', 'fixed_assets'
+];
 
 // GET all deleted records
-export async function GET(req: NextRequest) {
-  try {
-    const user = await getRequestUser(req);
-    if (!user || user.role !== 'Administrator') {
-      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
-    }
-
+export const GET = handleApiRoute(
+  {
+    requireAuth: true,
+    requireAdmin: true,
+  },
+  async () => {
     const db = await getDb();
     const rows = await db.query<any>(
       `SELECT *, 
@@ -19,20 +28,18 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json({ deletedRecords: rows });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
   }
-}
+);
 
 // POST restore or purge a record
-export async function POST(req: NextRequest) {
-  try {
-    const user = await getRequestUser(req);
-    if (!user || user.role !== 'Administrator') {
-      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
-    }
-
-    const { action, id, forceOverride } = await req.json();
+export const POST = handleApiRoute(
+  {
+    requireAuth: true,
+    requireAdmin: true,
+    schema: DeletedRecordsSchema,
+  },
+  async (req, { body, user }) => {
+    const { action, id, forceOverride } = body;
     const db = await getDb();
 
     if (action === 'restore') {
@@ -42,11 +49,28 @@ export async function POST(req: NextRequest) {
       }
 
       const rec = records[0];
+
+      // SQL Injection prevention check
+      if (!ALLOWED_RECYCLE_TABLES.includes(rec.source_table)) {
+        return NextResponse.json({ message: 'Access Denied: Invalid source table.' }, { status: 400 });
+      }
+
       await db.beginTransaction();
 
       try {
+        const pkCol = rec.source_table.includes('invoices') 
+          ? 'invoice_no' 
+          : rec.source_table.includes('journal_entries') 
+            ? 'journal_id' 
+            : 'id';
+
         // 1. Restore the main record row(s)
-        await db.execute(`UPDATE ${rec.source_table} SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ${rec.source_table.includes('invoices') ? 'invoice_no' : rec.source_table.includes('journal_entries') ? 'journal_id' : 'id'} = ?`, [user.username, rec.source_id]);
+        await db.execute(
+          `UPDATE ${rec.source_table} 
+           SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? 
+           WHERE ${pkCol} = ?`,
+          [user.username, rec.source_id]
+        );
 
         // 2. Perform type-specific restore accounting/inventory corrections
         if (rec.record_type === 'journal_entry') {
@@ -149,6 +173,11 @@ export async function POST(req: NextRequest) {
 
       const rec = records[0];
 
+      // SQL Injection prevention check
+      if (!ALLOWED_RECYCLE_TABLES.includes(rec.source_table)) {
+        return NextResponse.json({ message: 'Access Denied: Invalid source table.' }, { status: 400 });
+      }
+
       // Block permanent deletion before 45 days unless forced override
       if (rec.days_remaining > 0 && !forceOverride) {
         return NextResponse.json(
@@ -214,7 +243,6 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ message: 'Invalid action.' }, { status: 400 });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
   }
-}
+);
+

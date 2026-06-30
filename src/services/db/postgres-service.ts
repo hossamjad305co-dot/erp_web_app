@@ -37,9 +37,22 @@ export class PostgresDbService implements DbService {
     return globalPool;
   }
 
-  // Translates positional ? placeholders to standard PostgreSQL $1, $2... style placeholders
+  // Translates SQLite dialect queries and DDL to standard PostgreSQL dialect
   private convertSql(sql: string): string {
     let pgSql = sql;
+    
+    // Translate auto-incrementing key definitions
+    pgSql = pgSql.replace(/INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/gi, 'SERIAL PRIMARY KEY');
+    pgSql = pgSql.replace(/AUTOINCREMENT/gi, '');
+    
+    // Translate SQLite DATETIME datatype to standard TIMESTAMP
+    pgSql = pgSql.replace(/\bDATETIME\b/gi, 'TIMESTAMP');
+    
+    // Translate SQLite JulianDay timestamp calculations to PostgreSQL intervals
+    pgSql = pgSql.replace(/JulianDay\(CURRENT_TIMESTAMP\)\s*-\s*JulianDay\((.*?)\)/gi, 'EXTRACT(DAY FROM (CURRENT_TIMESTAMP - $1))');
+    pgSql = pgSql.replace(/JulianDay\((.*?)\)\s*-\s*JulianDay\((.*?)\)/gi, 'EXTRACT(DAY FROM ($1 - $2))');
+
+    // Translates positional ? placeholders to standard PostgreSQL $1, $2... style placeholders
     let index = 1;
     pgSql = pgSql.replace(/\?/g, () => `$${index++}`);
     return pgSql;

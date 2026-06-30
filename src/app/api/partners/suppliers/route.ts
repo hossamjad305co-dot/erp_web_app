@@ -26,8 +26,12 @@ export async function GET(req: NextRequest) {
     );
 
     return NextResponse.json({ suppliers: rows });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in partners/suppliers/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -102,8 +106,12 @@ export async function POST(req: NextRequest) {
       message: 'Supplier created successfully / تم إضافة المورد بنجاح',
       supplier: { code, name },
     });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in partners/suppliers/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -187,8 +195,12 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({
       message: 'Supplier updated successfully / تم تعديل المورد بنجاح',
     });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in partners/suppliers/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -246,8 +258,12 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({
       message: 'Supplier deleted successfully / تم حذف المورد بنجاح',
     });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in partners/suppliers/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 

@@ -1,24 +1,54 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import { InventoryEngine } from '@/services/inventory-engine';
 import { AccountingEngine } from '@/services/accounting-engine';
+import { handleApiRoute } from '@/services/route-helper';
+import { hasApiPermission } from '@/services/api-guard';
+import { z } from 'zod';
 
-export async function POST(req: NextRequest) {
-  try {
-    const user = await getRequestUser(req);
-    if (!user) {
-      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
-    }
+const EditInvoiceSchema = z.object({
+  invoiceNo: z.string().min(1),
+  type: z.enum(['Sales', 'Purchase']),
+  option: z.union([z.number(), z.undefined()]),
+  invoiceDate: z.string(),
+  customerId: z.union([z.number(), z.null()]).optional(),
+  supplierId: z.union([z.number(), z.null()]).optional(),
+  paymentType: z.string().optional(),
+  currency: z.string().optional(),
+  exchangeRate: z.union([z.number(), z.string()]).optional(),
+  subtotal: z.number(),
+  discount: z.number(),
+  tax: z.number(),
+  taxRate: z.union([z.number(), z.string()]).optional(),
+  grandTotal: z.number(),
+  paidAmount: z.number().optional(),
+  paymentAccount: z.string().nullable().optional(),
+  paymentDate: z.string().optional(),
+  paymentNotes: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  items: z.array(z.object({
+    productId: z.number(),
+    quantity: z.number(),
+    unitPrice: z.number(),
+    unitUsed: z.string(),
+    costPrice: z.number().optional()
+  })).min(1)
+});
 
+export const POST = handleApiRoute(
+  {
+    requireAuth: true,
+    schema: EditInvoiceSchema
+  },
+  async (req, { body, user }) => {
     const {
       invoiceNo,
       type, // 'Sales' or 'Purchase'
-      option, // 1: Update linked voucher, 2: Create adjustment voucher, undefined: first check
+      option,
       invoiceDate,
       customerId,
       supplierId,
-      paymentType, // 'Cash', 'Credit', 'Bank', 'Mixed'
+      paymentType,
       currency,
       exchangeRate,
       subtotal,
@@ -31,12 +61,8 @@ export async function POST(req: NextRequest) {
       paymentDate,
       paymentNotes,
       notes,
-      items // Array of { productId, quantity, unitPrice, unitUsed }
-    } = await req.json();
-
-    if (!invoiceNo || !type || !items || items.length === 0) {
-      return NextResponse.json({ message: 'Required fields are missing.' }, { status: 400 });
-    }
+      items
+    } = body;
 
     const db = await getDb();
     const rate = Number(exchangeRate || 1.0);
@@ -857,11 +883,8 @@ export async function POST(req: NextRequest) {
       message: 'Invoice updated successfully / تم تعديل الفاتورة بنجاح',
       invoiceNo
     });
-  } catch (err: any) {
-    console.error('Invoice edit error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
   }
-}
+);
 
 function paymentStatus(paid: number, total: number): string {
   if (paid === 0) return 'Unpaid';

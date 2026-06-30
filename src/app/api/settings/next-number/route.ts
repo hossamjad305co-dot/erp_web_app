@@ -51,8 +51,11 @@ export async function GET(req: NextRequest) {
 
     const nextInvoiceNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
     return NextResponse.json({ invoiceNo: nextInvoiceNo });
-  } catch (err: any) {
-    console.error('Error generating next serial number:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in settings/next-number/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }

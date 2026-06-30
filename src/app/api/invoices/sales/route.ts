@@ -401,9 +401,12 @@ export async function POST(req: NextRequest) {
       linkedReceiptVoucher: voucherNo,
       voucherJournalId
     });
-  } catch (err: any) {
-    console.error('Invoice sales error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in invoices/sales/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -464,7 +467,11 @@ export async function GET(req: NextRequest) {
       });
       return NextResponse.json({ invoices });
     }
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in invoices/sales/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }

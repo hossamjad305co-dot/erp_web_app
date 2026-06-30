@@ -134,9 +134,12 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json({ message: 'Invalid type parameter / نوع الاستعلام غير صحيح' }, { status: 400 });
-  } catch (err: any) {
-    console.error('GET assets error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in assets/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -614,9 +617,12 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ message: 'Invalid action parameter / العملية غير صحيحة' }, { status: 400 });
-  } catch (err: any) {
-    console.error('POST assets error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in assets/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -924,8 +930,11 @@ export async function PUT(req: NextRequest) {
         throw err;
       }
     }
-  } catch (err: any) {
-    console.error('PUT assets error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in assets/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }

@@ -94,9 +94,12 @@ export async function GET(req: NextRequest) {
     const employees = await db.query<any>(sql, params);
 
     return NextResponse.json({ employees });
-  } catch (err: any) {
-    console.error('GET employees error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in employees/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -249,9 +252,12 @@ export async function POST(req: NextRequest) {
       message: 'Employee added successfully / تم إضافة الموظف بنجاح',
       employeeId: result.lastID
     });
-  } catch (err: any) {
-    console.error('POST employees error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in employees/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -343,9 +349,12 @@ export async function PUT(req: NextRequest) {
     );
 
     return NextResponse.json({ message: 'Employee updated successfully / تم تحديث بيانات الموظف بنجاح' });
-  } catch (err: any) {
-    console.error('PUT employees error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in employees/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
 
@@ -394,8 +403,11 @@ export async function DELETE(req: NextRequest) {
     await db.execute(`DELETE FROM employees WHERE id = ? AND company_id = ?`, [Number(id), user.companyId]);
 
     return NextResponse.json({ message: 'Employee deleted successfully / تم حذف الموظف بنجاح' });
-  } catch (err: any) {
-    console.error('DELETE employee error:', err);
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err) {
+    console.error('API Error in employees/route.ts:', err);
+    return NextResponse.json(
+      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 500 }
+    );
   }
 }
