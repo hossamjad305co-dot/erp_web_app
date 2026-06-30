@@ -1,4 +1,5 @@
 // database/scripts/verify-db.js
+require('dotenv').config();
 const { Client } = require('pg');
 
 const connectionString = process.env.DATABASE_URL || 'postgresql://postgres@127.0.0.1:5433/erp';
@@ -23,7 +24,17 @@ async function verify() {
   console.log('=== ERP Database Verification ===');
   console.log(`Connecting to database: ${connectionString.replace(/:([^:@]+)@/, ':****@')}`);
   
-  const client = new Client({ connectionString });
+  const { URL } = require('url');
+  const url = new URL(connectionString.replace(/\?sslmode=require$/, ''));
+  const clientConfig = {
+    user: url.username,
+    password: url.password,
+    host: url.hostname,
+    port: Number(url.port),
+    database: url.pathname.replace(/^\//, ''),
+    ssl: { rejectUnauthorized: false }
+  };
+  const client = new Client(clientConfig);
   
   try {
     await client.connect();

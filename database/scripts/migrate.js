@@ -1,4 +1,5 @@
 // database/scripts/migrate.js
+require('dotenv').config();
 const { Client } = require('pg');
 const fs = require('fs');
 const path = require('path');
@@ -8,7 +9,18 @@ const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:post
 
 async function run() {
   console.log('Starting PostgreSQL migrations...');
-  const client = new Client({ connectionString });
+  // Parse connection string to extract components for Supabase pooler
+  const { URL } = require('url');
+  const url = new URL(connectionString.replace(/\?sslmode=require$/, ''));
+  const clientConfig = {
+    user: url.username,
+    password: url.password,
+    host: url.hostname,
+    port: Number(url.port),
+    database: url.pathname.replace(/^\//, ''),
+    ssl: { rejectUnauthorized: false }
+  };
+  const client = new Client(clientConfig);
   
   try {
     await client.connect();
