@@ -64,18 +64,18 @@ export default function DashboardKPIs() {
   
   const [showConfig, setShowConfig] = useState(false);
   const [cardLayout, setCardLayout] = useState([
-    { id: 'todaySales', titleAr: 'مبيعات اليوم', titleEn: 'Today Sales', visible: true, color: 'from-emerald-600 to-teal-500', icon: TrendingUp },
-    { id: 'monthSales', titleAr: 'مبيعات هذا الشهر', titleEn: 'This Month Sales', visible: true, color: 'from-emerald-600 to-teal-500', icon: TrendingUp },
-    { id: 'sales', titleAr: 'مبيعات من أول السنة', titleEn: 'Sales YTD', visible: true, color: 'from-emerald-600 to-teal-500', icon: TrendingUp },
-    { id: 'salesReturns', titleAr: 'مردودات المبيعات', titleEn: 'Sales Returns', visible: true, color: 'from-red-600 to-orange-500', icon: TrendingDown },
-    { id: 'totalPaid', titleAr: 'المدفوع', titleEn: 'Paid', visible: true, color: 'from-emerald-600 to-teal-500', icon: TrendingUp },
-    { id: 'totalRemaining', titleAr: 'المتبقي', titleEn: 'Remaining', visible: true, color: 'from-amber-600 to-orange-500', icon: ArrowUpRight },
-    { id: 'purchases', titleAr: 'إجمالي المشتريات', titleEn: 'Total Purchases', visible: true, color: 'from-blue-600 to-indigo-500', icon: TrendingDown },
-    { id: 'profit', titleAr: 'صافي الأرباح', titleEn: 'Net Profit YTD', visible: true, color: 'from-cyan-600 to-sky-500', icon: DollarSign },
-    { id: 'cash', titleAr: 'رصيد الصندوق والبنك', titleEn: 'Cash & Bank Balances', visible: true, color: 'from-purple-600 to-violet-500', icon: Wallet },
-    { id: 'receivables', titleAr: 'ذمم العملاء (مطلوبات)', titleEn: 'Receivables', visible: true, color: 'from-amber-600 to-orange-500', icon: ArrowUpRight },
-    { id: 'payables', titleAr: 'ذمم الموردين (التزامات)', titleEn: 'Payables', visible: true, color: 'from-rose-600 to-pink-500', icon: ArrowDownLeft },
-    { id: 'expenses', titleAr: 'إجمالي المصاريف التشغيلية', titleEn: 'Total Expenses', visible: true, color: 'from-amber-500 to-yellow-500', icon: TrendingDown }
+    { id: 'todaySales', titleAr: 'مبيعات اليوم', titleEn: 'Today Sales', visible: true, color: 'from-emerald-500 to-teal-600', icon: TrendingUp },
+    { id: 'monthSales', titleAr: 'مبيعات هذا الشهر', titleEn: 'This Month Sales', visible: true, color: 'from-emerald-500 to-teal-600', icon: TrendingUp },
+    { id: 'sales', titleAr: 'مبيعات من أول السنة', titleEn: 'Sales YTD', visible: true, color: 'from-emerald-500 to-teal-600', icon: TrendingUp },
+    { id: 'salesReturns', titleAr: 'مردودات المبيعات', titleEn: 'Sales Returns', visible: true, color: 'from-rose-500 to-red-600', icon: TrendingDown },
+    { id: 'totalPaid', titleAr: 'المدفوع', titleEn: 'Paid', visible: true, color: 'from-emerald-500 to-teal-600', icon: TrendingUp },
+    { id: 'totalRemaining', titleAr: 'المتبقي', titleEn: 'Remaining', visible: true, color: 'from-orange-500 to-pink-600', icon: ArrowUpRight },
+    { id: 'purchases', titleAr: 'إجمالي المشتريات', titleEn: 'Total Purchases', visible: true, color: 'from-blue-500 to-indigo-600', icon: TrendingDown },
+    { id: 'profit', titleAr: 'صافي الأرباح', titleEn: 'Net Profit YTD', visible: true, color: 'from-cyan-500 to-sky-600', icon: DollarSign },
+    { id: 'cash', titleAr: 'رصيد الصندوق والبنك', titleEn: 'Cash & Bank Balances', visible: true, color: 'from-purple-500 to-violet-600', icon: Wallet },
+    { id: 'receivables', titleAr: 'خصم العملاء (مطلوبات)', titleEn: 'Receivables', visible: true, color: 'from-orange-500 to-pink-600', icon: ArrowUpRight },
+    { id: 'payables', titleAr: 'خصم الموردين (التزامات)', titleEn: 'Payables', visible: true, color: 'from-orange-500 to-pink-600', icon: ArrowDownLeft },
+    { id: 'expenses', titleAr: 'إجمالي المصاريف التشغيلية', titleEn: 'Total Expenses', visible: true, color: 'from-amber-500 to-yellow-600', icon: TrendingDown }
   ]);
 
   // Barcode Scanner scan result state
@@ -417,7 +417,7 @@ export default function DashboardKPIs() {
       )}
 
       {/* KPI Cards Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-5">
         {cardLayout.filter(c => c.visible).map(c => {
           const val = getKpiValue(c.id);
           const Icon = c.icon;
@@ -425,19 +425,21 @@ export default function DashboardKPIs() {
             <div 
               key={c.id} 
               onClick={() => handleKpiCardClick(c.id)}
-              className={`p-4 rounded-xl border border-[#30363d] bg-gradient-to-br ${c.color} bg-opacity-10 hover:bg-opacity-20 flex flex-col justify-between shadow transition-all text-start relative overflow-hidden group cursor-pointer`}
+              className={`p-5 rounded-2xl bg-gradient-to-br ${c.color} border border-white/10 hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] flex flex-col justify-between shadow-lg hover:shadow-xl transition-all duration-300 text-start relative overflow-hidden group cursor-pointer`}
             >
-              <div className="flex justify-between items-start mb-2">
-                <span className="text-[10px] font-semibold text-[#8b949e] uppercase tracking-wider">
+              <div className="flex justify-between items-start mb-4">
+                <span className="text-xs md:text-sm font-bold text-white leading-tight">
                   {locale === 'ar' ? c.titleAr : c.titleEn}
                 </span>
-                <Icon size={14} className="text-[#8b949e] group-hover:text-[#f0f6fc] transition-colors" />
+                <div className="p-2 bg-white/15 rounded-full text-white group-hover:scale-110 transition-transform duration-300">
+                  <Icon size={20} className="stroke-[2.5]" />
+                </div>
               </div>
-              <div>
-                <h3 className="text-base font-bold text-[#f0f6fc] tabular-nums truncate font-mono">
+              <div className="mt-auto">
+                <h3 className="text-xl md:text-2xl font-extrabold text-white tracking-tight font-mono truncate leading-none">
                   {val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </h3>
-                <span className="text-[10px] text-[#8b949e]">ILS / ₪</span>
+                <span className="text-[11px] font-bold text-white/90 mt-1.5 block">ILS / ₪</span>
               </div>
             </div>
           );

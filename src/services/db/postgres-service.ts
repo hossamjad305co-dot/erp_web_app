@@ -55,7 +55,18 @@ export class PostgresDbService implements DbService {
   }
 
   async execute(sql: string, params: unknown[] = []): Promise<{ lastID?: number | string; rowsAffected: number }> {
-    const pgSql = this.convertSql(sql);
+    let pgSql = this.convertSql(sql);
+    
+    // Automatically append RETURNING * for INSERT statements to capture the created ID/primary key in PostgreSQL
+    const trimmedSql = pgSql.trim();
+    const isInsert = /^insert\s+into/i.test(trimmedSql);
+    const hasReturning = /returning/i.test(trimmedSql);
+    
+    if (isInsert && !hasReturning) {
+      const cleanSql = trimmedSql.replace(/;$/, '');
+      pgSql = `${cleanSql} RETURNING *;`;
+    }
+
     const client = this.clientForTransaction || this.getPool();
     const result = await client.query(pgSql, params);
     
@@ -63,8 +74,6 @@ export class PostgresDbService implements DbService {
     const rowsAffected = result.rowCount ?? 0;
     
     // If it is an INSERT statement and returns a row, we can return the ID.
-    // In PostgreSQL, returning IDs typically requires a RETURNING clause.
-    // We try to extract id if returned.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const row = result.rows && (result.rows[0] as any);
     const lastID = row 
