@@ -14,7 +14,9 @@ export class PostgresDbService implements DbService {
 
     globalPool = new Pool({
       connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/erp',
-      ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
+      ssl: process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'development'
+        ? { rejectUnauthorized: false }
+        : undefined,
       // Optimized for Serverless (Vercel) to prevent connection count crashes
       max: process.env.NODE_ENV === 'production' ? 2 : 10,
     });
