@@ -12,9 +12,17 @@ export class PostgresDbService implements DbService {
   async initialize(): Promise<void> {
     if (globalPool) return;
 
+    let connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/erp';
+    
+    // Clean SSL query parameters from connection string to prevent pg from overriding our ssl config object
+    const hasSslParam = connectionString.includes('sslmode') || connectionString.includes('sslcert') || connectionString.includes('sslkey') || connectionString.includes('sslrootcert');
+    if (hasSslParam) {
+      connectionString = connectionString.replace(/([?&])(sslmode|sslcert|sslkey|sslrootcert)=[^&]*/g, '').replace(/\?&/g, '?').replace(/\?$/g, '');
+    }
+
     globalPool = new Pool({
-      connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/erp',
-      ssl: process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'development'
+      connectionString,
+      ssl: process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'development' || hasSslParam
         ? { rejectUnauthorized: false }
         : undefined,
       // Optimized for Serverless (Vercel) to prevent connection count crashes
