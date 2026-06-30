@@ -1,23 +1,15 @@
 import { cache } from 'react';
 import { headers } from 'next/headers';
 import { DbService } from './db-interface';
-import { SqliteDbService } from './sqlite-service';
 import { PostgresDbService } from './postgres-service';
 import { initializeDatabase } from './init-db';
 
 // Singleton instance fallback for offline scripts, migrations, tests, and non-request contexts
-const singletonDbService = process.env.DB_TYPE === 'postgres'
-  ? new PostgresDbService()
-  : new SqliteDbService();
+const singletonDbService = new PostgresDbService();
 
 // React request-scoped instantiation. Scopes the database instance to the lifecycle of a single request.
 export const getRequestDb = cache(() => {
-  const dbType = process.env.DB_TYPE || 'sqlite';
-  if (dbType === 'postgres') {
-    return new PostgresDbService();
-  } else {
-    return new SqliteDbService();
-  }
+  return new PostgresDbService();
 });
 
 // Exported Proxy that routes calls to the request-scoped instance (if in a request) or singleton fallback (if not)

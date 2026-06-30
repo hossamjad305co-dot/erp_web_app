@@ -6,6 +6,19 @@ import path from 'path';
 // Module-level pool reference to share the connection pool across request instances
 let globalPool: Pool | null = null;
 
+// Cache for prepared standard SQL query strings to bypass regex replacements
+const sqlCache = new Map<string, string>();
+
+function prepareSql(sql: string): string {
+  const cached = sqlCache.get(sql);
+  if (cached) return cached;
+
+  let index = 1;
+  const pgSql = sql.replace(/\?/g, () => `$${index++}`);
+  sqlCache.set(sql, pgSql);
+  return pgSql;
+}
+
 export class PostgresDbService implements DbService {
   private clientForTransaction: PoolClient | null = null;
 
@@ -37,29 +50,8 @@ export class PostgresDbService implements DbService {
     return globalPool;
   }
 
-  // Translates SQLite dialect queries and DDL to standard PostgreSQL dialect
-  private convertSql(sql: string): string {
-    let pgSql = sql;
-    
-    // Translate auto-incrementing key definitions
-    pgSql = pgSql.replace(/INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/gi, 'SERIAL PRIMARY KEY');
-    pgSql = pgSql.replace(/AUTOINCREMENT/gi, '');
-    
-    // Translate SQLite DATETIME datatype to standard TIMESTAMP
-    pgSql = pgSql.replace(/\bDATETIME\b/gi, 'TIMESTAMP');
-    
-    // Translate SQLite JulianDay timestamp calculations to PostgreSQL intervals
-    pgSql = pgSql.replace(/JulianDay\(CURRENT_TIMESTAMP\)\s*-\s*JulianDay\((.*?)\)/gi, 'EXTRACT(DAY FROM (CURRENT_TIMESTAMP - $1))');
-    pgSql = pgSql.replace(/JulianDay\((.*?)\)\s*-\s*JulianDay\((.*?)\)/gi, 'EXTRACT(DAY FROM ($1 - $2))');
-
-    // Translates positional ? placeholders to standard PostgreSQL $1, $2... style placeholders
-    let index = 1;
-    pgSql = pgSql.replace(/\?/g, () => `$${index++}`);
-    return pgSql;
-  }
-
   async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
-    const pgSql = this.convertSql(sql);
+    const pgSql = prepareSql(sql);
     const client = this.clientForTransaction || this.getPool();
     const result = await client.query(pgSql, params);
     
@@ -68,7 +60,7 @@ export class PostgresDbService implements DbService {
   }
 
   async execute(sql: string, params: unknown[] = []): Promise<{ lastID?: number | string; rowsAffected: number }> {
-    let pgSql = this.convertSql(sql);
+    let pgSql = prepareSql(sql);
     
     // Automatically append RETURNING * for INSERT statements to capture the created ID/primary key in PostgreSQL
     const trimmedSql = pgSql.trim();

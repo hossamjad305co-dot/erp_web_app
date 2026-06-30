@@ -22,7 +22,7 @@ export const GET = handleApiRoute(
     const db = await getDb();
     const rows = await db.query<any>(
       `SELECT *, 
-              (45 - CAST((JulianDay(CURRENT_TIMESTAMP) - JulianDay(deleted_at)) AS INTEGER)) as days_remaining 
+              (45 - CAST(EXTRACT(DAY FROM (CURRENT_TIMESTAMP - deleted_at)) AS INTEGER)) as days_remaining 
        FROM deleted_records 
        ORDER BY deleted_at DESC`
     );
@@ -163,7 +163,7 @@ export const POST = handleApiRoute(
     if (action === 'purge') {
       const records = await db.query<any>(
         `SELECT *, 
-                (45 - CAST((JulianDay(CURRENT_TIMESTAMP) - JulianDay(deleted_at)) AS INTEGER)) as days_remaining 
+                (45 - CAST(EXTRACT(DAY FROM (CURRENT_TIMESTAMP - deleted_at)) AS INTEGER)) as days_remaining 
          FROM deleted_records WHERE id = ?`,
         [id]
       );
