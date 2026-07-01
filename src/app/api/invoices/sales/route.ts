@@ -234,7 +234,7 @@ export async function POST(req: NextRequest) {
           salesPrice: item.unitPrice,
           notes: `Sold via Sales Invoice / مبيعات بموجب فاتورة رقم ${invoiceNo}`,
           operator: user.username
-        });
+        }, db);
       }
 
       // 4. Compile Double-entry Journal Lines for Invoice (Full amount routed through Customer Receivables 1200)
@@ -300,7 +300,7 @@ export async function POST(req: NextRequest) {
         description: `Sales Invoice / قيد فاتورة مبيعات رقم ${invoiceNo}`,
         operator: user.username,
         lines: jvLines
-      });
+      }, db);
 
       // 5. Automatic Receipt Voucher if paid amount > 0
       if (actualPaidAmountForInvoice > 0 && voucherNo) {
@@ -366,7 +366,7 @@ export async function POST(req: NextRequest) {
           description: `Receipt Voucher / سند قبض رقم ${voucherNo} - فاتورة مبيعات: ${invoiceNo}`,
           operator: user.username,
           lines: voucherJvLines
-        });
+        }, db);
       }
 
       // 6. Update Customer Current Balance in customer profile
