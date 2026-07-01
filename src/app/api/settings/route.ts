@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
           await db.execute(
             `INSERT INTO settings (name, company_id, value, description)
              VALUES (?, ?, ?, 'System Configuration Setting')
-             ON CONFLICT(name) DO UPDATE SET value = ?;`,
+             ON CONFLICT(name, company_id) DO UPDATE SET value = ?;`,
             [dbKey, user.companyId, String(val), String(val)]
           );
         }

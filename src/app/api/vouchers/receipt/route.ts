@@ -52,74 +52,82 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Write Cashbox Transaction
-    await db.execute(
-      `INSERT INTO cashbox_transactions (
-        company_id, ref_no, transaction_date, account_code, party_type, party_id, amount, transaction_type, notes, currency, exchange_rate, created_by
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-      [
-        user.companyId,
+    await db.beginTransaction();
+    try {
+      // 1. Write Cashbox Transaction
+      await db.execute(
+        `INSERT INTO cashbox_transactions (
+          company_id, ref_no, transaction_date, account_code, party_type, party_id, amount, transaction_type, notes, currency, exchange_rate, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [
+          user.companyId,
+          refNo,
+          transactionDate,
+          accountCode,
+          'Customer',
+          customerId,
+          amount,
+          'Receipt',
+          notes || `Receipt Voucher / سند قبض رقم ${refNo}`,
+          currency,
+          rate,
+          user.username
+        ]
+      );
+
+      // 2. Fetch Customer info for description
+      const custRows = await db.query<any>(
+        `SELECT name, code FROM customers WHERE id = ? AND company_id = ?`,
+        [customerId, user.companyId]
+      );
+      const customerName = custRows.length > 0 ? custRows[0].name : '';
+
+      // 3. Compile Double-Entry JV lines
+      const jvLines = [
+        // Debit: Cash/Bank Account (accountCode e.g. 1001/1002)
+        {
+          accountCode: accountCode,
+          debit: amountILS,
+          credit: 0,
+          notes: `Receipt Voucher / سند قبض رقم ${refNo} من العميل ${customerName}`
+        },
+        // Credit: Customer Receivables Control (1200)
+        {
+          accountCode: '1200',
+          debit: 0,
+          credit: amountILS,
+          notes: `Customer Receivables Settlement / تسوية ذمم للعميل ${customerName}`
+        }
+      ];
+
+      // Post to General Ledger
+      const journalId = await AccountingEngine.postJournalEntry({
+        companyId: user.companyId,
+        entryDate: transactionDate,
+        refType: 'Voucher',
+        refNo: refNo,
+        description: `Receipt Voucher / سند قبض رقم ${refNo} - العميل: ${customerName}`,
+        operator: user.username,
+        lines: jvLines
+      });
+
+      // 4. Update Customer Current Balance (Subtract amount from customer's outstanding balance)
+      await db.execute(
+        `UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
+        [amount, customerId, user.companyId]
+      );
+
+      await db.commit();
+
+      return NextResponse.json({
+        message: 'Receipt voucher posted successfully / تم ترحيل سند القبض والقيود بنجاح',
         refNo,
-        transactionDate,
-        accountCode,
-        'Customer',
-        customerId,
-        amount,
-        'Receipt',
-        notes || `Receipt Voucher / سند قبض رقم ${refNo}`,
-        currency,
-        rate,
-        user.username
-      ]
-    );
-
-    // 2. Fetch Customer info for description
-    const custRows = await db.query<any>(
-      `SELECT name, code FROM customers WHERE id = ? AND company_id = ?`,
-      [customerId, user.companyId]
-    );
-    const customerName = custRows.length > 0 ? custRows[0].name : '';
-
-    // 3. Compile Double-Entry JV lines
-    const jvLines = [
-      // Debit: Cash/Bank Account (accountCode e.g. 1001/1002)
-      {
-        accountCode: accountCode,
-        debit: amountILS,
-        credit: 0,
-        notes: `Receipt Voucher / سند قبض رقم ${refNo} من العميل ${customerName}`
-      },
-      // Credit: Customer Receivables Control (1200)
-      {
-        accountCode: '1200',
-        debit: 0,
-        credit: amountILS,
-        notes: `Customer Receivables Settlement / تسوية ذمم للعميل ${customerName}`
-      }
-    ];
-
-    // Post to General Ledger
-    const journalId = await AccountingEngine.postJournalEntry({
-      companyId: user.companyId,
-      entryDate: transactionDate,
-      refType: 'Voucher',
-      refNo: refNo,
-      description: `Receipt Voucher / سند قبض رقم ${refNo} - العميل: ${customerName}`,
-      operator: user.username,
-      lines: jvLines
-    });
-
-    // 4. Update Customer Current Balance (Subtract amount from customer's outstanding balance)
-    await db.execute(
-      `UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
-      [amount, customerId, user.companyId]
-    );
-
-    return NextResponse.json({
-      message: 'Receipt voucher posted successfully / تم ترحيل سند القبض والقيود بنجاح',
-      refNo,
-      journalId
-    });
+        journalId
+      });
+    } catch (txErr) {
+      await db.rollback();
+      throw txErr;
+    }
   } catch (err) {
     console.error('API Error in vouchers/receipt/route.ts:', err);
     return NextResponse.json(

@@ -52,74 +52,82 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Write Cashbox Transaction
-    await db.execute(
-      `INSERT INTO cashbox_transactions (
-        company_id, ref_no, transaction_date, account_code, party_type, party_id, amount, transaction_type, notes, currency, exchange_rate, created_by
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-      [
-        user.companyId,
+    await db.beginTransaction();
+    try {
+      // 1. Write Cashbox Transaction
+      await db.execute(
+        `INSERT INTO cashbox_transactions (
+          company_id, ref_no, transaction_date, account_code, party_type, party_id, amount, transaction_type, notes, currency, exchange_rate, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [
+          user.companyId,
+          refNo,
+          transactionDate,
+          accountCode,
+          'Supplier',
+          supplierId,
+          amount,
+          'Payment',
+          notes || `Payment Voucher / سند صرف رقم ${refNo}`,
+          currency,
+          rate,
+          user.username
+        ]
+      );
+
+      // 2. Fetch Supplier info for description
+      const suppRows = await db.query<any>(
+        `SELECT name, code FROM suppliers WHERE id = ? AND company_id = ?`,
+        [supplierId, user.companyId]
+      );
+      const supplierName = suppRows.length > 0 ? suppRows[0].name : '';
+
+      // 3. Compile Double-Entry JV lines
+      const jvLines = [
+        // Debit: Supplier Payables Control (2100)
+        {
+          accountCode: '2100',
+          debit: amountILS,
+          credit: 0,
+          notes: `Supplier Payables Settlement / تسوية ذمم للمورد ${supplierName}`
+        },
+        // Credit: Cash/Bank Account (accountCode e.g. 1001/1002)
+        {
+          accountCode: accountCode,
+          debit: 0,
+          credit: amountILS,
+          notes: `Payment Voucher / سند صرف رقم ${refNo} للمورد ${supplierName}`
+        }
+      ];
+
+      // Post to General Ledger
+      const journalId = await AccountingEngine.postJournalEntry({
+        companyId: user.companyId,
+        entryDate: transactionDate,
+        refType: 'Voucher',
+        refNo: refNo,
+        description: `Payment Voucher / سند صرف رقم ${refNo} - المورد: ${supplierName}`,
+        operator: user.username,
+        lines: jvLines
+      });
+
+      // 4. Update Supplier Current Balance (Subtract amount from supplier's outstanding balance)
+      await db.execute(
+        `UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
+        [amount, supplierId, user.companyId]
+      );
+
+      await db.commit();
+
+      return NextResponse.json({
+        message: 'Payment voucher posted successfully / تم ترحيل سند الصرف والقيود بنجاح',
         refNo,
-        transactionDate,
-        accountCode,
-        'Supplier',
-        supplierId,
-        amount,
-        'Payment',
-        notes || `Payment Voucher / سند صرف رقم ${refNo}`,
-        currency,
-        rate,
-        user.username
-      ]
-    );
-
-    // 2. Fetch Supplier info for description
-    const suppRows = await db.query<any>(
-      `SELECT name, code FROM suppliers WHERE id = ? AND company_id = ?`,
-      [supplierId, user.companyId]
-    );
-    const supplierName = suppRows.length > 0 ? suppRows[0].name : '';
-
-    // 3. Compile Double-Entry JV lines
-    const jvLines = [
-      // Debit: Supplier Payables Control (2100)
-      {
-        accountCode: '2100',
-        debit: amountILS,
-        credit: 0,
-        notes: `Supplier Payables Settlement / تسوية ذمم للمورد ${supplierName}`
-      },
-      // Credit: Cash/Bank Account (accountCode e.g. 1001/1002)
-      {
-        accountCode: accountCode,
-        debit: 0,
-        credit: amountILS,
-        notes: `Payment Voucher / سند صرف رقم ${refNo} للمورد ${supplierName}`
-      }
-    ];
-
-    // Post to General Ledger
-    const journalId = await AccountingEngine.postJournalEntry({
-      companyId: user.companyId,
-      entryDate: transactionDate,
-      refType: 'Voucher',
-      refNo: refNo,
-      description: `Payment Voucher / سند صرف رقم ${refNo} - المورد: ${supplierName}`,
-      operator: user.username,
-      lines: jvLines
-    });
-
-    // 4. Update Supplier Current Balance (Subtract amount from supplier's outstanding balance)
-    await db.execute(
-      `UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
-      [amount, supplierId, user.companyId]
-    );
-
-    return NextResponse.json({
-      message: 'Payment voucher posted successfully / تم ترحيل سند الصرف والقيود بنجاح',
-      refNo,
-      journalId
-    });
+        journalId
+      });
+    } catch (txErr) {
+      await db.rollback();
+      throw txErr;
+    }
   } catch (err) {
     console.error('API Error in vouchers/payment/route.ts:', err);
     return NextResponse.json(

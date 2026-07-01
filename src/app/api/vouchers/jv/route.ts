@@ -524,7 +524,7 @@ export async function DELETE(req: NextRequest) {
       // 4. Insert JV record into Recycle Bin
       await db.execute(
         `INSERT INTO deleted_records (company_id, record_type, source_table, source_id, record_number, description, deleted_by, deleted_at, delete_reason, restore_deadline, original_module, json_snapshot)
-         VALUES (?, 'journal_entry', 'journal_entries', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, datetime(CURRENT_TIMESTAMP, '+45 days'), 'Journal Entries', ?)`,
+         VALUES (?, 'journal_entry', 'journal_entries', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP + INTERVAL '45 days', 'Journal Entries', ?)`,
         [user.companyId, id, id, jv.description, user.username, reason, snapshot]
       );
 
@@ -551,7 +551,7 @@ export async function DELETE(req: NextRequest) {
           const items = await db.query('SELECT * FROM sales_invoice_items WHERE invoice_no = ?', [sourceId]);
           await db.execute(
             `INSERT INTO deleted_records (company_id, record_type, source_table, source_id, record_number, description, deleted_by, deleted_at, delete_reason, restore_deadline, original_module, json_snapshot)
-             VALUES (?, 'sales_invoice', 'sales_invoices', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, datetime(CURRENT_TIMESTAMP, '+45 days'), 'Sales Invoice', ?)`,
+             VALUES (?, 'sales_invoice', 'sales_invoices', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP + INTERVAL '45 days', 'Sales Invoice', ?)`,
             [user.companyId, sourceId, sourceId, `Sales Invoice Ref: ${sourceId}`, user.username, reason, JSON.stringify({ header: inv[0], items })]
           );
         }
@@ -576,7 +576,7 @@ export async function DELETE(req: NextRequest) {
           const items = await db.query('SELECT * FROM purchase_invoice_items WHERE invoice_no = ?', [sourceId]);
           await db.execute(
             `INSERT INTO deleted_records (company_id, record_type, source_table, source_id, record_number, description, deleted_by, deleted_at, delete_reason, restore_deadline, original_module, json_snapshot)
-             VALUES (?, 'purchase_invoice', 'purchase_invoices', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, datetime(CURRENT_TIMESTAMP, '+45 days'), 'Purchase Invoice', ?)`,
+             VALUES (?, 'purchase_invoice', 'purchase_invoices', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP + INTERVAL '45 days', 'Purchase Invoice', ?)`,
             [user.companyId, sourceId, sourceId, `Purchase Invoice Ref: ${sourceId}`, user.username, reason, JSON.stringify({ header: inv[0], items })]
           );
         }
@@ -596,7 +596,7 @@ export async function DELETE(req: NextRequest) {
           // Insert into Recycle Bin
           await db.execute(
             `INSERT INTO deleted_records (company_id, record_type, source_table, source_id, record_number, description, deleted_by, deleted_at, delete_reason, restore_deadline, original_module, json_snapshot)
-             VALUES (?, ?, 'cashbox_transactions', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, datetime(CURRENT_TIMESTAMP, '+45 days'), ?, ?)`,
+             VALUES (?, ?, 'cashbox_transactions', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP + INTERVAL '45 days', ?, ?)`,
             [user.companyId, sourceModule, sourceId, sourceId, `Cashbox Transaction ${sourceId}`, user.username, reason, sourceModule, JSON.stringify(trans[0])]
           );
         }
@@ -605,7 +605,7 @@ export async function DELETE(req: NextRequest) {
           const exp = await db.query<any>('SELECT * FROM expenses WHERE voucher_no = ?', [sourceId]);
           await db.execute(
             `INSERT INTO deleted_records (company_id, record_type, source_table, source_id, record_number, description, deleted_by, deleted_at, delete_reason, restore_deadline, original_module, json_snapshot)
-             VALUES (?, 'Expense', 'expenses', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, datetime(CURRENT_TIMESTAMP, '+45 days'), 'Expense', ?)`,
+             VALUES (?, 'Expense', 'expenses', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP + INTERVAL '45 days', 'Expense', ?)`,
             [user.companyId, sourceId, sourceId, `Expense Voucher ${sourceId}`, user.username, reason, JSON.stringify(exp[0])]
           );
         }
@@ -624,7 +624,7 @@ export async function DELETE(req: NextRequest) {
           // Insert into Recycle Bin
           await db.execute(
             `INSERT INTO deleted_records (company_id, record_type, source_table, source_id, record_number, description, deleted_by, deleted_at, delete_reason, restore_deadline, original_module, json_snapshot)
-             VALUES (?, 'Waste', 'waste_transactions', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, datetime(CURRENT_TIMESTAMP, '+45 days'), 'Waste', ?)`,
+             VALUES (?, 'Waste', 'waste_transactions', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP + INTERVAL '45 days', 'Waste', ?)`,
             [user.companyId, sourceId, 'WST-' + sourceId, `Waste Transaction ${sourceId}`, user.username, reason, JSON.stringify(waste[0])]
           );
         }
@@ -635,7 +635,7 @@ export async function DELETE(req: NextRequest) {
           const items = await db.query('SELECT * FROM payroll_items WHERE payroll_run_id = ?', [sourceId]);
           await db.execute(
             `INSERT INTO deleted_records (company_id, record_type, source_table, source_id, record_number, description, deleted_by, deleted_at, delete_reason, restore_deadline, original_module, json_snapshot)
-             VALUES (?, 'payroll', 'payroll_runs', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, datetime(CURRENT_TIMESTAMP, '+45 days'), 'Payroll', ?)`,
+             VALUES (?, 'payroll', 'payroll_runs', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP + INTERVAL '45 days', 'Payroll', ?)`,
             [user.companyId, sourceId, sourceId, `Payroll Run Ref: ${sourceId}`, user.username, reason, JSON.stringify({ header: run[0], items })]
           );
         }
@@ -646,7 +646,7 @@ export async function DELETE(req: NextRequest) {
           const schedule = await db.query<any>('SELECT * FROM asset_depreciation_schedule WHERE asset_id = ?', [sourceId]);
           await db.execute(
             `INSERT INTO deleted_records (company_id, record_type, source_table, source_id, record_number, description, deleted_by, deleted_at, delete_reason, restore_deadline, original_module, json_snapshot)
-             VALUES (?, 'fixed_asset', 'fixed_assets', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, datetime(CURRENT_TIMESTAMP, '+45 days'), 'Fixed Asset', ?)`,
+             VALUES (?, 'fixed_asset', 'fixed_assets', ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP + INTERVAL '45 days', 'Fixed Asset', ?)`,
             [user.companyId, sourceId, sourceId, `Fixed Asset Ref: ${sourceId}`, user.username, reason, JSON.stringify({ header: asset[0], schedule })]
           );
         }

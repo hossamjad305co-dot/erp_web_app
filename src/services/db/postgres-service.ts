@@ -21,6 +21,7 @@ function prepareSql(sql: string): string {
 
 export class PostgresDbService implements DbService {
   private clientForTransaction: PoolClient | null = null;
+  private transactionDepth = 0;
 
   async initialize(): Promise<void> {
     if (globalPool) return;
@@ -92,12 +93,17 @@ export class PostgresDbService implements DbService {
   }
 
   async beginTransaction(): Promise<void> {
+    this.transactionDepth++;
     if (this.clientForTransaction) return;
     this.clientForTransaction = await this.getPool().connect();
     await this.clientForTransaction.query('BEGIN;');
   }
 
   async commit(): Promise<void> {
+    if (this.transactionDepth > 0) {
+      this.transactionDepth--;
+    }
+    if (this.transactionDepth > 0) return;
     if (!this.clientForTransaction) return;
     try {
       await this.clientForTransaction.query('COMMIT;');
@@ -108,6 +114,7 @@ export class PostgresDbService implements DbService {
   }
 
   async rollback(): Promise<void> {
+    this.transactionDepth = 0;
     if (!this.clientForTransaction) return;
     try {
       await this.clientForTransaction.query('ROLLBACK;');

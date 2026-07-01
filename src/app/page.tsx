@@ -519,6 +519,7 @@ export default function DashboardPage() {
     setProdNameEn(p.name_en);
     setProdCost(String(p.purchase_price));
     setProdRetail(String(p.retail_price));
+    setProdWholesale(String(p.wholesale_price || 0));
     setProdOpeningStock(String(p.current_stock));
     setProdBaseUnit(p.base_unit || 'حبة / Pcs');
     setProdPurchaseUnit(p.purchase_unit || 'كرتونة / Carton');
@@ -550,6 +551,7 @@ export default function DashboardPage() {
           conversionFactor: Number(prodConversionFactor) || 1,
           purchasePrice: Number(prodCost),
           retailPrice: Number(prodRetail),
+          wholesalePrice: Number(prodWholesale),
           currentStock: Number(prodOpeningStock),
           purchaseCartonPrice: Number(prodPurchaseCartonPrice),
           saleCartonPrice: Number(prodSaleCartonPrice),
@@ -570,6 +572,7 @@ export default function DashboardPage() {
         setProdConversionFactor('24');
         setProdCost('0');
         setProdRetail('0');
+        setProdWholesale('0');
         setProdOpeningStock('0');
         setProdPurchaseCartonPrice('0');
         setProdSaleCartonPrice('0');
@@ -1359,14 +1362,18 @@ export default function DashboardPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-3 gap-4">
                         <div>
                           <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر تكلفة القطعة المفردة' : 'Cost per Single Piece'}</label>
                           <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع القطعة المفردة' : 'Retail Price per Piece'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع القطعة (تجزئة)' : 'Retail Price per Piece'}</label>
                           <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع الجملة' : 'Wholesale Price per Piece'}</label>
+                          <input type="number" required value={prodWholesale} onChange={(e) => setProdWholesale(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                       </div>
 
@@ -1466,14 +1473,18 @@ export default function DashboardPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-3 gap-4">
                         <div>
                           <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر تكلفة القطعة المفردة' : 'Cost per Single Piece'}</label>
                           <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع القطعة المفردة' : 'Retail Price per Piece'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع القطعة (تجزئة)' : 'Retail Price per Piece'}</label>
                           <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع الجملة' : 'Wholesale Price per Piece'}</label>
+                          <input type="number" required value={prodWholesale} onChange={(e) => setProdWholesale(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                       </div>
 
