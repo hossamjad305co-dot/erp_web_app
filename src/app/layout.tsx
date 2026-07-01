@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { RtlProvider } from '@/components/rtl-provider';
 import { ThemeProvider } from '@/components/theme-provider';
-import { ToastProvider } from '@/components/toast-provider';
 
 export const metadata: Metadata = {
   title: 'نظام البركة للمحاسبة والمستودعات - ERP System',
-  description: 'Enterprise Accounting and Inventory ERP System for Al-Barakah Food Wholesale Company',
+  description: 'نظام محاسبي وإدارة مستودعات متكامل - Al-Barakah ERP',
 };
 
 export default function RootLayout({
@@ -15,13 +14,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ar" dir="rtl" className="h-full" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className="h-full">
       <body className="h-full antialiased bg-[#0d1117] text-[#c9d1d9] overflow-x-hidden">
         <ThemeProvider>
           <RtlProvider>
-            <ToastProvider>
-              {children}
-            </ToastProvider>
+            {children}
           </RtlProvider>
         </ThemeProvider>
       </body>

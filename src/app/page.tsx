@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
 import { useTheme } from '@/components/theme-provider';
-import { useToast } from '@/components/toast-provider';
+import { useToast, ToastProvider } from '@/components/toast-provider';
 import { 
   LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
   Package, Users, Receipt, Wallet, Database, Settings, LogOut, Globe, Search,
@@ -58,7 +58,7 @@ interface UserProfile {
   companyName: string;
 }
 
-export default function DashboardPage() {
+function DashboardPageContent() {
   const router = useRouter();
   const { locale, setLocale, t } = useTranslation();
   const { refreshTheme } = useTheme();
@@ -1922,5 +1922,13 @@ export default function DashboardPage() {
         setInvoiceInitialType={setInvoiceInitialType}
       />
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <ToastProvider>
+      <DashboardPageContent />
+    </ToastProvider>
   );
 }
