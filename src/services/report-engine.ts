@@ -1097,7 +1097,7 @@ export class ReportEngine {
     // 2. This Month Sales
     const monthSales = await dbService.query<any>(
       `SELECT SUM(grand_total * exchange_rate) as total FROM sales_invoices 
-       WHERE company_id = ? AND deleted_at IS NULL AND strftime('%Y-%m', invoice_date) = strftime('%Y-%m', ?)`,
+       WHERE company_id = ? AND deleted_at IS NULL AND to_char(invoice_date, 'YYYY-MM') = to_char(?::timestamp, 'YYYY-MM')`,
       [companyId, todayStr]
     );
 
@@ -1176,7 +1176,7 @@ export class ReportEngine {
     const sales = await dbService.query<any>(
       `SELECT COALESCE(invoice_date, created_at) as doc_date, (grand_total * exchange_rate) as val 
        FROM sales_invoices 
-       WHERE company_id = ? AND deleted_at IS NULL AND doc_date BETWEEN ? AND ?`,
+       WHERE company_id = ? AND deleted_at IS NULL AND COALESCE(invoice_date, created_at) BETWEEN ? AND ?`,
       [companyId, startDate, endDate]
     );
 
@@ -1184,7 +1184,7 @@ export class ReportEngine {
     const purchases = await dbService.query<any>(
       `SELECT COALESCE(invoice_date, created_at) as doc_date, (grand_total * exchange_rate) as val 
        FROM purchase_invoices 
-       WHERE company_id = ? AND deleted_at IS NULL AND doc_date BETWEEN ? AND ?`,
+       WHERE company_id = ? AND deleted_at IS NULL AND COALESCE(invoice_date, created_at) BETWEEN ? AND ?`,
       [companyId, startDate, endDate]
     );
 
@@ -1192,7 +1192,7 @@ export class ReportEngine {
     const salesReturns = await dbService.query<any>(
       `SELECT COALESCE(return_date, created_at) as doc_date, (grand_total * exchange_rate) as val 
        FROM sales_returns 
-       WHERE company_id = ? AND deleted_at IS NULL AND doc_date BETWEEN ? AND ?`,
+       WHERE company_id = ? AND deleted_at IS NULL AND COALESCE(return_date, created_at) BETWEEN ? AND ?`,
       [companyId, startDate, endDate]
     );
 
@@ -1200,7 +1200,7 @@ export class ReportEngine {
     const purchaseReturns = await dbService.query<any>(
       `SELECT COALESCE(return_date, created_at) as doc_date, (grand_total * exchange_rate) as val 
        FROM purchase_returns 
-       WHERE company_id = ? AND deleted_at IS NULL AND doc_date BETWEEN ? AND ?`,
+       WHERE company_id = ? AND deleted_at IS NULL AND COALESCE(return_date, created_at) BETWEEN ? AND ?`,
       [companyId, startDate, endDate]
     );
 

@@ -311,10 +311,11 @@ export async function initializeDatabase() {
 
     // 19. Settings
     `CREATE TABLE IF NOT EXISTS settings (
-      name TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
       company_id INTEGER NOT NULL,
       value TEXT NOT NULL,
       description TEXT,
+      PRIMARY KEY (name, company_id),
       FOREIGN KEY(company_id) REFERENCES companies(id)
     );`,
 
@@ -900,6 +901,22 @@ export async function initializeDatabase() {
     try { await dbService.execute(`ALTER TABLE cashbox_transactions ADD COLUMN source_type TEXT;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE cashbox_transactions ADD COLUMN source_id TEXT;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE cashbox_transactions ADD COLUMN invoice_no TEXT;`); } catch (err) {}
+
+    // Migrate settings table primary key to composite (name, company_id) if it is still single-column
+    try {
+      const pkCols = await dbService.query<any>(`
+        SELECT cc.column_name 
+        FROM information_schema.table_constraints tc 
+        JOIN information_schema.key_column_usage cc ON tc.constraint_name = cc.constraint_name
+        WHERE tc.table_name = 'settings' AND tc.constraint_type = 'PRIMARY KEY'
+      `);
+      if (pkCols.length === 1 && pkCols[0].column_name === 'name') {
+        await dbService.execute(`ALTER TABLE settings DROP CONSTRAINT IF EXISTS settings_pkey;`);
+        await dbService.execute(`ALTER TABLE settings ADD PRIMARY KEY (name, company_id);`);
+      }
+    } catch (err) {
+      console.error('Migration error for settings table:', err);
+    }
   } catch (migErr) {
     console.error('Migration error:', migErr);
   }
@@ -1204,6 +1221,7 @@ async function runSchemaMigrations(): Promise<void> {
       `CREATE INDEX IF NOT EXISTS idx_audit_logs_company_date ON audit_logs(company_id, created_at)`
     );
   } catch { /* ignore */ }
+
 
   // 10. Add new tables for manufacturing, restaurant tables, employee attendance & payments
   const erpNewTables = [
