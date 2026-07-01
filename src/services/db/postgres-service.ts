@@ -51,16 +51,16 @@ export class PostgresDbService implements DbService {
     return globalPool;
   }
 
-  async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  async query<T>(sql: string, params: unknown[] = [], txClient?: any): Promise<T[]> {
     const pgSql = prepareSql(sql);
-    const client = this.clientForTransaction || this.getPool();
+    const client = txClient || this.clientForTransaction || this.getPool();
     const result = await client.query(pgSql, params);
     
     // In pg, return rows as camelCase or exact columns. We return result.rows directly.
     return result.rows as T[];
   }
 
-  async execute(sql: string, params: unknown[] = []): Promise<{ lastID?: number | string; rowsAffected: number }> {
+  async execute(sql: string, params: unknown[] = [], txClient?: any): Promise<{ lastID?: number | string; rowsAffected: number }> {
     let pgSql = prepareSql(sql);
     
     // Automatically append RETURNING * for INSERT statements to capture the created ID/primary key in PostgreSQL
@@ -73,7 +73,7 @@ export class PostgresDbService implements DbService {
       pgSql = `${cleanSql} RETURNING *;`;
     }
 
-    const client = this.clientForTransaction || this.getPool();
+    const client = txClient || this.clientForTransaction || this.getPool();
     const result = await client.query(pgSql, params);
     
     // Handle row count.
@@ -121,6 +121,20 @@ export class PostgresDbService implements DbService {
     } finally {
       this.clientForTransaction.release();
       this.clientForTransaction = null;
+    }
+  }
+
+  async cleanupTransaction(): Promise<void> {
+    this.transactionDepth = 0;
+    if (this.clientForTransaction) {
+      try {
+        await this.clientForTransaction.query('ROLLBACK;');
+      } catch (err) {
+        // ignore
+      } finally {
+        this.clientForTransaction.release();
+        this.clientForTransaction = null;
+      }
     }
   }
 
