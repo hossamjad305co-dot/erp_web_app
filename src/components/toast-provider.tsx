@@ -8,6 +8,7 @@ interface Toast {
   id: string;
   message: string;
   type: ToastType;
+  isExiting?: boolean;
 }
 
 interface ToastContextType {
@@ -23,13 +24,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const id = Math.random().toString(36).substring(2, 9);
     setToasts((prev) => [...prev, { id, message, type }]);
 
+    // Trigger exit animation 300ms before automatic removal
+    setTimeout(() => {
+      setToasts((prev) => prev.map((t) => t.id === id ? { ...t, isExiting: true } : t));
+    }, 3700);
+
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4000);
   }, []);
 
   const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    setToasts((prev) => prev.map((t) => t.id === id ? { ...t, isExiting: true } : t));
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 250);
   }, []);
 
   return (
@@ -63,7 +72,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={toast.id}
-              className={`flex items-start gap-3 p-3.5 rounded-xl border shadow-2xl backdrop-blur-md pointer-events-auto animate-slideIn transition-all duration-300 ${bgColor} ${textColor}`}
+              className={`flex items-start gap-3 p-3.5 rounded-xl border shadow-2xl backdrop-blur-md pointer-events-auto transition-all duration-300 ${
+                toast.isExiting ? 'opacity-0 scale-95 -translate-y-2' : 'animate-slideIn'
+              } ${bgColor} ${textColor}`}
               role="alert"
             >
               <span className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-xs font-bold font-mono ${symbolBg}`}>

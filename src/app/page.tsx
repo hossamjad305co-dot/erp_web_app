@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
 import { useTheme } from '@/components/theme-provider';
 import { useToast, ToastProvider } from '@/components/toast-provider';
+import { DirectorySkeleton } from '@/components/skeletons';
 import { 
   LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
   Package, Users, Receipt, Wallet, Database, Settings, LogOut, Globe, Search,
@@ -71,6 +72,9 @@ function DashboardPageContent() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+
+  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [loadingPartners, setLoadingPartners] = useState(false);
 
   // Inlined Directory States (Products, Customers/Suppliers)
   const [itemsList, setItemsList] = useState<any[]>([]);
@@ -456,16 +460,20 @@ function DashboardPageContent() {
   };
 
   const fetchProducts = async () => {
+    setLoadingProducts(true);
     try {
       const res = await fetch('/api/products');
       const data = await res.json();
       if (res.ok) setItemsList(data.products || []);
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoadingProducts(false);
     }
   };
 
   const fetchPartners = async () => {
+    setLoadingPartners(true);
     try {
       const endpoint = partnerTypeFilter === 'customer' ? '/api/partners/customers' : '/api/partners/suppliers';
       const res = await fetch(endpoint);
@@ -475,6 +483,8 @@ function DashboardPageContent() {
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoadingPartners(false);
     }
   };
 
@@ -1081,7 +1091,7 @@ function DashboardPageContent() {
         </header>
 
         {/* Central Workspace Tab Router */}
-        <div className="flex-1 p-6 overflow-y-auto scrollbar">
+        <div key={activeTab} className="flex-1 p-6 overflow-y-auto scrollbar animate-pageTransition">
           {activeTab === 'dashboard' && <DashboardKPIs />}
           {activeTab === 'accounts' && <AccountsTree onViewLedger={(code) => { setLedgerAccountCode(code); setActiveTab('reports'); }} />}
           {activeTab === 'journals' && <JournalEntry />}
@@ -1111,7 +1121,10 @@ function DashboardPageContent() {
 
           {/* Inlined Product Management directory tab */}
           {activeTab === 'products' && (
-            <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
+            loadingProducts ? (
+              <DirectorySkeleton />
+            ) : (
+              <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
               <div className="flex items-center justify-between border-b border-[#30363d] pb-4">
                 <div>
                   <h2 className="text-xl font-bold text-[#f0f6fc]">{locale === 'ar' ? 'دليل إدارة المنتجات والأصناف' : 'Products Stock Directory'}</h2>
@@ -1434,11 +1447,15 @@ function DashboardPageContent() {
 
               {/* Product Stock Card and Source Document Modals temporarily disabled */}
             </div>
+            )
           )}
 
           {/* Inlined Partners Management directory tab */}
           {activeTab === 'partners' && (
-            <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
+            loadingPartners ? (
+              <DirectorySkeleton />
+            ) : (
+              <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
               <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[#30363d] pb-4 gap-4">
                 <div>
                   <h2 className="text-xl font-bold text-[#f0f6fc]">
@@ -1626,6 +1643,7 @@ function DashboardPageContent() {
                 </div>
               )}
             </div>
+            )
           )}
         </div>
       </main>

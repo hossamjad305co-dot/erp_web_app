@@ -14,6 +14,14 @@ interface RecycleBinPreviewProps {
 export function RecycleBinPreviewModal({ record, onClose, onRestore }: RecycleBinPreviewProps) {
   const { locale, t } = useTranslation();
   
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+  
   let snapshot: any = null;
   try {
     if (record.json_snapshot) {
@@ -150,7 +158,12 @@ export function RecycleBinPreviewModal({ record, onClose, onRestore }: RecycleBi
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div 
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+    >
       <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-3xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
         
         {/* Header */}
@@ -232,6 +245,14 @@ export function AuditLogPreviewModal({ log, onClose }: AuditLogPreviewProps) {
   const { locale, t } = useTranslation();
   const { showToast } = useToast();
 
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   // Parse changes if the details contain a "changed from X to Y" format
   const parseDiffs = (details: string) => {
     if (!details) return [];
@@ -273,7 +294,12 @@ export function AuditLogPreviewModal({ log, onClose }: AuditLogPreviewProps) {
   const hasActiveRef = !!log.details?.match(/(INV-\d+|PINV-\d+|JV-\d+|RET-\d+|PRET-\d+|REC-\d+|PAY-\d+)/i);
 
   return (
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div 
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+    >
       <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-md w-full shadow-2xl animate-scaleIn flex flex-col">
         <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
           <h3 className="font-bold text-[#f0f6fc] text-sm">
@@ -360,6 +386,14 @@ interface PrintLogPreviewProps {
 export function PrintLogPreviewModal({ log, onClose }: PrintLogPreviewProps) {
   const { locale } = useTranslation();
 
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   const handleOpenDocument = () => {
     const refNo = log.document_number;
     if (log.document_type.includes('Invoice') || log.document_type.includes('فاتورة')) {
@@ -372,7 +406,12 @@ export function PrintLogPreviewModal({ log, onClose }: PrintLogPreviewProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div 
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+    >
       <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-md w-full shadow-2xl animate-scaleIn flex flex-col">
         <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
           <h3 className="font-bold text-[#f0f6fc] text-sm">

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
 
@@ -43,6 +43,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const usernameRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (usernameRef.current) {
+      usernameRef.current.focus();
+    }
+  }, []);
 
   const handleLogin = async (e?: React.FormEvent | React.KeyboardEvent) => {
     if (e) e.preventDefault();
@@ -93,7 +101,7 @@ export default function LoginPage() {
         <span>{locale === 'ar' ? 'English' : 'عربي'}</span>
       </button>
 
-      <div className="max-w-md w-full space-y-8 bg-[#161b22] border border-[#30363d] p-8 rounded-xl shadow-2xl backdrop-blur-md">
+      <div className="max-w-md w-full space-y-8 bg-[#161b22] border border-[#30363d] p-8 rounded-xl shadow-2xl backdrop-blur-md animate-loginFadeIn">
         <div>
           {/* ERP Logo / Header */}
           <div className="mx-auto h-12 w-12 rounded-full bg-teal-500/10 flex items-center justify-center border border-teal-500/20 text-teal-400">
@@ -125,6 +133,7 @@ export default function LoginPage() {
                   <UserIcon size={18} />
                 </div>
                 <input
+                  ref={usernameRef}
                   id="username-input"
                   name="username"
                   type="text"
@@ -165,9 +174,16 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="group relative w-full flex justify-center py-2.5 px-4 border border-transparent text-sm font-medium rounded-lg text-[#0d1117] bg-teal-400 hover:bg-teal-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="group relative w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent text-sm font-medium rounded-lg text-[#0d1117] bg-teal-400 hover:bg-teal-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? t('loading') : (locale === 'ar' ? 'تسجيل الدخول' : 'Sign In')}
+              {loading ? (
+                <>
+                  <span className="spinner"></span>
+                  <span>{t('loading')}</span>
+                </>
+              ) : (
+                locale === 'ar' ? 'تسجيل الدخول' : 'Sign In'
+              )}
             </button>
           </div>
         </form>
