@@ -32,6 +32,18 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
     fetchSettings();
   }, [invoiceNo, type]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
   const fetchSettings = async () => {
     try {
       const res = await fetch('/api/settings');
@@ -137,7 +149,14 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div 
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+      className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print"
+    >
       <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
         
         {/* Header */}

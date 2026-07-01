@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
 import { useToast } from './toast-provider';
+import { CardSkeleton } from './skeletons';
 import { 
   TrendingUp, TrendingDown, DollarSign, Wallet, ArrowUpRight, ArrowDownLeft, 
   AlertTriangle, Eye, EyeOff, LayoutGrid, Calendar, AlertCircle, ShoppingBag,
@@ -49,6 +50,7 @@ export default function DashboardKPIs() {
     sales: 0, purchases: 0, profit: 0, cash: 0, receivables: 0, payables: 0, expenses: 0,
     todaySales: 0, monthSales: 0, totalPaid: 0, totalRemaining: 0, salesReturns: 0
   });
+  const [loading, setLoading] = useState(true);
   const [recentTx, setRecentTx] = useState<RecentTx[]>([]);
   const [stockAlerts, setStockAlerts] = useState<StockAlert[]>([]);
   const [expiryAlerts, setExpiryAlerts] = useState<any[]>([]);
@@ -137,6 +139,7 @@ export default function DashboardKPIs() {
   };
 
   const fetchDashboardData = async () => {
+    setLoading(true);
     try {
       const year = new Date().getFullYear();
       const startDate = `${year}-01-01`;
@@ -196,6 +199,8 @@ export default function DashboardKPIs() {
 
     } catch (err) {
       console.error('Failed to load dashboard statistics:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -420,32 +425,36 @@ export default function DashboardKPIs() {
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-5">
-        {cardLayout.filter(c => c.visible).map(c => {
-          const val = getKpiValue(c.id);
-          const Icon = c.icon;
-          return (
-            <div 
-              key={c.id} 
-              onClick={() => handleKpiCardClick(c.id)}
-              className={`p-5 rounded-2xl bg-gradient-to-br ${c.color} border border-white/10 hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] flex flex-col justify-between shadow-lg hover:shadow-xl transition-all duration-300 text-start relative overflow-hidden group cursor-pointer`}
-            >
-              <div className="flex justify-between items-start mb-4">
-                <span className="text-xs md:text-sm font-bold text-white leading-tight">
-                  {locale === 'ar' ? c.titleAr : c.titleEn}
-                </span>
-                <div className="p-2 bg-white/15 rounded-full text-white group-hover:scale-110 transition-transform duration-300">
-                  <Icon size={20} className="stroke-[2.5]" />
+        {loading ? (
+          <CardSkeleton count={cardLayout.filter(c => c.visible).length} />
+        ) : (
+          cardLayout.filter(c => c.visible).map(c => {
+            const val = getKpiValue(c.id);
+            const Icon = c.icon;
+            return (
+              <div 
+                key={c.id} 
+                onClick={() => handleKpiCardClick(c.id)}
+                className={`p-5 rounded-2xl bg-gradient-to-br ${c.color} border border-white/10 hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] flex flex-col justify-between shadow-lg hover:shadow-xl transition-all duration-300 text-start relative overflow-hidden group cursor-pointer`}
+              >
+                <div className="flex justify-between items-start mb-4">
+                  <span className="text-xs md:text-sm font-bold text-white leading-tight">
+                    {locale === 'ar' ? c.titleAr : c.titleEn}
+                  </span>
+                  <div className="p-2 bg-white/15 rounded-full text-white group-hover:scale-110 transition-transform duration-300">
+                    <Icon size={20} className="stroke-[2.5]" />
+                  </div>
+                </div>
+                <div className="mt-auto">
+                  <h3 className="text-xl md:text-2xl font-extrabold text-white tracking-tight font-mono truncate leading-none">
+                    {val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </h3>
+                  <span className="text-[11px] font-bold text-white/90 mt-1.5 block">ILS / ₪</span>
                 </div>
               </div>
-              <div className="mt-auto">
-                <h3 className="text-xl md:text-2xl font-extrabold text-white tracking-tight font-mono truncate leading-none">
-                  {val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </h3>
-                <span className="text-[11px] font-bold text-white/90 mt-1.5 block">ILS / ₪</span>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
 
       {/* Dashboard Main Grid Layout */}
@@ -768,7 +777,12 @@ export default function DashboardKPIs() {
             </div>
 
             <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              {loading ? (
+                <div className="h-full w-full bg-[#0d1117]/50 rounded-lg animate-pulse flex items-center justify-center text-xs text-gray-500 font-sans">
+                  {locale === 'ar' ? 'جاري تحميل المخطط البياني...' : 'Loading chart data...'}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
                 <LineChart 
                   data={chartData.map(row => {
                     let sales = row.sales || 0;
@@ -806,6 +820,7 @@ export default function DashboardKPIs() {
                   )}
                 </LineChart>
               </ResponsiveContainer>
+              )}
             </div>
           </div>
 
@@ -826,7 +841,13 @@ export default function DashboardKPIs() {
           </div>
           
           <div className="flex-1 space-y-2 overflow-y-auto pr-1">
-            {stockAlerts.length === 0 && expiryAlerts.length === 0 ? (
+            {loading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-10 bg-[#0d1117] rounded border border-[#21262d] animate-pulse"></div>
+                ))}
+              </div>
+            ) : stockAlerts.length === 0 && expiryAlerts.length === 0 ? (
               <p className="text-xs text-[#8b949e] italic mt-4 text-center">
                 {locale === 'ar' ? 'لا يوجد تنبيهات مخزنية حالياً.' : 'No active alerts logged.'}
               </p>
@@ -912,7 +933,13 @@ export default function DashboardKPIs() {
             </h4>
           </div>
           <div className="flex-1 space-y-2 overflow-y-auto pr-1">
-            {recentTx.length === 0 ? (
+            {loading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-10 bg-[#0d1117] rounded border border-[#21262d] animate-pulse"></div>
+                ))}
+              </div>
+            ) : recentTx.length === 0 ? (
               <p className="text-xs text-[#8b949e] italic mt-4 text-center">
                 {locale === 'ar' ? 'لم يتم تسجيل أي عمليات نقدية مؤخراً.' : 'No recent transactions logged.'}
               </p>

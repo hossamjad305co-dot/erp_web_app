@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
 import { useToast } from './toast-provider';
+import { InvoiceSkeleton } from './skeletons';
 import { Plus, Trash, Upload, CheckCircle, AlertCircle, FileText, Eye, X, Printer, ShieldAlert } from 'lucide-react';
 import BarcodeScanner from './barcode-scanner';
 
@@ -97,6 +98,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
   const [uploadingFile, setUploadingFile] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const [invoiceLoaded, setInvoiceLoaded] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -182,6 +184,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
   const loadInvoiceForEdit = async () => {
     setLoading(true);
     setError('');
+    setInvoiceLoaded(false);
     try {
       const endpoint = editInvoiceType === 'Sales'
         ? `/api/invoices/sales?invoiceNo=${editInvoiceNo}`
@@ -218,6 +221,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
         name: locale === 'ar' ? item.name_ar : item.name_en
       }));
       setItems(mappedItems);
+      setInvoiceLoaded(true);
     } catch (err: any) {
       setError(err.message || 'Error loading invoice');
     } finally {
@@ -751,6 +755,14 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     );
   };
 
+  if (loading && isEditMode && !invoiceLoaded) {
+    return (
+      <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22]">
+        <InvoiceSkeleton />
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start no-print">
@@ -1250,9 +1262,16 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 <button
                   type="submit"
                   disabled={loading || uploadingFile}
-                  className="px-6 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-bold transition-all cursor-pointer disabled:opacity-50"
+                  className="px-6 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-bold transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  {loading ? t('loading') : (isEditMode ? (locale === 'ar' ? 'تحديث الفاتورة' : 'Update Invoice') : t('save'))}
+                  {loading ? (
+                    <>
+                      <span className="spinner"></span>
+                      <span>{t('loading')}</span>
+                    </>
+                  ) : (
+                    isEditMode ? (locale === 'ar' ? 'تحديث الفاتورة' : 'Update Invoice') : t('save')
+                  )}
                 </button>
               </div>
             </div>
@@ -1267,7 +1286,14 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
 
       {/* On-Screen Print Preview Modal */}
       {showPreviewModal && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
+        <div 
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowPreviewModal(false);
+            }
+          }}
+          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print"
+        >
           <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
             <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
               <h3 className="text-md font-bold text-[#f0f6fc] flex items-center gap-2">

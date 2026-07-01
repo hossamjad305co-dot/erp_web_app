@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { TableSkeleton } from './skeletons';
 import { Search, Calendar, User, Eye, Printer, FileSpreadsheet, Filter, CheckCircle2, AlertCircle, HelpCircle } from 'lucide-react';
 
 interface Invoice {
@@ -248,11 +249,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
           </thead>
           <tbody className="divide-y divide-[#21262d]">
             {loading ? (
-              <tr>
-                <td colSpan={10} className="p-8 text-center text-[#8b949e] italic font-sans">
-                  {locale === 'ar' ? 'جاري تحميل السجلات...' : 'Loading register logs...'}
-                </td>
-              </tr>
+              <TableSkeleton cols={10} rows={5} />
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={10} className="p-8 text-center text-[#8b949e] italic font-sans">
