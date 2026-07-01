@@ -10,17 +10,32 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
     }
 
+    const { searchParams } = new URL(req.url);
+    const search = searchParams.get('search') || '';
+    const limit = Number(searchParams.get('limit') || '100');
+    const offset = Number(searchParams.get('offset') || '0');
+
     const db = await getDb();
-    const rows = await db.query<any>(
-      `SELECT id, code, barcode, name_ar, name_en, category, brand, base_unit, purchase_unit, sales_unit, 
+    let queryStr = `
+      SELECT id, code, barcode, name_ar, name_en, category, brand, base_unit, purchase_unit, sales_unit, 
               conversion_factor, purchase_price, retail_price, wholesale_price, current_stock, min_stock_level, 
               track_batch, track_expiry, preferred_supplier, notes,
               purchase_carton_price, sale_carton_price, default_purchase_unit, default_sale_unit
        FROM products 
-       WHERE company_id = ? 
-       ORDER BY code ASC`,
-      [user.companyId]
-    );
+       WHERE company_id = ?
+    `;
+    const params: any[] = [user.companyId];
+
+    if (search) {
+      queryStr += ` AND (LOWER(code) LIKE LOWER(?) OR LOWER(barcode) LIKE LOWER(?) OR LOWER(name_ar) LIKE LOWER(?) OR LOWER(name_en) LIKE LOWER(?))`;
+      const searchLike = `%${search}%`;
+      params.push(searchLike, searchLike, searchLike, searchLike);
+    }
+
+    queryStr += ` ORDER BY code ASC LIMIT ? OFFSET ?`;
+    params.push(limit, offset);
+
+    const rows = await db.query<any>(queryStr, params);
 
     return NextResponse.json({ products: rows });
   } catch (err) {

@@ -454,14 +454,30 @@ export async function GET(req: NextRequest) {
 
       return NextResponse.json({ invoice: invoiceRows[0], items });
     } else {
-      const invoices = await db.query<any>(
-        `SELECT si.*, c.name as customer_name 
-         FROM sales_invoices si
-         LEFT JOIN customers c ON si.customer_id = c.id
-         WHERE si.company_id = ?
-         ORDER BY si.invoice_date DESC, si.created_at DESC`,
-        [user.companyId]
-      );
+      const { searchParams } = new URL(req.url);
+      const search = searchParams.get('search') || '';
+      const limit = Number(searchParams.get('limit') || '200');
+      const offset = Number(searchParams.get('offset') || '0');
+
+      let queryStr = `
+        SELECT si.*, c.name as customer_name 
+        FROM sales_invoices si
+        LEFT JOIN customers c ON si.customer_id = c.id
+        WHERE si.company_id = ?
+      `;
+      const params: any[] = [user.companyId];
+
+      if (search) {
+        queryStr += ` AND (LOWER(si.invoice_no) LIKE LOWER(?) OR LOWER(c.name) LIKE LOWER(?))`;
+        const searchLike = `%${search}%`;
+        params.push(searchLike, searchLike);
+      }
+
+      queryStr += ` ORDER BY si.invoice_date DESC, si.created_at DESC LIMIT ? OFFSET ?`;
+      params.push(limit, offset);
+
+      const invoices = await db.query<any>(queryStr, params);
+
       invoices.forEach((inv: any) => {
         inv.taxRate = inv.tax_rate;
       });

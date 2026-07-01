@@ -92,9 +92,12 @@ export default function DashboardKPIs() {
   const [creatingBackup, setCreatingBackup] = useState(false);
 
   useEffect(() => {
-    fetchDashboardData();
-    fetchSettingsAndBackups();
-    fetchChartData(new Date().getFullYear(), 'year');
+    const timer = setTimeout(() => {
+      fetchDashboardData();
+      fetchSettingsAndBackups();
+      fetchChartData(new Date().getFullYear(), 'year');
+    }, 50);
+    return () => clearTimeout(timer);
   }, []);
 
   const fetchSettingsAndBackups = async () => {

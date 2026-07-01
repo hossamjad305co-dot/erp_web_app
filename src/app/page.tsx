@@ -75,6 +75,8 @@ function DashboardPageContent() {
 
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [loadingPartners, setLoadingPartners] = useState(false);
+  const [hasLoadedProducts, setHasLoadedProducts] = useState(false);
+  const [hasLoadedPartners, setHasLoadedPartners] = useState<{customer: boolean; supplier: boolean}>({ customer: false, supplier: false });
 
   // Inlined Directory States (Products, Customers/Suppliers)
   const [itemsList, setItemsList] = useState<any[]>([]);
@@ -459,12 +461,16 @@ function DashboardPageContent() {
     }
   };
 
-  const fetchProducts = async () => {
+  const fetchProducts = async (force = false) => {
+    if (hasLoadedProducts && !force) return;
     setLoadingProducts(true);
     try {
       const res = await fetch('/api/products');
       const data = await res.json();
-      if (res.ok) setItemsList(data.products || []);
+      if (res.ok) {
+        setItemsList(data.products || []);
+        setHasLoadedProducts(true);
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -472,7 +478,8 @@ function DashboardPageContent() {
     }
   };
 
-  const fetchPartners = async () => {
+  const fetchPartners = async (force = false) => {
+    if (hasLoadedPartners[partnerTypeFilter] && !force) return;
     setLoadingPartners(true);
     try {
       const endpoint = partnerTypeFilter === 'customer' ? '/api/partners/customers' : '/api/partners/suppliers';
@@ -480,6 +487,7 @@ function DashboardPageContent() {
       const data = await res.json();
       if (res.ok) {
         setPartnersList(partnerTypeFilter === 'customer' ? data.customers : data.suppliers);
+        setHasLoadedPartners(prev => ({ ...prev, [partnerTypeFilter]: true }));
       }
     } catch (err) {
       console.error(err);
@@ -535,7 +543,7 @@ function DashboardPageContent() {
         setProdDefaultPurchaseUnit('piece');
         setProdDefaultSaleUnit('piece');
         showToast(locale === 'ar' ? 'تمت إضافة المنتج بنجاح' : 'Product created successfully', 'success');
-        await fetchProducts();
+        await fetchProducts(true);
       } else {
         const d = await res.json();
         showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء إضافة المنتج' : 'Error creating product'), 'error');
@@ -617,7 +625,7 @@ function DashboardPageContent() {
         setProdDefaultPurchaseUnit('piece');
         setProdDefaultSaleUnit('piece');
         showToast(locale === 'ar' ? 'تم تعديل المنتج بنجاح' : 'Product updated successfully', 'success');
-        await fetchProducts();
+        await fetchProducts(true);
       } else {
         const d = await res.json();
         showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء تعديل المنتج' : 'Error updating product'), 'error');
@@ -640,7 +648,7 @@ function DashboardPageContent() {
       });
       if (res.ok) {
         showToast(locale === 'ar' ? 'تم حذف المنتج بنجاح' : 'Product deleted successfully', 'success');
-        await fetchProducts();
+        await fetchProducts(true);
       } else {
         const d = await res.json();
         showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء حذف المنتج' : 'Error deleting product'), 'error');
@@ -681,7 +689,7 @@ function DashboardPageContent() {
             : (locale === 'ar' ? 'تمت إضافة المورد بنجاح' : 'Supplier created successfully'),
           'success'
         );
-        await fetchPartners();
+        await fetchPartners(true);
       } else {
         const d = await res.json();
         showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء إضافة الحساب' : 'Error creating profile'), 'error');
@@ -736,7 +744,7 @@ function DashboardPageContent() {
             : (locale === 'ar' ? 'تم تعديل بيانات المورد بنجاح' : 'Supplier updated successfully'),
           'success'
         );
-        await fetchPartners();
+        await fetchPartners(true);
       } else {
         const d = await res.json();
         showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء التعديل' : 'Error updating profile'), 'error');
@@ -760,7 +768,7 @@ function DashboardPageContent() {
       });
       if (res.ok) {
         showToast(locale === 'ar' ? 'تم الحذف بنجاح' : 'Deleted successfully', 'success');
-        await fetchPartners();
+        await fetchPartners(true);
       } else {
         const d = await res.json();
         showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء الحذف' : 'Error deleting profile'), 'error');

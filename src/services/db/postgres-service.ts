@@ -39,8 +39,10 @@ export class PostgresDbService implements DbService {
       ssl: process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'development' || hasSslParam
         ? { rejectUnauthorized: false }
         : undefined,
-      // Optimized for Serverless (Vercel) to prevent connection count crashes
-      max: process.env.NODE_ENV === 'production' ? 2 : 10,
+      // Increased pool size for production to handle parallel KPI dashboard requests without timing out
+      max: process.env.NODE_ENV === 'production' ? 10 : 10,
+      // 10 seconds query timeout to prevent hanging connections indefinitely
+      statement_timeout: 10000,
     });
   }
 
