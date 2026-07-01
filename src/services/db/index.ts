@@ -63,17 +63,21 @@ export const dbService = new Proxy({} as DbService, {
   }
 });
 
-let isInitialized = false;
+let initPromise: Promise<void> | null = null;
 
 // Safe wrapper to ensure database is created and seeded before executing queries
 export async function getDb(): Promise<DbService> {
-  if (!isInitialized) {
-    try {
-      await initializeDatabase();
-      isInitialized = true;
-    } catch (err) {
-      console.error('Database initialization failed:', err);
-    }
+  if (!initPromise) {
+    initPromise = (async () => {
+      try {
+        await initializeDatabase();
+      } catch (err) {
+        initPromise = null; // reset to retry on next request
+        console.error('Database initialization failed:', err);
+        throw err;
+      }
+    })();
   }
+  await initPromise;
   return dbService;
 }
