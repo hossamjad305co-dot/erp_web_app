@@ -3,7 +3,37 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
-import { Lock, User, Globe, AlertTriangle } from 'lucide-react';
+
+// Inline lightweight SVG components to eliminate lucide-react import overhead
+const LockIcon = ({ size = 18, className }: { size?: number; className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </svg>
+);
+
+const UserIcon = ({ size = 18, className }: { size?: number; className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+    <circle cx="12" cy="7" r="4"/>
+  </svg>
+);
+
+const GlobeIcon = ({ size = 16, className }: { size?: number; className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="10"/>
+    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+    <path d="M2 12h20"/>
+  </svg>
+);
+
+const AlertIcon = ({ size = 18, className }: { size?: number; className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+    <line x1="12" x2="12" y1="9" y2="13"/>
+    <line x1="12" x2="12.01" y1="17" y2="17"/>
+  </svg>
+);
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,8 +44,8 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLogin = async (e?: React.FormEvent | React.KeyboardEvent) => {
+    if (e) e.preventDefault();
     setError('');
     setLoading(true);
 
@@ -41,6 +71,13 @@ export default function LoginPage() {
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleLogin(e);
+    }
+  };
+
   const toggleLanguage = () => {
     setLocale(locale === 'ar' ? 'en' : 'ar');
   };
@@ -52,7 +89,7 @@ export default function LoginPage() {
         onClick={toggleLanguage}
         className="absolute top-6 right-6 flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-sm text-[#8b949e] transition-all cursor-pointer"
       >
-        <Globe size={16} />
+        <GlobeIcon size={16} />
         <span>{locale === 'ar' ? 'English' : 'عربي'}</span>
       </button>
 
@@ -60,7 +97,7 @@ export default function LoginPage() {
         <div>
           {/* ERP Logo / Header */}
           <div className="mx-auto h-12 w-12 rounded-full bg-teal-500/10 flex items-center justify-center border border-teal-500/20 text-teal-400">
-            <Lock size={24} />
+            <LockIcon size={24} />
           </div>
           <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-[#f0f6fc]">
             {t('appName')}
@@ -72,7 +109,7 @@ export default function LoginPage() {
 
         {error && (
           <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-3 text-red-400 text-sm animate-pulse">
-            <AlertTriangle size={18} className="flex-shrink-0" />
+            <AlertIcon size={18} className="flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -85,7 +122,7 @@ export default function LoginPage() {
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8b949e]">
-                  <User size={18} />
+                  <UserIcon size={18} />
                 </div>
                 <input
                   id="username-input"
@@ -94,6 +131,7 @@ export default function LoginPage() {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
+                  onKeyDown={handleKeyDown}
                   className="appearance-none rounded-lg relative block w-full pl-10 pr-3 py-2 border border-[#30363d] bg-[#0d1117] placeholder-[#484f58] text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm transition-all"
                   placeholder={locale === 'ar' ? 'أدخل اسم المستخدم (مثال: admin)' : 'Enter username (e.g. admin)'}
                 />
@@ -106,7 +144,7 @@ export default function LoginPage() {
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8b949e]">
-                  <Lock size={18} />
+                  <LockIcon size={18} />
                 </div>
                 <input
                   id="password-input"
@@ -115,6 +153,7 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={handleKeyDown}
                   className="appearance-none rounded-lg relative block w-full pl-10 pr-3 py-2 border border-[#30363d] bg-[#0d1117] placeholder-[#484f58] text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm transition-all"
                   placeholder={locale === 'ar' ? 'أدخل كلمة المرور (مثال: admin123)' : 'Enter password (e.g. admin123)'}
                 />

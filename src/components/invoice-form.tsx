@@ -114,6 +114,17 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
   const isEditMode = !!editInvoiceNo;
 
   useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowWarningModal(false);
+        setShowPreviewModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
+
+  useEffect(() => {
     if (editInvoiceType) {
       setInvoiceType(editInvoiceType);
     }
