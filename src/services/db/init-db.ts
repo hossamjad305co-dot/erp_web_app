@@ -902,21 +902,7 @@ export async function initializeDatabase() {
     try { await dbService.execute(`ALTER TABLE cashbox_transactions ADD COLUMN source_id TEXT;`); } catch (err) {}
     try { await dbService.execute(`ALTER TABLE cashbox_transactions ADD COLUMN invoice_no TEXT;`); } catch (err) {}
 
-    // Migrate settings table primary key to composite (name, company_id) if it is still single-column
-    try {
-      const pkCols = await dbService.query<any>(`
-        SELECT cc.column_name 
-        FROM information_schema.table_constraints tc 
-        JOIN information_schema.key_column_usage cc ON tc.constraint_name = cc.constraint_name
-        WHERE tc.table_name = 'settings' AND tc.constraint_type = 'PRIMARY KEY'
-      `);
-      if (pkCols.length === 1 && pkCols[0].column_name === 'name') {
-        await dbService.execute(`ALTER TABLE settings DROP CONSTRAINT IF EXISTS settings_pkey;`);
-        await dbService.execute(`ALTER TABLE settings ADD PRIMARY KEY (name, company_id);`);
-      }
-    } catch (err) {
-      console.error('Migration error for settings table:', err);
-    }
+
   } catch (migErr) {
     console.error('Migration error:', migErr);
   }
