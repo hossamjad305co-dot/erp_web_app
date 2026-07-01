@@ -32,7 +32,6 @@ export default function EventListeners({
         setSelectedInvoiceNo(invoiceNo);
         setSelectedInvoiceType(type);
         setShowInvoiceDetailsModal(true);
-        setActiveTab('invoices');
       }
     };
     const handleOpenProduct = (e: any) => {
