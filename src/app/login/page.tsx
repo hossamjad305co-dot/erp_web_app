@@ -47,9 +47,12 @@ export default function LoginPage() {
   const usernameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (usernameRef.current) {
-      usernameRef.current.focus();
-    }
+    const timer = setTimeout(() => {
+      if (usernameRef.current) {
+        usernameRef.current.focus();
+      }
+    }, 50);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleLogin = async (e?: React.FormEvent | React.KeyboardEvent) => {
