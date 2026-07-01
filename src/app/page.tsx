@@ -233,6 +233,8 @@ function DashboardPageContent() {
         setShowMovementModal(false);
         setShowDocModal(false);
         setShowInvoiceDetailsModal(false);
+        setShowNotificationDropdown(false);
+        setShowMobileSidebar(false);
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
@@ -779,18 +781,31 @@ function DashboardPageContent() {
       if (onItemClick) onItemClick();
     };
 
+    const renderNavLink = (tab: string, icon: React.ReactNode, label: string) => {
+      return (
+        <a
+          href={`?tab=${tab}`}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || (e.button && e.button === 1)) {
+              return;
+            }
+            e.preventDefault();
+            handleLinkClick(tab);
+          }}
+          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+            activeTab === tab ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+          }`}
+        >
+          {icon}
+          <span>{label}</span>
+        </a>
+      );
+    };
+
     return (
       <div className="space-y-1">
         {/* General Tab */}
-        <button
-          onClick={() => handleLinkClick('dashboard')}
-          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-            activeTab === 'dashboard' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-          }`}
-        >
-          <LayoutDashboard size={18} />
-          <span>{t('dashboard')}</span>
-        </button>
+        {renderNavLink('dashboard', <LayoutDashboard size={18} />, t('dashboard'))}
 
         {/* Accountant tab grouping */}
         {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && (
@@ -798,60 +813,12 @@ function DashboardPageContent() {
             <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
               {locale === 'ar' ? 'المحاسبة والتقارير' : 'Finance & Ledger'}
             </span>
-            <button
-              onClick={() => handleLinkClick('accounts')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'accounts' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <FolderTree size={18} />
-              <span>{t('chartOfAccounts')}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('opening-balances')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'opening-balances' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <FileSpreadsheet size={18} />
-              <span>{locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances'}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('journals')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'journals' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <BookOpen size={18} />
-              <span>{t('journalEntries')}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('reports')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'reports' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <FileSpreadsheet size={18} />
-              <span>{locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics'}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('assets')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'assets' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <Building2 size={18} />
-              <span>{locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets'}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('vouchers')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'vouchers' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <Wallet size={18} />
-              <span>{locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)'}</span>
-            </button>
+            {renderNavLink('accounts', <FolderTree size={18} />, t('chartOfAccounts'))}
+            {renderNavLink('opening-balances', <FileSpreadsheet size={18} />, locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances')}
+            {renderNavLink('journals', <BookOpen size={18} />, t('journalEntries'))}
+            {renderNavLink('reports', <FileSpreadsheet size={18} />, locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics')}
+            {renderNavLink('assets', <Building2 size={18} />, locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets')}
+            {renderNavLink('vouchers', <Wallet size={18} />, locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)')}
           </div>
         )}
 
@@ -861,106 +828,26 @@ function DashboardPageContent() {
             <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
               {locale === 'ar' ? 'العمليات والمدخلات' : 'Operations Directory'}
             </span>
-            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && (
-              <button
-                onClick={() => handleLinkClick('cashier')}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                  activeTab === 'cashier' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-                }`}
-              >
-                <CreditCard size={18} />
-                <span>{locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface'}</span>
-              </button>
-            )}
-            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && (
-              <button
-                onClick={() => handleLinkClick('tables')}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                  activeTab === 'tables' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-                }`}
-              >
-                <UtensilsCrossed size={18} className="text-amber-400" />
-                <span>{locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables'}</span>
-              </button>
-            )}
-            {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && (
-              <button
-                onClick={() => handleLinkClick('manufacturing')}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                  activeTab === 'manufacturing' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-                }`}
-              >
-                <Layers size={18} className="text-teal-400" />
-                <span>{locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)'}</span>
-              </button>
-            )}
-            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && (
-              <button
-                onClick={() => handleLinkClick('treasurer')}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                  activeTab === 'treasurer' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-                }`}
-              >
-                <Wallet size={18} />
-                <span>{locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox'}</span>
-              </button>
-            )}
-            <button
-              onClick={() => handleLinkClick('products')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'products' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <Package size={18} />
-              <span>{t('products')}</span>
-            </button>
-            {(user.role === 'Administrator' || user.role === 'Warehouse') && (
-              <button
-                onClick={() => handleLinkClick('waste')}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                  activeTab === 'waste' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-                }`}
-              >
-                <Trash2 size={18} />
-                <span>{locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs'}</span>
-              </button>
-            )}
-            <button
-              onClick={() => handleLinkClick('partners')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'partners' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <Users size={18} />
-              <span>{locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory'}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('sales_register')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'sales_register' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <FileSpreadsheet size={18} />
-              <span>{locale === 'ar' ? 'سجل المبيعات' : 'Sales Register'}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('purchase_register')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'purchase_register' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <FileSpreadsheet size={18} />
-              <span>{locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register'}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('invoices')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'invoices' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <Receipt size={18} />
-              <span>{locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry'}</span>
-            </button>
+            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && 
+              renderNavLink('cashier', <CreditCard size={18} />, locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface')
+            }
+            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && 
+              renderNavLink('tables', <UtensilsCrossed size={18} className="text-amber-400" />, locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables')
+            }
+            {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && 
+              renderNavLink('manufacturing', <Layers size={18} className="text-teal-400" />, locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)')
+            }
+            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && 
+              renderNavLink('treasurer', <Wallet size={18} />, locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox')
+            }
+            {renderNavLink('products', <Package size={18} />, t('products'))}
+            {(user.role === 'Administrator' || user.role === 'Warehouse') && 
+              renderNavLink('waste', <Trash2 size={18} />, locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs')
+            }
+            {renderNavLink('partners', <Users size={18} />, locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory')}
+            {renderNavLink('sales_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المبيعات' : 'Sales Register')}
+            {renderNavLink('purchase_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register')}
+            {renderNavLink('invoices', <Receipt size={18} />, locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry')}
           </div>
         )}
 
@@ -970,33 +857,9 @@ function DashboardPageContent() {
             <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
               {locale === 'ar' ? 'الموارد البشرية والرواتب' : 'Human Resources'}
             </span>
-            <button
-              onClick={() => handleLinkClick('employees')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'employees' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <Users size={18} />
-              <span>{locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances'}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('attendance-payroll')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'attendance-payroll' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <Calendar size={18} />
-              <span>{locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll'}</span>
-            </button>
-            <button
-              onClick={() => handleLinkClick('payroll')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'payroll' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <CreditCard size={18} />
-              <span>{locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs'}</span>
-            </button>
+            {renderNavLink('employees', <Users size={18} />, locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances')}
+            {renderNavLink('attendance-payroll', <Calendar size={18} />, locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll')}
+            {renderNavLink('payroll', <CreditCard size={18} />, locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs')}
           </div>
         )}
 
@@ -1006,15 +869,7 @@ function DashboardPageContent() {
             <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
               {locale === 'ar' ? 'إدارة النظام' : 'System Administration'}
             </span>
-            <button
-              onClick={() => handleLinkClick('settings')}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-                activeTab === 'settings' ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
-              }`}
-            >
-              <Settings size={18} />
-              <span>{t('settings')}</span>
-            </button>
+            {renderNavLink('settings', <Settings size={18} />, t('settings'))}
           </div>
         )}
       </div>
