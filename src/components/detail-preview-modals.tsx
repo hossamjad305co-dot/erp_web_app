@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { X, FileText, Calendar, User, Wallet, Eye, Printer, ShieldAlert, ArrowRight } from 'lucide-react';
 
 interface RecycleBinPreviewProps {
@@ -229,6 +230,7 @@ interface AuditLogPreviewProps {
 
 export function AuditLogPreviewModal({ log, onClose }: AuditLogPreviewProps) {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
 
   // Parse changes if the details contain a "changed from X to Y" format
   const parseDiffs = (details: string) => {
@@ -264,7 +266,7 @@ export function AuditLogPreviewModal({ log, onClose }: AuditLogPreviewProps) {
       }
       onClose();
     } else {
-      alert(locale === 'ar' ? 'لم يتم التعرف على مستند نشط في التفاصيل.' : 'Could not identify active document reference.');
+      showToast(locale === 'ar' ? 'لم يتم التعرف على مستند نشط في التفاصيل.' : 'Could not identify active document reference.', 'warning');
     }
   };
 

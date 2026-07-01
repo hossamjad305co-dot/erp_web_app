@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { 
   Barcode, Search, ShoppingBag, CreditCard, User, 
   Plus, Minus, Trash2, Printer, XCircle, Pause, Play, CheckCircle2
@@ -41,6 +42,7 @@ interface CartItem {
 
 export default function CashierDashboard() {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
 
   // Directory lists
   const [products, setProducts] = useState<Product[]>([]);
@@ -99,6 +101,14 @@ export default function CashierDashboard() {
       } else if (e.key === 'F4') {
         e.preventDefault();
         handleHoldSale();
+      } else if (e.key === 'Escape') {
+        setShowPrintModal((prev) => {
+          if (prev) {
+            setLastInvoice(null);
+            setTimeout(() => barcodeRef.current?.focus(), 50);
+          }
+          return false;
+        });
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -208,11 +218,9 @@ export default function CashierDashboard() {
     
     if (prod) {
       addToCart(prod);
-      setSuccessMsg(locale === 'ar' ? `تمت إضافة: ${prod.name_ar}` : `Added: ${prod.name_en}`);
-      setErrorMsg('');
+      showToast(locale === 'ar' ? `تمت إضافة: ${prod.name_ar}` : `Added: ${prod.name_en}`, 'success');
     } else {
-      setErrorMsg(locale === 'ar' ? `المنتج بالرمز ${trimmed} غير موجود` : `Product with code ${trimmed} not found`);
-      setSuccessMsg('');
+      showToast(locale === 'ar' ? `المنتج بالرمز ${trimmed} غير موجود` : `Product with code ${trimmed} not found`, 'error');
     }
     
     setBarcodeInput('');
@@ -286,7 +294,7 @@ export default function CashierDashboard() {
 
   const handleHoldSale = () => {
     if (cart.length === 0) {
-      setErrorMsg(locale === 'ar' ? 'السلة فارغة حالياً' : 'Cart is empty');
+      showToast(locale === 'ar' ? 'السلة فارغة حالياً' : 'Cart is empty', 'warning');
       return;
     }
     const newHold = {
@@ -298,8 +306,7 @@ export default function CashierDashboard() {
     setHeldSales([...heldSales, newHold]);
     setCart([]);
     setDiscountTotal('0');
-    setSuccessMsg(locale === 'ar' ? `تم تعليق العملية برقم: ${newHold.id}` : `Sale suspended with ID: ${newHold.id}`);
-    setErrorMsg('');
+    showToast(locale === 'ar' ? `تم تعليق العملية برقم: ${newHold.id}` : `Sale suspended with ID: ${newHold.id}`, 'info');
     barcodeRef.current?.focus();
   };
 
@@ -309,26 +316,25 @@ export default function CashierDashboard() {
     setCart(held.cart);
     setSelectedCustomerId(held.customerId);
     setHeldSales(heldSales.filter(h => h.id !== holdId));
-    setSuccessMsg(locale === 'ar' ? `تم استئناف العملية: ${holdId}` : `Resumed suspended sale: ${holdId}`);
+    showToast(locale === 'ar' ? `تم استئناف العملية: ${holdId}` : `Resumed suspended sale: ${holdId}`, 'info');
     barcodeRef.current?.focus();
   };
 
   const handleCompleteSale = async () => {
-    setErrorMsg('');
-    setSuccessMsg('');
+    if (loading) return;
 
     if (cart.length === 0) {
-      setErrorMsg(locale === 'ar' ? 'السلة فارغة. يرجى إضافة منتجات أولاً.' : 'Cart is empty. Please add items.');
+      showToast(locale === 'ar' ? 'السلة فارغة. يرجى إضافة منتجات أولاً.' : 'Cart is empty. Please add items.', 'warning');
       return;
     }
     if (!selectedCustomerId) {
-      setErrorMsg(locale === 'ar' ? 'يرجى اختيار العميل.' : 'Please select customer.');
+      showToast(locale === 'ar' ? 'يرجى اختيار العميل.' : 'Please select customer.', 'warning');
       return;
     }
 
     const paidAmt = Number(paidAmount) || 0;
     if (paidAmt < 0) {
-      setErrorMsg(locale === 'ar' ? 'المبلغ المدفوع غير صالح' : 'Invalid paid amount');
+      showToast(locale === 'ar' ? 'المبلغ المدفوع غير صالح' : 'Invalid paid amount', 'error');
       return;
     }
 
@@ -375,7 +381,7 @@ export default function CashierDashboard() {
         throw new Error(data.message || 'Sale posting failed');
       }
 
-      setSuccessMsg(locale === 'ar' ? 'تمت عملية البيع بنجاح!' : 'Sale completed successfully!');
+      showToast(locale === 'ar' ? `تمت عملية البيع بنجاح! رقم الفاتورة: ${data.invoiceNo || invoiceNo}` : `Sale completed successfully! Invoice: ${data.invoiceNo || invoiceNo}`, 'success');
       setLastInvoice({
         ...payload,
         invoiceNo: data.invoiceNo || invoiceNo,
@@ -392,7 +398,7 @@ export default function CashierDashboard() {
       setShowPrintModal(true);
       fetchDirectoryData();
     } catch (err: any) {
-      setErrorMsg(err.message || 'Error occurred');
+      showToast(err.message || (locale === 'ar' ? 'حدث خطأ غير متوقع أثناء إتمام البيع' : 'An error occurred completing sale'), 'error');
     } finally {
       setLoading(false);
     }
@@ -403,19 +409,6 @@ export default function CashierDashboard() {
 
   return (
     <div className="space-y-6 text-start" style={{ direction: 'rtl' }}>
-      {successMsg && (
-        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
-          <CheckCircle2 size={16} />
-          <span>{successMsg}</span>
-        </div>
-      )}
-      {errorMsg && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
-          <XCircle size={16} />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg flex flex-col space-y-4">
           <div className="flex items-center justify-between border-b border-[#30363d] pb-3">

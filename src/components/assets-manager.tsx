@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { 
   Building2, Trash2, Calendar, Percent, Shield, DollarSign, ArrowRightLeft,
   FileText, Search, PlusCircle, CheckCircle, AlertCircle, RefreshCw, Eye, X
@@ -54,6 +55,7 @@ interface AssetMovement {
 
 export default function AssetsManager() {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'register' | 'deprec_run' | 'schedule_report' | 'movement_report'>('register');
 
   // Lists
@@ -194,7 +196,7 @@ export default function AssetsManager() {
         setAssetTxHistory(data.transactions || []);
         setShowDetailModal(true);
       } else {
-        alert(data.message);
+        showToast(data.message || (locale === 'ar' ? 'فشل تحميل تفاصيل الأصل' : 'Failed to fetch asset details'), 'error');
       }
     } catch (err) {
       console.error(err);

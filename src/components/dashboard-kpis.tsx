@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { 
   TrendingUp, TrendingDown, DollarSign, Wallet, ArrowUpRight, ArrowDownLeft, 
   AlertTriangle, Eye, EyeOff, LayoutGrid, Calendar, AlertCircle, ShoppingBag,
@@ -42,6 +43,7 @@ interface StockAlert {
 
 export default function DashboardKPIs() {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
   
   const [kpi, setKpi] = useState<KPI>({ 
     sales: 0, purchases: 0, profit: 0, cash: 0, receivables: 0, payables: 0, expenses: 0,
@@ -123,9 +125,9 @@ export default function DashboardKPIs() {
       const res = await fetch('/api/backups', { method: 'POST' });
       if (res.ok) {
         await fetchSettingsAndBackups();
-        alert(locale === 'ar' ? 'تم إنشاء نسخة احتياطية بنجاح!' : 'Backup created successfully!');
+        showToast(locale === 'ar' ? 'تم إنشاء نسخة احتياطية بنجاح!' : 'Backup created successfully!', 'success');
       } else {
-        alert(locale === 'ar' ? 'فشل إنشاء النسخة الاحتياطية.' : 'Backup creation failed.');
+        showToast(locale === 'ar' ? 'فشل إنشاء النسخة الاحتياطية.' : 'Backup creation failed.', 'error');
       }
     } catch (err) {
       console.error(err);

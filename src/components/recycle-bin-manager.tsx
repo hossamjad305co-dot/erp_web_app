@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { Trash2, RotateCcw, Eye, Search, AlertTriangle, Calendar, User } from 'lucide-react';
 import { RecycleBinPreviewModal } from './detail-preview-modals';
 
@@ -23,6 +24,7 @@ interface DeletedRecord {
 
 export default function RecycleBinManager() {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
   const [records, setRecords] = useState<DeletedRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
@@ -61,12 +63,12 @@ export default function RecycleBinManager() {
         body: JSON.stringify({ action: 'restore', id })
       });
       if (res.ok) {
-        alert(locale === 'ar' ? 'تمت استعادة السجل بنجاح' : 'Record restored successfully');
+        showToast(locale === 'ar' ? 'تمت استعادة السجل بنجاح' : 'Record restored successfully', 'success');
         setConfirmRestore(null);
         fetchRecords();
       } else {
         const data = await res.json();
-        alert(data.message || 'Error restoring record');
+        showToast(data.message || (locale === 'ar' ? 'حدث خطأ أثناء استعادة السجل' : 'Error restoring record'), 'error');
       }
     } catch (err) {
       console.error(err);
@@ -81,12 +83,12 @@ export default function RecycleBinManager() {
         body: JSON.stringify({ action: 'purge', id, forceOverride: force })
       });
       if (res.ok) {
-        alert(locale === 'ar' ? 'تم حذف السجل نهائياً' : 'Record permanently deleted');
+        showToast(locale === 'ar' ? 'تم حذف السجل نهائياً' : 'Record permanently deleted', 'success');
         setConfirmPurge(null);
         fetchRecords();
       } else {
         const data = await res.json();
-        alert(data.message || 'Error purging record');
+        showToast(data.message || (locale === 'ar' ? 'حدث خطأ أثناء حذف السجل' : 'Error purging record'), 'error');
       }
     } catch (err) {
       console.error(err);

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { 
   Users, Key, Shield, History, Plus, Edit, Search, AlertCircle, 
   CheckCircle, ShieldAlert, Check, X, Trash2, Eye, RefreshCw 
@@ -43,6 +44,7 @@ interface Permission {
 
 export default function UserManagement() {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
   
   // Tab states: 'users' | 'permissions' | 'audit'
   const [activeTab, setActiveTab] = useState<'users' | 'permissions' | 'audit'>('users');
@@ -338,13 +340,14 @@ export default function UserManagement() {
       });
       const data = await res.json();
       if (res.ok) {
+        showToast(locale === 'ar' ? 'تم تغيير حالة المستخدم بنجاح' : 'User status updated successfully', 'success');
         fetchUsers();
         fetchAuditLogs();
       } else {
-        alert(data.message || 'Status toggle failed');
+        showToast(data.message || (locale === 'ar' ? 'فشل تعديل حالة المستخدم' : 'Status toggle failed'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error occurred');
+      showToast(err.message || 'Error occurred', 'error');
     }
   };
 
@@ -361,13 +364,14 @@ export default function UserManagement() {
       });
       const data = await res.json();
       if (res.ok) {
+        showToast(locale === 'ar' ? 'تم حذف المستخدم بنجاح' : 'User deleted successfully', 'success');
         fetchUsers();
         fetchAuditLogs();
       } else {
-        alert(data.message || 'Delete user failed');
+        showToast(data.message || (locale === 'ar' ? 'فشل حذف المستخدم' : 'Delete user failed'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error deleting user');
+      showToast(err.message || (locale === 'ar' ? 'حدث خطأ أثناء حذف المستخدم' : 'Error deleting user'), 'error');
     }
   };
 

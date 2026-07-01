@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
 import { useTheme } from '@/components/theme-provider';
+import { useToast } from '@/components/toast-provider';
 import { 
   LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
   Package, Users, Receipt, Wallet, Database, Settings, LogOut, Globe, Search,
@@ -61,6 +62,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const { locale, setLocale, t } = useTranslation();
   const { refreshTheme } = useTheme();
+  const { showToast } = useToast();
   
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -141,6 +143,7 @@ export default function DashboardPage() {
 
   // Journal Prefilled State
   const [selectedJournalId, setSelectedJournalId] = useState<string | null>(null);
+  const [formSubmitting, setFormSubmitting] = useState(false);
 
   const handleOpenTraceability = async (productId: number) => {
     setTraceProductId(productId);
@@ -154,7 +157,7 @@ export default function DashboardPage() {
         const data = await res.json();
         setTraceData(data);
       } else {
-        alert(locale === 'ar' ? 'فشل تحميل سجل حركة الصنف' : 'Failed to load stock movements.');
+        showToast(locale === 'ar' ? 'فشل تحميل سجل حركة الصنف' : 'Failed to load stock movements.', 'error');
       }
     } catch (err) {
       console.error(err);
@@ -220,6 +223,22 @@ export default function DashboardPage() {
   useEffect(() => {
     checkSession();
     refreshTheme();
+
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowProductModal(false);
+        setShowEditProductModal(false);
+        setShowPartnerModal(false);
+        setShowEditPartnerModal(false);
+        setShowMovementModal(false);
+        setShowDocModal(false);
+        setShowInvoiceDetailsModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleGlobalKeyDown);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -459,6 +478,8 @@ export default function DashboardPage() {
 
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formSubmitting) return;
+    setFormSubmitting(true);
     try {
       const res = await fetch('/api/products', {
         method: 'POST',
@@ -501,13 +522,16 @@ export default function DashboardPage() {
         setProdSaleCartonPrice('0');
         setProdDefaultPurchaseUnit('piece');
         setProdDefaultSaleUnit('piece');
+        showToast(locale === 'ar' ? 'تمت إضافة المنتج بنجاح' : 'Product created successfully', 'success');
         await fetchProducts();
       } else {
         const d = await res.json();
-        alert(d.message || 'Error creating product');
+        showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء إضافة المنتج' : 'Error creating product'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error occurred');
+      showToast(err.message || 'Error occurred', 'error');
+    } finally {
+      setFormSubmitting(false);
     }
   };
 
@@ -535,6 +559,8 @@ export default function DashboardPage() {
   const handleEditProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProductId) return;
+    if (formSubmitting) return;
+    setFormSubmitting(true);
     try {
       const res = await fetch('/api/products', {
         method: 'PUT',
@@ -578,36 +604,46 @@ export default function DashboardPage() {
         setProdSaleCartonPrice('0');
         setProdDefaultPurchaseUnit('piece');
         setProdDefaultSaleUnit('piece');
+        showToast(locale === 'ar' ? 'تم تعديل المنتج بنجاح' : 'Product updated successfully', 'success');
         await fetchProducts();
       } else {
         const d = await res.json();
-        alert(d.message || 'Error updating product');
+        showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء تعديل المنتج' : 'Error updating product'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error occurred');
+      showToast(err.message || 'Error occurred', 'error');
+    } finally {
+      setFormSubmitting(false);
     }
   };
 
   const handleDeleteProduct = async (id: number) => {
     const confirmMsg = locale === 'ar' ? 'هل أنت متأكد من حذف هذا المنتج؟' : 'Are you sure you want to delete this product?';
     if (!confirm(confirmMsg)) return;
+    if (formSubmitting) return;
+    setFormSubmitting(true);
     try {
       const res = await fetch(`/api/products?id=${id}`, {
         method: 'DELETE'
       });
       if (res.ok) {
+        showToast(locale === 'ar' ? 'تم حذف المنتج بنجاح' : 'Product deleted successfully', 'success');
         await fetchProducts();
       } else {
         const d = await res.json();
-        alert(d.message || 'Error deleting product');
+        showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء حذف المنتج' : 'Error deleting product'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error occurred');
+      showToast(err.message || 'Error occurred', 'error');
+    } finally {
+      setFormSubmitting(false);
     }
   };
 
   const handleCreatePartner = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formSubmitting) return;
+    setFormSubmitting(true);
     try {
       const endpoint = partnerTypeFilter === 'customer' ? '/api/partners/customers' : '/api/partners/suppliers';
       const res = await fetch(endpoint, {
@@ -627,13 +663,21 @@ export default function DashboardPage() {
         setPartName('');
         setPartPhone('');
         setPartAddress('');
+        showToast(
+          partnerTypeFilter === 'customer'
+            ? (locale === 'ar' ? 'تمت إضافة العميل بنجاح' : 'Customer created successfully')
+            : (locale === 'ar' ? 'تمت إضافة المورد بنجاح' : 'Supplier created successfully'),
+          'success'
+        );
         await fetchPartners();
       } else {
         const d = await res.json();
-        alert(d.message || 'Error creating profile');
+        showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء إضافة الحساب' : 'Error creating profile'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error occurred');
+      showToast(err.message || 'Error occurred', 'error');
+    } finally {
+      setFormSubmitting(false);
     }
   };
 
@@ -650,6 +694,8 @@ export default function DashboardPage() {
   const handleEditPartnerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPartnerId) return;
+    if (formSubmitting) return;
+    setFormSubmitting(true);
     try {
       const endpoint = partnerTypeFilter === 'customer' ? '/api/partners/customers' : '/api/partners/suppliers';
       const res = await fetch(endpoint, {
@@ -672,32 +718,45 @@ export default function DashboardPage() {
         setPartPhone('');
         setPartAddress('');
         setPartLimit('100000');
+        showToast(
+          partnerTypeFilter === 'customer'
+            ? (locale === 'ar' ? 'تم تعديل بيانات العميل بنجاح' : 'Customer updated successfully')
+            : (locale === 'ar' ? 'تم تعديل بيانات المورد بنجاح' : 'Supplier updated successfully'),
+          'success'
+        );
         await fetchPartners();
       } else {
         const d = await res.json();
-        alert(d.message || 'Error updating partner profile');
+        showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء التعديل' : 'Error updating profile'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error occurred');
+      showToast(err.message || 'Error occurred', 'error');
+    } finally {
+      setFormSubmitting(false);
     }
   };
 
   const handleDeletePartner = async (id: number) => {
     const confirmMsg = locale === 'ar' ? 'هل أنت متأكد من حذف هذا الشريك التجاري؟' : 'Are you sure you want to delete this partner?';
     if (!confirm(confirmMsg)) return;
+    if (formSubmitting) return;
+    setFormSubmitting(true);
     try {
       const endpoint = partnerTypeFilter === 'customer' ? `/api/partners/customers?id=${id}` : `/api/partners/suppliers?id=${id}`;
       const res = await fetch(endpoint, {
         method: 'DELETE'
       });
       if (res.ok) {
+        showToast(locale === 'ar' ? 'تم الحذف بنجاح' : 'Deleted successfully', 'success');
         await fetchPartners();
       } else {
         const d = await res.json();
-        alert(d.message || 'Error deleting profile');
+        showToast(d.message || (locale === 'ar' ? 'حدث خطأ أثناء الحذف' : 'Error deleting profile'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error occurred');
+      showToast(err.message || 'Error occurred', 'error');
+    } finally {
+      setFormSubmitting(false);
     }
   };
 
@@ -1305,8 +1364,8 @@ export default function DashboardPage() {
                     <form onSubmit={handleCreateProduct} className="p-6 space-y-4 text-start">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'}</label>
-                          <input type="text" required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'} <span className="text-rose-500">*</span></label>
+                          <input type="text" autoFocus required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الباركود' : 'Barcode'}</label>
@@ -1316,11 +1375,11 @@ export default function DashboardPage() {
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (عربي)' : 'Name (Arabic)'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (عربي)' : 'Name (Arabic)'} <span className="text-rose-500">*</span></label>
                           <input type="text" required value={prodNameAr} onChange={(e) => setProdNameAr(e.target.value)} placeholder="حلاوة طحينية" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'}</label>
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'} <span className="text-rose-500">*</span></label>
                           <input type="text" required value={prodNameEn} onChange={(e) => setProdNameEn(e.target.value)} placeholder="Halawa" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                       </div>
@@ -1395,8 +1454,10 @@ export default function DashboardPage() {
                       </div>
 
                       <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
-                        <button type="button" onClick={() => setShowProductModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e]">{t('cancel')}</button>
-                        <button type="submit" className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold">{t('save')}</button>
+                        <button type="button" disabled={formSubmitting} onClick={() => setShowProductModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] disabled:opacity-50">{t('cancel')}</button>
+                        <button type="submit" disabled={formSubmitting} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
+                          {formSubmitting ? t('loading') : t('save')}
+                        </button>
                       </div>
                     </form>
                   </div>
@@ -1416,8 +1477,8 @@ export default function DashboardPage() {
                     <form onSubmit={handleEditProductSubmit} className="p-6 space-y-4 text-start">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'}</label>
-                          <input type="text" required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'} <span className="text-rose-500">*</span></label>
+                          <input type="text" autoFocus required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الباركود' : 'Barcode'}</label>
@@ -1506,8 +1567,10 @@ export default function DashboardPage() {
                       </div>
 
                       <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
-                        <button type="button" onClick={() => { setShowEditProductModal(false); setEditingProductId(null); }} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e]">{t('cancel')}</button>
-                        <button type="submit" className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold">{t('save')}</button>
+                        <button type="button" disabled={formSubmitting} onClick={() => { setShowEditProductModal(false); setEditingProductId(null); }} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] disabled:opacity-50">{t('cancel')}</button>
+                        <button type="submit" disabled={formSubmitting} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
+                          {formSubmitting ? t('loading') : t('save')}
+                        </button>
                       </div>
                     </form>
                   </div>
@@ -1618,12 +1681,12 @@ export default function DashboardPage() {
                     </div>
                     <form onSubmit={handleCreatePartner} className="p-6 space-y-4 text-start">
                       <div>
-                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'}</label>
-                        <input type="text" required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'} <span className="text-rose-500">*</span></label>
+                        <input type="text" autoFocus required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'}</label>
+                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'} <span className="text-rose-500">*</span></label>
                         <input type="text" required value={partName} onChange={(e) => setPartName(e.target.value)} placeholder={locale === 'ar' ? 'شركة الاستيراد المميزة' : 'Partner business name'} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                       </div>
 
@@ -1646,8 +1709,10 @@ export default function DashboardPage() {
                       )}
 
                       <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
-                        <button type="button" onClick={() => setShowPartnerModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e]">{t('cancel')}</button>
-                        <button type="submit" className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold">{t('save')}</button>
+                        <button type="button" disabled={formSubmitting} onClick={() => setShowPartnerModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] disabled:opacity-50">{t('cancel')}</button>
+                        <button type="submit" disabled={formSubmitting} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
+                          {formSubmitting ? t('loading') : t('save')}
+                        </button>
                       </div>
                     </form>
                   </div>
@@ -1668,12 +1733,12 @@ export default function DashboardPage() {
                     </div>
                     <form onSubmit={handleEditPartnerSubmit} className="p-6 space-y-4 text-start">
                       <div>
-                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'}</label>
-                        <input type="text" required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'} <span className="text-rose-500">*</span></label>
+                        <input type="text" autoFocus required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'}</label>
+                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'} <span className="text-rose-500">*</span></label>
                         <input type="text" required value={partName} onChange={(e) => setPartName(e.target.value)} placeholder={locale === 'ar' ? 'شركة الاستيراد المميزة' : 'Partner business name'} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
                       </div>
 
@@ -1696,8 +1761,10 @@ export default function DashboardPage() {
                       )}
 
                       <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
-                        <button type="button" onClick={() => { setShowEditPartnerModal(false); setEditingPartnerId(null); }} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e]">{t('cancel')}</button>
-                        <button type="submit" className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold">{t('save')}</button>
+                        <button type="button" disabled={formSubmitting} onClick={() => { setShowEditPartnerModal(false); setEditingPartnerId(null); }} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] disabled:opacity-50">{t('cancel')}</button>
+                        <button type="submit" disabled={formSubmitting} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
+                          {formSubmitting ? t('loading') : t('save')}
+                        </button>
                       </div>
                     </form>
                   </div>

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { Plus, Search, Folder, FolderOpen, ChevronRight, ChevronDown, CheckCircle, AlertCircle, Trash2, Edit, ArrowRightLeft } from 'lucide-react';
 
 interface Account {
@@ -20,6 +21,7 @@ interface Account {
 
 export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: string) => void }) {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
   
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [search, setSearch] = useState('');
@@ -366,9 +368,9 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
       }
       setSelectedCode(null);
       await fetchAccounts();
-      alert(locale === 'ar' ? 'تم حذف الحساب بنجاح' : 'Account deleted successfully');
+      showToast(locale === 'ar' ? 'تم حذف الحساب بنجاح' : 'Account deleted successfully', 'success');
     } catch (err: any) {
-      alert(err.message || 'Error deleting account');
+      showToast(err.message || 'Error deleting account', 'error');
     }
   };
 
@@ -393,13 +395,14 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
         }),
       });
       if (res.ok) {
+        showToast(locale === 'ar' ? 'تم تعديل حالة الحساب بنجاح' : 'Account status updated successfully', 'success');
         await fetchAccounts();
       } else {
         const d = await res.json();
-        alert(d.message || 'Status toggle failed');
+        showToast(d.message || 'Status toggle failed', 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error toggling status');
+      showToast(err.message || 'Error toggling status', 'error');
     }
   };
 

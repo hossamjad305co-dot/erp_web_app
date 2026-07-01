@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { 
   Plus, Trash, CheckCircle, AlertCircle, Search, Eye, Edit, RotateCcw, 
   Trash2, Printer, FileDown, ArrowRightLeft, X 
@@ -50,6 +51,7 @@ interface JournalEntryProps {
 
 export default function JournalEntry({ prefilledJournalId, clearPrefilled }: JournalEntryProps = {}) {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
   
   // Tab states: 'list' | 'form'
   const [activeSubTab, setActiveSubTab] = useState<'list' | 'form'>('list');
@@ -340,11 +342,11 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
         })));
         setActiveSubTab('form');
       } else {
-        alert(data.message || 'Failed to load details for editing');
+        showToast(data.message || (locale === 'ar' ? 'فشل تحميل تفاصيل السند' : 'Failed to load details for editing'), 'error');
       }
     } catch (err: any) {
       console.error(err);
-      alert('Error fetching JV details');
+      showToast(locale === 'ar' ? 'خطأ في تحميل تفاصيل السند' : 'Error fetching JV details', 'error');
     } finally {
       setLoading(false);
     }
@@ -362,7 +364,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
 
   const handleConfirmDelete = async () => {
     if (!deleteReason.trim()) {
-      alert(locale === 'ar' ? 'يرجى إدخال سبب الحذف' : 'Please enter a deletion reason');
+      showToast(locale === 'ar' ? 'يرجى إدخال سبب الحذف' : 'Please enter a deletion reason', 'warning');
       return;
     }
 
@@ -387,15 +389,15 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
           setDeleteSourceModule(data.sourceModule);
           setDeleteSourceId(data.sourceId);
         } else {
-          alert(locale === 'ar' ? 'تم حذف السند بنجاح' : 'Journal entry deleted successfully');
+          showToast(locale === 'ar' ? 'تم حذف السند بنجاح' : 'Journal entry deleted successfully', 'success');
           setShowDeleteModal(false);
           fetchJournalEntries();
         }
       } else {
-        alert(data.message || 'Deletion failed');
+        showToast(data.message || (locale === 'ar' ? 'فشل حذف السند' : 'Deletion failed'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error deleting journal entry');
+      showToast(err.message || (locale === 'ar' ? 'خطأ أثناء حذف السند' : 'Error deleting journal entry'), 'error');
     } finally {
       setLoading(false);
     }
@@ -420,16 +422,17 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
       });
       const data = await res.json();
       if (res.ok) {
-        alert(locale === 'ar' 
+        showToast(locale === 'ar' 
           ? `تم توليد القيد العكسي بنجاح برقم: ${data.journalId}` 
-          : `Reversal entry posted successfully with ID: ${data.journalId}`
+          : `Reversal entry posted successfully with ID: ${data.journalId}`,
+          'success'
         );
         fetchJournalEntries();
       } else {
-        alert(data.message || 'Reversal failed');
+        showToast(data.message || (locale === 'ar' ? 'فشل توليد القيد العكسي' : 'Reversal failed'), 'error');
       }
     } catch (err: any) {
-      alert(err.message || 'Error reversing journal entry');
+      showToast(err.message || (locale === 'ar' ? 'خطأ أثناء توليد القيد العكسي' : 'Error reversing journal entry'), 'error');
     } finally {
       setLoading(false);
     }
