@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useToast } from './toast-provider';
 import { Plus, Trash, Upload, CheckCircle, AlertCircle, FileText, Eye, X, Printer, ShieldAlert } from 'lucide-react';
 import BarcodeScanner from './barcode-scanner';
 
@@ -51,6 +52,7 @@ interface InvoiceFormProps {
 
 export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialType, onCancelEdit }: InvoiceFormProps) {
   const { locale, t } = useTranslation();
+  const { showToast } = useToast();
 
   const getPaymentTypeLabel = (type: string) => {
     if (locale === 'ar') {
@@ -401,16 +403,17 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
 
   const handlePostInvoice = async (e: React.FormEvent, forceOption?: number) => {
     if (e) e.preventDefault();
+    if (loading) return;
     setError('');
     setSuccess('');
 
     const validItems = items.filter(i => i.productId !== 0);
     if (validItems.length === 0) {
-      setError(locale === 'ar' ? 'يرجى إضافة بند واحد على الأقل للفاتورة.' : 'Please add at least one product item.');
+      showToast(locale === 'ar' ? 'يرجى إضافة بند واحد على الأقل للفاتورة.' : 'Please add at least one product item.', 'warning');
       return;
     }
     if (!partnerId) {
-      setError(locale === 'ar' ? 'يرجى اختيار الحساب المقابل للفاتورة.' : 'Please select customer/supplier.');
+      showToast(locale === 'ar' ? 'يرجى اختيار الحساب المقابل للفاتورة.' : 'Please select customer/supplier.', 'warning');
       return;
     }
 
@@ -486,10 +489,12 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
         });
       }
 
-      setSuccess(locale === 'ar' 
+      const successMsg = locale === 'ar' 
         ? (isEditMode ? 'تم تحديث الفاتورة والحركات المحاسبية بنجاح!' : 'تم ترحيل الفاتورة وحركة المستودع والمحاسبة بنجاح!')
-        : (isEditMode ? 'Invoice and JVs updated successfully!' : 'Invoice, stock, and ledger posted successfully!')
-      );
+        : (isEditMode ? 'Invoice and JVs updated successfully!' : 'Invoice, stock, and ledger posted successfully!');
+      
+      showToast(successMsg, 'success');
+      setSuccess(successMsg);
       
       if (isEditMode && onCancelEdit) {
         setTimeout(() => {
@@ -507,6 +512,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
         setItems([{ productId: 0, quantity: 1, unitPrice: 0, unitUsed: '', code: '', name: '' }]);
       }
     } catch (err: any) {
+      showToast(err.message || 'Error occurred', 'error');
       setError(err.message || 'Error occurred');
     } finally {
       setLoading(false);
@@ -795,7 +801,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[#0d1117] p-4 rounded-xl border border-[#30363d]">
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                {locale === 'ar' ? 'رقم الفاتورة' : 'Invoice Number'}
+                {locale === 'ar' ? 'رقم الفاتورة' : 'Invoice Number'} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -809,7 +815,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
 
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                {locale === 'ar' ? 'التاريخ' : 'Date'}
+                {locale === 'ar' ? 'التاريخ' : 'Date'} <span className="text-rose-500">*</span>
               </label>
               <input
                 type="date"
@@ -822,7 +828,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
 
             <div>
               <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                {invoiceType === 'Sales' ? (locale === 'ar' ? 'العميل' : 'Customer') : (locale === 'ar' ? 'المورد' : 'Supplier')}
+                {invoiceType === 'Sales' ? (locale === 'ar' ? 'العميل' : 'Customer') : (locale === 'ar' ? 'المورد' : 'Supplier')} <span className="text-rose-500">*</span>
               </label>
               <select
                 required

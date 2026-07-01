@@ -1,0 +1,95 @@
+'use client';
+
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import { CheckCircle, AlertTriangle, AlertCircle, Info, X } from 'lucide-react';
+
+export type ToastType = 'success' | 'error' | 'warning' | 'info';
+
+interface Toast {
+  id: string;
+  message: string;
+  type: ToastType;
+}
+
+interface ToastContextType {
+  showToast: (message: string, type: ToastType) => void;
+}
+
+const ToastContext = createContext<ToastContextType | undefined>(undefined);
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  const showToast = useCallback((message: string, type: ToastType = 'info') => {
+    const id = Math.random().toString(36).substring(2, 9);
+    setToasts((prev) => [...prev, { id, message, type }]);
+
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4000);
+  }, []);
+
+  const removeToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  return (
+    <ToastContext.Provider value={{ showToast }}>
+      {children}
+      {/* Toast Container */}
+      <div className="fixed bottom-20 md:bottom-5 right-5 left-5 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none no-print">
+        {toasts.map((toast) => {
+          let bgColor = 'bg-[#161b22]/95 border-[#30363d]';
+          let textColor = 'text-[#f0f6fc]';
+          let Icon = Info;
+          let iconColor = 'text-blue-400';
+
+          if (toast.type === 'success') {
+            bgColor = 'bg-[#0f1b15]/95 border-emerald-500/30';
+            textColor = 'text-emerald-300';
+            Icon = CheckCircle;
+            iconColor = 'text-emerald-400';
+          } else if (toast.type === 'error') {
+            bgColor = 'bg-[#241212]/95 border-rose-500/30';
+            textColor = 'text-rose-300';
+            Icon = AlertCircle;
+            iconColor = 'text-rose-400';
+          } else if (toast.type === 'warning') {
+            bgColor = 'bg-[#241c12]/95 border-amber-500/30';
+            textColor = 'text-amber-300';
+            Icon = AlertTriangle;
+            iconColor = 'text-amber-400';
+          }
+
+          return (
+            <div
+              key={toast.id}
+              className={`flex items-start gap-3 p-3.5 rounded-xl border shadow-2xl backdrop-blur-md pointer-events-auto animate-slideIn transition-all duration-300 ${bgColor} ${textColor}`}
+              role="alert"
+            >
+              <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${iconColor}`} />
+              <div className="flex-1 text-xs font-semibold select-none leading-relaxed text-start">
+                {toast.message}
+              </div>
+              <button
+                onClick={() => removeToast(toast.id)}
+                className="text-inherit opacity-60 hover:opacity-100 transition-opacity p-0.5 rounded"
+                aria-label="Close notification"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast() {
+  const context = useContext(ToastContext);
+  if (!context) {
+    throw new Error('useToast must be used within a ToastProvider');
+  }
+  return context;
+}
