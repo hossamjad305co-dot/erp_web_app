@@ -1,4 +1,5 @@
 import { dbService } from './db';
+import { DbService } from './db/db-interface';
 
 export interface StockMovementInput {
   companyId: number;
@@ -20,11 +21,12 @@ export class InventoryEngine {
   }
 
   // Record a stock movement and update product stock levels
-  static async recordMovement(input: StockMovementInput): Promise<number> {
-    await dbService.initialize();
+  static async recordMovement(input: StockMovementInput, txClient?: DbService): Promise<number> {
+    const db: DbService = txClient || dbService;
+    await db.initialize();
 
     // 1. Fetch product conversion factor
-    const products = await dbService.query<any>(
+    const products = await db.query<any>(
       `SELECT base_unit, conversion_factor, current_stock, min_stock_level FROM products WHERE id = ? AND company_id = ?`,
       [input.productId, input.companyId]
     );
@@ -59,11 +61,13 @@ export class InventoryEngine {
     }
 
     // Start transaction
-    await dbService.beginTransaction();
+    if (!txClient) {
+      await db.beginTransaction();
+    }
 
     try {
       // 2. Insert into inventory_movements
-      const moveResult = await dbService.execute(
+      const moveResult = await db.execute(
         `INSERT INTO inventory_movements (company_id, product_id, movement_type, ref_no, movement_date, quantity, cost_price, sales_price, notes, created_by) 
          VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?);`,
         [
@@ -81,15 +85,19 @@ export class InventoryEngine {
 
       // 3. Update product's current stock level
       const updatedStock = (product.current_stock || 0) + stockAdjustment;
-      await dbService.execute(
+      await db.execute(
         `UPDATE products SET current_stock = ? WHERE id = ? AND company_id = ?`,
         [updatedStock, input.productId, input.companyId]
       );
 
-      await dbService.commit();
+      if (!txClient) {
+        await db.commit();
+      }
       return moveResult.lastID as number;
     } catch (err) {
-      await dbService.rollback();
+      if (!txClient) {
+        await db.rollback();
+      }
       throw err;
     }
   }

@@ -1,4 +1,5 @@
 import { dbService } from './db';
+import { DbService } from './db/db-interface';
 
 export interface JournalLineInput {
   accountCode: string;
@@ -20,9 +21,10 @@ export interface JournalEntryInput {
 
 export class AccountingEngine {
   // Helper to generate the next Journal ID
-  static async getNextJournalID(companyId: number): Promise<string> {
+  static async getNextJournalID(companyId: number, txClient?: DbService): Promise<string> {
+    const db: DbService = txClient || dbService;
     const timestamp = new Date().getFullYear();
-    const rows = await dbService.query<any>(
+    const rows = await db.query<any>(
       `SELECT journal_id FROM journal_entries 
        WHERE company_id = ? AND journal_id LIKE 'JV-${timestamp}-%' 
        ORDER BY journal_id DESC LIMIT 1`,
@@ -43,7 +45,7 @@ export class AccountingEngine {
   }
 
   // Post a balanced journal entry and adjust account balances
-  static async postJournalEntry(input: JournalEntryInput): Promise<string> {
+  static async postJournalEntry(input: JournalEntryInput, txClient?: DbService): Promise<string> {
     // 1. Verify debits and credits balance
     let totalDebit = 0;
     let totalCredit = 0;
@@ -58,17 +60,20 @@ export class AccountingEngine {
       throw new Error(`Accounting entry is unbalanced. Total Debit (${totalDebit}) must equal Total Credit (${totalCredit}).`);
     }
 
-    await dbService.initialize();
+    const db = txClient || dbService;
+    await db.initialize();
     
     // Generate journal ID if not provided
-    const journalId = input.journalId || (await this.getNextJournalID(input.companyId));
+    const journalId = input.journalId || (await this.getNextJournalID(input.companyId, db));
 
     // Start database transaction
-    await dbService.beginTransaction();
+    if (!txClient) {
+      await db.beginTransaction();
+    }
 
     try {
       // 2. Insert Journal Entry Header
-      await dbService.execute(
+      await db.execute(
         `INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) 
          VALUES (?, ?, ?, ?, ?, ?, ?);`,
         [journalId, input.companyId, input.entryDate, input.refType, input.refNo, input.description, input.operator]
@@ -77,7 +82,7 @@ export class AccountingEngine {
       // 3. Process each line
       for (const line of input.lines) {
         // Find account details
-        const accounts = await dbService.query<any>(
+        const accounts = await db.query<any>(
           `SELECT nature, current_balance FROM accounts WHERE account_code = ? AND company_id = ?`,
           [line.accountCode, input.companyId]
         );
@@ -99,23 +104,27 @@ export class AccountingEngine {
         const newBalance = (account.current_balance || 0) + adjustment;
 
         // Update Account Balance
-        await dbService.execute(
+        await db.execute(
           `UPDATE accounts SET current_balance = ? WHERE account_code = ? AND company_id = ?`,
           [newBalance, line.accountCode, input.companyId]
         );
 
         // Insert Journal Line details
-        await dbService.execute(
+        await db.execute(
           `INSERT INTO journal_entry_lines (journal_id, account_code, debit, credit, notes) 
            VALUES (?, ?, ?, ?, ?);`,
           [journalId, line.accountCode, line.debit, line.credit, line.notes || '']
         );
       }
 
-      await dbService.commit();
+      if (!txClient) {
+        await db.commit();
+      }
       return journalId;
     } catch (err) {
-      await dbService.rollback();
+      if (!txClient) {
+        await db.rollback();
+      }
       throw err;
     }
   }
