@@ -1,7 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle, AlertTriangle, AlertCircle, Info, X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -41,24 +40,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((toast) => {
           let bgColor = 'bg-[#161b22]/95 border-[#30363d]';
           let textColor = 'text-[#f0f6fc]';
-          let Icon = Info;
-          let iconColor = 'text-blue-400';
+          let symbol = 'i';
+          let symbolBg = 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
 
           if (toast.type === 'success') {
             bgColor = 'bg-[#0f1b15]/95 border-emerald-500/30';
             textColor = 'text-emerald-300';
-            Icon = CheckCircle;
-            iconColor = 'text-emerald-400';
+            symbol = '✓';
+            symbolBg = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
           } else if (toast.type === 'error') {
             bgColor = 'bg-[#241212]/95 border-rose-500/30';
             textColor = 'text-rose-300';
-            Icon = AlertCircle;
-            iconColor = 'text-rose-400';
+            symbol = '!';
+            symbolBg = 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
           } else if (toast.type === 'warning') {
             bgColor = 'bg-[#241c12]/95 border-amber-500/30';
             textColor = 'text-amber-300';
-            Icon = AlertTriangle;
-            iconColor = 'text-amber-400';
+            symbol = '⚠';
+            symbolBg = 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
           }
 
           return (
@@ -67,16 +66,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               className={`flex items-start gap-3 p-3.5 rounded-xl border shadow-2xl backdrop-blur-md pointer-events-auto animate-slideIn transition-all duration-300 ${bgColor} ${textColor}`}
               role="alert"
             >
-              <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${iconColor}`} />
+              <span className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-xs font-bold font-mono ${symbolBg}`}>
+                {symbol}
+              </span>
               <div className="flex-1 text-xs font-semibold select-none leading-relaxed text-start">
                 {toast.message}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="text-inherit opacity-60 hover:opacity-100 transition-opacity p-0.5 rounded"
+                className="text-inherit opacity-60 hover:opacity-100 transition-opacity p-0.5 rounded text-lg font-bold leading-none cursor-pointer"
                 aria-label="Close notification"
               >
-                <X className="w-4 h-4" />
+                &times;
               </button>
             </div>
           );
