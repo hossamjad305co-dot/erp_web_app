@@ -1830,6 +1830,18 @@ export default function DashboardPage() {
           </table>
         </div>
       )}
+      {showInvoiceDetailsModal && selectedInvoiceNo && selectedInvoiceType && (
+        <InvoiceDetailsModal
+          invoiceNo={selectedInvoiceNo}
+          type={selectedInvoiceType}
+          onClose={() => {
+            setShowInvoiceDetailsModal(false);
+            setSelectedInvoiceNo(null);
+            setSelectedInvoiceType(null);
+          }}
+          onEdit={(invoiceNo, type) => handleEditInvoice(invoiceNo, type)}
+        />
+      )}
       <EventListeners
         setActiveTab={setActiveTab}
         setSelectedInvoiceNo={setSelectedInvoiceNo}
