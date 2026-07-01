@@ -4,6 +4,22 @@ import bcrypt from 'bcryptjs';
 export async function initializeDatabase() {
   await dbService.initialize();
 
+  // Fast check to see if database is already initialized
+  try {
+    const checkResult = await dbService.query<any>(`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' AND table_name = 'users'
+      );
+    `);
+    if (checkResult[0]?.exists) {
+      console.log('Database already initialized. Skipping DDL checks.');
+      return;
+    }
+  } catch (err) {
+    console.error('Failed to run fast initialization check:', err);
+  }
+
   // Create tables in order of dependencies
   const tables = [
     // 1. Companies

@@ -1087,47 +1087,27 @@ export class ReportEngine {
     const currentYear = new Date().getFullYear();
     const startOfYear = `${currentYear}-01-01 00:00:00`;
 
-    // 1. Today Sales
-    const todaySales = await dbService.query<any>(
-      `SELECT SUM(grand_total * exchange_rate) as total FROM sales_invoices 
-       WHERE company_id = ? AND deleted_at IS NULL AND DATE(invoice_date) = DATE(?)`,
-      [companyId, todayStr]
-    );
-
-    // 2. This Month Sales
-    const monthSales = await dbService.query<any>(
-      `SELECT SUM(grand_total * exchange_rate) as total FROM sales_invoices 
-       WHERE company_id = ? AND deleted_at IS NULL AND to_char(invoice_date, 'YYYY-MM') = to_char(?::timestamp, 'YYYY-MM')`,
-      [companyId, todayStr]
-    );
-
-    // 3. This Year Sales YTD (Jan 1 of current year to today)
-    const yearSales = await dbService.query<any>(
-      `SELECT SUM(grand_total * exchange_rate) as total FROM sales_invoices 
-       WHERE company_id = ? AND deleted_at IS NULL AND invoice_date >= ? AND invoice_date <= ?`,
-      [companyId, startOfYear, `${todayStr} 23:59:59`]
-    );
-
-    // 4. Total Paid
-    const totalPaid = await dbService.query<any>(
-      `SELECT SUM(paid_amount * exchange_rate) as total FROM sales_invoices 
+    // Fetch all sales metrics in a single consolidated query to optimize network latency
+    const salesStats = await dbService.query<any>(
+      `SELECT 
+        SUM(CASE WHEN DATE(invoice_date) = DATE(?) THEN grand_total * exchange_rate ELSE 0 END) as today_sales,
+        SUM(CASE WHEN to_char(invoice_date, 'YYYY-MM') = to_char(?::timestamp, 'YYYY-MM') THEN grand_total * exchange_rate ELSE 0 END) as month_sales,
+        SUM(CASE WHEN invoice_date >= ? AND invoice_date <= ? THEN grand_total * exchange_rate ELSE 0 END) as year_sales,
+        SUM(paid_amount * exchange_rate) as total_paid,
+        SUM(remaining_amount * exchange_rate) as total_remaining
+       FROM sales_invoices 
        WHERE company_id = ? AND deleted_at IS NULL`,
-      [companyId]
+      [todayStr, todayStr, startOfYear, `${todayStr} 23:59:59`, companyId]
     );
 
-    // 5. Total Remaining
-    const totalRemaining = await dbService.query<any>(
-      `SELECT SUM(remaining_amount * exchange_rate) as total FROM sales_invoices 
-       WHERE company_id = ? AND deleted_at IS NULL`,
-      [companyId]
-    );
-
-    // 6. Sales Returns (from sales_returns)
+    // 2. Sales Returns (from sales_returns)
     const salesReturns = await dbService.query<any>(
       `SELECT SUM(grand_total * exchange_rate) as total FROM sales_returns 
        WHERE company_id = ? AND deleted_at IS NULL`,
       [companyId]
     );
+
+    const stats = salesStats[0] || {};
 
     return {
       titleAr: 'مؤشرات المبيعات',
@@ -1135,15 +1115,16 @@ export class ReportEngine {
       headers: [],
       rows: [],
       summary: {
-        todaySales: todaySales[0]?.total || 0,
-        monthSales: monthSales[0]?.total || 0,
-        yearSales: yearSales[0]?.total || 0,
-        totalPaid: totalPaid[0]?.total || 0,
-        totalRemaining: totalRemaining[0]?.total || 0,
-        salesReturns: salesReturns[0]?.total || 0
+        todaySales: Number(stats.today_sales || 0),
+        monthSales: Number(stats.month_sales || 0),
+        yearSales: Number(stats.year_sales || 0),
+        totalPaid: Number(stats.total_paid || 0),
+        totalRemaining: Number(stats.total_remaining || 0),
+        salesReturns: Number(salesReturns[0]?.total || 0)
       }
     };
   }
+
 
   // 20. Chart Data Report
   private static async getChartDataReport(companyId: number, params: any): Promise<any> {

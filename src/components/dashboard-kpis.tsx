@@ -254,7 +254,7 @@ export default function DashboardKPIs() {
     setScannedBarcode(barcode);
 
     try {
-      const res = await fetch('/api/products');
+      const res = await fetch(`/api/products?search=${encodeURIComponent(barcode)}&limit=5`);
       if (res.ok) {
         const data = await res.json();
         const prod = (data.products || []).find((p: any) => p.barcode === barcode);
