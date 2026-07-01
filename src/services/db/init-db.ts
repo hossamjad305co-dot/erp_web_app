@@ -1387,4 +1387,26 @@ async function runSchemaMigrations(): Promise<void> {
   } catch (err) {
     console.error('Seeding default settings error:', err);
   }
+
+  // 14. Create Performance Indexes
+  const performanceIndexes = [
+    `CREATE INDEX IF NOT EXISTS idx_products_company_code ON products(company_id, code);`,
+    `CREATE INDEX IF NOT EXISTS idx_products_company_barcode ON products(company_id, barcode);`,
+    `CREATE INDEX IF NOT EXISTS idx_sales_invoices_company_date ON sales_invoices(company_id, invoice_date DESC);`,
+    `CREATE INDEX IF NOT EXISTS idx_purchase_invoices_company_date ON purchase_invoices(company_id, invoice_date DESC);`,
+    `CREATE INDEX IF NOT EXISTS idx_sales_invoice_items_invoice ON sales_invoice_items(invoice_no);`,
+    `CREATE INDEX IF NOT EXISTS idx_purchase_invoice_items_invoice ON purchase_invoice_items(invoice_no);`,
+    `CREATE INDEX IF NOT EXISTS idx_cashbox_tx_company_date ON cashbox_transactions(company_id, transaction_date DESC);`,
+    `CREATE INDEX IF NOT EXISTS idx_audit_logs_company_created ON audit_logs(company_id, created_at DESC);`,
+    `CREATE INDEX IF NOT EXISTS idx_customers_company_code ON customers(company_id, code);`,
+    `CREATE INDEX IF NOT EXISTS idx_suppliers_company_code ON suppliers(company_id, code);`
+  ];
+
+  for (const idxQuery of performanceIndexes) {
+    try {
+      await dbService.execute(idxQuery);
+    } catch (err) {
+      console.error('Error creating database performance index:', err);
+    }
+  }
 }

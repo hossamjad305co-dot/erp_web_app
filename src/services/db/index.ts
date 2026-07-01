@@ -7,35 +7,31 @@ import { initializeDatabase } from './init-db';
 // Singleton instance fallback for offline scripts, migrations, tests, and non-request contexts
 const singletonDbService = new PostgresDbService();
 
-const requestDbInstances = new Map<string, PostgresDbService>();
-
 // Scopes the database instance to the lifecycle of a single request.
+const requestDbInstances = new WeakMap<any, PostgresDbService>();
+
 export function getRequestDb(): PostgresDbService {
-  let requestId: string | null = null;
+  let store: any = null;
   try {
-    const store: any = workUnitAsyncStorage.getStore();
-    if (store && store.headers) {
-      requestId = store.headers.get('x-request-id');
-    }
+    store = workUnitAsyncStorage.getStore();
   } catch {
     // ignore
   }
 
-  if (!requestId) {
+  if (!store) {
     return singletonDbService;
   }
 
-  let instance = requestDbInstances.get(requestId);
+  let instance = requestDbInstances.get(store);
   if (!instance) {
     instance = new PostgresDbService();
-    requestDbInstances.set(requestId, instance);
+    requestDbInstances.set(store, instance);
 
     try {
       after(async () => {
-        const inst = requestDbInstances.get(requestId!);
+        const inst = requestDbInstances.get(store);
         if (inst) {
           await inst.cleanupTransaction();
-          requestDbInstances.delete(requestId!);
         }
       });
     } catch {

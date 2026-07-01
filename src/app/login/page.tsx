@@ -134,6 +134,7 @@ export default function LoginPage() {
                 </div>
                 <input
                   ref={usernameRef}
+                  autoFocus
                   id="username-input"
                   name="username"
                   type="text"

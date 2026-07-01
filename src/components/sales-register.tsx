@@ -53,7 +53,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
   const fetchInvoices = async () => {
     setLoading(true);
     try {
-      const endpoint = registerType === 'Sales' ? '/api/invoices/sales' : '/api/invoices/purchase';
+      const endpoint = registerType === 'Sales' ? '/api/invoices/sales?limit=100' : '/api/invoices/purchase?limit=100';
       const res = await fetch(endpoint);
       if (res.ok) {
         const data = await res.json();
