@@ -1231,7 +1231,8 @@ export class ReportEngine {
       const populate = (rows: any[], field: string) => {
         for (const r of rows) {
           if (!r.doc_date) continue;
-          const datePart = r.doc_date.split(' ')[0] || r.doc_date.split('T')[0];
+          const docDateStr = typeof r.doc_date === 'string' ? r.doc_date : (r.doc_date instanceof Date ? r.doc_date.toISOString() : String(r.doc_date));
+          const datePart = docDateStr.split(' ')[0] || docDateStr.split('T')[0];
           const m = parseInt(datePart.substring(5, 7), 10) - 1;
           if (m >= 0 && m < 12) {
             resultRows[m][field] += r.val || 0;
@@ -1267,7 +1268,8 @@ export class ReportEngine {
       const populate = (rows: any[], field: string) => {
         for (const r of rows) {
           if (!r.doc_date) continue;
-          const datePart = r.doc_date.split(' ')[0] || r.doc_date.split('T')[0];
+          const docDateStr = typeof r.doc_date === 'string' ? r.doc_date : (r.doc_date instanceof Date ? r.doc_date.toISOString() : String(r.doc_date));
+          const datePart = docDateStr.split(' ')[0] || docDateStr.split('T')[0];
           if (dayMap[datePart]) {
             dayMap[datePart][field] += r.val || 0;
           }
