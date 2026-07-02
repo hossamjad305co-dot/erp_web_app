@@ -400,8 +400,13 @@ export async function GET(req: NextRequest) {
     } else {
       const { searchParams } = new URL(req.url);
       const search = searchParams.get('search') || '';
-      const limit = Number(searchParams.get('limit') || '200');
+      const limit = Number(searchParams.get('limit') || '25');
       const offset = Number(searchParams.get('offset') || '0');
+      const paymentStatus = searchParams.get('paymentStatus') || '';
+      const paymentType = searchParams.get('paymentType') || '';
+      const createdBy = searchParams.get('createdBy') || '';
+      const startDate = searchParams.get('startDate') || '';
+      const endDate = searchParams.get('endDate') || '';
 
       let queryStr = `
         SELECT pi.*, s.name as supplier_name 
@@ -416,6 +421,26 @@ export async function GET(req: NextRequest) {
         const searchLike = `%${search}%`;
         params.push(searchLike, searchLike);
       }
+      if (paymentStatus) {
+        queryStr += ` AND pi.payment_status = ?`;
+        params.push(paymentStatus);
+      }
+      if (paymentType) {
+        queryStr += ` AND pi.payment_type = ?`;
+        params.push(paymentType);
+      }
+      if (createdBy) {
+        queryStr += ` AND pi.created_by = ?`;
+        params.push(createdBy);
+      }
+      if (startDate) {
+        queryStr += ` AND DATE(pi.invoice_date) >= DATE(?)`;
+        params.push(startDate);
+      }
+      if (endDate) {
+        queryStr += ` AND DATE(pi.invoice_date) <= DATE(?)`;
+        params.push(endDate);
+      }
 
       queryStr += ` ORDER BY pi.invoice_date DESC, pi.created_at DESC LIMIT ? OFFSET ?`;
       params.push(limit, offset);
@@ -425,7 +450,44 @@ export async function GET(req: NextRequest) {
       invoices.forEach((inv: any) => {
         inv.taxRate = inv.tax_rate;
       });
-      return NextResponse.json({ invoices });
+
+      // Get total count for pagination state
+      let countSql = `
+        SELECT COUNT(*) as total 
+        FROM purchase_invoices pi
+        LEFT JOIN suppliers s ON pi.supplier_id = s.id
+        WHERE pi.company_id = ?
+      `;
+      const countParams: any[] = [user.companyId];
+      if (search) {
+        countSql += ` AND (LOWER(pi.invoice_no) LIKE LOWER(?) OR LOWER(s.name) LIKE LOWER(?))`;
+        countParams.push(`%${search}%`, `%${search}%`);
+      }
+      if (paymentStatus) {
+        countSql += ` AND pi.payment_status = ?`;
+        countParams.push(paymentStatus);
+      }
+      if (paymentType) {
+        countSql += ` AND pi.payment_type = ?`;
+        countParams.push(paymentType);
+      }
+      if (createdBy) {
+        countSql += ` AND pi.created_by = ?`;
+        countParams.push(createdBy);
+      }
+      if (startDate) {
+        countSql += ` AND DATE(pi.invoice_date) >= DATE(?)`;
+        countParams.push(startDate);
+      }
+      if (endDate) {
+        countSql += ` AND DATE(pi.invoice_date) <= DATE(?)`;
+        countParams.push(endDate);
+      }
+
+      const countRows = await db.query<any>(countSql, countParams);
+      const totalCount = Number(countRows[0]?.total || 0);
+
+      return NextResponse.json({ invoices, totalCount });
     }
   } catch (err) {
     console.error('API Error in invoices/purchase/route.ts:', err);

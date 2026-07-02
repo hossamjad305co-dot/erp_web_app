@@ -39,13 +39,17 @@ export class PostgresDbService implements DbService {
       ssl: process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'development' || hasSslParam
         ? { rejectUnauthorized: false }
         : undefined,
-      // Optimized for Serverless (Vercel) to prevent connection count crashes on Supabase free tier (max 15 connections total)
-      max: process.env.NODE_ENV === 'production' ? 2 : 10,
-      // 5 seconds connection acquisition timeout to fail-fast instead of hanging Vercel
+      // Optimized for Serverless (Vercel) and Supabase PgBouncer pooler (port 6543)
+      max: 10,
+      // 5 seconds connection acquisition timeout to fail-fast
       connectionTimeoutMillis: 5000,
-      // 1 second idle timeout to release connections back to Supabase pooler quickly
-      idleTimeoutMillis: 1000,
-      // 10 seconds query timeout to prevent hanging queries
+      // 2 seconds idle timeout to aggressively return connections to pooler
+      idleTimeoutMillis: 2000,
+      // Recycle connection after 7500 queries to prevent leaks
+      maxUses: 7500,
+      // Enable TCP keep-alive
+      keepAlive: true,
+      // 10 seconds statement timeout
       statement_timeout: 10000,
     });
   }

@@ -34,8 +34,14 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // Pagination states
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const pageSize = 25;
+
   useEffect(() => {
     setRegisterType(initialType);
+    setPage(1);
   }, [initialType]);
 
   // Filters
@@ -48,16 +54,35 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
 
   useEffect(() => {
     fetchInvoices();
-  }, [registerType]);
+  }, [registerType, page, search, statusFilter, typeFilter, userFilter, startDate, endDate]);
+
+  // Reset page to 1 when filters change to prevent out of bounds paging
+  useEffect(() => {
+    setPage(1);
+  }, [registerType, search, statusFilter, typeFilter, userFilter, startDate, endDate]);
 
   const fetchInvoices = async () => {
     setLoading(true);
     try {
-      const endpoint = registerType === 'Sales' ? '/api/invoices/sales?limit=100' : '/api/invoices/purchase?limit=100';
+      const offset = (page - 1) * pageSize;
+      const queryParams = new URLSearchParams({
+        limit: String(pageSize),
+        offset: String(offset),
+        search,
+        paymentStatus: statusFilter,
+        paymentType: typeFilter,
+        createdBy: userFilter,
+        startDate,
+        endDate
+      });
+      const endpoint = registerType === 'Sales' 
+        ? `/api/invoices/sales?${queryParams.toString()}` 
+        : `/api/invoices/purchase?${queryParams.toString()}`;
       const res = await fetch(endpoint);
       if (res.ok) {
         const data = await res.json();
         setInvoices(data.invoices || []);
+        setTotalCount(data.totalCount || data.invoices?.length || 0);
       }
     } catch (err) {
       console.error(err);
@@ -95,26 +120,8 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
     return type;
   };
 
-  // Filter logic
-  const filtered = invoices.filter((inv) => {
-    const term = search.toLowerCase();
-    const invoiceNoMatch = inv.invoice_no.toLowerCase().includes(term);
-    
-    const partnerName = registerType === 'Sales' ? inv.customer_name : inv.supplier_name;
-    const partnerMatch = partnerName ? partnerName.toLowerCase().includes(term) : false;
-    
-    const userMatch = userFilter ? inv.created_by === userFilter : true;
-    const statusMatch = statusFilter ? inv.payment_status === statusFilter : true;
-    const typeMatch = typeFilter ? inv.payment_type === typeFilter : true;
-
-    // Date range
-    let dateMatch = true;
-    const invDateStr = inv.invoice_date.split(' ')[0];
-    if (startDate && invDateStr < startDate) dateMatch = false;
-    if (endDate && invDateStr > endDate) dateMatch = false;
-
-    return (invoiceNoMatch || partnerMatch) && userMatch && statusMatch && typeMatch && dateMatch;
-  });
+  // Filter logic is now server-side
+  const filtered = invoices;
 
   const handleOpenDetails = (invoiceNo: string) => {
     window.dispatchEvent(
@@ -304,6 +311,36 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Pagination Controls */}
+      <div className="flex items-center justify-between pt-4 border-t border-[#30363d] text-xs text-[#8b949e]">
+        <div>
+          {locale === 'ar' ? (
+            <span>عرض {invoices.length} من {totalCount} فواتير</span>
+          ) : (
+            <span>Showing {invoices.length} of {totalCount} invoices</span>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <button
+            disabled={page === 1 || loading}
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+          >
+            {locale === 'ar' ? 'السابق' : 'Previous'}
+          </button>
+          <span className="flex items-center px-3 font-mono">
+            {page} / {Math.ceil(totalCount / pageSize) || 1}
+          </span>
+          <button
+            disabled={page >= Math.ceil(totalCount / pageSize) || loading}
+            onClick={() => setPage(p => p + 1)}
+            className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+          >
+            {locale === 'ar' ? 'التالي' : 'Next'}
+          </button>
+        </div>
       </div>
     </div>
   );

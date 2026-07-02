@@ -34,6 +34,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       settings: settingsMap,
       usdExchangeRate: usdRate
+    }, {
+      headers: {
+        'Cache-Control': 'private, max-age=10, stale-while-revalidate=5'
+      }
     });
   } catch (err) {
     console.error('API Error in settings/route.ts:', err);

@@ -16,10 +16,19 @@ export async function GET(req: NextRequest) {
 
   const companyName = companyRows.length > 0 ? companyRows[0].name_ar : 'Default Company';
 
+  // Fetch permissions for client-side enforcement
+  const permissions = await db.query<any>(
+    `SELECT module_name, can_view, can_add, can_edit, can_delete, can_print, can_export 
+     FROM permissions 
+     WHERE role = ?`,
+    [user.role]
+  );
+
   return NextResponse.json({
     user: {
       ...user,
       companyName,
+      permissions,
     },
   });
 }
