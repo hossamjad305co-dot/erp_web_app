@@ -57,6 +57,7 @@ interface UserProfile {
   fullname: string;
   role: string;
   companyName: string;
+  permissions?: any[];
 }
 
 function DashboardPageContent() {
@@ -83,6 +84,24 @@ function DashboardPageContent() {
   const [partnersList, setPartnersList] = useState<any[]>([]);
   const [partnerTypeFilter, setPartnerTypeFilter] = useState<'customer' | 'supplier'>('customer');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Pagination States
+  const [productPage, setProductPage] = useState(1);
+  const [productTotal, setProductTotal] = useState(0);
+  const productPageSize = 25;
+
+  const [partnerPage, setPartnerPage] = useState(1);
+  const [partnerTotal, setPartnerTotal] = useState(0);
+  const partnerPageSize = 25;
+
+  // Reset page when search or tab filters change
+  useEffect(() => {
+    setProductPage(1);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setPartnerPage(1);
+  }, [partnerTypeFilter, searchQuery]);
 
   // Modals for inline creation
   const [showProductModal, setShowProductModal] = useState(false);
@@ -332,9 +351,12 @@ function DashboardPageContent() {
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'products') fetchProducts();
-    if (activeTab === 'partners') fetchPartners();
-  }, [activeTab, partnerTypeFilter]);
+    if (activeTab === 'products') fetchProducts(true);
+  }, [activeTab, productPage, searchQuery]);
+
+  useEffect(() => {
+    if (activeTab === 'partners') fetchPartners(true);
+  }, [activeTab, partnerTypeFilter, partnerPage, searchQuery]);
 
   const fetchNotifications = async () => {
     try {
@@ -436,6 +458,32 @@ function DashboardPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  const hasPermission = (moduleName: string, action: 'view' | 'add' | 'edit' | 'delete' | 'print' | 'export'): boolean => {
+    if (!user) return false;
+    if (user.role === 'Administrator') return true;
+    if (!user.permissions) return false;
+
+    const colMap = {
+      view: 'can_view',
+      add: 'can_add',
+      edit: 'can_edit',
+      delete: 'can_delete',
+      print: 'can_print',
+      export: 'can_export',
+    };
+    const colName = colMap[action];
+    
+    // Check specific module
+    const match = user.permissions.find(p => p.module_name === moduleName);
+    if (match && match[colName] === 'Yes') return true;
+
+    // Check wildcard
+    const wildcard = user.permissions.find(p => p.module_name === '*');
+    if (wildcard && wildcard[colName] === 'Yes') return true;
+
+    return false;
+  };
+
   const handleLogout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
@@ -462,13 +510,14 @@ function DashboardPageContent() {
   };
 
   const fetchProducts = async (force = false) => {
-    if (hasLoadedProducts && !force) return;
     setLoadingProducts(true);
     try {
-      const res = await fetch('/api/products');
+      const offset = (productPage - 1) * productPageSize;
+      const res = await fetch(`/api/products?limit=${productPageSize}&offset=${offset}&search=${encodeURIComponent(searchQuery)}`);
       const data = await res.json();
       if (res.ok) {
         setItemsList(data.products || []);
+        setProductTotal(data.totalCount || data.products?.length || 0);
         setHasLoadedProducts(true);
       }
     } catch (err) {
@@ -479,14 +528,16 @@ function DashboardPageContent() {
   };
 
   const fetchPartners = async (force = false) => {
-    if (hasLoadedPartners[partnerTypeFilter] && !force) return;
     setLoadingPartners(true);
     try {
+      const offset = (partnerPage - 1) * partnerPageSize;
       const endpoint = partnerTypeFilter === 'customer' ? '/api/partners/customers' : '/api/partners/suppliers';
-      const res = await fetch(endpoint);
+      const res = await fetch(`${endpoint}?limit=${partnerPageSize}&offset=${offset}&search=${encodeURIComponent(searchQuery)}`);
       const data = await res.json();
       if (res.ok) {
         setPartnersList(partnerTypeFilter === 'customer' ? data.customers : data.suppliers);
+        const count = data.totalCount || (partnerTypeFilter === 'customer' ? data.customers?.length : data.suppliers?.length) || 0;
+        setPartnerTotal(count);
         setHasLoadedPartners(prev => ({ ...prev, [partnerTypeFilter]: true }));
       }
     } catch (err) {
@@ -894,17 +945,9 @@ function DashboardPageContent() {
     );
   };
 
-  // Filter lists based on search
-  const filteredProducts = itemsList.filter(p => 
-    p.code.includes(searchQuery) || 
-    p.name_ar.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    p.name_en.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const filteredPartners = partnersList.filter(p => 
-    p.code.includes(searchQuery) || 
-    p.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter lists based on search (now done server-side)
+  const filteredProducts = itemsList;
+  const filteredPartners = partnersList;
 
   return (
     <div className="min-h-full flex flex-col md:flex-row bg-[#0d1117] text-[#c9d1d9]">
@@ -1138,13 +1181,15 @@ function DashboardPageContent() {
                   <h2 className="text-xl font-bold text-[#f0f6fc]">{locale === 'ar' ? 'دليل إدارة المنتجات والأصناف' : 'Products Stock Directory'}</h2>
                   <p className="text-xs text-[#8b949e] mt-1">{locale === 'ar' ? 'إضافة المنتجات والباركود وتسعير الشراء والبيع والتحقق من الكميات المتوفرة' : 'Manage safety stock limits, barcodes, cost prices, and wholesale levels'}</p>
                 </div>
-                <button
-                  onClick={() => setShowProductModal(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer"
-                >
-                  <Plus size={16} />
-                  <span>{locale === 'ar' ? 'إضافة منتج جديد' : 'Add New Item'}</span>
-                </button>
+                {hasPermission('Products', 'add') && (
+                  <button
+                    onClick={() => setShowProductModal(true)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer"
+                  >
+                    <Plus size={16} />
+                    <span>{locale === 'ar' ? 'إضافة منتج جديد' : 'Add New Item'}</span>
+                  </button>
+                )}
               </div>
 
               {/* Barcode Scanner */}
@@ -1208,23 +1253,59 @@ function DashboardPageContent() {
                         <td className="p-3 text-start">{p.retail_price.toFixed(2)} ₪</td>
                         <td className="p-3 text-start font-bold text-teal-400">{p.current_stock}</td>
                         <td className="p-3 text-center flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => handleStartEditProduct(p)}
-                            className="px-2.5 py-1 rounded bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 text-xs transition-all cursor-pointer font-sans"
-                          >
-                            {locale === 'ar' ? 'تعديل' : 'Edit'}
-                          </button>
-                          <button
-                            onClick={() => handleDeleteProduct(p.id)}
-                            className="px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-all cursor-pointer font-sans"
-                          >
-                            {locale === 'ar' ? 'حذف' : 'Delete'}
-                          </button>
+                          {hasPermission('Products', 'edit') && (
+                            <button
+                              onClick={() => handleStartEditProduct(p)}
+                              className="px-2.5 py-1 rounded bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 text-xs transition-all cursor-pointer font-sans"
+                            >
+                              {locale === 'ar' ? 'تعديل' : 'Edit'}
+                            </button>
+                          )}
+                          {hasPermission('Products', 'delete') && (
+                            <button
+                              onClick={() => handleDeleteProduct(p.id)}
+                              className="px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-all cursor-pointer font-sans"
+                            >
+                              {locale === 'ar' ? 'حذف' : 'Delete'}
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Pagination Controls */}
+              <div className="flex items-center justify-between pt-4 border-t border-[#30363d] text-xs text-[#8b949e]">
+                <div>
+                  {locale === 'ar' ? (
+                    <span>عرض {itemsList.length} من {productTotal} أصناف</span>
+                  ) : (
+                    <span>Showing {itemsList.length} of {productTotal} items</span>
+                  )}
+                </div>
+                <div className="flex gap-2 font-sans">
+                  <button
+                    type="button"
+                    disabled={productPage === 1 || loadingProducts}
+                    onClick={() => setProductPage(p => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+                  >
+                    {locale === 'ar' ? 'السابق' : 'Previous'}
+                  </button>
+                  <span className="flex items-center px-3 font-mono">
+                    {productPage} / {Math.ceil(productTotal / productPageSize) || 1}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={productPage >= Math.ceil(productTotal / productPageSize) || loadingProducts}
+                    onClick={() => setProductPage(p => p + 1)}
+                    className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+                  >
+                    {locale === 'ar' ? 'التالي' : 'Next'}
+                  </button>
+                </div>
               </div>
 
               {/* Inline Add Product Modal */}
@@ -1482,13 +1563,15 @@ function DashboardPageContent() {
                       {locale === 'ar' ? 'الموردين' : 'Suppliers'}
                     </button>
                   </div>
-                  <button
-                    onClick={() => setShowPartnerModal(true)}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer"
-                  >
-                    <Plus size={16} />
-                    <span>{locale === 'ar' ? 'إضافة جديد' : 'Add New'}</span>
-                  </button>
+                  {hasPermission('Partners', 'add') && (
+                    <button
+                      onClick={() => setShowPartnerModal(true)}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer"
+                    >
+                      <Plus size={16} />
+                      <span>{locale === 'ar' ? 'إضافة جديد' : 'Add New'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1528,23 +1611,59 @@ function DashboardPageContent() {
                         <td className="p-3 text-start text-[#8b949e] font-sans">{p.address || '-'}</td>
                         <td className="p-3 text-start font-bold text-teal-400">{p.current_balance.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</td>
                         <td className="p-3 text-center flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => handleStartEditPartner(p)}
-                            className="px-2.5 py-1 rounded bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 text-xs transition-all cursor-pointer font-sans"
-                          >
-                            {locale === 'ar' ? 'تعديل' : 'Edit'}
-                          </button>
-                          <button
-                            onClick={() => handleDeletePartner(p.id)}
-                            className="px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-all cursor-pointer font-sans"
-                          >
-                            {locale === 'ar' ? 'حذف' : 'Delete'}
-                          </button>
+                          {hasPermission('Partners', 'edit') && (
+                            <button
+                              onClick={() => handleStartEditPartner(p)}
+                              className="px-2.5 py-1 rounded bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 text-xs transition-all cursor-pointer font-sans"
+                            >
+                              {locale === 'ar' ? 'تعديل' : 'Edit'}
+                            </button>
+                          )}
+                          {hasPermission('Partners', 'delete') && (
+                            <button
+                              onClick={() => handleDeletePartner(p.id)}
+                              className="px-2.5 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs transition-all cursor-pointer font-sans"
+                            >
+                              {locale === 'ar' ? 'حذف' : 'Delete'}
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Pagination Controls */}
+              <div className="flex items-center justify-between pt-4 border-t border-[#30363d] text-xs text-[#8b949e]">
+                <div>
+                  {locale === 'ar' ? (
+                    <span>عرض {partnersList.length} من {partnerTotal} شركاء</span>
+                  ) : (
+                    <span>Showing {partnersList.length} of {partnerTotal} partners</span>
+                  )}
+                </div>
+                <div className="flex gap-2 font-sans">
+                  <button
+                    type="button"
+                    disabled={partnerPage === 1 || loadingPartners}
+                    onClick={() => setPartnerPage(p => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+                  >
+                    {locale === 'ar' ? 'السابق' : 'Previous'}
+                  </button>
+                  <span className="flex items-center px-3 font-mono">
+                    {partnerPage} / {Math.ceil(partnerTotal / partnerPageSize) || 1}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={partnerPage >= Math.ceil(partnerTotal / partnerPageSize) || loadingPartners}
+                    onClick={() => setPartnerPage(p => p + 1)}
+                    className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+                  >
+                    {locale === 'ar' ? 'التالي' : 'Next'}
+                  </button>
+                </div>
               </div>
 
               {/* Partner Modal */}

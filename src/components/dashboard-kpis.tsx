@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
 import { useToast } from './toast-provider';
 import { CardSkeleton } from './skeletons';
@@ -91,13 +91,28 @@ export default function DashboardKPIs() {
   const [lastBackup, setLastBackup] = useState('Never / لا يوجد');
   const [creatingBackup, setCreatingBackup] = useState(false);
 
+  const hasFetchedRef = useRef(false);
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchDashboardData();
+    if (hasFetchedRef.current) return;
+    hasFetchedRef.current = true;
+
+    // Load critical KPIs first (within 20ms of mount)
+    const criticalTimer = setTimeout(() => {
+      fetchDashboardKpis();
+    }, 20);
+
+    // Defer secondary data (settings, backups, alerts, chart) until after first paint (e.g. 300ms delay)
+    const secondaryTimer = setTimeout(() => {
       fetchSettingsAndBackups();
+      fetchSecondaryDashboardData();
       fetchChartData(new Date().getFullYear(), 'year');
-    }, 50);
-    return () => clearTimeout(timer);
+    }, 300);
+
+    return () => {
+      clearTimeout(criticalTimer);
+      clearTimeout(secondaryTimer);
+    };
   }, []);
 
   const fetchSettingsAndBackups = async () => {
@@ -141,69 +156,66 @@ export default function DashboardKPIs() {
     }
   };
 
-  const fetchDashboardData = async () => {
+  // Critical Dashboard KPIs Batch Loader
+  const fetchDashboardKpis = async () => {
     setLoading(true);
+    try {
+      const res = await fetch('/api/reports?type=dashboard_kpis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const kpis = data.report?.summary || {};
+        setKpi({
+          sales: kpis.yearSales || 0,
+          purchases: kpis.totalPurchases || 0,
+          profit: kpis.netProfit || 0,
+          cash: kpis.cashBalance || 0,
+          receivables: kpis.receivablesBalance || 0,
+          payables: kpis.payablesBalance || 0,
+          expenses: kpis.totalExpenses || 0,
+          todaySales: kpis.todaySales || 0,
+          monthSales: kpis.monthSales || 0,
+          totalPaid: kpis.totalPaid || 0,
+          totalRemaining: kpis.totalRemaining || 0,
+          salesReturns: kpis.salesReturns || 0
+        });
+      }
+    } catch (err) {
+      console.error('Failed to load dashboard KPIs:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Deferred Secondary Dashboard Data Loader
+  const fetchSecondaryDashboardData = async () => {
     try {
       const year = new Date().getFullYear();
       const startDate = `${year}-01-01`;
-      const todayStr = new Date().toISOString().split('T')[0];
-      const endDate = todayStr;
 
-      const [salesRes, salesDashRes, purchRes, cashRes, accountsRes, alertsRes] = await Promise.all([
-        fetch('/api/reports?type=sales', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ startDate, endDate }) }),
-        fetch('/api/reports?type=sales_dashboard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) }),
-        fetch('/api/reports?type=purchase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ startDate, endDate: `${year}-12-31` }) }),
-        fetch('/api/reports?type=cashbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ startDate, endDate: `${year}-12-31` }) }),
-        fetch('/api/accounts'),
+      const [cashRes, alertsRes] = await Promise.all([
+        fetch('/api/reports?type=cashbox', { 
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' }, 
+          body: JSON.stringify({ startDate, endDate: `${year}-12-31` }) 
+        }),
         fetch('/api/waste?type=alerts')
       ]);
 
-      const salesData = await salesRes.json();
-      const salesDashData = await salesDashRes.json();
-      const purchData = await purchRes.json();
-      const cashData = await cashRes.json();
-      const accountsData = await accountsRes.json();
-      const alertsData = await alertsRes.json();
-
-      const salesSummary = salesDashData.report?.summary || {};
-      const totalSales = salesSummary.yearSales || 0;
-      const totalPurch = purchData.report?.summary?.totalILS || 0;
-      
-      const accounts = accountsData.accounts || [];
-      const cashBal = (accounts.find((a: any) => a.account_code === '1001')?.current_balance || 0) + 
-                     (accounts.find((a: any) => a.account_code === '1002')?.current_balance || 0);
-      const recBal = accounts.find((a: any) => a.account_code === '1200')?.current_balance || 0;
-      const payBal = accounts.find((a: any) => a.account_code === '2100')?.current_balance || 0;
-
-      const revenueAccs = accounts.filter((a: any) => a.account_type === 'Revenue');
-      const expenseAccs = accounts.filter((a: any) => a.account_type === 'Expense');
-      const totalRev = revenueAccs.reduce((sum: number, a: any) => sum + (a.current_balance || 0), 0);
-      const totalExp = expenseAccs.reduce((sum: number, a: any) => sum + (a.current_balance || 0), 0);
-      const netProfit = totalRev - totalExp;
-
-      setKpi({
-        sales: totalSales,
-        purchases: totalPurch,
-        profit: netProfit,
-        cash: cashBal,
-        receivables: recBal,
-        payables: payBal,
-        expenses: totalExp,
-        todaySales: salesSummary.todaySales || 0,
-        monthSales: salesSummary.monthSales || 0,
-        totalPaid: salesSummary.totalPaid || 0,
-        totalRemaining: salesSummary.totalRemaining || 0,
-        salesReturns: salesSummary.salesReturns || 0
-      });
-
-      setRecentTx((cashData.report?.rows || []).slice(0, 5));
-      setStockAlerts((alertsData.lowStock || []).slice(0, 5));
-      setExpiryAlerts((alertsData.alerts || []).slice(0, 5));
-
+      if (cashRes.ok) {
+        const cashData = await cashRes.json();
+        setRecentTx((cashData.report?.rows || []).slice(0, 5));
+      }
+      if (alertsRes.ok) {
+        const alertsData = await alertsRes.json();
+        setStockAlerts((alertsData.lowStock || []).slice(0, 5));
+        setExpiryAlerts((alertsData.alerts || []).slice(0, 5));
+      }
     } catch (err) {
-      console.error('Failed to load dashboard statistics:', err);
-    } finally {
-      setLoading(false);
+      console.error('Failed to load secondary dashboard data:', err);
     }
   };
 

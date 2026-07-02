@@ -70,6 +70,8 @@ export class ReportEngine {
         return this.getFixedAssetsReport(companyId);
       case 'waste':
         return this.getWasteReport(companyId, start, end);
+      case 'dashboard_kpis':
+        return this.getDashboardKpisReport(companyId);
       case 'sales_dashboard':
         return this.getSalesDashboardReport(companyId);
       case 'chart_data':
@@ -1121,6 +1123,85 @@ export class ReportEngine {
         totalPaid: Number(stats.total_paid || 0),
         totalRemaining: Number(stats.total_remaining || 0),
         salesReturns: Number(salesReturns[0]?.total || 0)
+      }
+    };
+  }
+
+  // 19b. Dashboard KPIs Summary (Consolidated for page load efficiency)
+  private static async getDashboardKpisReport(companyId: number): Promise<ReportOutput> {
+    const tzOffset = new Date().getTimezoneOffset() * 60000;
+    const localISOTime = new Date(Date.now() - tzOffset).toISOString();
+    const todayStr = localISOTime.split('T')[0];
+    const currentYear = new Date().getFullYear();
+    const startOfYear = `${currentYear}-01-01 00:00:00`;
+    const endOfYear = `${currentYear}-12-31 23:59:59`;
+
+    // 1. Sales stats
+    const salesStats = await dbService.query<any>(
+      `SELECT 
+        SUM(CASE WHEN DATE(invoice_date) = DATE(?) THEN grand_total * exchange_rate ELSE 0 END) as today_sales,
+        SUM(CASE WHEN to_char(invoice_date, 'YYYY-MM') = to_char(?::timestamp, 'YYYY-MM') THEN grand_total * exchange_rate ELSE 0 END) as month_sales,
+        SUM(CASE WHEN invoice_date >= ? AND invoice_date <= ? THEN grand_total * exchange_rate ELSE 0 END) as year_sales,
+        SUM(paid_amount * exchange_rate) as total_paid,
+        SUM(remaining_amount * exchange_rate) as total_remaining
+       FROM sales_invoices 
+       WHERE company_id = ? AND deleted_at IS NULL`,
+      [todayStr, todayStr, startOfYear, `${todayStr} 23:59:59`, companyId]
+    );
+
+    const salesReturns = await dbService.query<any>(
+      `SELECT SUM(grand_total * exchange_rate) as total FROM sales_returns 
+       WHERE company_id = ? AND deleted_at IS NULL`,
+      [companyId]
+    );
+
+    // 2. Purchase stats (current year)
+    const purchaseStats = await dbService.query<any>(
+      `SELECT SUM(grand_total * exchange_rate) as total 
+       FROM purchase_invoices 
+       WHERE company_id = ? AND invoice_date >= ? AND invoice_date <= ? AND deleted_at IS NULL`,
+      [companyId, startOfYear, endOfYear]
+    );
+
+    // 3. Accounts stats (Cash, Receivables, Payables, Revenue, Expense)
+    const accountsStats = await dbService.query<any>(
+      `SELECT 
+        SUM(CASE WHEN account_code IN ('1001', '1002') THEN current_balance ELSE 0 END) as cash_bal,
+        SUM(CASE WHEN account_code = '1200' THEN current_balance ELSE 0 END) as rec_bal,
+        SUM(CASE WHEN account_code = '2100' THEN current_balance ELSE 0 END) as pay_bal,
+        SUM(CASE WHEN account_type = 'Revenue' THEN current_balance ELSE 0 END) as total_rev,
+        SUM(CASE WHEN account_type = 'Expense' THEN current_balance ELSE 0 END) as total_exp
+       FROM accounts
+       WHERE company_id = ? AND status = 'Active' AND deleted_at IS NULL`,
+      [companyId]
+    );
+
+    const stats = salesStats[0] || {};
+    const purStats = purchaseStats[0] || {};
+    const accStats = accountsStats[0] || {};
+
+    const totalRev = Number(accStats.total_rev || 0);
+    const totalExp = Number(accStats.total_exp || 0);
+    const netProfit = totalRev - totalExp;
+
+    return {
+      titleAr: 'مؤشرات الأداء للوحة التحكم',
+      titleEn: 'Dashboard KPI Summary',
+      headers: [],
+      rows: [],
+      summary: {
+        todaySales: Number(stats.today_sales || 0),
+        monthSales: Number(stats.month_sales || 0),
+        yearSales: Number(stats.year_sales || 0),
+        totalPaid: Number(stats.total_paid || 0),
+        totalRemaining: Number(stats.total_remaining || 0),
+        salesReturns: Number(salesReturns[0]?.total || 0),
+        totalPurchases: Number(purStats.total || 0),
+        cashBalance: Number(accStats.cash_bal || 0),
+        receivablesBalance: Number(accStats.rec_bal || 0),
+        payablesBalance: Number(accStats.pay_bal || 0),
+        netProfit: netProfit,
+        totalExpenses: totalExp
       }
     };
   }

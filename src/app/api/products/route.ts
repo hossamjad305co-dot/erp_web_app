@@ -37,7 +37,17 @@ export async function GET(req: NextRequest) {
 
     const rows = await db.query<any>(queryStr, params);
 
-    return NextResponse.json({ products: rows });
+    // Get total count for pagination state
+    let countSql = `SELECT COUNT(*) as total FROM products WHERE company_id = ?`;
+    const countParams: any[] = [user.companyId];
+    if (search) {
+      countSql += ` AND (LOWER(code) LIKE LOWER(?) OR LOWER(barcode) LIKE LOWER(?) OR LOWER(name_ar) LIKE LOWER(?) OR LOWER(name_en) LIKE LOWER(?))`;
+      countParams.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+    }
+    const countRows = await db.query<any>(countSql, countParams);
+    const totalCount = Number(countRows[0]?.total || 0);
+
+    return NextResponse.json({ products: rows, totalCount });
   } catch (err) {
     console.error('API Error in products/route.ts:', err);
     return NextResponse.json(

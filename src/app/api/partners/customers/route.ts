@@ -9,23 +9,70 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
     }
 
+    const { searchParams } = new URL(req.url);
+    const search = searchParams.get('search') || '';
+    const limit = Number(searchParams.get('limit') || '100');
+    const offset = Number(searchParams.get('offset') || '0');
+
     const db = await getDb();
-    const rows = await db.query<any>(
-      `SELECT 
+    
+    let baseSql = `
+      WITH invoice_totals AS (
+        SELECT customer_id, SUM(grand_total) as total_sales
+        FROM sales_invoices
+        WHERE company_id = ? AND deleted_at IS NULL
+        GROUP BY customer_id
+      ),
+      receipt_totals AS (
+        SELECT party_id as customer_id, SUM(amount) as total_receipts
+        FROM cashbox_transactions
+        WHERE party_type = 'Customer' AND transaction_type = 'Receipt' AND deleted_at IS NULL
+        GROUP BY party_id
+      ),
+      payment_totals AS (
+        SELECT party_id as customer_id, SUM(amount) as total_payments
+        FROM cashbox_transactions
+        WHERE party_type = 'Customer' AND transaction_type = 'Payment' AND deleted_at IS NULL
+        GROUP BY party_id
+      )
+      SELECT 
         c.id, c.code, c.name, c.phone, c.address, c.tax_number, c.sales_rep, c.credit_limit, c.payment_terms, c.opening_balance, c.notes,
         (
           COALESCE(c.opening_balance, 0) +
-          COALESCE((SELECT SUM(grand_total) FROM sales_invoices WHERE customer_id = c.id AND deleted_at IS NULL), 0) -
-          COALESCE((SELECT SUM(amount) FROM cashbox_transactions WHERE party_type = 'Customer' AND party_id = c.id AND transaction_type = 'Receipt' AND deleted_at IS NULL), 0) +
-          COALESCE((SELECT SUM(amount) FROM cashbox_transactions WHERE party_type = 'Customer' AND party_id = c.id AND transaction_type = 'Payment' AND deleted_at IS NULL), 0)
+          COALESCE(i.total_sales, 0) -
+          COALESCE(r.total_receipts, 0) +
+          COALESCE(p.total_payments, 0)
         ) AS current_balance
       FROM customers c
+      LEFT JOIN invoice_totals i ON c.id = i.customer_id
+      LEFT JOIN receipt_totals r ON c.id = r.customer_id
+      LEFT JOIN payment_totals p ON c.id = p.customer_id
       WHERE c.company_id = ? AND c.deleted_at IS NULL
-      ORDER BY c.code ASC`,
-      [user.companyId]
-    );
+    `;
+    const params: any[] = [user.companyId, user.companyId];
 
-    return NextResponse.json({ customers: rows });
+    if (search) {
+      baseSql += ` AND (LOWER(c.code) LIKE LOWER(?) OR LOWER(c.name) LIKE LOWER(?))`;
+      const searchLike = `%${search}%`;
+      params.push(searchLike, searchLike);
+    }
+
+    baseSql += ` ORDER BY c.code ASC LIMIT ? OFFSET ?`;
+    params.push(limit, offset);
+
+    const rows = await db.query<any>(baseSql, params);
+
+    // Get total count for frontend pagination state
+    let countSql = `SELECT COUNT(*) as total FROM customers WHERE company_id = ? AND deleted_at IS NULL`;
+    const countParams: any[] = [user.companyId];
+    if (search) {
+      countSql += ` AND (LOWER(code) LIKE LOWER(?) OR LOWER(name) LIKE LOWER(?))`;
+      countParams.push(`%${search}%`, `%${search}%`);
+    }
+    const countRows = await db.query<any>(countSql, countParams);
+    const totalCount = Number(countRows[0]?.total || 0);
+
+    return NextResponse.json({ customers: rows, totalCount });
   } catch (err) {
     console.error('API Error in partners/customers/route.ts:', err);
     return NextResponse.json(

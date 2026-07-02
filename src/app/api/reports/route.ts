@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
       supplier_debts: 'Reports',
     };
 
-    const isDashboardReport = reportType === 'sales_dashboard' || reportType === 'chart_data';
+    const isDashboardReport = reportType === 'sales_dashboard' || reportType === 'chart_data' || reportType === 'dashboard_kpis';
 
     if (!isDashboardReport) {
       const targetModule = reportPermissionsMap[reportType] || 'Reports';
