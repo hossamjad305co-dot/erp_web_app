@@ -924,6 +924,31 @@ table tbody tr:hover {
   animation: rebrandLogoReveal 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
+/* Rebranded Loading Screen Logo Animation */
+@keyframes loadingLogoReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) rotate(-5deg);
+    filter: drop-shadow(0 0 0 rgba(0,0,0,0));
+    color: rgba(255, 255, 255, 0.1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.05) rotate(2deg);
+    color: var(--color-primary-light);
+    filter: drop-shadow(0 0 6px var(--color-primary-light));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    color: var(--color-primary);
+    filter: drop-shadow(0 0 12px var(--color-primary-light)) drop-shadow(0 0 3px var(--color-primary));
+  }
+}
+.animate-loading-logo {
+  animation: loadingLogoReveal 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-pageTransition,
   .animate-scaleIn,
@@ -934,6 +959,7 @@ table tbody tr:hover {
   .animate-softPulse,
   .animate-backdrop,
   .animate-logo-rebrand,
+  .animate-loading-logo,
   button,
   .btn-interactive,
   .sidebar-link {

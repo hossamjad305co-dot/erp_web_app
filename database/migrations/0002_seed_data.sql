@@ -3,7 +3,7 @@
 
 -- 1. Seed Company
 INSERT INTO companies (id, name_ar, name_en, tax_number, phone, address) 
-VALUES (1, 'شركة العرض التوضيحي للـ ERP', 'ERP Demo Company', '999-888-777', '+972-59-1234567', 'Gaza, Palestine')
+VALUES (1, 'شركة الرزاق الاستثمارية', 'Al-Razzaq Investment Company', '999-888-777', '+972-59-1234567', 'Gaza, Palestine')
 ON CONFLICT (id) DO NOTHING;
 
 -- Adjust company sequence just in case
