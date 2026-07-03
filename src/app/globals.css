@@ -7,6 +7,13 @@
   --font-english: 'Inter', sans-serif;
   --font-size-base: 14px;
 
+  /* Brand Colors */
+  --color-primary: #14b8a6;
+  --color-primary-hover: #0d9488;
+  --color-primary-light: rgba(20, 184, 166, 0.1);
+  --color-secondary: #f59e0b;
+  --color-accent: #3b82f6;
+
   /* Color variables - Dark Theme (Default) */
   --bg-base: #0d1117;
   --bg-surface: #161b22;
@@ -20,6 +27,13 @@
 
 /* Light Theme Variables overrides */
 .light {
+  /* Brand Colors Light Default */
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-primary-light: rgba(15, 118, 110, 0.1);
+  --color-secondary: #b45309;
+  --color-accent: #1d4ed8;
+
   --bg-base: #f6f8fa;
   --bg-surface: #ffffff;
   --bg-hover: #eaeef2;
@@ -333,6 +347,138 @@ input:focus, select:focus, textarea:focus {
   animation: loginFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Button Animations */
+button, .btn-interactive {
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+button:not(:disabled):hover, .btn-interactive:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+button:not(:disabled):active, .btn-interactive:not(:disabled):active {
+  transform: scale(0.97) translateY(0px);
+}
+
+/* Sidebar Nav Item Hover/Active Animations */
+.sidebar-link {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sidebar-link svg {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sidebar-link:hover svg {
+  transform: scale(1.1) translateX(3px);
+}
+[dir="rtl"] .sidebar-link:hover svg {
+  transform: scale(1.1) translateX(-3px);
+}
+.sidebar-link:active svg {
+  transform: scale(0.95);
+}
+
+/* Dashboard Card Icon Float Animation */
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+  100% { transform: translateY(0px); }
+}
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Dashboard Card Icon Soft Pulse */
+@keyframes softPulse {
+  0% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.9; }
+}
+.animate-softPulse {
+  animation: softPulse 2.5s ease-in-out infinite;
+}
+
+/* Backdrop Fade-In */
+@keyframes backdropFade {
+  from { opacity: 0; backdrop-filter: blur(0px); }
+  to { opacity: 1; backdrop-filter: blur(4px); }
+}
+.animate-backdrop {
+  animation: backdropFade 0.2s ease-out forwards;
+}
+
+/* Dynamic Brand Color Mappings */
+.bg-teal-400 {
+  background-color: var(--color-primary) !important;
+}
+.bg-teal-500 {
+  background-color: var(--color-primary) !important;
+}
+.hover\:bg-teal-300:hover {
+  background-color: var(--color-primary-hover) !important;
+}
+.hover\:bg-teal-400:hover {
+  background-color: var(--color-primary) !important;
+}
+.text-teal-400 {
+  color: var(--color-primary) !important;
+}
+.text-teal-500 {
+  color: var(--color-primary) !important;
+}
+.hover\:text-teal-300:hover {
+  color: var(--color-primary-hover) !important;
+}
+.border-teal-400 {
+  border-color: var(--color-primary) !important;
+}
+.border-teal-500 {
+  border-color: var(--color-primary) !important;
+}
+.bg-teal-500\/10 {
+  background-color: var(--color-primary-light) !important;
+}
+.bg-teal-400\/10 {
+  background-color: var(--color-primary-light) !important;
+}
+.focus\:ring-teal-500:focus {
+  --tw-ring-color: var(--color-primary) !important;
+}
+.focus\:border-teal-500:focus {
+  border-color: var(--color-primary) !important;
+}
+.border-t-teal-400 {
+  border-top-color: var(--color-primary) !important;
+}
+.border-b-teal-400 {
+  border-bottom-color: var(--color-primary) !important;
+}
+
+/* Secondary Color Mappings */
+.text-amber-400 {
+  color: var(--color-secondary) !important;
+}
+.bg-amber-400 {
+  background-color: var(--color-secondary) !important;
+}
+.border-amber-400 {
+  border-color: var(--color-secondary) !important;
+}
+.hover\:bg-amber-300:hover {
+  background-color: var(--color-secondary) !important;
+}
+.bg-amber-500\/10 {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+}
+
+/* Accent Color Mappings */
+.text-blue-400 {
+  color: var(--color-accent) !important;
+}
+.bg-blue-400 {
+  background-color: var(--color-accent) !important;
+}
+.border-blue-400 {
+  border-color: var(--color-accent) !important;
+}
+
 /* Button Loading Spinner */
 .spinner {
   display: inline-block;
@@ -374,9 +520,16 @@ table tbody tr:hover {
   .animate-scaleIn,
   .animate-fadeIn,
   .animate-slideIn,
-  .animate-loginFadeIn {
+  .animate-loginFadeIn,
+  .animate-float,
+  .animate-softPulse,
+  .animate-backdrop,
+  button,
+  .btn-interactive,
+  .sidebar-link {
     animation: none !important;
     transform: none !important;
+    transition: none !important;
   }
 }
 

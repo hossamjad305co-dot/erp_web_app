@@ -457,7 +457,7 @@ export default function DashboardKPIs() {
                     {locale === 'ar' ? c.titleAr : c.titleEn}
                   </span>
                   <div className="p-2 bg-white/15 rounded-full text-white group-hover:scale-110 transition-transform duration-300">
-                    <Icon size={20} className="stroke-[2.5]" />
+                    <Icon size={20} className="stroke-[2.5] animate-float" />
                   </div>
                 </div>
                 <div className="mt-auto">
