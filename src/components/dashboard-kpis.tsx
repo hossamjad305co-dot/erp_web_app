@@ -42,6 +42,52 @@ interface StockAlert {
   min_stock_level: number;
 }
 
+// --- Premium Counter Animator for Smooth Metrics Scaling ---
+function AnimatedNumber({ value }: { value: number }) {
+  const [displayValue, setDisplayValue] = useState(value);
+  const previousValueRef = useRef(value);
+
+  useEffect(() => {
+    const start = previousValueRef.current;
+    const end = value;
+    if (start === end) {
+      setDisplayValue(end);
+      return;
+    }
+
+    const duration = 300; // ms
+    const startTime = performance.now();
+    let animationFrameId: number;
+
+    const updateNumber = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      
+      const easeProgress = progress * (2 - progress);
+      const current = start + (end - start) * easeProgress;
+      setDisplayValue(current);
+
+      if (progress < 1) {
+        animationFrameId = requestAnimationFrame(updateNumber);
+      } else {
+        previousValueRef.current = end;
+      }
+    };
+
+    animationFrameId = requestAnimationFrame(updateNumber);
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, [value]);
+
+  return (
+    <span>
+      {displayValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+    </span>
+  );
+}
+
 export default function DashboardKPIs() {
   const { locale, t } = useTranslation();
   const { showToast } = useToast();
@@ -443,14 +489,15 @@ export default function DashboardKPIs() {
         {loading ? (
           <CardSkeleton count={cardLayout.filter(c => c.visible).length} />
         ) : (
-          cardLayout.filter(c => c.visible).map(c => {
+          cardLayout.filter(c => c.visible).map((c, index) => {
             const val = getKpiValue(c.id);
             const Icon = c.icon;
             return (
               <div 
                 key={c.id} 
                 onClick={() => handleKpiCardClick(c.id)}
-                className={`p-5 rounded-2xl bg-gradient-to-br ${c.color} border border-white/10 hover:border-white/20 hover:scale-[1.02] active:scale-[0.98] flex flex-col justify-between shadow-lg hover:shadow-xl transition-all duration-300 text-start relative overflow-hidden group cursor-pointer`}
+                className={`tilt-card animate-kpiEntrance p-5 rounded-2xl bg-gradient-to-br ${c.color} border border-white/10 flex flex-col justify-between shadow-lg transition-all duration-300 text-start relative overflow-hidden group cursor-pointer`}
+                style={{ animationDelay: `${index * 45}ms` }}
               >
                 <div className="flex justify-between items-start mb-4">
                   <span className="text-xs md:text-sm font-bold text-white leading-tight">
@@ -462,7 +509,7 @@ export default function DashboardKPIs() {
                 </div>
                 <div className="mt-auto">
                   <h3 className="text-xl md:text-2xl font-extrabold text-white tracking-tight font-mono truncate leading-none">
-                    {val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    <AnimatedNumber value={val} />
                   </h3>
                   <span className="text-[11px] font-bold text-white/90 mt-1.5 block">ILS / ₪</span>
                 </div>
@@ -473,7 +520,7 @@ export default function DashboardKPIs() {
       </div>
 
       {/* Dashboard Main Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print animate-fadeIn animate-delay-200">
         
         {/* Left Hand Column: Quick Actions & Company Info */}
         <div className="space-y-6">
@@ -844,7 +891,7 @@ export default function DashboardKPIs() {
       </div>
 
       {/* Warnings & Backup Status row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print animate-fadeIn animate-delay-350">
         
         {/* Safety Stock and Expirations combined warnings card */}
         <div className="p-4 rounded-xl border border-[#30363d] bg-[#161b22] shadow flex flex-col text-start max-h-[350px]">

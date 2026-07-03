@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
@@ -74,6 +74,10 @@ function DashboardPageContent() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+  const [desktopIndicatorStyle, setDesktopIndicatorStyle] = useState<React.CSSProperties>({ opacity: 0 });
+  const [mobileIndicatorStyle, setMobileIndicatorStyle] = useState<React.CSSProperties>({ opacity: 0 });
+  const desktopRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const mobileRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
 
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [loadingPartners, setLoadingPartners] = useState(false);
@@ -354,6 +358,37 @@ function DashboardPageContent() {
       window.removeEventListener('popstate', handlePopState);
     };
   }, []);
+
+  useEffect(() => {
+    const activeEl = desktopRefs.current[activeTab];
+    if (activeEl) {
+      setDesktopIndicatorStyle({
+        transform: `translateY(${activeEl.offsetTop}px)`,
+        height: `${activeEl.offsetHeight}px`,
+        opacity: 1,
+      });
+    } else {
+      setDesktopIndicatorStyle({ opacity: 0 });
+    }
+  }, [activeTab, isMounted]);
+
+  useEffect(() => {
+    if (showMobileSidebar) {
+      const timer = setTimeout(() => {
+        const activeEl = mobileRefs.current[activeTab];
+        if (activeEl) {
+          setMobileIndicatorStyle({
+            transform: `translateY(${activeEl.offsetTop}px)`,
+            height: `${activeEl.offsetHeight}px`,
+            opacity: 1,
+          });
+        }
+      }, 80);
+      return () => clearTimeout(timer);
+    } else {
+      setMobileIndicatorStyle({ opacity: 0 });
+    }
+  }, [activeTab, showMobileSidebar]);
 
   useEffect(() => {
     if (activeTab === 'products') fetchProducts(true);
@@ -856,9 +891,12 @@ function DashboardPageContent() {
     };
 
     const renderNavLink = (tab: string, icon: React.ReactNode, label: string) => {
+      const isActive = activeTab === tab;
+      const refs = onItemClick ? mobileRefs : desktopRefs;
       return (
         <a
           href={`/?tab=${tab}`}
+          ref={(el) => { refs.current[tab] = el; }}
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || (e.button && e.button === 1)) {
               return;
@@ -866,8 +904,8 @@ function DashboardPageContent() {
             e.preventDefault();
             handleLinkClick(tab);
           }}
-          className={`sidebar-link w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
-            activeTab === tab ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
+          className={`sidebar-link magnetic-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start z-10 ${
+            isActive ? 'text-[var(--color-primary)] font-semibold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
           }`}
         >
           {icon}
@@ -877,7 +915,13 @@ function DashboardPageContent() {
     };
 
     return (
-      <div className="space-y-1">
+      <div className="sidebar-links-container relative">
+        {/* Sliding active highlight overlay */}
+        <div 
+          className="active-indicator-glide"
+          style={onItemClick ? mobileIndicatorStyle : desktopIndicatorStyle}
+        />
+
         {/* General Tab */}
         {renderNavLink('dashboard', <LayoutDashboard size={18} />, t('dashboard'))}
 
@@ -985,9 +1029,7 @@ function DashboardPageContent() {
             onClick={() => setShowMobileSidebar(false)}
           />
           {/* Drawer Content */}
-          <aside className={`relative w-80 max-w-[80vw] h-full bg-[#161b22] border-r border-[#30363d] flex flex-col z-50 transition-transform duration-300 ${
-            locale === 'ar' ? 'right-0' : 'left-0'
-          }`}>
+          <aside className="relative w-80 max-w-[80vw] h-full bg-[#161b22] border-r border-[#30363d] flex flex-col z-50 animate-drawer">
             <div className="p-6 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded bg-teal-400 flex items-center justify-center text-[#0d1117] font-bold">
