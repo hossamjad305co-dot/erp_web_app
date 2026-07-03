@@ -351,6 +351,12 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
                   </div>
                 </div>
               </div>
+
+              {/* Rebrand Ownership & Development Print Footer */}
+              <div className="border-t border-dashed border-[#30363d] pt-4 mt-6 text-center text-xs space-y-1 font-sans text-[#8b949e]">
+                <p className="font-bold text-[#f0f6fc]">{locale === 'ar' ? 'هذا النظام تابع لشركة الرزاق الاستثمارية' : 'This system belongs to Al-Razzaq Investment Company'}</p>
+                <p className="text-[10px]">{locale === 'ar' ? 'تم تطوير النظام بواسطة شركة الرزاق الاستثمارية' : 'System developed by Al-Razzaq Investment Company'}</p>
+              </div>
             </>
           )}
         </div>

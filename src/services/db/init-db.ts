@@ -934,12 +934,24 @@ export async function initializeDatabase() {
       const companyResult = await dbService.execute(
         `INSERT INTO companies (name_ar, name_en, tax_number, phone, address) 
          VALUES (?, ?, ?, ?, ?);`,
-        ['شركة العرض التوضيحي للـ ERP', 'ERP Demo Company', '999-888-777', '+972-59-1234567', 'Gaza, Palestine']
+        ['شركة الرزاق الاستثمارية', 'Al-Razzaq Investment Company', '999-888-777', '+972-59-1234567', 'Gaza, Palestine']
       );
       companyId = companyResult.lastID as number;
     } else {
       companyId = existingCompanies[0].id;
     }
+
+    // Force-rebrand existing company details in database
+    await dbService.execute(
+      `UPDATE companies SET name_ar = ?, name_en = ? WHERE id = ?;`,
+      ['شركة الرزاق الاستثمارية', 'Al-Razzaq Investment Company', companyId]
+    );
+
+    // Force-rebrand existing store name in settings
+    await dbService.execute(
+      `UPDATE settings SET value = ? WHERE name = ? AND company_id = ?;`,
+      ['شركة الرزاق الاستثمارية', 'Store Name', companyId]
+    );
 
     // 2. Seed Roles
     const existingRoles = await dbService.query<any>('SELECT role FROM roles LIMIT 1');
