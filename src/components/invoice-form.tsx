@@ -731,6 +731,11 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
               )}
             </div>
           )}
+          {/* Rebrand Ownership & Development Print Footer */}
+          <div className="border-t border-dashed border-gray-300 pt-3 mt-4 text-center text-xs space-y-1 font-sans text-gray-500">
+            <p className="font-bold text-gray-700">{locale === 'ar' ? 'هذا النظام تابع لشركة الرزاق الاستثمارية' : 'This system belongs to Al-Razzaq Investment Company'}</p>
+            <p className="text-[10px]">{locale === 'ar' ? 'تم تطوير النظام بواسطة شركة الرزاق الاستثمارية' : 'System developed by Al-Razzaq Investment Company'}</p>
+          </div>
           
           {/* Footer Page Meta */}
           <div className="border-t border-gray-300 pt-2 flex justify-between text-[9px] text-gray-500 font-mono">
