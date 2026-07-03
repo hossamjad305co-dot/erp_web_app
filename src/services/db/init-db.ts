@@ -941,18 +941,6 @@ export async function initializeDatabase() {
       companyId = existingCompanies[0].id;
     }
 
-    // Force-rebrand existing company details in database
-    await dbService.execute(
-      `UPDATE companies SET name_ar = ?, name_en = ? WHERE id = ?;`,
-      ['شركة الرزاق الاستثمارية', 'Al-Razzaq Investment Company', companyId]
-    );
-
-    // Force-rebrand existing store name in settings
-    await dbService.execute(
-      `UPDATE settings SET value = ? WHERE name = ? AND company_id = ?;`,
-      ['شركة الرزاق الاستثمارية', 'Store Name', companyId]
-    );
-
     // 2. Seed Roles
     const existingRoles = await dbService.query<any>('SELECT role FROM roles LIMIT 1');
     if (existingRoles.length === 0) {
