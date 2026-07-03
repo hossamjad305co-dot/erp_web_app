@@ -505,14 +505,14 @@ button:hover .btn-icon-search, button:hover svg[class*="Search"] {
     will-change: transform, opacity, box-shadow;
   }
 
-  /* When the container is hovered, all links scale down slightly and dim */
-  .sidebar-links-container:hover .sidebar-link {
-    transform: scale(0.96) translate3d(0, 0, 0);
-    opacity: 0.7;
+  /* When any link is hovered, dimmed elements fade to 0.7 opacity and scale to 0.96 */
+  .sidebar-link.dock-dimmed {
+    transform: scale(0.96) translate3d(0, 0, 0) !important;
+    opacity: 0.7 !important;
   }
 
-  /* The hovered item itself scales up, shifts slightly, and glows */
-  .sidebar-links-container .sidebar-link:hover {
+  /* The hovered item itself scales up to 1.06, shifts slightly, and glows */
+  .sidebar-link.dock-hovered {
     transform: scale(1.06) translate3d(6px, 0, 0) !important;
     opacity: 1 !important;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), 0 0 12px var(--color-primary-light);
@@ -520,28 +520,28 @@ button:hover .btn-icon-search, button:hover svg[class*="Search"] {
     font-weight: 600;
     z-index: 20;
   }
-  [dir="rtl"] .sidebar-links-container .sidebar-link:hover {
+  [dir="rtl"] .sidebar-link.dock-hovered {
     transform: scale(1.06) translate3d(-6px, 0, 0) !important;
   }
 
-  /* Sibling immediately after the hovered element */
-  .sidebar-links-container .sidebar-link:hover + .sidebar-link {
-    transform: scale(0.99) translate3d(2px, 2px, 0) !important;
-    opacity: 0.85 !important;
-    z-index: 10;
-  }
-  [dir="rtl"] .sidebar-links-container .sidebar-link:hover + .sidebar-link {
-    transform: scale(0.99) translate3d(-2px, 2px, 0) !important;
-  }
-
-  /* Sibling immediately before the hovered element */
-  .sidebar-links-container .sidebar-link:has(+ .sidebar-link:hover) {
+  /* Sibling immediately before the hovered element scales to 0.99 and shifts slightly up */
+  .sidebar-link.dock-neighbor-before {
     transform: scale(0.99) translate3d(2px, -2px, 0) !important;
     opacity: 0.85 !important;
     z-index: 10;
   }
-  [dir="rtl"] .sidebar-links-container .sidebar-link:has(+ .sidebar-link:hover) {
+  [dir="rtl"] .sidebar-link.dock-neighbor-before {
     transform: scale(0.99) translate3d(-2px, -2px, 0) !important;
+  }
+
+  /* Sibling immediately after the hovered element scales to 0.99 and shifts slightly down */
+  .sidebar-link.dock-neighbor-after {
+    transform: scale(0.99) translate3d(2px, 2px, 0) !important;
+    opacity: 0.85 !important;
+    z-index: 10;
+  }
+  [dir="rtl"] .sidebar-link.dock-neighbor-after {
+    transform: scale(0.99) translate3d(-2px, 2px, 0) !important;
   }
 }
 
