@@ -51,9 +51,9 @@ const AttendancePayroll    = dynamic(() => import('@/components/attendance-payro
 
 
 // Rebranded Vector SVG logo for Alrazzaq Investment Company
-function AlrazzaqLogo({ className = "w-8 h-8" }: { className?: string }) {
+function AlrazzaqLogo({ className = "w-8 h-8", wrapperClassName = "animate-logo-rebrand" }: { className?: string; wrapperClassName?: string }) {
   return (
-    <div className="animate-logo-rebrand shrink-0">
+    <div className={`${wrapperClassName} shrink-0`}>
       <svg 
         version="1.0" 
         xmlns="http://www.w3.org/2000/svg"
@@ -928,9 +928,11 @@ function DashboardPageContent() {
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center bg-[#0d1117]">
-        <div className="flex flex-col items-center gap-4">
-          <AlrazzaqLogo className="w-16 h-16 animate-loading-logo" />
-          <span className="text-sm font-sans font-semibold tracking-wide animate-pulse" style={{ color: 'var(--color-primary)' }}>
+        <div className="flex flex-col items-center gap-6">
+          <div className="w-[clamp(130px,18vw,240px)] h-[clamp(130px,18vw,240px)] max-w-full flex items-center justify-center">
+            <AlrazzaqLogo className="w-full h-full" wrapperClassName="animate-loading-logo" />
+          </div>
+          <span className="text-sm font-sans font-semibold tracking-wide animate-pulse mt-2" style={{ color: 'var(--color-primary)' }}>
             {t('loading')}
           </span>
         </div>
