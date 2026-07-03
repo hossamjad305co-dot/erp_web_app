@@ -68,6 +68,7 @@ function DashboardPageContent() {
   
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [isMounted, setIsMounted] = useState(false);
   const [ledgerAccountCode, setLedgerAccountCode] = useState('');
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -271,6 +272,8 @@ function DashboardPageContent() {
 
   // Sync active tab and traceability modal to URL query params
   useEffect(() => {
+    if (!isMounted) return; // Prevent overwriting URL query parameters on initial mount
+
     const params = new URLSearchParams(window.location.search);
     let changed = false;
 
@@ -295,7 +298,7 @@ function DashboardPageContent() {
       const newUrl = `?${params.toString()}`;
       window.history.pushState({ tab: activeTab }, '', newUrl);
     }
-  }, [activeTab, showMovementModal, traceProductId]);
+  }, [activeTab, showMovementModal, traceProductId, isMounted]);
 
   const fetchTraceData = async (productId: number) => {
     setLoadingTrace(true);
@@ -344,6 +347,8 @@ function DashboardPageContent() {
       setShowMovementModal(true);
       fetchTraceData(Number(prodId));
     }
+
+    setIsMounted(true);
 
     return () => {
       window.removeEventListener('popstate', handlePopState);
@@ -853,7 +858,7 @@ function DashboardPageContent() {
     const renderNavLink = (tab: string, icon: React.ReactNode, label: string) => {
       return (
         <a
-          href={`?tab=${tab}`}
+          href={`/?tab=${tab}`}
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || (e.button && e.button === 1)) {
               return;
@@ -861,7 +866,7 @@ function DashboardPageContent() {
             e.preventDefault();
             handleLinkClick(tab);
           }}
-          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
+          className={`sidebar-link w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start ${
             activeTab === tab ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' : 'text-[#8b949e] hover:bg-[#21262d] hover:text-[#f0f6fc]'
           }`}
         >
