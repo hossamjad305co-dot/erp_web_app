@@ -78,6 +78,7 @@ function DashboardPageContent() {
   const [mobileIndicatorStyle, setMobileIndicatorStyle] = useState<React.CSSProperties>({ opacity: 0 });
   const desktopRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const mobileRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [hoveredTab, setHoveredTab] = useState<string | null>(null);
 
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [loadingPartners, setLoadingPartners] = useState(false);
@@ -908,13 +909,68 @@ function DashboardPageContent() {
       if (onItemClick) onItemClick();
     };
 
+    // Calculate flat array of visible tabs based on user role to determine logical neighbor positioning
+    const visibleTabs: string[] = ['dashboard'];
+    
+    if (user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') {
+      visibleTabs.push('accounts', 'opening-balances', 'journals', 'reports', 'assets', 'vouchers');
+    }
+    
+    if (user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Waiter') {
+      if (user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') {
+        visibleTabs.push('cashier');
+      }
+      if (user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') {
+        visibleTabs.push('tables');
+      }
+      if (user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') {
+        visibleTabs.push('manufacturing');
+      }
+      if (user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') {
+        visibleTabs.push('treasurer');
+      }
+      visibleTabs.push('products');
+      if (user.role === 'Administrator' || user.role === 'Warehouse') {
+        visibleTabs.push('waste');
+      }
+      visibleTabs.push('partners', 'sales_register', 'purchase_register', 'invoices');
+    }
+    
+    if (user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') {
+      visibleTabs.push('employees', 'attendance-payroll', 'payroll');
+    }
+    
+    if (user.role === 'Administrator') {
+      visibleTabs.push('settings');
+    }
+
+    const hoveredIndex = hoveredTab ? visibleTabs.indexOf(hoveredTab) : -1;
+    const neighborBefore = hoveredIndex > 0 ? visibleTabs[hoveredIndex - 1] : null;
+    const neighborAfter = hoveredIndex >= 0 && hoveredIndex < visibleTabs.length - 1 ? visibleTabs[hoveredIndex + 1] : null;
+
     const renderNavLink = (tab: string, icon: React.ReactNode, label: string) => {
       const isActive = activeTab === tab;
       const refs = onItemClick ? mobileRefs : desktopRefs;
+      
+      const isHovered = hoveredTab === tab;
+      const isNeighborBefore = neighborBefore === tab;
+      const isNeighborAfter = neighborAfter === tab;
+      const isDimmed = hoveredTab !== null && !isHovered && !isNeighborBefore && !isNeighborAfter;
+
+      let motionClass = '';
+      if (hoveredTab !== null) {
+        if (isHovered) motionClass = 'dock-hovered';
+        else if (isNeighborBefore) motionClass = 'dock-neighbor-before';
+        else if (isNeighborAfter) motionClass = 'dock-neighbor-after';
+        else if (isDimmed) motionClass = 'dock-dimmed';
+      }
+
       return (
         <a
           href={`/?tab=${tab}`}
           ref={(el) => { refs.current[tab] = el; }}
+          onMouseEnter={() => !onItemClick && setHoveredTab(tab)}
+          onMouseLeave={() => !onItemClick && setHoveredTab(null)}
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || (e.button && e.button === 1)) {
               return;
@@ -922,7 +978,7 @@ function DashboardPageContent() {
             e.preventDefault();
             handleLinkClick(tab);
           }}
-          className={`sidebar-link magnetic-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start z-10 ${
+          className={`sidebar-link magnetic-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start z-10 ${motionClass} ${
             isActive ? 'text-[var(--color-primary)] font-semibold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
           }`}
         >
