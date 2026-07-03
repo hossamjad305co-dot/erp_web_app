@@ -51,45 +51,66 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           let textColor = 'text-[#f0f6fc]';
           let symbol = 'i';
           let symbolBg = 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
+          let accentColor = 'var(--color-primary)';
 
           if (toast.type === 'success') {
             bgColor = 'bg-[#0f1b15]/95 border-emerald-500/30';
             textColor = 'text-emerald-300';
             symbol = '✓';
             symbolBg = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+            accentColor = '#10b981';
           } else if (toast.type === 'error') {
             bgColor = 'bg-[#241212]/95 border-rose-500/30';
             textColor = 'text-rose-300';
             symbol = '!';
             symbolBg = 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
+            accentColor = '#ef4444';
           } else if (toast.type === 'warning') {
             bgColor = 'bg-[#241c12]/95 border-amber-500/30';
             textColor = 'text-amber-300';
             symbol = '⚠';
             symbolBg = 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
+            accentColor = '#f59e0b';
           }
+
+          const isRTL = typeof document !== 'undefined' && document.dir === 'rtl';
 
           return (
             <div
               key={toast.id}
-              className={`flex items-start gap-3 p-3.5 rounded-xl border shadow-2xl backdrop-blur-md pointer-events-auto transition-all duration-300 ${
-                toast.isExiting ? 'opacity-0 scale-95 -translate-y-2' : 'animate-slideIn'
+              className={`relative flex items-start gap-3 p-4 rounded-xl border shadow-2xl backdrop-blur-md pointer-events-auto transition-all duration-300 overflow-hidden ${
+                toast.isExiting ? 'opacity-0 scale-95 translate-y-2' : 'animate-slideIn'
               } ${bgColor} ${textColor}`}
+              style={{
+                borderLeftWidth: isRTL ? '1px' : '4px',
+                borderRightWidth: isRTL ? '4px' : '1px',
+                borderLeftColor: isRTL ? undefined : accentColor,
+                borderRightColor: isRTL ? accentColor : undefined,
+                '--toast-accent': accentColor,
+              } as React.CSSProperties}
               role="alert"
             >
               <span className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center text-xs font-bold font-mono ${symbolBg}`}>
                 {symbol}
               </span>
-              <div className="flex-1 text-xs font-semibold select-none leading-relaxed text-start">
+              <div className="flex-1 text-xs font-semibold select-none leading-relaxed text-start pr-3 pl-3">
                 {toast.message}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="text-inherit opacity-60 hover:opacity-100 transition-opacity p-0.5 rounded text-lg font-bold leading-none cursor-pointer"
+                className="text-inherit opacity-60 hover:opacity-100 transition-opacity p-0.5 rounded text-lg font-bold leading-none cursor-pointer absolute top-3 right-3"
                 aria-label="Close notification"
               >
                 &times;
               </button>
+
+              {/* Auto-dismiss progress bar */}
+              <div 
+                className="absolute bottom-0 left-0 right-0 h-1 bg-[var(--toast-accent)] opacity-40 animate-toastProgress"
+                style={{ 
+                  animationDuration: '4000ms',
+                }}
+              />
             </div>
           );
         })}

@@ -79,6 +79,60 @@ export default function EventListeners({
         }
       }
     };
+    // Delegated Hover & Cursor Interactions (Tilt & Magnetic)
+    let activeElement: HTMLElement | null = null;
+    let activeRect: DOMRect | null = null;
+
+    const handleMouseOver = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const element = (target.closest('.tilt-card') || target.closest('.magnetic-btn') || target.closest('button')) as HTMLElement;
+      
+      if (element && element !== activeElement) {
+        if (element.tagName === 'BUTTON' && (element as HTMLButtonElement).disabled) {
+          return;
+        }
+        activeElement = element;
+        activeRect = element.getBoundingClientRect();
+      }
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!activeElement || !activeRect) return;
+
+      const x = e.clientX - activeRect.left;
+      const y = e.clientY - activeRect.top;
+      const xc = activeRect.width / 2;
+      const yc = activeRect.height / 2;
+      const dx = x - xc;
+      const dy = y - yc;
+
+      if (activeElement.classList.contains('tilt-card')) {
+        const rx = -(dy / yc) * 1.5;
+        const ry = (dx / xc) * 1.5;
+        activeElement.style.setProperty('--rx', `${rx}deg`);
+        activeElement.style.setProperty('--ry', `${ry}deg`);
+      } else {
+        const tx = (dx / xc) * 3.5;
+        const ty = (dy / yc) * 3.5;
+        activeElement.style.setProperty('--tx', `${tx}px`);
+        activeElement.style.setProperty('--ty', `${ty}px`);
+      }
+    };
+
+    const handleMouseOut = (e: MouseEvent) => {
+      const related = e.relatedTarget as HTMLElement;
+      if (!related || (activeElement && !activeElement.contains(related))) {
+        if (activeElement) {
+          activeElement.style.setProperty('--rx', '0deg');
+          activeElement.style.setProperty('--ry', '0deg');
+          activeElement.style.setProperty('--tx', '0px');
+          activeElement.style.setProperty('--ty', '0px');
+        }
+        activeElement = null;
+        activeRect = null;
+      }
+    };
+
     window.addEventListener('open-invoice', handleOpenInvoice);
     window.addEventListener('open-product', handleOpenProduct);
     window.addEventListener('open-customer', handleOpenCustomer);
@@ -86,6 +140,11 @@ export default function EventListeners({
     window.addEventListener('open-account', handleOpenAccount);
     window.addEventListener('open-journal', handleOpenJournal);
     window.addEventListener('switch-tab', handleSwitchTab);
+
+    document.addEventListener('mouseover', handleMouseOver);
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseout', handleMouseOut);
+
     return () => {
       window.removeEventListener('open-invoice', handleOpenInvoice);
       window.removeEventListener('open-product', handleOpenProduct);
@@ -94,6 +153,10 @@ export default function EventListeners({
       window.removeEventListener('open-account', handleOpenAccount);
       window.removeEventListener('open-journal', handleOpenJournal);
       window.removeEventListener('switch-tab', handleSwitchTab);
+
+      document.removeEventListener('mouseover', handleMouseOver);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseout', handleMouseOut);
     };
   }, [setActiveTab, setSelectedInvoiceNo, setSelectedInvoiceType, setShowInvoiceDetailsModal, setTraceProductId, setShowMovementModal, fetchTraceData, setPartnerTypeFilter, setSelectedJournalId, setInvoiceInitialType]);
   return null;
