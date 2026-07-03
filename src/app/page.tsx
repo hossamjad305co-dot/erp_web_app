@@ -362,11 +362,20 @@ function DashboardPageContent() {
   useEffect(() => {
     const activeEl = desktopRefs.current[activeTab];
     if (activeEl) {
-      setDesktopIndicatorStyle({
-        transform: `translateY(${activeEl.offsetTop}px)`,
-        height: `${activeEl.offsetHeight}px`,
-        opacity: 1,
-      });
+      const container = activeEl.closest('.sidebar-links-container');
+      if (container) {
+        let top = 0;
+        let el: HTMLElement | null = activeEl;
+        while (el && el !== container) {
+          top += el.offsetTop;
+          el = el.offsetParent as HTMLElement | null;
+        }
+        setDesktopIndicatorStyle({
+          transform: `translateY(${top}px)`,
+          height: `${activeEl.offsetHeight}px`,
+          opacity: 1,
+        });
+      }
     } else {
       setDesktopIndicatorStyle({ opacity: 0 });
     }
@@ -377,13 +386,22 @@ function DashboardPageContent() {
       const timer = setTimeout(() => {
         const activeEl = mobileRefs.current[activeTab];
         if (activeEl) {
-          setMobileIndicatorStyle({
-            transform: `translateY(${activeEl.offsetTop}px)`,
-            height: `${activeEl.offsetHeight}px`,
-            opacity: 1,
-          });
+          const container = activeEl.closest('.sidebar-links-container');
+          if (container) {
+            let top = 0;
+            let el: HTMLElement | null = activeEl;
+            while (el && el !== container) {
+              top += el.offsetTop;
+              el = el.offsetParent as HTMLElement | null;
+            }
+            setMobileIndicatorStyle({
+              transform: `translateY(${top}px)`,
+              height: `${activeEl.offsetHeight}px`,
+              opacity: 1,
+            });
+          }
         }
-      }, 80);
+      }, 100);
       return () => clearTimeout(timer);
     } else {
       setMobileIndicatorStyle({ opacity: 0 });

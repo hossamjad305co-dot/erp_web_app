@@ -491,26 +491,58 @@ button:hover .btn-icon-search, button:hover svg[class*="Search"] {
   border-left: 2px solid var(--color-primary);
 }
 
-/* Sidebar Dock-style shifting */
-.sidebar-links-container:hover .sidebar-link:not(:hover) {
-  opacity: 0.65;
-  transform: scale(0.98);
-}
-.sidebar-link:hover {
-  transform: translateY(-1px) scale(1.03) translate(4px, 0);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 10;
-}
-[dir="rtl"] .sidebar-link:hover {
-  transform: translateY(-1px) scale(1.03) translate(-4px, 0);
-}
-.sidebar-link:hover + .sidebar-link {
-  transform: scale(0.99) translate(2px, 0);
-  opacity: 0.8;
-}
-[dir="rtl"] .sidebar-link:hover + .sidebar-link {
-  transform: scale(0.99) translate(-2px, 0);
-  opacity: 0.8;
+/* Sidebar Dock-style shifting (Responsive Desktop Only) */
+@media (min-width: 768px) {
+  .sidebar-link {
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                opacity 0.22s ease, 
+                box-shadow 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                border-radius 0.22s ease,
+                font-weight 0.22s ease,
+                background-color 0.2s ease,
+                color 0.2s ease !important;
+    transform-origin: center center;
+    will-change: transform, opacity, box-shadow;
+  }
+
+  /* When the container is hovered, all links scale down slightly and dim */
+  .sidebar-links-container:hover .sidebar-link {
+    transform: scale(0.96) translate3d(0, 0, 0);
+    opacity: 0.7;
+  }
+
+  /* The hovered item itself scales up, shifts slightly, and glows */
+  .sidebar-links-container .sidebar-link:hover {
+    transform: scale(1.06) translate3d(6px, 0, 0) !important;
+    opacity: 1 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), 0 0 12px var(--color-primary-light);
+    border-radius: 8px;
+    font-weight: 600;
+    z-index: 20;
+  }
+  [dir="rtl"] .sidebar-links-container .sidebar-link:hover {
+    transform: scale(1.06) translate3d(-6px, 0, 0) !important;
+  }
+
+  /* Sibling immediately after the hovered element */
+  .sidebar-links-container .sidebar-link:hover + .sidebar-link {
+    transform: scale(0.99) translate3d(2px, 2px, 0) !important;
+    opacity: 0.85 !important;
+    z-index: 10;
+  }
+  [dir="rtl"] .sidebar-links-container .sidebar-link:hover + .sidebar-link {
+    transform: scale(0.99) translate3d(-2px, 2px, 0) !important;
+  }
+
+  /* Sibling immediately before the hovered element */
+  .sidebar-links-container .sidebar-link:has(+ .sidebar-link:hover) {
+    transform: scale(0.99) translate3d(2px, -2px, 0) !important;
+    opacity: 0.85 !important;
+    z-index: 10;
+  }
+  [dir="rtl"] .sidebar-links-container .sidebar-link:has(+ .sidebar-link:hover) {
+    transform: scale(0.99) translate3d(-2px, -2px, 0) !important;
+  }
 }
 
 /* Mobile drawer slide-in */
