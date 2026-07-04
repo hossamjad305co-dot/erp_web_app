@@ -167,12 +167,12 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
         }
       `}</style>
 
-      {/* Centered logo container - Responsive premium sizes (65% fullscreen, 50% content) */}
+      {/* Centered logo container - Responsive premium sizes (70% fullscreen, 55% content) */}
       <div 
         className={`flex items-center justify-center relative animate-logo-container ${
           isFullscreen 
-            ? 'h-[clamp(420px,65vh,820px)] w-[clamp(420px,65vh,820px)]' 
-            : 'h-[clamp(260px,50vh,420px)] w-[clamp(260px,50vh,420px)]'
+            ? 'h-[clamp(450px,70vh,900px)] w-[clamp(450px,70vh,900px)]' 
+            : 'h-[clamp(300px,55vh,500px)] w-[clamp(300px,55vh,500px)]'
         }`}
         style={{ willChange: 'opacity' }}
       >
