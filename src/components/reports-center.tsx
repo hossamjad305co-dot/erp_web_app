@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useLoading } from './loading-provider';
 import { 
   Search, Printer, FileSpreadsheet, Play, Download, AlertCircle, 
   ArrowRightLeft, FileDown, X, RefreshCw, Eye 
@@ -41,6 +42,7 @@ interface DetailedJournalEntry {
 
 export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: { prefilledAccountCode?: string; clearPrefilled?: () => void }) {
   const { locale, t } = useTranslation();
+  const { registerLoadingTask } = useLoading();
   
   const [reportType, setReportType] = useState('sales');
   const [startDate, setStartDate] = useState(
@@ -228,6 +230,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   }, [selectedJvId]);
 
   const fetchFilterOptions = async () => {
+    const resolve = registerLoadingTask('reports-filters');
     try {
       const [accRes, custRes, suppRes, prodRes] = await Promise.all([
         fetch('/api/accounts'),
@@ -247,6 +250,8 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
       if (prodRes.ok) setProductsList(prodData.products || []);
     } catch (err) {
       console.error(err);
+    } finally {
+      resolve();
     }
   };
 
@@ -307,12 +312,14 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
 
   const handleGenerateReport = async () => {
     setError('');
+    const resolve = registerLoadingTask('report-generate');
     setLoading(true);
     setReportData(null);
 
     if (reportType === 'stock_card' && !productId) {
       setError(locale === 'ar' ? 'يرجى اختيار الصنف لتوليد كارت الحركة' : 'Please select a product to generate the stock card report.');
       setLoading(false);
+      resolve();
       return;
     }
 
@@ -341,6 +348,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
       setError(err.message || 'Error compiling report');
     } finally {
       setLoading(false);
+      resolve();
     }
   };
 

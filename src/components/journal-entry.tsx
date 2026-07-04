@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
 import { useToast } from './toast-provider';
+import { useLoading } from './loading-provider';
 import { 
   Plus, Trash, CheckCircle, AlertCircle, Search, Eye, Edit, RotateCcw, 
   Trash2, Printer, FileDown, ArrowRightLeft, X 
@@ -52,6 +53,7 @@ interface JournalEntryProps {
 export default function JournalEntry({ prefilledJournalId, clearPrefilled }: JournalEntryProps = {}) {
   const { locale, t } = useTranslation();
   const { showToast } = useToast();
+  const { registerLoadingTask } = useLoading();
   
   // Tab states: 'list' | 'form'
   const [activeSubTab, setActiveSubTab] = useState<'list' | 'form'>('list');
@@ -163,6 +165,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
   };
 
   const fetchJournalEntries = async () => {
+    const resolve = registerLoadingTask('journals');
     try {
       setLoading(true);
       const params = new URLSearchParams({
@@ -179,6 +182,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
       console.error(err);
     } finally {
       setLoading(false);
+      resolve();
     }
   };
 

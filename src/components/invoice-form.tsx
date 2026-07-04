@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
 import { useToast } from './toast-provider';
+import { useLoading } from './loading-provider';
 import { InvoiceSkeleton } from './skeletons';
 import { Plus, Trash, Upload, CheckCircle, AlertCircle, FileText, Eye, X, Printer, ShieldAlert } from 'lucide-react';
 import BarcodeScanner from './barcode-scanner';
@@ -54,6 +55,7 @@ interface InvoiceFormProps {
 export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialType, onCancelEdit }: InvoiceFormProps) {
   const { locale, t } = useTranslation();
   const { showToast } = useToast();
+  const { registerLoadingTask } = useLoading();
 
   const getPaymentTypeLabel = (type: string) => {
     if (locale === 'ar') {
@@ -290,6 +292,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
   };
 
   const fetchDirectoryData = async () => {
+    const resolve = registerLoadingTask('invoice-directory');
     try {
       // Fetch Products
       const prodRes = await fetch('/api/products');
@@ -315,6 +318,8 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      resolve();
     }
   };
 

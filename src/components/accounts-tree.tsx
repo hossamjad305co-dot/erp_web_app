@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
 import { useToast } from './toast-provider';
+import { useLoading } from './loading-provider';
 import { Plus, Search, Folder, FolderOpen, ChevronRight, ChevronDown, CheckCircle, AlertCircle, Trash2, Edit, ArrowRightLeft } from 'lucide-react';
 
 interface Account {
@@ -22,6 +23,7 @@ interface Account {
 export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: string) => void }) {
   const { locale, t } = useTranslation();
   const { showToast } = useToast();
+  const { registerLoadingTask } = useLoading();
   
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [search, setSearch] = useState('');
@@ -136,6 +138,7 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
   }, [parentCode, editMode, showModal]);
 
   const fetchAccounts = async () => {
+    const resolve = registerLoadingTask('accounts');
     try {
       const res = await fetch('/api/accounts');
       const data = await res.json();
@@ -144,6 +147,8 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      resolve();
     }
   };
 

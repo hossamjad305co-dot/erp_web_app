@@ -1016,3 +1016,24 @@ table tbody tr:hover {
   }
 }
 
+@keyframes logoGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 5px rgba(20, 184, 166, 0.2));
+    transform: scale(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 25px rgba(20, 184, 166, 0.6));
+    transform: scale(1.03);
+  }
+}
+
+.animate-logo-glow {
+  animation: logoGlow 2.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-logo-glow {
+    animation: none !important;
+    transform: none !important;
+  }
+}
