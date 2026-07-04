@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
 import { useToast } from './toast-provider';
+import { useLoading } from './loading-provider';
 import { CardSkeleton } from './skeletons';
 import { 
   TrendingUp, TrendingDown, DollarSign, Wallet, ArrowUpRight, ArrowDownLeft, 
@@ -91,6 +92,8 @@ function AnimatedNumber({ value }: { value: number }) {
 export default function DashboardKPIs() {
   const { locale, t } = useTranslation();
   const { showToast } = useToast();
+  const { registerLoadingTask } = useLoading();
+  const resolveRef = useRef<(() => void) | null>(null);
   
   const [kpi, setKpi] = useState<KPI>({ 
     sales: 0, purchases: 0, profit: 0, cash: 0, receivables: 0, payables: 0, expenses: 0,
@@ -140,7 +143,14 @@ export default function DashboardKPIs() {
   const hasFetchedRef = useRef(false);
 
   useEffect(() => {
-    if (hasFetchedRef.current) return;
+    resolveRef.current = registerLoadingTask('dashboard-kpis');
+    if (hasFetchedRef.current) {
+      if (resolveRef.current) {
+        resolveRef.current();
+        resolveRef.current = null;
+      }
+      return;
+    }
     hasFetchedRef.current = true;
 
     // Load critical KPIs first (within 20ms of mount)
@@ -158,8 +168,18 @@ export default function DashboardKPIs() {
     return () => {
       clearTimeout(criticalTimer);
       clearTimeout(secondaryTimer);
+      if (resolveRef.current) {
+        resolveRef.current();
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (!loading && resolveRef.current) {
+      resolveRef.current();
+      resolveRef.current = null;
+    }
+  }, [loading]);
 
   const fetchSettingsAndBackups = async () => {
     try {

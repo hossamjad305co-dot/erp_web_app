@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
 import { useTheme } from '@/components/theme-provider';
 import { useToast, ToastProvider } from '@/components/toast-provider';
+import { useLoading } from '@/components/loading-provider';
 import { DirectorySkeleton } from '@/components/skeletons';
 import { 
   LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
@@ -100,6 +101,8 @@ function DashboardPageContent() {
   const { locale, setLocale, t } = useTranslation();
   const { refreshTheme } = useTheme();
   const { showToast } = useToast();
+  const { registerLoadingTask, startTransition } = useLoading();
+  const initialLoadRef = useRef<(() => void) | null>(null);
   
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -275,18 +278,23 @@ function DashboardPageContent() {
   const handleEditInvoice = (invoiceNo: string, type: 'Sales' | 'Purchase') => {
     setEditInvoiceNo(invoiceNo);
     setEditInvoiceType(type);
-    setActiveTab('invoices');
+    startTransition(() => {
+      setActiveTab('invoices');
+    });
     setShowInvoiceDetailsModal(false);
   };
 
   const handleCancelEditInvoice = () => {
     setEditInvoiceNo(undefined);
     setEditInvoiceType(undefined);
-    setActiveTab('sales_register');
+    startTransition(() => {
+      setActiveTab('sales_register');
+    });
   };
 
   // Run once at mount: check session and sync theme
   useEffect(() => {
+    initialLoadRef.current = registerLoadingTask('initial-load');
     checkSession();
     refreshTheme();
 
@@ -359,7 +367,9 @@ function DashboardPageContent() {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get('tab') || 'dashboard';
-      setActiveTab(tab);
+      startTransition(() => {
+        setActiveTab(tab);
+      });
 
       const prodId = params.get('productId');
       if (prodId) {
@@ -483,7 +493,9 @@ function DashboardPageContent() {
     const url = notif.target_url;
 
     if (module === 'products') {
-      setActiveTab('products');
+      startTransition(() => {
+        setActiveTab('products');
+      });
       if (targetId) {
         handleOpenTraceability(Number(targetId));
       }
@@ -496,7 +508,9 @@ function DashboardPageContent() {
       setSelectedInvoiceType(type as 'Sales' | 'Purchase');
       setShowInvoiceDetailsModal(true);
     } else if (module === 'partners') {
-      setActiveTab('partners');
+      startTransition(() => {
+        setActiveTab('partners');
+      });
       const params = new URLSearchParams(url.includes('?') ? url.substring(url.indexOf('?')) : '');
       const partnerType = params.get('type') || 'customer';
       setPartnerTypeFilter(partnerType as 'customer' | 'supplier');
@@ -504,7 +518,9 @@ function DashboardPageContent() {
         setSearchQuery(targetId);
       }
     } else if (module === 'settings' || notif.type === 'Backup Warning' || notif.type === 'Deleted Record') {
-      setActiveTab('settings');
+      startTransition(() => {
+        setActiveTab('settings');
+      });
       let subTab = 'general';
       if (url.includes('tab=backups') || notif.type === 'Backup Warning') subTab = 'backups';
       if (url.includes('tab=recycle-bin') || notif.type === 'Deleted Record') subTab = 'recycle-bin';
@@ -513,12 +529,16 @@ function DashboardPageContent() {
         window.dispatchEvent(new CustomEvent('switch-settings-subtab', { detail: { subTab } }));
       }, 100);
     } else if (module === 'journals') {
-      setActiveTab('journals');
+      startTransition(() => {
+        setActiveTab('journals');
+      });
       if (targetId) {
         setSelectedJournalId(targetId);
       }
     } else if (module === 'waste') {
-      setActiveTab('waste');
+      startTransition(() => {
+        setActiveTab('waste');
+      });
     }
   };
 
@@ -535,6 +555,10 @@ function DashboardPageContent() {
       router.push('/login');
     } finally {
       setLoading(false);
+      if (initialLoadRef.current) {
+        initialLoadRef.current();
+        initialLoadRef.current = null;
+      }
     }
   };
 
@@ -604,6 +628,7 @@ function DashboardPageContent() {
   };
 
   const fetchProducts = async (force = false) => {
+    const resolve = registerLoadingTask('products');
     setLoadingProducts(true);
     try {
       const offset = (productPage - 1) * productPageSize;
@@ -618,10 +643,12 @@ function DashboardPageContent() {
       console.error(err);
     } finally {
       setLoadingProducts(false);
+      resolve();
     }
   };
 
   const fetchPartners = async (force = false) => {
+    const resolve = registerLoadingTask('partners');
     setLoadingPartners(true);
     try {
       const offset = (partnerPage - 1) * partnerPageSize;
@@ -638,6 +665,7 @@ function DashboardPageContent() {
       console.error(err);
     } finally {
       setLoadingPartners(false);
+      resolve();
     }
   };
 
@@ -926,25 +954,16 @@ function DashboardPageContent() {
   };
 
   if (loading) {
-    return (
-      <div className="h-full flex items-center justify-center bg-[#0d1117]">
-        <div className="flex flex-col items-center gap-6">
-          <div className="w-[clamp(130px,18vw,240px)] h-[clamp(130px,18vw,240px)] max-w-full flex items-center justify-center">
-            <AlrazzaqLogo className="w-full h-full" wrapperClassName="animate-loading-logo" />
-          </div>
-          <span className="text-sm font-sans font-semibold tracking-wide animate-pulse mt-2" style={{ color: 'var(--color-primary)' }}>
-            {t('loading')}
-          </span>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (!user) return null;
 
   const renderNavLinks = (onItemClick?: () => void) => {
     const handleLinkClick = (tab: string) => {
-      setActiveTab(tab);
+      startTransition(() => {
+        setActiveTab(tab);
+      });
       if (onItemClick) onItemClick();
     };
 
@@ -1947,7 +1966,7 @@ function DashboardPageContent() {
       {/* Mobile Bottom Navigation Bar */}
       <div className="fixed bottom-0 left-0 right-0 h-16 bg-[#161b22] border-t border-[#30363d] flex items-center justify-around md:hidden no-print z-40 px-2">
         <button
-          onClick={() => setActiveTab('dashboard')}
+          onClick={() => startTransition(() => setActiveTab('dashboard'))}
           className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
             activeTab === 'dashboard' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
           }`}
@@ -1957,7 +1976,7 @@ function DashboardPageContent() {
         </button>
         
         <button
-          onClick={() => setActiveTab('invoices')}
+          onClick={() => startTransition(() => setActiveTab('invoices'))}
           className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
             activeTab === 'invoices' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
           }`}
@@ -1967,7 +1986,7 @@ function DashboardPageContent() {
         </button>
 
         <button
-          onClick={() => setActiveTab('products')}
+          onClick={() => startTransition(() => setActiveTab('products'))}
           className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
             activeTab === 'products' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
           }`}
@@ -1978,7 +1997,7 @@ function DashboardPageContent() {
 
         {user.role === 'Administrator' && (
           <button
-            onClick={() => setActiveTab('settings')}
+            onClick={() => startTransition(() => setActiveTab('settings'))}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
               activeTab === 'settings' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
             }`}
@@ -2080,7 +2099,7 @@ function DashboardPageContent() {
         />
       )}
       <EventListeners
-        setActiveTab={setActiveTab}
+        setActiveTab={(val) => startTransition(() => setActiveTab(val))}
         setSelectedInvoiceNo={setSelectedInvoiceNo}
         setSelectedInvoiceType={setSelectedInvoiceType}
         setShowInvoiceDetailsModal={setShowInvoiceDetailsModal}

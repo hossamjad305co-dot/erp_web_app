@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useLoading } from './loading-provider';
 import { TableSkeleton } from './skeletons';
 import { Search, Calendar, User, Eye, Printer, FileSpreadsheet, Filter, CheckCircle2, AlertCircle, HelpCircle } from 'lucide-react';
 
@@ -30,6 +31,7 @@ interface SalesRegisterProps {
 
 export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterProps) {
   const { locale, t } = useTranslation();
+  const { registerLoadingTask } = useLoading();
   const [registerType, setRegisterType] = useState<'Sales' | 'Purchase'>(initialType);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(false);
@@ -62,6 +64,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
   }, [registerType, search, statusFilter, typeFilter, userFilter, startDate, endDate]);
 
   const fetchInvoices = async () => {
+    const resolve = registerLoadingTask('invoices-register');
     setLoading(true);
     try {
       const offset = (page - 1) * pageSize;
@@ -88,6 +91,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
       console.error(err);
     } finally {
       setLoading(false);
+      resolve();
     }
   };
 

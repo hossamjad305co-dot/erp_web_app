@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { useLoading } from './loading-provider';
 import { CheckCircle, AlertCircle, Plus, Eye, X, Printer, FileText } from 'lucide-react';
 
 interface Account {
@@ -18,6 +19,7 @@ interface Partner {
 
 export default function CashVouchers() {
   const { locale, t } = useTranslation();
+  const { registerLoadingTask } = useLoading();
   
   const [voucherType, setVoucherType] = useState<'Receipt' | 'Payment' | 'Expense'>('Receipt');
   const [cashAccounts, setCashAccounts] = useState<Account[]>([]);
@@ -96,6 +98,7 @@ export default function CashVouchers() {
   };
 
   const fetchFilterOptions = async () => {
+    const resolve = registerLoadingTask('cashbox-filters');
     try {
       const [accRes, custRes, suppRes] = await Promise.all([
         fetch('/api/accounts'),
@@ -122,6 +125,8 @@ export default function CashVouchers() {
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      resolve();
     }
   };
 
