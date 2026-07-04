@@ -45,14 +45,15 @@ class LightStreak {
   }
 
   reset() {
-    this.x = -300;
+    this.x = -350;
     this.y = Math.random() * this.canvasHeight;
-    this.length = 200 + Math.random() * 350;
-    this.speed = 5 + Math.random() * 10;
-    this.width = 1.2 + Math.random() * 2.8;
-    this.angle = (Math.random() - 0.5) * 0.12;
-    const goldHue = 36 + Math.random() * 14; 
-    this.color = `hsla(${goldHue}, 88%, 62%, ${0.08 + Math.random() * 0.22})`;
+    this.length = 250 + Math.random() * 400;
+    this.speed = 4 + Math.random() * 8;
+    this.width = 1.0 + Math.random() * 2.2;
+    this.angle = (Math.random() - 0.5) * 0.1;
+    const goldHue = 36 + Math.random() * 12;
+    // Lower ambient opacity so background streaks don't distract from the huge logo
+    this.color = `hsla(${goldHue}, 80%, 55%, ${0.04 + Math.random() * 0.12})`;
   }
 
   update() {
@@ -68,8 +69,8 @@ class LightStreak {
     ctx.beginPath();
     const grad = ctx.createLinearGradient(this.x - this.length, this.y, this.x, this.y);
     grad.addColorStop(0, 'rgba(212, 175, 55, 0)');
-    grad.addColorStop(0.75, this.color);
-    grad.addColorStop(1, 'rgba(255, 250, 230, 0.85)');
+    grad.addColorStop(0.8, this.color);
+    grad.addColorStop(1, 'rgba(255, 235, 170, 0.45)');
     ctx.strokeStyle = grad;
     ctx.lineWidth = this.width;
     ctx.moveTo(this.x - this.length, this.y);
@@ -94,6 +95,8 @@ class Particle {
   radius: number = 0;
   orbitSpeed: number = 0;
   time: number = 0;
+  // History trail coordinates for energy trails
+  history: {x: number, y: number}[] = [];
 
   constructor(w: number, h: number, tx: number, ty: number) {
     this.targetX = tx;
@@ -103,58 +106,82 @@ class Particle {
 
   reset(w: number, h: number) {
     const spawnAngle = Math.random() * Math.PI * 2;
-    const distance = 250 + Math.random() * Math.min(w, h);
+    const distance = 300 + Math.random() * Math.min(w, h);
     this.x = this.targetX + Math.cos(spawnAngle) * distance;
     this.y = this.targetY + Math.sin(spawnAngle) * distance;
     this.vx = 0;
     this.vy = 0;
-    this.size = 0.7 + Math.random() * 1.6;
-    this.alpha = 0.15 + Math.random() * 0.75;
+    this.size = 0.8 + Math.random() * 1.8;
+    this.alpha = 0.12 + Math.random() * 0.55;
     this.converged = false;
     this.angle = spawnAngle;
-    this.radius = 120 + Math.random() * 160;
-    this.orbitSpeed = (0.008 + Math.random() * 0.018) * (Math.random() > 0.5 ? 1 : -1);
-    this.time = Math.random() * 120;
-    const goldHue = 38 + Math.random() * 12;
-    this.color = `hsla(${goldHue}, 92%, 58%, `;
+    this.radius = 180 + Math.random() * 240; // wider orbit around the 3x larger logo
+    this.orbitSpeed = (0.005 + Math.random() * 0.012) * (Math.random() > 0.5 ? 1 : -1);
+    this.time = Math.random() * 100;
+    this.history = [];
+    const goldHue = 38 + Math.random() * 10;
+    this.color = `hsla(${goldHue}, 90%, 55%, `;
   }
 
   update(w: number, h: number, timeElapsed: number) {
+    // Record current position for trail effect
+    this.history.push({ x: this.x, y: this.y });
+    if (this.history.length > 6) {
+      this.history.shift();
+    }
+
     this.time += 0.01;
-    if (!this.converged && timeElapsed < 2.0) {
+
+    if (!this.converged && timeElapsed < 2.2) {
       const dx = this.targetX - this.x;
       const dy = this.targetY - this.y;
       const dist = Math.hypot(dx, dy);
       
-      const force = 0.12 + (2.0 - timeElapsed) * 0.08;
+      const force = 0.14 + (2.2 - timeElapsed) * 0.06;
       this.vx += (dx / dist) * force;
       this.vy += (dy / dist) * force;
       
-      this.vx *= 0.90;
-      this.vy *= 0.90;
+      this.vx *= 0.88;
+      this.vy *= 0.88;
       
       this.x += this.vx;
       this.y += this.vy;
 
-      if (dist < this.radius + 30) {
+      if (dist < this.radius + 20) {
         this.converged = true;
         this.angle = Math.atan2(this.y - this.targetY, this.x - this.targetX);
       }
     } else {
       this.angle += this.orbitSpeed;
-      const currentRadius = this.radius + Math.sin(this.time * 0.5) * 20;
+      const currentRadius = this.radius + Math.sin(this.time * 0.4) * 25;
       
       const targetOrbitX = this.targetX + Math.cos(this.angle) * currentRadius;
       const targetOrbitY = this.targetY + Math.sin(this.angle) * currentRadius;
 
-      this.x += (targetOrbitX - this.x) * 0.04;
-      this.y += (targetOrbitY - this.y) * 0.04;
+      // Smooth orbit floating movement
+      this.x += (targetOrbitX - this.x) * 0.03;
+      this.y += (targetOrbitY - this.y) * 0.03;
 
-      this.alpha = 0.25 + Math.abs(Math.sin(this.time)) * 0.5;
+      this.alpha = 0.15 + Math.abs(Math.sin(this.time)) * 0.45;
     }
   }
 
   draw(ctx: CanvasRenderingContext2D) {
+    // Render fading energy trail
+    if (this.history.length > 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(this.history[0].x, this.history[0].y);
+      for (let i = 1; i < this.history.length; i++) {
+        ctx.lineTo(this.history[i].x, this.history[i].y);
+      }
+      ctx.strokeStyle = this.color + (this.alpha * 0.22) + ')';
+      ctx.lineWidth = this.size * 0.7;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Render particle head
     ctx.save();
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
@@ -167,7 +194,7 @@ class Particle {
 export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
   const { locale } = useTranslation();
   const [showSlowText, setShowSlowText] = useState(false);
-  const [introFinished, setIntroFinished] = useState(false);
+  const [animationPhase, setAnimationPhase] = useState<'intro' | 'float'>('intro');
   
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -176,34 +203,36 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
   const particlesRef = useRef<Particle[]>([]);
   const timeElapsedRef = useRef<number>(0);
 
-  // Slow text warning timer
+  // Animation timeline phase switcher
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let slowTextTimer: NodeJS.Timeout;
+    let floatPhaseTimer: NodeJS.Timeout;
+
     if (isVisible) {
       setShowSlowText(false);
-      setIntroFinished(false);
+      setAnimationPhase('intro');
       timeElapsedRef.current = 0;
       
-      timer = setTimeout(() => {
+      slowTextTimer = setTimeout(() => {
         setShowSlowText(true);
       }, 2500);
 
-      // Transition to idle breathing animations after intro sequence completes
-      const introTimer = setTimeout(() => {
-        setIntroFinished(true);
-      }, 3000);
+      // Shift to continuous float and breath cycles on completion
+      floatPhaseTimer = setTimeout(() => {
+        setAnimationPhase('float');
+      }, 2800);
 
       return () => {
-        clearTimeout(timer);
-        clearTimeout(introTimer);
+        clearTimeout(slowTextTimer);
+        clearTimeout(floatPhaseTimer);
       };
     } else {
       setShowSlowText(false);
-      setIntroFinished(false);
+      setAnimationPhase('intro');
     }
   }, [isVisible]);
 
-  // Initialize and run HTML5 Canvas Animation Loop
+  // Canvas Animation loop
   useEffect(() => {
     if (!isVisible) {
       if (animationFrameRef.current) {
@@ -228,26 +257,23 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
     const tx = canvas.width / 2;
     const ty = canvas.height / 2;
 
-    // Seed streaks and particles
-    streaksRef.current = Array.from({ length: 6 }, () => new LightStreak(canvas.width, canvas.height));
-    particlesRef.current = Array.from({ length: 110 }, () => new Particle(canvas.width, canvas.height, tx, ty));
+    // Seed background elements
+    streaksRef.current = Array.from({ length: 5 }, () => new LightStreak(canvas.width, canvas.height));
+    particlesRef.current = Array.from({ length: 90 }, () => new Particle(canvas.width, canvas.height, tx, ty));
 
     const startTime = Date.now();
 
     const loop = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       
-      // Update elapsed time (in seconds)
       const elapsed = (Date.now() - startTime) / 1000;
       timeElapsedRef.current = elapsed;
 
-      // Draw light streaks sweeping across the background
       streaksRef.current.forEach(s => {
         s.update();
         s.draw(ctx);
       });
 
-      // Draw converging / orbiting energy particles
       particlesRef.current.forEach(p => {
         p.update(canvas.width, canvas.height, elapsed);
         p.draw(ctx);
@@ -269,21 +295,21 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
 
   return (
     <div
-      className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#05070a] transition-all duration-500 ease-in-out select-none overflow-hidden ${
+      className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#030508] transition-all duration-500 ease-in-out select-none overflow-hidden ${
         isVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
       style={{ willChange: 'opacity' }}
     >
-      {/* Premium CSS Keyframes Inlined to prevent styles compilation mismatches */}
+      {/* Inline styles for custom GPU accelerated keyframe transformations */}
       <style>{`
         @keyframes drawStroke {
           0% {
             stroke-dashoffset: 3000;
             opacity: 0;
           }
-          15% {
+          10% {
             opacity: 1;
-            filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.8));
+            filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.95));
           }
           85% {
             stroke-dashoffset: 0;
@@ -291,7 +317,7 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
           }
           100% {
             stroke-dashoffset: 0;
-            opacity: 0.15;
+            opacity: 0.12;
           }
         }
 
@@ -302,21 +328,21 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
           }
           100% {
             opacity: 1;
-            filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.55)) drop-shadow(0 0 5px rgba(212, 175, 55, 0.35));
+            filter: drop-shadow(0 0 25px rgba(212, 175, 55, 0.65)) drop-shadow(0 0 6px rgba(212, 175, 55, 0.4));
           }
         }
 
         @keyframes fadeInBloom {
           0% {
             opacity: 0;
-            transform: scale(0.75);
+            transform: scale(0.7);
           }
           50% {
-            opacity: 0.7;
-            transform: scale(1.1);
+            opacity: 0.65;
+            transform: scale(1.15);
           }
           100% {
-            opacity: 0.25;
+            opacity: 0.22;
             transform: scale(1.0);
           }
         }
@@ -326,12 +352,12 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
             stroke-dashoffset: 1200;
             opacity: 0;
           }
-          60% {
-            opacity: 0.4;
+          50% {
+            opacity: 0.45;
           }
           100% {
             stroke-dashoffset: 0;
-            opacity: 0.65;
+            opacity: 0.55;
           }
         }
 
@@ -344,14 +370,50 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
           }
         }
 
-        @keyframes logoBreath {
+        /* Cinematic Logo Intro Sequence (Zoom + Tilt reveal) */
+        @keyframes cinematicIntro {
+          0% {
+            transform: scale(0.68) translateY(35px) rotate(-2.5deg);
+            opacity: 0;
+            filter: drop-shadow(0 0 0 rgba(212, 175, 55, 0)) blur(12px);
+          }
+          15% {
+            opacity: 1;
+            filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.35)) blur(0px);
+          }
+          75% {
+            transform: scale(1.015) translateY(-5px) rotate(0.4deg);
+          }
+          100% {
+            transform: scale(1.0) translateY(0px) rotate(0deg);
+          }
+        }
+
+        /* Continuous Premium Float + Breathing Animation */
+        @keyframes cinematicFloat {
           0%, 100% {
-            transform: scale(1);
-            filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.45));
+            transform: scale(1.0) translateY(0px) rotate(0deg);
+            filter: drop-shadow(0 0 25px rgba(212, 175, 55, 0.5));
           }
           50% {
-            transform: scale(1.018);
-            filter: drop-shadow(0 0 25px rgba(212, 175, 55, 0.7));
+            transform: scale(1.032) translateY(-14px) rotate(1.2deg);
+            filter: drop-shadow(0 0 40px rgba(212, 175, 55, 0.8)) drop-shadow(0 0 10px rgba(212, 175, 55, 0.4));
+          }
+        }
+
+        /* Slanting Metallic Light Sweep Reflection */
+        @keyframes metallicSweep {
+          0% {
+            transform: translate3d(-150%, 0, 0) rotate(22deg);
+          }
+          30% {
+            transform: translate3d(-150%, 0, 0) rotate(22deg);
+          }
+          70% {
+            transform: translate3d(200%, 0, 0) rotate(22deg);
+          }
+          100% {
+            transform: translate3d(200%, 0, 0) rotate(22deg);
           }
         }
 
@@ -361,55 +423,65 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
         }
 
         .animate-draw-stroke {
-          animation: drawStroke 2.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+          animation: drawStroke 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         .animate-fade-fill {
-          animation: fadeInFill 1.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+          animation: fadeInFill 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         .animate-ring {
           stroke-dasharray: 1200;
           stroke-dashoffset: 1200;
           transform-origin: center;
-          animation: drawRing 2s cubic-bezier(0.25, 1, 0.5, 1) forwards, rotateRing 25s linear infinite;
+          animation: drawRing 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards, rotateRing 28s linear infinite;
         }
 
         .animate-bloom {
-          animation: fadeInBloom 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+          animation: fadeInBloom 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        .animate-breath {
-          animation: logoBreath 3.5s ease-in-out infinite;
+        .animate-cinematic-intro {
+          animation: cinematicIntro 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
           transform-origin: center;
+        }
+
+        .animate-cinematic-float {
+          animation: cinematicFloat 4.2s ease-in-out infinite;
+          transform-origin: center;
+        }
+
+        .animate-sweep {
+          animation: metallicSweep 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         }
       `}</style>
 
-      {/* GPU Accelerated Particle Canvas */}
+      {/* Background canvas for light streaks and energy particles */}
       <canvas
         ref={canvasRef}
         className="absolute inset-0 pointer-events-none z-0"
         style={{ transform: 'translate3d(0,0,0)' }}
       />
 
-      {/* Centered Premium Animation Content */}
-      <div className="flex flex-col items-center gap-8 text-center relative z-10 max-w-lg px-4">
-        {/* Large Logo & Circle Ring Container (Responsive clamp matches 40-50% height) */}
+      {/* Main Container, perfectly centered */}
+      <div className="flex flex-col items-center justify-center text-center relative z-10 w-full h-full max-w-7xl px-4">
+        
+        {/* Large Centered Logo Wrapper (3x scale, occupying 45-60% of screen height) */}
         <div 
-          className={`h-[clamp(280px,45vh,480px)] w-[clamp(280px,45vh,480px)] flex items-center justify-center relative ${
-            introFinished ? 'animate-breath' : ''
+          className={`h-[clamp(350px,52vh,620px)] w-[clamp(350px,52vh,620px)] flex items-center justify-center relative ${
+            animationPhase === 'intro' ? 'animate-cinematic-intro' : 'animate-cinematic-float'
           }`}
-          style={{ willChange: 'transform' }}
+          style={{ willChange: 'transform, filter' }}
         >
-          {/* Radial Bloom Glow Background */}
+          {/* Radial Backlight Bloom */}
           {isVisible && (
             <div
-              className="absolute inset-4 rounded-full bg-yellow-500/10 blur-3xl pointer-events-none z-0 animate-bloom"
-              style={{ animationDelay: '1.2s' }}
+              className="absolute inset-8 rounded-full bg-yellow-500/10 blur-3xl pointer-events-none z-0 animate-bloom"
+              style={{ animationDelay: '1.0s' }}
             />
           )}
 
-          {/* SVG Vector Logo with Outlines + Fills */}
+          {/* SVG Vector Logo with Outlines + Fills + Metallic Sweeps */}
           <svg
             version="1.0"
             xmlns="http://www.w3.org/2000/svg"
@@ -418,55 +490,95 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
             className="w-full h-full select-none pointer-events-none relative z-10"
           >
             <defs>
+              {/* Gold gradient for logo fill */}
               <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#ffea9f" />
                 <stop offset="35%" stopColor="#d4af37" />
                 <stop offset="70%" stopColor="#aa7c11" />
                 <stop offset="100%" stopColor="#805b00" />
               </linearGradient>
+
+              {/* Slanted reflection bar gradient */}
+              <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(255, 215, 0, 0)" />
+                <stop offset="30%" stopColor="rgba(255, 215, 0, 0)" />
+                <stop offset="50%" stopColor="rgba(255, 255, 255, 0.88)" />
+                <stop offset="70%" stopColor="rgba(255, 215, 0, 0)" />
+                <stop offset="100%" stopColor="rgba(255, 215, 0, 0)" />
+              </linearGradient>
+
+              {/* Precise Vector clipping mask matching the logo shape */}
+              <clipPath id="logoClip">
+                <g transform="translate(0,1254) scale(0.1,-0.1)">
+                  {LOGO_PATHS.map((pathStr, index) => (
+                    <path key={`clip-path-${index}`} d={pathStr} />
+                  ))}
+                </g>
+              </clipPath>
             </defs>
 
+            {/* Step 1: Outlines write-on effect */}
             <g transform="translate(0,1254) scale(0.1,-0.1)">
               {isVisible && LOGO_PATHS.map((pathStr, index) => (
-                <React.Fragment key={`logo-frag-${index}`}>
-                  {/* Drawing Stroke Line Outline */}
-                  <path
-                    d={pathStr}
-                    fill="none"
-                    stroke="url(#goldGradient)"
-                    strokeWidth="14"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="logo-stroke-path animate-draw-stroke"
-                    style={{
-                      animationDelay: `${index * 0.06}s`,
-                      willChange: 'stroke-dashoffset, opacity',
-                    }}
-                  />
-                  
-                  {/* Fade-in Gold Fill */}
-                  <path
-                    d={pathStr}
-                    fill="url(#goldGradient)"
-                    stroke="none"
-                    className="animate-fade-fill"
-                    style={{
-                      animationDelay: '1.8s',
-                      willChange: 'opacity',
-                    }}
-                  />
-                </React.Fragment>
+                <path
+                  key={`stroke-${index}`}
+                  d={pathStr}
+                  fill="none"
+                  stroke="url(#goldGradient)"
+                  strokeWidth="15"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="logo-stroke-path animate-draw-stroke"
+                  style={{
+                    animationDelay: `${index * 0.05}s`,
+                    willChange: 'stroke-dashoffset, opacity',
+                  }}
+                />
               ))}
             </g>
+
+            {/* Step 2: Fade-in solid fills */}
+            <g transform="translate(0,1254) scale(0.1,-0.1)">
+              {isVisible && LOGO_PATHS.map((pathStr, index) => (
+                <path
+                  key={`fill-${index}`}
+                  d={pathStr}
+                  fill="url(#goldGradient)"
+                  stroke="none"
+                  className="animate-fade-fill"
+                  style={{
+                    animationDelay: '1.5s',
+                    willChange: 'opacity',
+                  }}
+                />
+              ))}
+            </g>
+
+            {/* Step 3: Metallic reflections sweeping across the logo shape */}
+            {isVisible && (
+              <g clipPath="url(#logoClip)">
+                <rect
+                  x="-150%"
+                  y="-50%"
+                  width="120%"
+                  height="200%"
+                  fill="url(#sweepGrad)"
+                  className="animate-sweep"
+                  style={{
+                    willChange: 'transform',
+                  }}
+                />
+              </g>
+            )}
           </svg>
 
-          {/* Glowing Energy Ring circling the logo */}
+          {/* Rotating circular gold energy ring */}
           {isVisible && (
             <svg className="absolute w-[114%] h-[114%] inset-[-7%] pointer-events-none z-20">
               <defs>
                 <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="rgba(212, 175, 55, 0)" />
-                  <stop offset="50%" stopColor="rgba(255, 234, 159, 0.85)" />
+                  <stop offset="50%" stopColor="rgba(255, 238, 170, 0.75)" />
                   <stop offset="100%" stopColor="rgba(212, 175, 55, 0)" />
                 </linearGradient>
               </defs>
@@ -476,10 +588,10 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
                 r="45%"
                 fill="none"
                 stroke="url(#ringGradient)"
-                strokeWidth="2"
+                strokeWidth="1.8"
                 className="animate-ring"
                 style={{
-                  animationDelay: '1.6s',
+                  animationDelay: '1.4s',
                   willChange: 'stroke-dashoffset, opacity',
                 }}
               />
@@ -487,16 +599,17 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
           )}
         </div>
 
-        {/* Dynamic Slow Data Loading Warning Label */}
-        <div className="h-6 mt-4 flex items-center justify-center relative z-20">
+        {/* Slow Data Load Info Message */}
+        <div className="absolute bottom-12 h-6 flex items-center justify-center z-20">
           <span 
-            className={`text-sm font-semibold tracking-wide text-amber-100/50 uppercase animate-pulse transition-opacity duration-500 ${
+            className={`text-xs font-semibold tracking-wider text-amber-200/40 uppercase animate-pulse transition-opacity duration-500 ${
               showSlowText ? 'opacity-100' : 'opacity-0'
             }`}
           >
             {locale === 'ar' ? 'جاري تحميل البيانات... الرجاء الانتظار' : 'Loading data... Please wait'}
           </span>
         </div>
+
       </div>
     </div>
   );
