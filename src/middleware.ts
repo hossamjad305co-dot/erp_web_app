@@ -36,7 +36,8 @@ export function middleware(req: NextRequest) {
     host !== '127.0.0.1:3000' &&
     host !== 'erp-web-app-8jyb.vercel.app' &&
     !host.includes('localhost') &&
-    !host.includes('127.0.0.1')
+    !host.includes('127.0.0.1') &&
+    !host.endsWith('.vercel.app')
   ) {
     const newUrl = new URL(
       pathname + req.nextUrl.search,
