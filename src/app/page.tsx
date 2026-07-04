@@ -1333,11 +1333,11 @@ function DashboardPageContent() {
 
         {/* Central Workspace Tab Router */}
         <div key={activeTab} className="flex-1 p-6 overflow-y-auto scrollbar animate-pageTransition relative">
-          {isLoading && variant === 'content' ? (
+          {isLoading && variant === 'content' && (
             <LoadingOverlay variant="content" isVisible={true} />
-          ) : (
-            <>
-              {activeTab === 'dashboard' && <DashboardKPIs />}
+          )}
+          <div style={{ display: isLoading && variant === 'content' ? 'none' : 'block' }}>
+            {activeTab === 'dashboard' && <DashboardKPIs />}
           {activeTab === 'accounts' && <AccountsTree onViewLedger={(code) => { setLedgerAccountCode(code); setActiveTab('reports'); }} />}
           {activeTab === 'journals' && <JournalEntry />}
           {activeTab === 'invoices' && (
@@ -1966,8 +1966,7 @@ function DashboardPageContent() {
             </div>
             )
           )}
-            </>
-          )}
+          </div>
         </div>
       </main>
       {/* Mobile Bottom Navigation Bar */}
