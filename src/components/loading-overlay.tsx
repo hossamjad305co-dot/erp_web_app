@@ -28,28 +28,28 @@ const LOGO_PATHS = [
 ];
 
 const LOGO_ELEMENTS = LOGO_PATHS.map((d, index) => {
-  let delay = 0.1;
-  let duration = 0.6;
+  let delay = 0.05;
+  let duration = 0.5;
 
-  if (index === 9) { delay = 0.1; duration = 0.6; }
-  else if (index === 10) { delay = 0.2; duration = 0.6; }
-  else if (index === 1) { delay = 0.3; duration = 0.7; }
-  else if (index === 2) { delay = 0.4; duration = 0.7; }
+  if (index === 9) { delay = 0.05; duration = 0.5; }
+  else if (index === 10) { delay = 0.1; duration = 0.5; }
+  else if (index === 1) { delay = 0.15; duration = 0.6; }
+  else if (index === 2) { delay = 0.2; duration = 0.6; }
   
-  else if (index === 5) { delay = 0.9; duration = 0.6; }
-  else if (index === 0) { delay = 1.1; duration = 0.4; }
-  else if (index === 8) { delay = 1.3; duration = 0.6; }
+  else if (index === 5) { delay = 0.7; duration = 0.5; }
+  else if (index === 0) { delay = 0.85; duration = 0.3; }
+  else if (index === 8) { delay = 0.95; duration = 0.5; }
   
-  else if (index === 6) { delay = 1.5; duration = 0.4; }
-  else if (index === 7) { delay = 1.6; duration = 0.4; }
-  else if (index === 11) { delay = 1.8; duration = 0.3; }
-  else if (index === 12) { delay = 1.9; duration = 0.3; }
-  else if (index === 13) { delay = 2.0; duration = 0.3; }
-  else if (index === 14) { delay = 2.1; duration = 0.3; }
-  else if (index === 15) { delay = 2.2; duration = 0.3; }
+  else if (index === 6) { delay = 1.1; duration = 0.3; }
+  else if (index === 7) { delay = 1.2; duration = 0.3; }
+  else if (index === 11) { delay = 1.3; duration = 0.3; }
+  else if (index === 12) { delay = 1.4; duration = 0.3; }
+  else if (index === 13) { delay = 1.5; duration = 0.3; }
+  else if (index === 14) { delay = 1.6; duration = 0.3; }
+  else if (index === 15) { delay = 1.7; duration = 0.3; }
 
-  else if (index === 3) { delay = 2.4; duration = 0.4; }
-  else if (index === 4) { delay = 2.5; duration = 0.4; }
+  else if (index === 3) { delay = 1.85; duration = 0.3; }
+  else if (index === 4) { delay = 1.95; duration = 0.3; }
 
   return { d, delay, duration };
 });
@@ -76,14 +76,15 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
 
   if (!isVisible) return null;
 
+  // Adapt container styles exactly to active CSS theme variables to reflect light/dark changes instantly
   const overlayBg = isFullscreen 
-    ? "bg-[#030508]" 
-    : "bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl";
+    ? "bg-[var(--bg-base)]" 
+    : "bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl shadow-md";
 
-  // Lock sizes to prevent layout shift or content shaking
+  // Lock height of content mode loader to match the tab viewport exactly, stopping scrollbar shifting/jitter
   const containerClasses = isFullscreen
     ? "fixed inset-0 z-[99999] w-full h-full flex flex-col items-center justify-center transition-opacity duration-300"
-    : "relative w-full min-h-[580px] h-full flex flex-col items-center justify-center p-6 transition-opacity duration-300";
+    : "relative w-full min-h-[calc(100vh-180px)] h-full flex flex-col items-center justify-center p-6 transition-opacity duration-300";
 
   return (
     <div
@@ -94,18 +95,9 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
         @keyframes drawStroke {
           0% {
             stroke-dashoffset: 3000;
-            opacity: 0;
-          }
-          10% {
-            opacity: 1;
-          }
-          95% {
-            stroke-dashoffset: 0;
-            opacity: 1;
           }
           100% {
             stroke-dashoffset: 0;
-            opacity: 0.15;
           }
         }
 
@@ -118,29 +110,14 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
           }
         }
 
-        @keyframes simpleFadeIn {
+        @keyframes logoFadeIn {
           from { opacity: 0; }
           to { opacity: 1; }
         }
 
-        @keyframes metallicSweep {
-          0% {
-            transform: translate3d(-150%, 0, 0) rotate(22deg);
-          }
-          30% {
-            transform: translate3d(-150%, 0, 0) rotate(22deg);
-          }
-          70% {
-            transform: translate3d(150%, 0, 0) rotate(22deg);
-          }
-          100% {
-            transform: translate3d(150%, 0, 0) rotate(22deg);
-          }
-        }
-
-        @keyframes simplePulse {
-          0%, 100% { opacity: 0.18; }
-          50% { opacity: 0.32; }
+        @keyframes subtlePulse {
+          0%, 100% { opacity: 0.15; }
+          50% { opacity: 0.28; }
         }
 
         .logo-stroke-path {
@@ -149,29 +126,24 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
         }
 
         .animate-draw-stroke {
-          animation: drawStroke 1.9s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+          animation: drawStroke 1.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
         }
 
         .animate-fade-fill {
-          animation: fadeInFill 1.0s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+          animation: fadeInFill 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
         }
 
         .animate-logo-container {
-          animation: simpleFadeIn 0.4s ease-out forwards;
-          transform: translateZ(0); /* GPU acceleration hint */
-        }
-
-        .animate-sweep {
-          animation: metallicSweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-          transform-origin: center;
+          animation: logoFadeIn 0.3s ease-out forwards;
+          transform: translateZ(0); /* Force GPU composite */
         }
 
         .animate-subtle-pulse {
-          animation: simplePulse 3s ease-in-out infinite;
+          animation: subtlePulse 4s ease-in-out infinite;
         }
       `}</style>
 
-      {/* Main logo wrapper with hardware acceleration and fixed dimensions */}
+      {/* Centered static logo container - locked bounds, no rotation/shaking motion */}
       <div 
         className={`flex items-center justify-center relative animate-logo-container ${
           isFullscreen 
@@ -180,14 +152,13 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
         }`}
         style={{ willChange: 'opacity' }}
       >
-        {/* Soft Ambient Glow - opacity changes only */}
+        {/* Soft Ambient Glow adapting to active primary theme color */}
         <div
-          className={`absolute rounded-full bg-yellow-500/10 blur-3xl pointer-events-none z-0 animate-subtle-pulse ${
-            isFullscreen ? 'inset-8' : 'inset-12'
-          }`}
+          className="absolute rounded-full bg-[var(--color-primary)] opacity-10 blur-3xl pointer-events-none z-0 animate-subtle-pulse inset-12"
+          style={{ mixBlendMode: 'plus-lighter' }}
         />
 
-        {/* SVG Vector Logo with gold-to-green gradient fills */}
+        {/* SVG Vector Logo with primary/secondary theme gradient fills */}
         <svg
           version="1.0"
           xmlns="http://www.w3.org/2000/svg"
@@ -196,29 +167,12 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
           className="w-full h-full select-none pointer-events-none relative z-10"
         >
           <defs>
-            {/* Branded gold-to-green primary gradient */}
-            <linearGradient id="goldGreenGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#d4af37" />
-              <stop offset="60%" stopColor="#d4af37" />
+            {/* Gradient bound to active theme primary & secondary variables */}
+            <linearGradient id="themeLoaderGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="var(--color-secondary, #f59e0b)" />
+              <stop offset="50%" stopColor="var(--color-secondary, #f59e0b)" />
               <stop offset="100%" stopColor="var(--color-primary, #14b8a6)" />
             </linearGradient>
-
-            {/* Shimmer light sweep with gold and teal accents */}
-            <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="rgba(20, 184, 166, 0)" />
-              <stop offset="35%" stopColor="rgba(212, 175, 55, 0)" />
-              <stop offset="50%" stopColor="rgba(255, 255, 255, 0.95)" />
-              <stop offset="65%" stopColor="var(--color-primary, #14b8a6)" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="var(--color-primary, #14b8a6)" stopOpacity="0" />
-            </linearGradient>
-
-            <clipPath id="logoClip">
-              <g transform="translate(0,1254) scale(0.1,-0.1)">
-                {LOGO_PATHS.map((pathStr, index) => (
-                  <path key={`clip-path-${index}`} d={pathStr} />
-                ))}
-              </g>
-            </clipPath>
           </defs>
 
           {/* Outlines drawn progressively one by one */}
@@ -228,7 +182,7 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
                 key={`stroke-${index}`}
                 d={elem.d}
                 fill="none"
-                stroke="url(#goldGreenGradient)"
+                stroke="url(#themeLoaderGradient)"
                 strokeWidth="15"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -242,45 +196,30 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
             ))}
           </g>
 
-          {/* Fills fade-in at the end of drawing sequence */}
+          {/* Solid fill reveals once the lines finish drawing */}
           <g transform="translate(0,1254) scale(0.1,-0.1)">
             {LOGO_ELEMENTS.map((elem, index) => (
               <path
                 key={`fill-${index}`}
                 d={elem.d}
-                fill="url(#goldGreenGradient)"
+                fill="url(#themeLoaderGradient)"
                 stroke="none"
                 className="animate-fade-fill"
                 style={{
-                  animationDelay: '2.4s', // Trigger fade in after stroke animations progress
+                  animationDelay: '1.9s',
                   willChange: 'opacity',
                 }}
               />
             ))}
           </g>
-
-          {/* Slanted metallic sweep shimmers */}
-          <g clipPath="url(#logoClip)">
-            <rect
-              x="-150%"
-              y="-50%"
-              width="120%"
-              height="200%"
-              fill="url(#sweepGrad)"
-              className="animate-sweep"
-              style={{
-                willChange: 'transform',
-              }}
-            />
-          </g>
         </svg>
       </div>
 
-      {/* Slow warning label (strictly opacity-only pulse) */}
+      {/* Warning message (strictly static opacity transition) */}
       {isFullscreen && showSlowText && (
         <div className="absolute bottom-12 h-6 flex items-center justify-center z-20">
           <span 
-            className="text-xs font-semibold tracking-wider text-amber-200/40 uppercase animate-pulse"
+            className="text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase animate-pulse"
           >
             {locale === 'ar' ? 'جاري تحميل البيانات... الرجاء الانتظار' : 'Loading data... Please wait'}
           </span>
