@@ -7,6 +7,7 @@ import { useTranslation } from '@/components/rtl-provider';
 import { useTheme } from '@/components/theme-provider';
 import { useToast, ToastProvider } from '@/components/toast-provider';
 import { useLoading } from '@/components/loading-provider';
+import LoadingOverlay from '@/components/loading-overlay';
 import { DirectorySkeleton } from '@/components/skeletons';
 import { 
   LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
@@ -101,7 +102,7 @@ function DashboardPageContent() {
   const { locale, setLocale, t } = useTranslation();
   const { refreshTheme } = useTheme();
   const { showToast } = useToast();
-  const { registerLoadingTask, startTransition } = useLoading();
+  const { registerLoadingTask, startTransition, isLoading, variant } = useLoading();
   const initialLoadRef = useRef<(() => void) | null>(null);
   
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -1331,8 +1332,12 @@ function DashboardPageContent() {
         </header>
 
         {/* Central Workspace Tab Router */}
-        <div key={activeTab} className="flex-1 p-6 overflow-y-auto scrollbar animate-pageTransition">
-          {activeTab === 'dashboard' && <DashboardKPIs />}
+        <div key={activeTab} className="flex-1 p-6 overflow-y-auto scrollbar animate-pageTransition relative">
+          {isLoading && variant === 'content' ? (
+            <LoadingOverlay variant="content" isVisible={true} />
+          ) : (
+            <>
+              {activeTab === 'dashboard' && <DashboardKPIs />}
           {activeTab === 'accounts' && <AccountsTree onViewLedger={(code) => { setLedgerAccountCode(code); setActiveTab('reports'); }} />}
           {activeTab === 'journals' && <JournalEntry />}
           {activeTab === 'invoices' && (
@@ -1960,6 +1965,8 @@ function DashboardPageContent() {
               )}
             </div>
             )
+          )}
+            </>
           )}
         </div>
       </main>

@@ -5,14 +5,18 @@ import LoadingOverlay from './loading-overlay';
 
 interface LoadingContextType {
   isLoading: boolean;
-  showLoading: () => void;
+  variant: 'fullscreen' | 'content';
+  setVariant: (v: 'fullscreen' | 'content') => void;
+  showLoading: (v?: 'fullscreen' | 'content') => void;
   hideLoading: () => void;
   startTransition: (cb: () => void) => void;
-  registerLoadingTask: (id?: string) => () => void;
+  registerLoadingTask: (id?: string, v?: 'fullscreen' | 'content') => () => void;
 }
 
 const LoadingContext = createContext<LoadingContextType>({
   isLoading: false,
+  variant: 'fullscreen',
+  setVariant: () => {},
   showLoading: () => {},
   hideLoading: () => {},
   startTransition: () => {},
@@ -24,10 +28,12 @@ export const useLoading = () => useContext(LoadingContext);
 export const LoadingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
+  const [variant, setVariant] = useState<'fullscreen' | 'content'>('fullscreen');
   const activeTasks = useRef(0);
   const transitionTimer = useRef<NodeJS.Timeout | null>(null);
 
-  const showLoading = () => {
+  const showLoading = (v: 'fullscreen' | 'content' = 'fullscreen') => {
+    setVariant(v);
     activeTasks.current += 1;
     setIsLoading(true);
     setShouldRender(true);
@@ -40,22 +46,24 @@ export const LoadingProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
-  // Effect to clean up/unmount the overlay DOM element when fade-out finishes
   useEffect(() => {
     if (!isLoading && shouldRender) {
       const timer = setTimeout(() => {
         if (activeTasks.current === 0) {
           setShouldRender(false);
         }
-      }, 600); // Wait for the 500ms CSS fade-out transition to complete
+      }, 600); // Allow fade-out transition to complete
       return () => clearTimeout(timer);
     }
   }, [isLoading, shouldRender]);
 
-  const registerLoadingTask = (id?: string) => {
+  const registerLoadingTask = (id?: string, v: 'fullscreen' | 'content' = 'content') => {
+    // If we register a task during active navigation/data fetching, set target variant
+    setVariant(v);
     activeTasks.current += 1;
     setIsLoading(true);
     setShouldRender(true);
+    
     let resolved = false;
     return () => {
       if (!resolved) {
@@ -66,11 +74,12 @@ export const LoadingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const startTransition = (cb: () => void) => {
-    // Register a transition task to keep the loader active
-    const resolveTransition = registerLoadingTask('transition');
+    // Ensure we trigger content variant for navigation/tab switches
+    setVariant('content');
+    const resolveTransition = registerLoadingTask('transition', 'content');
     cb();
     
-    // Give 350ms for the component to render, mount, and register its own loading tasks
+    // Give 350ms for the target page components to mount and register their fetch tasks
     if (transitionTimer.current) clearTimeout(transitionTimer.current);
     transitionTimer.current = setTimeout(() => {
       resolveTransition();
@@ -78,9 +87,17 @@ export const LoadingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   return (
-    <LoadingContext.Provider value={{ isLoading, showLoading, hideLoading, startTransition, registerLoadingTask }}>
+    <LoadingContext.Provider value={{ 
+      isLoading, 
+      variant, 
+      setVariant, 
+      showLoading, 
+      hideLoading, 
+      startTransition, 
+      registerLoadingTask 
+    }}>
       {children}
-      {shouldRender && <LoadingOverlay isVisible={isLoading} />}
+      {shouldRender && variant === 'fullscreen' && <LoadingOverlay variant="fullscreen" isVisible={isLoading} />}
     </LoadingContext.Provider>
   );
 };
