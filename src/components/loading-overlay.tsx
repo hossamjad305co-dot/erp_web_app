@@ -76,12 +76,12 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
 
   if (!isVisible) return null;
 
-  // Adapt container styles exactly to active CSS theme variables to reflect light/dark changes instantly
+  // Fully bound to active CSS variables for dynamic settings sync (light/dark transitions)
   const overlayBg = isFullscreen 
     ? "bg-[var(--bg-base)]" 
-    : "bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl shadow-md";
+    : "bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl shadow-lg";
 
-  // Lock height of content mode loader to match the tab viewport exactly, stopping scrollbar shifting/jitter
+  // Lock height of content mode loader using vh calculations to stop page layout scroll jitter
   const containerClasses = isFullscreen
     ? "fixed inset-0 z-[99999] w-full h-full flex flex-col items-center justify-center transition-opacity duration-300"
     : "relative w-full min-h-[calc(100vh-180px)] h-full flex flex-col items-center justify-center p-6 transition-opacity duration-300";
@@ -117,7 +117,25 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
 
         @keyframes subtlePulse {
           0%, 100% { opacity: 0.15; }
-          50% { opacity: 0.28; }
+          50% { opacity: 0.32; }
+        }
+
+        @keyframes metallicSweep {
+          0% {
+            transform: translate3d(-150%, 0, 0);
+          }
+          100% {
+            transform: translate3d(150%, 0, 0);
+          }
+        }
+
+        @keyframes growProgress {
+          0% {
+            transform: scaleX(0);
+          }
+          100% {
+            transform: scaleX(1);
+          }
         }
 
         .logo-stroke-path {
@@ -135,24 +153,30 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
 
         .animate-logo-container {
           animation: logoFadeIn 0.3s ease-out forwards;
-          transform: translateZ(0); /* Force GPU composite */
+          transform: translateZ(0); /* Enable compositing layer */
         }
 
         .animate-subtle-pulse {
           animation: subtlePulse 4s ease-in-out infinite;
         }
+
+        .animate-sweep {
+          animation: metallicSweep 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+          animation-delay: 2.4s;
+          transform-origin: center;
+        }
       `}</style>
 
-      {/* Centered static logo container - locked bounds, no rotation/shaking motion */}
+      {/* Centered logo container - Responsive premium sizes (65% fullscreen, 50% content) */}
       <div 
         className={`flex items-center justify-center relative animate-logo-container ${
           isFullscreen 
-            ? 'h-[clamp(280px,42vh,460px)] w-[clamp(280px,42vh,460px)]' 
-            : 'h-[clamp(180px,30vh,280px)] w-[clamp(180px,30vh,280px)]'
+            ? 'h-[clamp(420px,65vh,820px)] w-[clamp(420px,65vh,820px)]' 
+            : 'h-[clamp(260px,50vh,420px)] w-[clamp(260px,50vh,420px)]'
         }`}
         style={{ willChange: 'opacity' }}
       >
-        {/* Soft Ambient Glow adapting to active primary theme color */}
+        {/* Soft Ambient Glow - opacity changes only to avoid layout shifting */}
         <div
           className="absolute rounded-full bg-[var(--color-primary)] opacity-10 blur-3xl pointer-events-none z-0 animate-subtle-pulse inset-12"
           style={{ mixBlendMode: 'plus-lighter' }}
@@ -167,12 +191,34 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
           className="w-full h-full select-none pointer-events-none relative z-10"
         >
           <defs>
-            {/* Gradient bound to active theme primary & secondary variables */}
+            {/* Dynamic primary theme color gradient */}
             <linearGradient id="themeLoaderGradient" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="var(--color-secondary, #f59e0b)" />
               <stop offset="50%" stopColor="var(--color-secondary, #f59e0b)" />
               <stop offset="100%" stopColor="var(--color-primary, #14b8a6)" />
             </linearGradient>
+
+            {/* Premium drop shadow filter using brand primary variables */}
+            <filter id="premiumThemeGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="0" stdDeviation="15" floodColor="var(--color-primary, #14b8a6)" floodOpacity="0.4" />
+            </filter>
+
+            {/* Shimmer light sweep gradient */}
+            <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(255,255,255,0)" />
+              <stop offset="45%" stopColor="rgba(255,255,255,0)" />
+              <stop offset="50%" stopColor="rgba(255,255,255,0.4)" />
+              <stop offset="55%" stopColor="rgba(255,255,255,0)" />
+              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+            </linearGradient>
+
+            <clipPath id="logoClip">
+              <g transform="translate(0,1254) scale(0.1,-0.1)">
+                {LOGO_PATHS.map((pathStr, index) => (
+                  <path key={`clip-path-${index}`} d={pathStr} />
+                ))}
+              </g>
+            </clipPath>
           </defs>
 
           {/* Outlines drawn progressively one by one */}
@@ -197,7 +243,7 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
           </g>
 
           {/* Solid fill reveals once the lines finish drawing */}
-          <g transform="translate(0,1254) scale(0.1,-0.1)">
+          <g transform="translate(0,1254) scale(0.1,-0.1)" filter="url(#premiumThemeGlow)">
             {LOGO_ELEMENTS.map((elem, index) => (
               <path
                 key={`fill-${index}`}
@@ -212,6 +258,21 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
               />
             ))}
           </g>
+
+          {/* Slanted metallic sweep shimmer clip-path */}
+          <g clipPath="url(#logoClip)">
+            <rect
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              fill="url(#sweepGrad)"
+              className="animate-sweep"
+              style={{
+                willChange: 'transform',
+              }}
+            />
+          </g>
         </svg>
       </div>
 
@@ -223,6 +284,20 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
           >
             {locale === 'ar' ? 'جاري تحميل البيانات... الرجاء الانتظار' : 'Loading data... Please wait'}
           </span>
+        </div>
+      )}
+
+      {/* Premium progress bar at the bottom, bound to var(--color-primary) theme settings */}
+      {isFullscreen && (
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-[var(--border-base)] overflow-hidden">
+          <div 
+            className="h-full bg-[var(--color-primary)]"
+            style={{
+              animation: 'growProgress 2.2s cubic-bezier(0.25, 1, 0.5, 1) forwards',
+              transformOrigin: 'left',
+              willChange: 'transform',
+            }}
+          />
         </div>
       )}
     </div>
