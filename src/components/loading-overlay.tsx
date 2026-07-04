@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useTranslation } from './rtl-provider';
+import React from 'react';
 
 interface LoadingOverlayProps {
   isVisible: boolean;
@@ -55,36 +54,17 @@ const LOGO_ELEMENTS = LOGO_PATHS.map((d, index) => {
 });
 
 export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: LoadingOverlayProps) {
-  const { locale } = useTranslation();
-  const [showSlowText, setShowSlowText] = useState(false);
   const isFullscreen = variant === 'fullscreen';
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (isVisible && isFullscreen) {
-      setShowSlowText(false);
-      timer = setTimeout(() => {
-        setShowSlowText(true);
-      }, 2500);
-    } else {
-      setShowSlowText(false);
-    }
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
-  }, [isVisible, isFullscreen]);
 
   if (!isVisible) return null;
 
   // Fully bound to active CSS variables for dynamic settings sync (light/dark transitions)
-  const overlayBg = isFullscreen 
-    ? "bg-[var(--bg-base)]" 
-    : "bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl shadow-lg";
+  const overlayBg = "bg-[var(--bg-base)]";
 
-  // Lock height of content mode loader using vh calculations to stop page layout scroll jitter
+  // Lock height of content mode loader using absolute position to not disrupt flow and occupy full panel
   const containerClasses = isFullscreen
-    ? "fixed inset-0 z-[99999] w-full h-full flex flex-col items-center justify-center transition-opacity duration-300"
-    : "relative w-full min-h-[calc(100vh-180px)] h-full flex flex-col items-center justify-center p-6 transition-opacity duration-300";
+    ? "fixed inset-0 z-[99999] w-screen h-screen flex flex-col items-center justify-center transition-opacity duration-300"
+    : "absolute inset-0 z-40 w-full h-full flex flex-col items-center justify-center p-6 transition-opacity duration-300";
 
   return (
     <div
@@ -94,7 +74,7 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
       <style>{`
         @keyframes drawStroke {
           0% {
-            stroke-dashoffset: 3000;
+            stroke-dashoffset: 1;
           }
           100% {
             stroke-dashoffset: 0;
@@ -129,18 +109,9 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
           }
         }
 
-        @keyframes growProgress {
-          0% {
-            transform: scaleX(0);
-          }
-          100% {
-            transform: scaleX(1);
-          }
-        }
-
         .logo-stroke-path {
-          stroke-dasharray: 3000;
-          stroke-dashoffset: 3000;
+          stroke-dasharray: 1;
+          stroke-dashoffset: 1;
         }
 
         .animate-draw-stroke {
@@ -148,7 +119,7 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
         }
 
         .animate-fade-fill {
-          animation: fadeInFill 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+          animation: fadeInFill 0.8s cubic-bezier(0.25, 1, 0.5, 1) both;
         }
 
         .animate-logo-container {
@@ -161,18 +132,18 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
         }
 
         .animate-sweep {
-          animation: metallicSweep 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+          animation: metallicSweep 4s cubic-bezier(0.4, 0, 0.2, 1) both infinite;
           animation-delay: 2.4s;
           transform-origin: center;
         }
       `}</style>
 
-      {/* Centered logo container - Responsive premium sizes (70% fullscreen, 55% content) */}
+      {/* Centered logo container - Responsive premium sizes (80vh fullscreen, 65% content) */}
       <div 
         className={`flex items-center justify-center relative animate-logo-container ${
           isFullscreen 
-            ? 'h-[clamp(450px,70vh,900px)] w-[clamp(450px,70vh,900px)]' 
-            : 'h-[clamp(300px,55vh,500px)] w-[clamp(300px,55vh,500px)]'
+            ? 'h-[clamp(300px,80vh,1000px)] w-[clamp(300px,80vh,1000px)] aspect-square' 
+            : 'h-[65%] w-auto max-w-[90%] aspect-square'
         }`}
         style={{ willChange: 'opacity' }}
       >
@@ -232,6 +203,7 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
                 strokeWidth="15"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                pathLength={1}
                 className="logo-stroke-path animate-draw-stroke"
                 style={{
                   animationDelay: `${elem.delay}s`,
@@ -254,6 +226,7 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
                 style={{
                   animationDelay: '1.9s',
                   willChange: 'opacity',
+                  opacity: 0,
                 }}
               />
             ))}
@@ -270,36 +243,12 @@ export default function LoadingOverlay({ isVisible, variant = 'fullscreen' }: Lo
               className="animate-sweep"
               style={{
                 willChange: 'transform',
+                transform: 'translate3d(-150%, 0, 0)',
               }}
             />
           </g>
         </svg>
       </div>
-
-      {/* Warning message (strictly static opacity transition) */}
-      {isFullscreen && showSlowText && (
-        <div className="absolute bottom-12 h-6 flex items-center justify-center z-20">
-          <span 
-            className="text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase animate-pulse"
-          >
-            {locale === 'ar' ? 'جاري تحميل البيانات... الرجاء الانتظار' : 'Loading data... Please wait'}
-          </span>
-        </div>
-      )}
-
-      {/* Premium progress bar at the bottom, bound to var(--color-primary) theme settings */}
-      {isFullscreen && (
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-[var(--border-base)] overflow-hidden">
-          <div 
-            className="h-full bg-[var(--color-primary)]"
-            style={{
-              animation: 'growProgress 2.2s cubic-bezier(0.25, 1, 0.5, 1) forwards',
-              transformOrigin: 'left',
-              willChange: 'transform',
-            }}
-          />
-        </div>
-      )}
     </div>
   );
 }
