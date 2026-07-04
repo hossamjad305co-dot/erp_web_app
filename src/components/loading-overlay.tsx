@@ -26,6 +26,62 @@ const LOGO_PATHS = [
   "M6233 3857 c-44 -92 -96 -172 -160 -250 l-40 -48 65 -97 c55 -81 136 -236 167 -317 l7 -20 9 20 c55 131 78 179 119 249 26 44 62 98 79 120 17 21 31 42 31 46 0 3 -11 17 -25 30 -53 50 -184 265 -207 339 -2 8 -23 -25 -45 -72z"
 ];
 
+// Helper to parse numerical coordinates from vector paths to track the drawing tip in Javascript
+function parsePathPoints(d: string): {x: number, y: number}[] {
+  const points: {x: number, y: number}[] = [];
+  const matches = d.match(/[-+]?[0-9]*\.?[0-9]+/g);
+  if (matches) {
+    for (let i = 0; i < matches.length - 1; i += 2) {
+      const px = parseFloat(matches[i]);
+      const py = parseFloat(matches[i+1]);
+      const svgX = px * 0.1;
+      const svgY = 1254 - (py * 0.1);
+      if (!isNaN(svgX) && !isNaN(svgY) && svgX >= 0 && svgX <= 1254 && svgY >= 0 && svgY <= 1254) {
+        points.push({ x: svgX, y: svgY });
+      }
+    }
+  }
+  return points;
+}
+
+interface LogoPathConfig {
+  d: string;
+  delay: number;
+  duration: number;
+  points: {x: number, y: number}[];
+}
+
+// Pre-calculate path delays and drawing vertices
+const LOGO_ELEMENTS: LogoPathConfig[] = LOGO_PATHS.map((d, index) => {
+  let delay = 0.2;
+  let duration = 0.8;
+
+  // Timed write-on sequence: Outer Wings -> Inner Wings -> Center Charts -> Arabic Letter strokes
+  if (index === 9) { delay = 0.2; duration = 0.8; }
+  else if (index === 10) { delay = 0.3; duration = 0.8; }
+  else if (index === 1) { delay = 0.4; duration = 0.9; }
+  else if (index === 2) { delay = 0.5; duration = 0.9; }
+  else if (index === 3) { delay = 0.9; duration = 0.6; }
+  else if (index === 4) { delay = 1.0; duration = 0.6; }
+  else if (index === 5) { delay = 1.3; duration = 0.8; }
+  else if (index === 0) { delay = 1.6; duration = 0.4; }
+  else if (index === 8) { delay = 1.8; duration = 0.8; }
+  else if (index === 6) { delay = 2.0; duration = 0.5; }
+  else if (index === 7) { delay = 2.1; duration = 0.5; }
+  else if (index === 11) { delay = 2.3; duration = 0.4; }
+  else if (index === 12) { delay = 2.4; duration = 0.4; }
+  else if (index === 13) { delay = 2.5; duration = 0.4; }
+  else if (index === 14) { delay = 2.6; duration = 0.4; }
+  else if (index === 15) { delay = 2.7; duration = 0.4; }
+
+  return {
+    d,
+    delay,
+    duration,
+    points: parsePathPoints(d)
+  };
+});
+
 class LightStreak {
   x: number = 0;
   y: number = 0;
@@ -49,11 +105,10 @@ class LightStreak {
     this.y = Math.random() * this.canvasHeight;
     this.length = 250 + Math.random() * 400;
     this.speed = 4 + Math.random() * 8;
-    this.width = 1.0 + Math.random() * 2.2;
+    this.width = 1.0 + Math.random() * 2.0;
     this.angle = (Math.random() - 0.5) * 0.1;
     const goldHue = 36 + Math.random() * 12;
-    // Lower ambient opacity so background streaks don't distract from the huge logo
-    this.color = `hsla(${goldHue}, 80%, 55%, ${0.04 + Math.random() * 0.12})`;
+    this.color = `hsla(${goldHue}, 80%, 55%, ${0.03 + Math.random() * 0.08})`;
   }
 
   update() {
@@ -70,7 +125,7 @@ class LightStreak {
     const grad = ctx.createLinearGradient(this.x - this.length, this.y, this.x, this.y);
     grad.addColorStop(0, 'rgba(212, 175, 55, 0)');
     grad.addColorStop(0.8, this.color);
-    grad.addColorStop(1, 'rgba(255, 235, 170, 0.45)');
+    grad.addColorStop(1, 'rgba(255, 235, 170, 0.4)');
     ctx.strokeStyle = grad;
     ctx.lineWidth = this.width;
     ctx.moveTo(this.x - this.length, this.y);
@@ -80,7 +135,8 @@ class LightStreak {
   }
 }
 
-class Particle {
+// Background Orbiting Particles with Fading Trails
+class BackgroundParticle {
   x: number = 0;
   y: number = 0;
   vx: number = 0;
@@ -95,7 +151,6 @@ class Particle {
   radius: number = 0;
   orbitSpeed: number = 0;
   time: number = 0;
-  // History trail coordinates for energy trails
   history: {x: number, y: number}[] = [];
 
   constructor(w: number, h: number, tx: number, ty: number) {
@@ -115,7 +170,7 @@ class Particle {
     this.alpha = 0.12 + Math.random() * 0.55;
     this.converged = false;
     this.angle = spawnAngle;
-    this.radius = 180 + Math.random() * 240; // wider orbit around the 3x larger logo
+    this.radius = 180 + Math.random() * 240; 
     this.orbitSpeed = (0.005 + Math.random() * 0.012) * (Math.random() > 0.5 ? 1 : -1);
     this.time = Math.random() * 100;
     this.history = [];
@@ -124,9 +179,8 @@ class Particle {
   }
 
   update(w: number, h: number, timeElapsed: number) {
-    // Record current position for trail effect
     this.history.push({ x: this.x, y: this.y });
-    if (this.history.length > 6) {
+    if (this.history.length > 5) {
       this.history.shift();
     }
 
@@ -158,7 +212,6 @@ class Particle {
       const targetOrbitX = this.targetX + Math.cos(this.angle) * currentRadius;
       const targetOrbitY = this.targetY + Math.sin(this.angle) * currentRadius;
 
-      // Smooth orbit floating movement
       this.x += (targetOrbitX - this.x) * 0.03;
       this.y += (targetOrbitY - this.y) * 0.03;
 
@@ -167,7 +220,6 @@ class Particle {
   }
 
   draw(ctx: CanvasRenderingContext2D) {
-    // Render fading energy trail
     if (this.history.length > 1) {
       ctx.save();
       ctx.beginPath();
@@ -181,7 +233,50 @@ class Particle {
       ctx.restore();
     }
 
-    // Render particle head
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fillStyle = this.color + this.alpha + ')';
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// Spark particles flying off the drawing pen/tip in real time
+class DrawingTipSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  alpha: number;
+  decay: number;
+  color: string;
+
+  constructor(x: number, y: number) {
+    this.x = x;
+    this.y = y;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1.2 + Math.random() * 3.2;
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+    this.size = 1.2 + Math.random() * 1.8;
+    this.alpha = 1.0;
+    this.decay = 0.02 + Math.random() * 0.04;
+    const goldHue = 38 + Math.random() * 14;
+    this.color = `hsla(${goldHue}, 100%, 65%, `;
+  }
+
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += 0.04; // slight gravity pull downwards
+    this.vx *= 0.96; // drag
+    this.vy *= 0.96;
+    this.alpha -= this.decay;
+  }
+
+  draw(ctx: CanvasRenderingContext2D) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
@@ -200,10 +295,10 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
   const animationFrameRef = useRef<number | null>(null);
   
   const streaksRef = useRef<LightStreak[]>([]);
-  const particlesRef = useRef<Particle[]>([]);
+  const bgParticlesRef = useRef<BackgroundParticle[]>([]);
+  const drawingSparksRef = useRef<DrawingTipSpark[]>([]);
   const timeElapsedRef = useRef<number>(0);
 
-  // Animation timeline phase switcher
   useEffect(() => {
     let slowTextTimer: NodeJS.Timeout;
     let floatPhaseTimer: NodeJS.Timeout;
@@ -212,15 +307,16 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
       setShowSlowText(false);
       setAnimationPhase('intro');
       timeElapsedRef.current = 0;
+      drawingSparksRef.current = [];
       
       slowTextTimer = setTimeout(() => {
         setShowSlowText(true);
       }, 2500);
 
-      // Shift to continuous float and breath cycles on completion
+      // Transition to float breathing phase after sequenced drawing completes
       floatPhaseTimer = setTimeout(() => {
         setAnimationPhase('float');
-      }, 2800);
+      }, 3100);
 
       return () => {
         clearTimeout(slowTextTimer);
@@ -257,9 +353,10 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
     const tx = canvas.width / 2;
     const ty = canvas.height / 2;
 
-    // Seed background elements
+    // Seed background particles
     streaksRef.current = Array.from({ length: 5 }, () => new LightStreak(canvas.width, canvas.height));
-    particlesRef.current = Array.from({ length: 90 }, () => new Particle(canvas.width, canvas.height, tx, ty));
+    bgParticlesRef.current = Array.from({ length: 95 }, () => new BackgroundParticle(canvas.width, canvas.height, tx, ty));
+    drawingSparksRef.current = [];
 
     const startTime = Date.now();
 
@@ -269,14 +366,42 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
       const elapsed = (Date.now() - startTime) / 1000;
       timeElapsedRef.current = elapsed;
 
+      // Draw background ambient elements
       streaksRef.current.forEach(s => {
         s.update();
         s.draw(ctx);
       });
 
-      particlesRef.current.forEach(p => {
+      bgParticlesRef.current.forEach(p => {
         p.update(canvas.width, canvas.height, elapsed);
         p.draw(ctx);
+      });
+
+      // Calculate drawing tip coordinate dynamically in screen space
+      LOGO_ELEMENTS.forEach((elem) => {
+        const progress = (elapsed - elem.delay) / elem.duration;
+        if (progress > 0 && progress < 1 && elem.points.length > 0) {
+          const ptIdx = Math.floor(progress * (elem.points.length - 1));
+          const pt = elem.points[ptIdx];
+          
+          // Re-calculate scale factor to match clamp dimensions
+          const logoSize = Math.max(350, Math.min(canvas.height * 0.52, 620));
+          const scaleFactor = logoSize / 1254;
+          
+          const screenX = tx + (pt.x - 627) * scaleFactor;
+          const screenY = ty + (pt.y - 627) * scaleFactor;
+          
+          // Spawn drawing pen sparks
+          drawingSparksRef.current.push(new DrawingTipSpark(screenX, screenY));
+          drawingSparksRef.current.push(new DrawingTipSpark(screenX, screenY));
+        }
+      });
+
+      // Update and draw pen sparks
+      drawingSparksRef.current = drawingSparksRef.current.filter(spark => {
+        spark.update();
+        spark.draw(ctx);
+        return spark.alpha > 0;
       });
 
       animationFrameRef.current = requestAnimationFrame(loop);
@@ -300,18 +425,18 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
       }`}
       style={{ willChange: 'opacity' }}
     >
-      {/* Inline styles for custom GPU accelerated keyframe transformations */}
+      {/* Inline styles for sequenced write-on triggers */}
       <style>{`
         @keyframes drawStroke {
           0% {
             stroke-dashoffset: 3000;
             opacity: 0;
           }
-          10% {
+          5% {
             opacity: 1;
-            filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.95));
+            filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.95));
           }
-          85% {
+          95% {
             stroke-dashoffset: 0;
             opacity: 1;
           }
@@ -328,7 +453,7 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
           }
           100% {
             opacity: 1;
-            filter: drop-shadow(0 0 25px rgba(212, 175, 55, 0.65)) drop-shadow(0 0 6px rgba(212, 175, 55, 0.4));
+            filter: drop-shadow(0 0 30px rgba(212, 175, 55, 0.7)) drop-shadow(0 0 8px rgba(212, 175, 55, 0.45));
           }
         }
 
@@ -370,7 +495,7 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
           }
         }
 
-        /* Cinematic Logo Intro Sequence (Zoom + Tilt reveal) */
+        /* Logo scale-up zoom and rotation intro */
         @keyframes cinematicIntro {
           0% {
             transform: scale(0.68) translateY(35px) rotate(-2.5deg);
@@ -389,7 +514,7 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
           }
         }
 
-        /* Continuous Premium Float + Breathing Animation */
+        /* Logo Float and Breathing Loop */
         @keyframes cinematicFloat {
           0%, 100% {
             transform: scale(1.0) translateY(0px) rotate(0deg);
@@ -401,7 +526,7 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
           }
         }
 
-        /* Slanting Metallic Light Sweep Reflection */
+        /* Slanting Metallic Sweep Reflection */
         @keyframes metallicSweep {
           0% {
             transform: translate3d(-150%, 0, 0) rotate(22deg);
@@ -456,7 +581,7 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
         }
       `}</style>
 
-      {/* Background canvas for light streaks and energy particles */}
+      {/* Background canvas for streaks, orbit dust, and laser sparks */}
       <canvas
         ref={canvasRef}
         className="absolute inset-0 pointer-events-none z-0"
@@ -466,14 +591,14 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
       {/* Main Container, perfectly centered */}
       <div className="flex flex-col items-center justify-center text-center relative z-10 w-full h-full max-w-7xl px-4">
         
-        {/* Large Centered Logo Wrapper (3x scale, occupying 45-60% of screen height) */}
+        {/* Centered Logo container, large 3x scale */}
         <div 
           className={`h-[clamp(350px,52vh,620px)] w-[clamp(350px,52vh,620px)] flex items-center justify-center relative ${
             animationPhase === 'intro' ? 'animate-cinematic-intro' : 'animate-cinematic-float'
           }`}
           style={{ willChange: 'transform, filter' }}
         >
-          {/* Radial Backlight Bloom */}
+          {/* Radial Backlight bloom */}
           {isVisible && (
             <div
               className="absolute inset-8 rounded-full bg-yellow-500/10 blur-3xl pointer-events-none z-0 animate-bloom"
@@ -507,7 +632,7 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
                 <stop offset="100%" stopColor="rgba(255, 215, 0, 0)" />
               </linearGradient>
 
-              {/* Precise Vector clipping mask matching the logo shape */}
+              {/* Vector clipping mask matching the logo shape */}
               <clipPath id="logoClip">
                 <g transform="translate(0,1254) scale(0.1,-0.1)">
                   {LOGO_PATHS.map((pathStr, index) => (
@@ -517,12 +642,12 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
               </clipPath>
             </defs>
 
-            {/* Step 1: Outlines write-on effect */}
+            {/* Step 1: Outlines drawn sequentially one after another */}
             <g transform="translate(0,1254) scale(0.1,-0.1)">
-              {isVisible && LOGO_PATHS.map((pathStr, index) => (
+              {isVisible && LOGO_ELEMENTS.map((elem, index) => (
                 <path
                   key={`stroke-${index}`}
-                  d={pathStr}
+                  d={elem.d}
                   fill="none"
                   stroke="url(#goldGradient)"
                   strokeWidth="15"
@@ -530,31 +655,32 @@ export default function LoadingOverlay({ isVisible }: LoadingOverlayProps) {
                   strokeLinejoin="round"
                   className="logo-stroke-path animate-draw-stroke"
                   style={{
-                    animationDelay: `${index * 0.05}s`,
+                    animationDelay: `${elem.delay}s`,
+                    animationDuration: `${elem.duration}s`,
                     willChange: 'stroke-dashoffset, opacity',
                   }}
                 />
               ))}
             </g>
 
-            {/* Step 2: Fade-in solid fills */}
+            {/* Step 2: Fills fade-in at the end of drawing sequence */}
             <g transform="translate(0,1254) scale(0.1,-0.1)">
-              {isVisible && LOGO_PATHS.map((pathStr, index) => (
+              {isVisible && LOGO_ELEMENTS.map((elem, index) => (
                 <path
                   key={`fill-${index}`}
-                  d={pathStr}
+                  d={elem.d}
                   fill="url(#goldGradient)"
                   stroke="none"
                   className="animate-fade-fill"
                   style={{
-                    animationDelay: '1.5s',
+                    animationDelay: '2.5s', // wait for strokes to complete drawing
                     willChange: 'opacity',
                   }}
                 />
               ))}
             </g>
 
-            {/* Step 3: Metallic reflections sweeping across the logo shape */}
+            {/* Step 3: Slanted metallic light sweeps */}
             {isVisible && (
               <g clipPath="url(#logoClip)">
                 <rect
