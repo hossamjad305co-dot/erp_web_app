@@ -1,8 +1,22 @@
 import { ReportPlugin } from './types';
 import { dbService } from '../db';
+import * as defaultReports from './plugins/default-reports';
 
 export class BIReportRegistry {
   private static plugins: Map<string, Map<string, ReportPlugin>> = new Map();
+  private static initialized = false;
+
+  private static initIfNeeded() {
+    if (this.initialized) return;
+    this.initialized = true;
+    
+    // Register all default plugins from default-reports
+    Object.values(defaultReports).forEach((plugin: any) => {
+      if (plugin && typeof plugin === 'object' && 'id' in plugin && 'version' in plugin) {
+        this.register(plugin);
+      }
+    });
+  }
 
   // Dependency graph mapping
   private static readonly DEPENDENCY_GRAPH: Record<string, string[]> = {
@@ -25,6 +39,7 @@ export class BIReportRegistry {
   }
 
   static get(id: string, version?: string): ReportPlugin | null {
+    this.initIfNeeded();
     const versions = this.plugins.get(id);
     if (!versions || versions.size === 0) return null;
     
@@ -37,6 +52,7 @@ export class BIReportRegistry {
   }
 
   static getAll(): ReportPlugin[] {
+    this.initIfNeeded();
     const list: ReportPlugin[] = [];
     this.plugins.forEach(versions => {
       versions.forEach(plugin => {

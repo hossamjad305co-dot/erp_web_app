@@ -264,7 +264,12 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
         throw new Error(data.message || 'Failed to query report');
       }
     } catch (err: any) {
-      setError(err.message || 'Error compiling report');
+      if (err.message && err.message.toLowerCase().includes('not found')) {
+        console.error(`Missing report plugin: ${rId} (v${selectedVersion})`);
+        setError('هذا التقرير غير متاح حالياً أو لم يتم تفعيله.');
+      } else {
+        setError(err.message || 'Error compiling report');
+      }
     } finally {
       setLoading(false);
       resolve();
