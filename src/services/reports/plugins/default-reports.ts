@@ -548,14 +548,7 @@ export const balanceSheetPluginV1: ReportPlugin = {
              11 as sort_order, 1 as is_header
       ORDER BY sort_order
     `;
-    const params = [
-      companyId, companyId, companyId,
-      companyId, companyId, companyId,
-      companyId, companyId, companyId,
-      companyId, companyId, companyId,
-      companyId, companyId, companyId,
-      companyId
-    ];
+    const params = Array(14).fill(companyId);
     return { sql, params };
   }
 };
