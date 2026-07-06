@@ -67,8 +67,10 @@ export class BIReportEngine {
     const { sql, params: sqlParams } = resolvedPlugin.buildSql(companyId, filtersMap);
 
     // 2. Security Validation Layer
-    // Check the raw query text for keywords injection
-    BIQuerySecurity.checkForSqlInjection(sql);
+    // Check the raw query text for keywords injection unless the plugin is trusted
+    if (!resolvedPlugin.isTrusted) {
+      BIQuerySecurity.checkForSqlInjection(sql);
+    }
 
     // 3. Construct Advanced Filters WHERE Clause dynamically
     let advancedWhere = '';

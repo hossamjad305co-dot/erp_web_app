@@ -31,6 +31,7 @@ export interface ReportPlugin {
   columns: ReportColumn[];
   defaultSort: { key: string; direction: 'ASC' | 'DESC' };
   defaultGrouping?: string[];
+  isTrusted?: boolean;
   
   // Dynamic SQL / Query Builder
   buildSql(companyId: number, filters: Record<string, any>): { sql: string; params: any[] };
