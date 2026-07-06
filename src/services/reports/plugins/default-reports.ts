@@ -4,6 +4,7 @@ import { ReportPlugin } from '../types';
 export const salesReportPluginV1: ReportPlugin = {
   id: 'sales',
   version: '1.0.0',
+  isTrusted: true,
   category: 'SALES',
   nameAr: 'تقرير المبيعات التفصيلي',
   nameEn: 'Detailed Sales Report',
@@ -52,6 +53,7 @@ export const salesReportPluginV1: ReportPlugin = {
 export const purchaseReportPluginV1: ReportPlugin = {
   id: 'purchase',
   version: '1.0.0',
+  isTrusted: true,
   category: 'PURCHASES',
   nameAr: 'تقرير المشتريات التفصيلي',
   nameEn: 'Detailed Purchase Report',
@@ -100,6 +102,7 @@ export const purchaseReportPluginV1: ReportPlugin = {
 export const inventoryReportPluginV1: ReportPlugin = {
   id: 'inventory',
   version: '1.0.0',
+  isTrusted: true,
   category: 'WAREHOUSE',
   nameAr: 'تقرير تقييم المخزون العام',
   nameEn: 'General Inventory Valuation Report',
@@ -138,6 +141,7 @@ export const inventoryReportPluginV1: ReportPlugin = {
 export const trialBalancePluginV1: ReportPlugin = {
   id: 'trial_balance',
   version: '1.0.0',
+  isTrusted: true,
   category: 'ACCOUNTING',
   nameAr: 'ميزان المراجعة بالأرصدة والحركات',
   nameEn: 'Trial Balance Report with Movements',
@@ -208,6 +212,7 @@ export const trialBalancePluginV1: ReportPlugin = {
 export const customerStatementPluginV1: ReportPlugin = {
   id: 'customer_statement',
   version: '1.0.0',
+  isTrusted: true,
   category: 'CUSTOMERS',
   nameAr: 'كشف حساب عميل تفصيلي',
   nameEn: 'Customer Account Statement',
@@ -264,6 +269,7 @@ export const customerStatementPluginV1: ReportPlugin = {
 export const supplierStatementPluginV1: ReportPlugin = {
   id: 'supplier_statement',
   version: '1.0.0',
+  isTrusted: true,
   category: 'SUPPLIERS',
   nameAr: 'كشف حساب مورد تفصيلي',
   nameEn: 'Supplier Account Statement',
@@ -320,6 +326,7 @@ export const supplierStatementPluginV1: ReportPlugin = {
 export const generalLedgerPluginV1: ReportPlugin = {
   id: 'general_ledger',
   version: '1.0.0',
+  isTrusted: true,
   category: 'ACCOUNTING',
   nameAr: 'دفتر الأستاذ العام',
   nameEn: 'General Ledger Report',
@@ -384,6 +391,7 @@ export const generalLedgerPluginV1: ReportPlugin = {
 export const profitLossPluginV1: ReportPlugin = {
   id: 'profit_loss',
   version: '1.0.0',
+  isTrusted: true,
   category: 'ACCOUNTING',
   nameAr: 'قائمة الأرباح والخسائر (الدخل)',
   nameEn: 'Profit & Loss Statement (Income)',
@@ -458,6 +466,7 @@ export const profitLossPluginV1: ReportPlugin = {
 export const balanceSheetPluginV1: ReportPlugin = {
   id: 'balance_sheet',
   version: '1.0.0',
+  isTrusted: true,
   category: 'ACCOUNTING',
   nameAr: 'الميزانية العمومية الختامية',
   nameEn: 'Balance Sheet Statement',
@@ -555,6 +564,7 @@ export const balanceSheetPluginV1: ReportPlugin = {
 export const fixedAssetsPluginV1: ReportPlugin = {
   id: 'fixed_assets',
   version: '1.0.0',
+  isTrusted: true,
   category: 'ACCOUNTING',
   nameAr: 'تقرير الأصول الثابتة والاهلاكات',
   nameEn: 'Fixed Assets Ledger',
@@ -591,6 +601,7 @@ export const fixedAssetsPluginV1: ReportPlugin = {
 export const lowStockPluginV1: ReportPlugin = {
   id: 'low_stock',
   version: '1.0.0',
+  isTrusted: true,
   category: 'WAREHOUSE',
   nameAr: 'تقرير نواقص البضاعة',
   nameEn: 'Low Stock Level Alert',
@@ -627,6 +638,7 @@ export const lowStockPluginV1: ReportPlugin = {
 export const bestSellingPluginV1: ReportPlugin = {
   id: 'best_selling',
   version: '1.0.0',
+  isTrusted: true,
   category: 'WAREHOUSE',
   nameAr: 'الأصناف الأكثر مبيعاً ونشاطاً',
   nameEn: 'Best Selling Items Report',
@@ -670,6 +682,7 @@ export const bestSellingPluginV1: ReportPlugin = {
 export const profitByProductPluginV1: ReportPlugin = {
   id: 'profit_by_product',
   version: '1.0.0',
+  isTrusted: true,
   category: 'WAREHOUSE',
   nameAr: 'تقرير أرباح الأصناف المباعة',
   nameEn: 'Profit by Item',
@@ -713,6 +726,7 @@ export const profitByProductPluginV1: ReportPlugin = {
 export const stockCardPluginV1: ReportPlugin = {
   id: 'stock_card',
   version: '1.0.0',
+  isTrusted: true,
   category: 'WAREHOUSE',
   nameAr: 'كارت حركة الصنف التفصيلي',
   nameEn: 'Detailed Stock Card',
@@ -798,6 +812,7 @@ export const stockCardPluginV1: ReportPlugin = {
 export const wastePluginV1: ReportPlugin = {
   id: 'waste',
   version: '1.0.0',
+  isTrusted: true,
   category: 'WAREHOUSE',
   nameAr: 'تقرير تالف ومفقودات المخزون',
   nameEn: 'Inventory Waste report',
@@ -840,6 +855,7 @@ export const wastePluginV1: ReportPlugin = {
 export const customerDebtsPluginV1: ReportPlugin = {
   id: 'customer_debts',
   version: '1.0.0',
+  isTrusted: true,
   category: 'CUSTOMERS',
   nameAr: 'تقرير مديونية العملاء الإجمالي',
   nameEn: 'Customer Debts Balances',
@@ -871,6 +887,7 @@ export const customerDebtsPluginV1: ReportPlugin = {
 export const supplierDebtsPluginV1: ReportPlugin = {
   id: 'supplier_debts',
   version: '1.0.0',
+  isTrusted: true,
   category: 'SUPPLIERS',
   nameAr: 'تقرير مديونية الموردين الإجمالي',
   nameEn: 'Supplier Debts Balances',
@@ -901,6 +918,7 @@ export const supplierDebtsPluginV1: ReportPlugin = {
 export const salesReturnsPluginV1: ReportPlugin = {
   id: 'sales_returns',
   version: '1.0.0',
+  isTrusted: true,
   category: 'SALES',
   nameAr: 'تقرير مردودات المبيعات التفصيلي',
   nameEn: 'Sales Returns Sheet',
@@ -942,6 +960,7 @@ export const salesReturnsPluginV1: ReportPlugin = {
 export const purchaseReturnsPluginV1: ReportPlugin = {
   id: 'purchase_returns',
   version: '1.0.0',
+  isTrusted: true,
   category: 'PURCHASES',
   nameAr: 'تقرير مردودات المشتريات التفصيلي',
   nameEn: 'Purchase Returns Sheet',
@@ -983,6 +1002,7 @@ export const purchaseReturnsPluginV1: ReportPlugin = {
 export const cashboxPluginV1: ReportPlugin = {
   id: 'cashbox',
   version: '1.0.0',
+  isTrusted: true,
   category: 'BANKS',
   nameAr: 'تقرير حركة الصندوق والنقدية',
   nameEn: 'Cashbox Ledger Report',
@@ -1022,6 +1042,7 @@ export const cashboxPluginV1: ReportPlugin = {
 export const expensesPluginV1: ReportPlugin = {
   id: 'expenses',
   version: '1.0.0',
+  isTrusted: true,
   category: 'BANKS',
   nameAr: 'تقرير المصاريف التشغيلية',
   nameEn: 'Operational Expenses Report',
