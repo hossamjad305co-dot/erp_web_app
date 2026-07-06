@@ -1,6 +1,28 @@
 import { ReportPlugin } from './types';
 import { dbService } from '../db';
-import * as defaultReports from './plugins/default-reports';
+import {
+  salesReportPluginV1,
+  purchaseReportPluginV1,
+  inventoryReportPluginV1,
+  trialBalancePluginV1,
+  customerStatementPluginV1,
+  supplierStatementPluginV1,
+  generalLedgerPluginV1,
+  profitLossPluginV1,
+  balanceSheetPluginV1,
+  fixedAssetsPluginV1,
+  lowStockPluginV1,
+  bestSellingPluginV1,
+  profitByProductPluginV1,
+  stockCardPluginV1,
+  wastePluginV1,
+  customerDebtsPluginV1,
+  supplierDebtsPluginV1,
+  salesReturnsPluginV1,
+  purchaseReturnsPluginV1,
+  cashboxPluginV1,
+  expensesPluginV1
+} from './plugins/default-reports';
 
 export class BIReportRegistry {
   private static plugins: Map<string, Map<string, ReportPlugin>> = new Map();
@@ -10,12 +32,67 @@ export class BIReportRegistry {
     if (this.initialized) return;
     this.initialized = true;
     
-    // Register all default plugins from default-reports
-    Object.values(defaultReports).forEach((plugin: any) => {
-      if (plugin && typeof plugin === 'object' && 'id' in plugin && 'version' in plugin) {
-        this.register(plugin);
-      }
+    const defaultPlugins = [
+      salesReportPluginV1,
+      purchaseReportPluginV1,
+      inventoryReportPluginV1,
+      trialBalancePluginV1,
+      customerStatementPluginV1,
+      supplierStatementPluginV1,
+      generalLedgerPluginV1,
+      profitLossPluginV1,
+      balanceSheetPluginV1,
+      fixedAssetsPluginV1,
+      lowStockPluginV1,
+      bestSellingPluginV1,
+      profitByProductPluginV1,
+      stockCardPluginV1,
+      wastePluginV1,
+      customerDebtsPluginV1,
+      supplierDebtsPluginV1,
+      salesReturnsPluginV1,
+      purchaseReturnsPluginV1,
+      cashboxPluginV1,
+      expensesPluginV1
+    ];
+    
+    defaultPlugins.forEach((plugin) => {
+      this.register(plugin);
     });
+
+    const registeredIds = Array.from(this.plugins.keys());
+    console.log(`[BIReportRegistry Self-Check] Registered ${registeredIds.length} plugin IDs: ${registeredIds.join(', ')}`);
+    
+    const uiReportIds = [
+      'trial_balance',
+      'general_ledger',
+      'profit_loss',
+      'balance_sheet',
+      'fixed_assets',
+      'inventory',
+      'low_stock',
+      'best_selling',
+      'profit_by_product',
+      'stock_card',
+      'waste',
+      'customer_statement',
+      'customer_debts',
+      'supplier_statement',
+      'supplier_debts',
+      'sales',
+      'sales_returns',
+      'purchase',
+      'purchase_returns',
+      'cashbox',
+      'expenses'
+    ];
+
+    const missingIds = uiReportIds.filter(id => !this.plugins.has(id));
+    if (missingIds.length > 0) {
+      console.error(`[BIReportRegistry Self-Check] WARNING: Missing registered plugins for UI-used report IDs: ${missingIds.join(', ')}`);
+    } else {
+      console.log(`[BIReportRegistry Self-Check] SUCCESS: All 21 UI-used report IDs are fully registered.`);
+    }
   }
 
   // Dependency graph mapping
