@@ -10,5 +10,8 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { validateConfig } = await import('./services/config');
     validateConfig();
+
+    const { registerDefaultPlugins } = await import('./services/reports/plugins/default-reports');
+    registerDefaultPlugins();
   }
 }

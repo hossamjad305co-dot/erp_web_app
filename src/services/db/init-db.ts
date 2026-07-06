@@ -774,6 +774,122 @@ export async function initializeDatabase() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(company_id) REFERENCES companies(id),
       FOREIGN KEY(asset_id) REFERENCES fixed_assets(id) ON DELETE CASCADE
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_favorites (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      company_id INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      target_id TEXT NOT NULL,
+      target_version TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_saved_filters (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      company_id INTEGER NOT NULL,
+      report_id TEXT NOT NULL,
+      report_version TEXT NOT NULL,
+      name TEXT NOT NULL,
+      filter_json TEXT NOT NULL,
+      is_default INTEGER DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_saved_layouts (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      company_id INTEGER NOT NULL,
+      report_id TEXT NOT NULL,
+      report_version TEXT NOT NULL,
+      layout_json TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_templates (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      company_id INTEGER NOT NULL,
+      report_id TEXT NOT NULL,
+      report_version TEXT NOT NULL,
+      name TEXT NOT NULL,
+      config_json TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_schedules (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      company_id INTEGER NOT NULL,
+      report_id TEXT NOT NULL,
+      report_version TEXT NOT NULL,
+      frequency TEXT NOT NULL,
+      format TEXT NOT NULL,
+      emails TEXT NOT NULL,
+      filter_json TEXT NOT NULL,
+      next_run TIMESTAMP,
+      last_run TIMESTAMP,
+      status TEXT DEFAULT 'Active',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_custom_definitions (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      company_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT,
+      config_json TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_pivot_definitions (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      company_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      report_id TEXT NOT NULL,
+      config_json TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_background_jobs (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      report_id TEXT NOT NULL,
+      params_json TEXT,
+      status TEXT NOT NULL,
+      progress REAL DEFAULT 0,
+      file_path TEXT,
+      error_message TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_materialized_cache (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER NOT NULL,
+      report_id TEXT NOT NULL,
+      params_hash TEXT NOT NULL,
+      cache_data TEXT NOT NULL,
+      expires_at TIMESTAMP NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS report_audit_logs (
+      id SERIAL PRIMARY KEY,
+      company_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      username TEXT NOT NULL,
+      report_id TEXT NOT NULL,
+      action_type TEXT NOT NULL,
+      execution_duration_ms INTEGER,
+      record_count INTEGER,
+      details TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );`
   ];
 
