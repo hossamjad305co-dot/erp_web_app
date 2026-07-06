@@ -4,16 +4,15 @@ import bcrypt from 'bcryptjs';
 export async function initializeDatabase() {
   await dbService.initialize();
 
-  // Fast check to see if database is already initialized
+  // Fast check to see if database is already initialized with core tables
   try {
     const checkResult = await dbService.query<any>(`
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_schema = 'public' AND table_name = 'users'
-      );
+      SELECT 
+        EXISTS (SELECT FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'users') as has_users,
+        EXISTS (SELECT FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'report_materialized_cache') as has_cache
     `);
-    if (checkResult[0]?.exists) {
-      console.log('Database already initialized. Skipping DDL checks.');
+    if (checkResult[0]?.has_users && checkResult[0]?.has_cache) {
+      console.log('Database already initialized with reports cache. Skipping DDL checks.');
       return;
     }
   } catch (err) {
