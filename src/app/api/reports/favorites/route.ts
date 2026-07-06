@@ -1,0 +1,47 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getRequestUser } from '@/services/api-guard';
+import { BIReportRegistry } from '@/services/reports/registry';
+
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
+    const favs = await BIReportRegistry.getFavorites(user.userId, user.companyId);
+    return NextResponse.json({ favorites: favs });
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { type, targetId, version } = await req.json();
+    await BIReportRegistry.addFavorite(user.userId, user.companyId, type, targetId, version);
+    return NextResponse.json({ message: 'Favorite saved successfully' });
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
+    const targetId = req.nextUrl.searchParams.get('targetId') || '';
+    await BIReportRegistry.removeFavorite(user.userId, user.companyId, targetId);
+    return NextResponse.json({ message: 'Favorite removed successfully' });
+  } catch (err: any) {
+    return NextResponse.json({ message: err.message }, { status: 500 });
+  }
+}
