@@ -61,6 +61,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
     }
   }, []);
 
+
   const handleDisplayModeChange = (mode: 'summary' | 'normal' | 'detailed_simple' | 'detailed_full') => {
     setDisplayMode(mode);
     localStorage.setItem('reports_display_mode', mode);
@@ -219,6 +220,12 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const [reportData, setReportData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if ((displayMode === 'detailed_simple' || displayMode === 'detailed_full') && reportData && reportData.rows && reportData.rows.length > 0) {
+      ensureAllDetailsLoaded();
+    }
+  }, [displayMode, reportData]);
 
   // Pagination & Sorting state
   const [page, setPage] = useState(1);

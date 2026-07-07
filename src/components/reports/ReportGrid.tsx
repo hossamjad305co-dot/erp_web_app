@@ -581,6 +581,7 @@ export default function ReportGrid({
               }
 
               const hasDetails = details && (itemRows.length > 0 || paymentRows.length > 0 || journalRows.length > 0);
+              const isLoading = loadingRowDetails && loadingRowDetails[parentKey];
 
               return (
                 <React.Fragment key={idx}>
@@ -595,8 +596,20 @@ export default function ReportGrid({
                     <td className="py-2 px-4 text-right font-mono text-bright">{BIFormatter.formatCurrency(runningBal, locale)}</td>
                   </tr>
 
+                  {/* Loading indicator */}
+                  {isLoading && (
+                    <tr className="bg-[#0d1117]/20">
+                      <td colSpan={7} className="py-2 px-8">
+                        <div className="text-[10px] text-[#8b949e] animate-pulse flex items-center gap-1.5 font-sans font-semibold">
+                          <span className="inline-block w-2 h-2 rounded-full bg-[#14b8a6] animate-ping"></span>
+                          {isAr ? '⏳ جاري تحميل تفاصيل المستند...' : '⏳ Loading document details...'}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+
                   {/* Nested Details Row */}
-                  {hasDetails && (
+                  {!isLoading && hasDetails && (
                     <tr className="bg-[#0d1117]/40">
                       <td colSpan={7} className="py-2 px-6">
                         <div className="border border-base rounded-lg p-3 bg-[#0d1117]/60 space-y-3">
