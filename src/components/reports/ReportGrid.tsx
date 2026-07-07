@@ -23,6 +23,13 @@ interface ReportGridProps {
   onSort: (key: string) => void;
   onDrillDown?: (row: any, key: string) => void;
   columnLayouts?: Record<string, { visible: boolean; frozen: boolean; width: number }>;
+  
+  // Detailed display properties
+  displayMode?: 'summary' | 'normal' | 'detailed';
+  detailsHeaders?: Column[];
+  rowDetails?: Record<string, any[]>;
+  loadingRowDetails?: Record<string, boolean>;
+  onFetchRowDetails?: (rowKey: string) => void;
 }
 
 export default function ReportGrid({
@@ -38,18 +45,31 @@ export default function ReportGrid({
   onPageChange,
   onSort,
   onDrillDown,
-  columnLayouts = {}
+  columnLayouts = {},
+  displayMode = 'normal',
+  detailsHeaders = [],
+  rowDetails = {},
+  loadingRowDetails = {},
+  onFetchRowDetails
 }: ReportGridProps) {
   const totalPages = Math.ceil(totalRows / pageSize) || 1;
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   // Filter columns based on layouts visibility
   const visibleColumns = columns.filter(c => columnLayouts[c.key]?.visible !== false);
+
+  const toggleRow = (rowKey: string) => {
+    const isExpanded = !expandedRows[rowKey];
+    setExpandedRows(prev => ({ ...prev, [rowKey]: isExpanded }));
+    if (isExpanded && onFetchRowDetails) {
+      onFetchRowDetails(rowKey);
+    }
+  };
 
   // Apply conditional styling for cell values
   const getCellClassName = (val: any, type: string, key: string) => {
     let base = "py-2.5 px-3 max-w-[220px] truncate text-start font-sans ";
     
-    // Check key or status for conditional highlights
     const lowerVal = String(val).toLowerCase();
     if (lowerVal === 'expired') {
       return base + "text-orange-400 font-semibold";
@@ -89,6 +109,10 @@ export default function ReportGrid({
     return String(val);
   };
 
+  const getParentRowKey = (row: any) => {
+    return row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no;
+  };
+
   return (
     <div className="bg-surface border border-base rounded-xl overflow-hidden shadow-sm flex flex-col h-full">
       {/* Table Body Container */}
@@ -109,6 +133,7 @@ export default function ReportGrid({
           <table className="w-full border-collapse">
             <thead className="bg-[#0d1117] border-b border-base text-[#8b949e] select-none text-xs">
               <tr>
+                {displayMode === 'detailed' && <th className="w-10"></th>}
                 {visibleColumns.map((col) => {
                   const isSorted = sortBy === col.key;
                   const width = columnLayouts[col.key]?.width || 150;
@@ -122,7 +147,7 @@ export default function ReportGrid({
                         position: isFrozen ? 'sticky' : undefined,
                         left: isFrozen && locale !== 'ar' ? '0px' : undefined,
                         right: isFrozen && locale === 'ar' ? '0px' : undefined,
-                        zIndex: isFrozen ? 10 : undefined
+                        zIndex: isSorted ? 11 : (isFrozen ? 10 : undefined)
                       }}
                       className="py-3 px-3 text-start font-bold cursor-pointer hover:bg-hover transition-colors"
                       onClick={() => onSort(col.key)}
@@ -139,56 +164,127 @@ export default function ReportGrid({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#21262d] text-xs">
-              {rows.map((row, idx) => (
-                <tr 
-                  key={idx} 
-                  className={`hover:bg-[#161b22]/50 transition-all ${
-                    row.is_opening_balance ? 'bg-teal-500/5 text-teal-300 font-semibold font-mono' : ''
-                  }`}
-                >
-                  {visibleColumns.map((col) => {
-                    const val = row[col.key];
-                    const isFrozen = columnLayouts[col.key]?.frozen || false;
-                    const width = columnLayouts[col.key]?.width || 150;
+              {rows.map((row, idx) => {
+                const parentKey = getParentRowKey(row);
+                const isExpanded = !!expandedRows[parentKey];
+                const isLoadingDetails = !!loadingRowDetails[parentKey];
 
-                    // Clickable cell checks for drill-down action
-                    const isDrillable = onDrillDown && (
-                      col.key === 'invoice_no' || 
-                      col.key === 'journal_id' || 
-                      col.key === 'ref_no' || 
-                      col.key === 'customer_name' || 
-                      col.key === 'supplier_name'
-                    );
+                return (
+                  <React.Fragment key={idx}>
+                    <tr 
+                      className={`hover:bg-[#161b22]/50 transition-all ${
+                        row.is_opening_balance ? 'bg-teal-500/5 text-teal-300 font-semibold font-mono' : ''
+                      }`}
+                    >
+                      {displayMode === 'detailed' && (
+                        <td className="py-2.5 px-2 text-center">
+                          {parentKey ? (
+                            <button
+                              type="button"
+                              onClick={() => toggleRow(parentKey)}
+                              className="p-1 hover:bg-[#21262d] rounded text-primary hover:text-bright focus:outline-none transition-all flex items-center justify-center cursor-pointer"
+                              title={isExpanded ? (locale === 'ar' ? 'إغلاق التفاصيل' : 'Collapse Details') : (locale === 'ar' ? 'عرض التفاصيل' : 'Expand Details')}
+                            >
+                              {isLoadingDetails ? (
+                                <span className="w-3 h-3 border border-primary border-t-transparent animate-spin rounded-full"></span>
+                              ) : isExpanded ? (
+                                <span>▼</span>
+                              ) : (
+                                <span>▶</span>
+                              )}
+                            </button>
+                          ) : '-'}
+                        </td>
+                      )}
+                      {visibleColumns.map((col) => {
+                        const val = row[col.key];
+                        const isFrozen = columnLayouts[col.key]?.frozen || false;
+                        const width = columnLayouts[col.key]?.width || 150;
 
-                    return (
-                      <td
-                        key={col.key}
-                        style={{ 
-                          width: `${width}px`,
-                          position: isFrozen ? 'sticky' : undefined,
-                          left: isFrozen && locale !== 'ar' ? '0px' : undefined,
-                          right: isFrozen && locale === 'ar' ? '0px' : undefined,
-                          zIndex: isFrozen ? 5 : undefined,
-                          backgroundColor: isFrozen ? 'var(--bg-surface)' : undefined
-                        }}
-                        className={getCellClassName(val, col.type, col.key)}
-                      >
-                        {isDrillable && val && val !== '-' ? (
-                          <button
-                            type="button"
-                            onClick={() => onDrillDown!(row, col.key)}
-                            className="text-primary hover:underline hover:text-[#0d9488] font-bold focus:outline-none cursor-pointer text-start"
+                        // Clickable cell checks for drill-down action
+                        const isDrillable = onDrillDown && (
+                          col.key === 'invoice_no' || 
+                          col.key === 'journal_id' || 
+                          col.key === 'ref_no' || 
+                          col.key === 'customer_name' || 
+                          col.key === 'supplier_name'
+                        );
+
+                        return (
+                          <td
+                            key={col.key}
+                            style={{ 
+                              width: `${width}px`,
+                              position: isFrozen ? 'sticky' : undefined,
+                              left: isFrozen && locale !== 'ar' ? '0px' : undefined,
+                              right: isFrozen && locale === 'ar' ? '0px' : undefined,
+                              zIndex: isFrozen ? 5 : undefined,
+                              backgroundColor: isFrozen ? 'var(--bg-surface)' : undefined
+                            }}
+                            className={getCellClassName(val, col.type, col.key)}
                           >
-                            {renderCellContent(val, col.type)}
-                          </button>
-                        ) : (
-                          renderCellContent(val, col.type)
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+                            {isDrillable && val && val !== '-' ? (
+                              <button
+                                type="button"
+                                onClick={() => onDrillDown!(row, col.key)}
+                                className="text-primary hover:underline hover:text-[#0d9488] font-bold focus:outline-none cursor-pointer text-start"
+                              >
+                                {renderCellContent(val, col.type)}
+                              </button>
+                            ) : (
+                              renderCellContent(val, col.type)
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+
+                    {displayMode === 'detailed' && isExpanded && (
+                      <tr className="bg-[#161b22]/30">
+                        <td colSpan={visibleColumns.length + 1} className="py-2.5 px-6">
+                          <div className="border border-base rounded-lg overflow-hidden bg-[#0d1117]/60">
+                            {rowDetails[parentKey] ? (
+                              rowDetails[parentKey].length === 0 ? (
+                                <div className="p-3 text-muted text-center text-xs">
+                                  {locale === 'ar' ? 'لا توجد تفاصيل لهذا البند' : 'No details found for this item'}
+                                </div>
+                              ) : (
+                                <table className="w-full border-collapse text-xs">
+                                  <thead className="bg-[#161b22] text-[#8b949e] border-b border-base font-semibold">
+                                    <tr>
+                                      {detailsHeaders.map(dh => (
+                                        <th key={dh.key} className="py-2 px-3 text-start">
+                                          {locale === 'ar' ? dh.labelAr : dh.labelEn}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-[#21262d]">
+                                    {rowDetails[parentKey].map((detRow: any, dIdx: number) => (
+                                      <tr key={dIdx} className="hover:bg-[#161b22]/40">
+                                        {detailsHeaders.map(dh => (
+                                          <td key={dh.key} className="py-2 px-3 text-muted">
+                                            {renderCellContent(detRow[dh.key], dh.type)}
+                                          </td>
+                                        ))}
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              )
+                            ) : (
+                              <div className="p-3 text-muted text-center flex items-center justify-center gap-2 text-xs">
+                                <span className="w-3.5 h-3.5 border border-primary border-t-transparent animate-spin rounded-full"></span>
+                                <span>{locale === 'ar' ? 'جاري تحميل التفاصيل...' : 'Loading details...'}</span>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
         )}

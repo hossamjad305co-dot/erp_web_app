@@ -32,6 +32,55 @@ export class BIReportEngine {
       throw new Error(`Report plugin '${params.reportId}' (v${params.version || 'latest'}) not found.`);
     }
 
+    // Intercept fetchDetailsForKeys to fetch sub-details for the generic Detailed Mode
+    if (params.fetchDetailsForKeys && params.fetchDetailsForKeys.length > 0) {
+      if (!resolvedPlugin.buildDetailsSql) {
+        throw new Error(`Report plugin '${params.reportId}' does not support detailed rows.`);
+      }
+      
+      const { sql, params: sqlParams } = resolvedPlugin.buildDetailsSql(companyId, params.fetchDetailsForKeys, {
+        startDate: params.startDate,
+        endDate: params.endDate,
+        accountCode: params.accountCode,
+        customerId: params.customerId,
+        supplierId: params.supplierId,
+        productId: params.productId,
+        employeeId: params.employeeId,
+        currency: params.currency,
+        costCenter: params.costCenter,
+        project: params.project
+      });
+
+      await dbService.initialize();
+      const rows = await dbService.query<any>(sql, sqlParams);
+
+      const detailsMap: Record<string, any[]> = {};
+      for (const key of params.fetchDetailsForKeys) {
+        detailsMap[String(key)] = [];
+      }
+      for (const row of rows) {
+        const pKey = String(row.parent_key);
+        if (!detailsMap[pKey]) detailsMap[pKey] = [];
+        detailsMap[pKey].push(row);
+      }
+
+      return {
+        titleAr: resolvedPlugin.nameAr,
+        titleEn: resolvedPlugin.nameEn,
+        headers: resolvedPlugin.columns,
+        rows: [],
+        totalRows: 0,
+        summary: {},
+        details: detailsMap,
+        detailsHeaders: resolvedPlugin.detailsColumns || [],
+        observability: {
+          durationMs: Date.now() - startTime,
+          cacheHit: false,
+          sqlExecutionMs: 0
+        }
+      } as any;
+    }
+
     // Generate unique cache key hash for this exact set of parameters
     const paramsHash = Buffer.from(JSON.stringify(params)).toString('base64');
     
@@ -61,7 +110,8 @@ export class BIReportEngine {
       employeeId: params.employeeId,
       currency: params.currency,
       costCenter: params.costCenter,
-      project: params.project
+      project: params.project,
+      displayMode: params.displayMode
     };
     
     const { sql, params: sqlParams } = resolvedPlugin.buildSql(companyId, filtersMap);
@@ -180,6 +230,16 @@ export class BIReportEngine {
           : String(valA).localeCompare(String(valB));
           
         return sortDir === 'ASC' ? compare : -compare;
+      });
+    }
+
+    // Generic Summary Mode post-filtering (hiding details where is_header is defined and 0)
+    if (params.displayMode === 'summary') {
+      rows = rows.filter((row: any) => {
+        if ('is_header' in row) {
+          return Number(row.is_header) === 1;
+        }
+        return true;
       });
     }
 

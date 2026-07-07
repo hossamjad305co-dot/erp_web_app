@@ -37,6 +37,16 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const { locale, t } = useTranslation();
   const { registerLoadingTask } = useLoading();
 
+  // Map of reports in each category (moved metadata lookup helper above state definitions)
+  const getSelectedReportMeta = () => {
+    for (const cat of Object.keys(REPORT_METADATA)) {
+      const found = REPORT_METADATA[cat].find(r => r.id === selectedReportId);
+      if (found) return found;
+    }
+    return null;
+  };
+  const selectedReportMeta = getSelectedReportMeta();
+
   // Navigation & Sub-modules Tabs
   const [activeTab, setActiveTab] = useState<'dashboard' | 'report' | 'pivot' | 'custom' | 'insights' | 'health'>('dashboard');
   const [selectedReportId, setSelectedReportId] = useState('sales');
@@ -45,6 +55,139 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   // Sidebar search & collapse
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+
+  // Display mode & Print options
+  const [displayMode, setDisplayMode] = useState<'summary' | 'normal' | 'detailed'>('normal');
+  const [showStampOption, setShowStampOption] = useState(false);
+  const [showSignatureOption, setShowSignatureOption] = useState(false);
+  const [rowDetails, setRowDetails] = useState<Record<string, any[]>>({});
+  const [loadingRowDetails, setLoadingRowDetails] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    const savedMode = localStorage.getItem('reports_display_mode') as 'summary' | 'normal' | 'detailed';
+    if (savedMode && ['summary', 'normal', 'detailed'].includes(savedMode)) {
+      setDisplayMode(savedMode);
+    }
+  }, []);
+
+  const handleDisplayModeChange = (mode: 'summary' | 'normal' | 'detailed') => {
+    setDisplayMode(mode);
+    localStorage.setItem('reports_display_mode', mode);
+  };
+
+  const handleFetchRowDetails = async (rowKey: string) => {
+    if (rowDetails[rowKey]) return;
+    setLoadingRowDetails(prev => ({ ...prev, [rowKey]: true }));
+    try {
+      const res = await fetch('/api/reports/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reportId: selectedReportId,
+          version: selectedVersion,
+          startDate,
+          endDate,
+          accountCode: accountCode || undefined,
+          customerId: customerId ? Number(customerId) : undefined,
+          supplierId: supplierId ? Number(supplierId) : undefined,
+          productId: productId ? Number(productId) : undefined,
+          fetchDetailsForKeys: [rowKey]
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.details) {
+          setRowDetails(prev => ({ ...prev, ...data.details }));
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load row details:', err);
+    } finally {
+      setLoadingRowDetails(prev => ({ ...prev, [rowKey]: false }));
+    }
+  };
+
+  const ensureAllDetailsLoaded = async (): Promise<Record<string, any[]>> => {
+    if (!reportData || !reportData.rows) return {};
+    const rowKeys = reportData.rows.map((row: any) => 
+      row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no
+    ).filter(Boolean);
+
+    if (rowKeys.length === 0) return {};
+    const missingKeys = rowKeys.filter((k: string) => !rowDetails[k]);
+    if (missingKeys.length === 0) return rowDetails;
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/reports/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reportId: selectedReportId,
+          version: selectedVersion,
+          startDate,
+          endDate,
+          accountCode: accountCode || undefined,
+          customerId: customerId ? Number(customerId) : undefined,
+          supplierId: supplierId ? Number(supplierId) : undefined,
+          productId: productId ? Number(productId) : undefined,
+          fetchDetailsForKeys: rowKeys
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.details) {
+          const updated = { ...rowDetails, ...data.details };
+          setRowDetails(updated);
+          return updated;
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load bulk details:', err);
+    } finally {
+      setLoading(false);
+    }
+    return rowDetails;
+  };
+
+  const handlePrint = async () => {
+    if (!reportData) return;
+    let details = {};
+    if (displayMode === 'detailed') {
+      details = await ensureAllDetailsLoaded();
+    }
+    BIExportPrintEngine.printReport(
+      locale === 'ar' ? reportData.titleAr : reportData.titleEn,
+      reportData.headers,
+      reportData.rows,
+      reportData.summary,
+      locale,
+      settings,
+      displayMode,
+      details,
+      reportData.detailsHeaders || [],
+      showStampOption,
+      showSignatureOption,
+      user ? user.username : ''
+    );
+  };
+
+  const handleExcelExport = async () => {
+    if (!reportData) return;
+    let details = {};
+    if (displayMode === 'detailed') {
+      details = await ensureAllDetailsLoaded();
+    }
+    BIExportPrintEngine.exportToExcel(
+      locale === 'ar' ? reportData.titleAr : reportData.titleEn,
+      reportData.headers,
+      reportData.rows,
+      locale,
+      displayMode,
+      details,
+      reportData.detailsHeaders || []
+    );
+  };
 
   // Filter parameters
   const [startDate, setStartDate] = useState(
@@ -234,6 +377,8 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
     setError('');
     setLoading(true);
     setReportData(null);
+    setRowDetails({});
+    setLoadingRowDetails({});
     const resolve = registerLoadingTask('report-generate');
 
     try {
@@ -253,7 +398,8 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
           pageSize,
           sortBy: sortBy || undefined,
           sortDir: sortDir || undefined,
-          advancedFilters: advancedConditions.length > 0 ? advancedConditions : undefined
+          advancedFilters: advancedConditions.length > 0 ? advancedConditions : undefined,
+          displayMode
         })
       });
 
@@ -473,7 +619,13 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
         {/* Top Navbar */}
         <div className="h-14 border-b border-[#30363d] bg-[#161b22] px-6 flex items-center justify-between no-print select-none">
           <div className="flex items-center gap-3">
-            <span className="text-sm font-bold text-bright capitalize">{activeTab} Workstation</span>
+            {activeTab === 'report' && selectedReportMeta ? (
+              <span className="text-sm font-extrabold text-primary">
+                {locale === 'ar' ? `تقرير: ${selectedReportMeta.labelAr}` : `Report: ${selectedReportMeta.labelEn}`}
+              </span>
+            ) : (
+              <span className="text-sm font-bold text-bright capitalize">{activeTab} Workstation</span>
+            )}
           </div>
 
           <div className="flex items-center gap-4 text-xs">
@@ -606,6 +758,52 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                   />
                 )}
 
+                {/* Display selector & Print options */}
+                <div className="flex flex-wrap gap-6 items-center border-t border-base pt-3 mt-1">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'عرض التقرير:' : 'Report View:'}</span>
+                    <div className="flex bg-[#0d1117] border border-base rounded-lg p-0.5">
+                      {(['summary', 'normal', 'detailed'] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          onClick={() => handleDisplayModeChange(mode)}
+                          className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                            displayMode === mode 
+                              ? 'bg-primary text-[#0d1117]' 
+                              : 'text-muted hover:text-bright'
+                          }`}
+                        >
+                          {mode === 'summary' ? (locale === 'ar' ? 'ملخص' : 'Summary') :
+                           mode === 'normal' ? (locale === 'ar' ? 'عادي' : 'Normal') :
+                           (locale === 'ar' ? 'مفصل' : 'Detailed')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'خيارات الطباعة:' : 'Print Options:'}</span>
+                    <label className="flex items-center gap-2 text-xs text-bright cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={showStampOption}
+                        onChange={(e) => setShowStampOption(e.target.checked)}
+                        className="rounded border-[#30363d] bg-[#0d1117] text-primary focus:ring-0 focus:ring-offset-0 w-4 h-4 cursor-pointer"
+                      />
+                      <span>{locale === 'ar' ? 'إظهار مكان الختم' : 'Show Stamp Area'}</span>
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-bright cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={showSignatureOption}
+                        onChange={(e) => setShowSignatureOption(e.target.checked)}
+                        className="rounded border-[#30363d] bg-[#0d1117] text-primary focus:ring-0 focus:ring-offset-0 w-4 h-4 cursor-pointer"
+                      />
+                      <span>{locale === 'ar' ? 'إظهار مكان التوقيع' : 'Show Signature Area'}</span>
+                    </label>
+                  </div>
+                </div>
+
                 {/* Run / Exports controls */}
                 <div className="flex flex-wrap justify-between items-center pt-3 border-t border-base gap-2">
                   <div className="flex gap-2">
@@ -630,15 +828,15 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                   {reportData && (
                     <div className="flex gap-1.5">
                       <button
-                        onClick={() => BIExportPrintEngine.exportToExcel(reportData.titleEn, reportData.headers, reportData.rows, locale)}
-                        className="p-2 border border-base bg-[#0d1117] rounded-lg hover:bg-hover text-muted hover:text-bright"
+                        onClick={handleExcelExport}
+                        className="p-2 border border-base bg-[#0d1117] rounded-lg hover:bg-hover text-muted hover:text-bright cursor-pointer"
                         title="Excel"
                       >
                         <FileSpreadsheet size={16} />
                       </button>
                       <button
-                        onClick={() => BIExportPrintEngine.printReport(reportData.titleEn, reportData.headers, reportData.rows, reportData.summary, locale)}
-                        className="p-2 border border-base bg-[#0d1117] rounded-lg hover:bg-hover text-muted hover:text-bright"
+                        onClick={handlePrint}
+                        className="p-2 border border-base bg-[#0d1117] rounded-lg hover:bg-hover text-muted hover:text-bright cursor-pointer"
                         title="Print"
                       >
                         <Printer size={16} />
@@ -676,6 +874,11 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                   }}
                   onDrillDown={handleDrillDown}
                   columnLayouts={columnLayouts}
+                  displayMode={displayMode}
+                  detailsHeaders={reportData?.detailsHeaders || []}
+                  rowDetails={rowDetails}
+                  loadingRowDetails={loadingRowDetails}
+                  onFetchRowDetails={handleFetchRowDetails}
                 />
               </div>
             </div>
