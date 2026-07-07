@@ -418,6 +418,38 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
       const data = await res.json();
       if (res.ok) {
         setReportData(data);
+        if (displayMode === 'detailed' && data.rows && data.rows.length > 0) {
+          const rowKeys = data.rows.map((row: any) => 
+            row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no
+          ).filter(Boolean);
+          if (rowKeys.length > 0) {
+            try {
+              const detailsRes = await fetch('/api/reports/query', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  reportId: rId,
+                  version: selectedVersion,
+                  startDate,
+                  endDate,
+                  accountCode: overrideAccCode || accountCode || undefined,
+                  customerId: customerId ? Number(customerId) : undefined,
+                  supplierId: supplierId ? Number(supplierId) : undefined,
+                  productId: productId ? Number(productId) : undefined,
+                  fetchDetailsForKeys: rowKeys
+                })
+              });
+              if (detailsRes.ok) {
+                const detailsData = await detailsRes.json();
+                if (detailsData.details) {
+                  setRowDetails(detailsData.details);
+                }
+              }
+            } catch (err) {
+              console.error('Failed to load bulk details on execute:', err);
+            }
+          }
+        }
       } else {
         throw new Error(data.message || 'Failed to query report');
       }

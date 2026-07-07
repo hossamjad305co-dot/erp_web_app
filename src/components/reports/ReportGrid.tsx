@@ -58,10 +58,17 @@ export default function ReportGrid({
   // Filter columns based on layouts visibility
   const visibleColumns = columns.filter(c => columnLayouts[c.key]?.visible !== false);
 
+  const isRowExpanded = (rowKey: string) => {
+    if (displayMode === 'detailed') {
+      return expandedRows[rowKey] !== false;
+    }
+    return !!expandedRows[rowKey];
+  };
+
   const toggleRow = (rowKey: string) => {
-    const isExpanded = !expandedRows[rowKey];
-    setExpandedRows(prev => ({ ...prev, [rowKey]: isExpanded }));
-    if (isExpanded && onFetchRowDetails) {
+    const nextVal = !isRowExpanded(rowKey);
+    setExpandedRows(prev => ({ ...prev, [rowKey]: nextVal }));
+    if (nextVal && onFetchRowDetails) {
       onFetchRowDetails(rowKey);
     }
   };
@@ -166,7 +173,7 @@ export default function ReportGrid({
             <tbody className="divide-y divide-[#21262d] text-xs">
               {rows.map((row, idx) => {
                 const parentKey = getParentRowKey(row);
-                const isExpanded = !!expandedRows[parentKey];
+                const isExpanded = isRowExpanded(parentKey);
                 const isLoadingDetails = !!loadingRowDetails[parentKey];
 
                 return (
