@@ -112,8 +112,12 @@ export async function POST(req: NextRequest) {
             opening_balance = ?,
             current_balance = ? + (
               SELECT CASE WHEN LOWER(accounts.nature) = 'debit' THEN 1 ELSE -1 END * (COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0))
-              FROM journal_entry_lines 
-              WHERE account_code = accounts.account_code
+              FROM journal_entry_lines jel
+              INNER JOIN journal_entries je ON je.journal_id = jel.journal_id
+              WHERE jel.account_code = accounts.account_code
+                AND je.company_id = accounts.company_id
+                AND je.deleted_at IS NULL
+                AND jel.deleted_at IS NULL
             )
           WHERE account_code = ? AND company_id = ?;`,
           [opBal, opBal, item.accountCode, user.companyId]

@@ -312,7 +312,7 @@ export async function POST(req: NextRequest) {
           description: `اعتماد رواتب الموظفين - الفترة: ${run.period_name} / Approve Staff Payroll - Period: ${run.period_name}`,
           operator: user.username,
           lines
-        });
+        }, db);
 
         // B. Update Employee Advances statuses (FIFO deduction)
         for (const item of items) {

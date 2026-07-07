@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
         description: `Receipt Voucher / سند قبض رقم ${refNo} - العميل: ${customerName}`,
         operator: user.username,
         lines: jvLines
-      });
+      }, db);
 
       // 4. Update Customer Current Balance (Subtract amount from customer's outstanding balance)
       await db.execute(

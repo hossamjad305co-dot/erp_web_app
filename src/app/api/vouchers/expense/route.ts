@@ -49,6 +49,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    await db.beginTransaction();
+    try {
     // 1. Write Expense Transaction
     await db.execute(
       `INSERT INTO expenses (
@@ -100,13 +102,19 @@ export async function POST(req: NextRequest) {
       description: `Expense Voucher / سند مصروف رقم ${voucherNo} - الحساب: ${expenseName}`,
       operator: user.username,
       lines: jvLines
-    });
+    }, db);
+
+    await db.commit();
 
     return NextResponse.json({
       message: 'Expense voucher posted successfully / تم ترحيل سند المصروف والقيود بنجاح',
       voucherNo,
       journalId
     });
+    } catch (err) {
+      await db.rollback();
+      throw err;
+    }
   } catch (err) {
     console.error('API Error in vouchers/expense/route.ts:', err);
     return NextResponse.json(

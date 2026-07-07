@@ -40,7 +40,7 @@ export class InventoryEngine {
     // Determine conversion factor
     let conversionFactor = 1.0;
     if (input.unitUsed !== product.base_unit) {
-      conversionFactor = product.conversion_factor || 1.0;
+      conversionFactor = Number(product.conversion_factor || 1.0);
     }
 
     // Convert to base unit quantity
@@ -83,12 +83,24 @@ export class InventoryEngine {
         ]
       );
 
-      // 3. Update product's current stock level
-      const updatedStock = (product.current_stock || 0) + stockAdjustment;
-      await db.execute(
-        `UPDATE products SET current_stock = ? WHERE id = ? AND company_id = ?`,
-        [updatedStock, input.productId, input.companyId]
-      );
+      // 3. Update product's current stock atomically to avoid lost updates.
+      const stockUpdate = stockAdjustment < 0
+        ? await db.execute(
+            `UPDATE products
+             SET current_stock = current_stock + ?
+             WHERE id = ? AND company_id = ? AND current_stock + ? >= 0`,
+            [stockAdjustment, input.productId, input.companyId, stockAdjustment]
+          )
+        : await db.execute(
+            `UPDATE products
+             SET current_stock = current_stock + ?
+             WHERE id = ? AND company_id = ?`,
+            [stockAdjustment, input.productId, input.companyId]
+          );
+
+      if (stockUpdate.rowsAffected === 0) {
+        throw new Error(`Insufficient stock for product ID ${input.productId}.`);
+      }
 
       if (!txClient) {
         await db.commit();
@@ -110,7 +122,7 @@ export class InventoryEngine {
       [productId, companyId]
     );
     if (rows.length === 0) return 0;
-    return rows[0].current_stock || 0;
+    return Number(rows[0].current_stock || 0);
   }
 
   // Check if product is running below minimum threshold
@@ -121,6 +133,6 @@ export class InventoryEngine {
       [productId, companyId]
     );
     if (rows.length === 0) return false;
-    return (rows[0].current_stock || 0) <= (rows[0].min_stock_level || 0);
+    return Number(rows[0].current_stock || 0) <= Number(rows[0].min_stock_level || 0);
   }
 }

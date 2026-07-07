@@ -168,7 +168,7 @@ export async function POST(req: NextRequest) {
               { accountCode: advanceAccount, debit: Number(amount), credit: 0, notes: notes || '' },
               { accountCode: paidFromAccount, debit: 0, credit: Number(amount), notes: notes || '' }
             ]
-          });
+          }, db);
         }
 
         await db.commit();

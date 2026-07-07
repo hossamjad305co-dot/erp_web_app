@@ -8,44 +8,30 @@ export function validateConfig(): void {
 
   // 1. Validate DB_TYPE presence and value
   if (!dbType) {
-    if (isProd) {
-      throw new Error(
-        'CRITICAL CONFIGURATION ERROR: DB_TYPE environment variable is missing. ' +
-        'In production, DB_TYPE must be set to "postgres". SQLite is not allowed in production.'
-      );
-    }
-    // In development, default to sqlite
-    process.env.DB_TYPE = 'sqlite';
-  } else if (dbType !== 'postgres' && dbType !== 'sqlite') {
     throw new Error(
-      `CRITICAL CONFIGURATION ERROR: Invalid DB_TYPE "${dbType}". Supported values are "postgres" or "sqlite".`
+      'CRITICAL CONFIGURATION ERROR: DB_TYPE environment variable is missing. ' +
+      'Set DB_TYPE=postgres. SQLite is not available as a runtime database.'
+    );
+  } else if (dbType !== 'postgres') {
+    throw new Error(
+      `CRITICAL CONFIGURATION ERROR: Invalid DB_TYPE "${dbType}". Supported value is "postgres".`
     );
   }
 
-  // 2. Prevent SQLite in production
-  if (isProd && process.env.DB_TYPE !== 'postgres') {
-    throw new Error(
-      'CRITICAL CONFIGURATION ERROR: SQLite cannot be used in production. ' +
-      'Production MUST use PostgreSQL (set DB_TYPE=postgres).'
-    );
-  }
-
-  // 3. Validate DATABASE_URL when DB_TYPE is postgres
+  // 2. Validate DATABASE_URL
   const databaseUrl = process.env.DATABASE_URL;
-  if (process.env.DB_TYPE === 'postgres') {
-    if (!databaseUrl) {
-      throw new Error(
-        'CRITICAL CONFIGURATION ERROR: DATABASE_URL environment variable is missing but DB_TYPE is set to "postgres".'
-      );
-    }
-    if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgres://')) {
-      throw new Error(
-        `CRITICAL CONFIGURATION ERROR: DATABASE_URL "${databaseUrl}" is invalid. It must start with "postgresql://" or "postgres://".`
-      );
-    }
+  if (!databaseUrl) {
+    throw new Error(
+      'CRITICAL CONFIGURATION ERROR: DATABASE_URL environment variable is missing but DB_TYPE is set to "postgres".'
+    );
+  }
+  if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgres://')) {
+    throw new Error(
+      `CRITICAL CONFIGURATION ERROR: DATABASE_URL "${databaseUrl}" is invalid. It must start with "postgresql://" or "postgres://".`
+    );
   }
 
-  // 4. Validate JWT_SECRET
+  // 3. Validate JWT_SECRET
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret) {
     throw new Error(

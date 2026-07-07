@@ -225,7 +225,7 @@ export async function POST(req: NextRequest) {
             salesPrice: 0,
             notes: `Consumed in manufacturing operation MFG-${operationId} / استهلاك مواد أولية للتصنيع`,
             operator: user.username
-          });
+          }, db);
         }
 
         // 4. Add finished product quantity to stock
@@ -246,7 +246,7 @@ export async function POST(req: NextRequest) {
           salesPrice: 0,
           notes: `Produced in manufacturing operation MFG-${operationId} / إنتاج صنف تام الصنع`,
           operator: user.username
-        });
+        }, db);
 
         // 5. Post Journal Entry (Finished Goods Inventory Debit vs. Raw Materials Credit)
         // Inventory account code is '1300'
@@ -274,7 +274,7 @@ export async function POST(req: NextRequest) {
                 notes: `استهلاك خامات ومواد أولية في عملية تصنيع MFG-${operationId}`
               }
             ]
-          });
+          }, db);
         }
 
         await db.commit();

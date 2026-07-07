@@ -188,6 +188,7 @@ export async function POST(req: NextRequest) {
 
       // 1. Post Journal Entry (JV) for purchase
       let journalId = null;
+      await db.beginTransaction();
       try {
         journalId = await AccountingEngine.postJournalEntry({
           companyId: user.companyId,
@@ -200,14 +201,9 @@ export async function POST(req: NextRequest) {
             { accountCode: assetAccount, debit: costNum, credit: 0, notes: notes || '' },
             { accountCode: paidFromAccount, debit: 0, credit: costNum, notes: notes || '' }
           ]
-        });
-      } catch (err: any) {
-        return NextResponse.json({ message: `Journal entry failed: ${err.message}` }, { status: 400 });
-      }
+        }, db);
 
-      // 2. Insert Fixed Asset Row
-      await db.beginTransaction();
-      try {
+        // 2. Insert Fixed Asset Row
         const result = await db.execute(
           `INSERT INTO fixed_assets (
             company_id, code, name_ar, name_en, category, purchase_date, purchase_cost, 
@@ -282,13 +278,6 @@ export async function POST(req: NextRequest) {
         });
       } catch (err: any) {
         await db.rollback();
-        // If DB row insert fails, we already posted the JV. In a real system, we'd reverse it.
-        // Let's reverse the JV to keep ledger clean:
-        try {
-          if (journalId) await AccountingEngine.reverseJournalEntry(user.companyId, journalId);
-        } catch (revErr) {
-          console.error('Failed to reverse JV after asset insert failure:', revErr);
-        }
         throw err;
       }
     }
@@ -320,6 +309,7 @@ export async function POST(req: NextRequest) {
       // Run depreciation item by item
       for (const item of plannedItems) {
         let journalId = null;
+        await db.beginTransaction();
         try {
           // Post JV: Debit Depreciation Expense, Credit Accumulated Depreciation
           journalId = await AccountingEngine.postJournalEntry({
@@ -333,17 +323,11 @@ export async function POST(req: NextRequest) {
               { accountCode: item.deprec_expense_account, debit: item.depreciation_amount, credit: 0, notes: `Depreciation period: ${period}` },
               { accountCode: item.accum_deprec_account, debit: 0, credit: item.depreciation_amount, notes: `Depreciation period: ${period}` }
             ]
-          });
-        } catch (jvErr: any) {
-          console.error(`Depreciation JV failed for asset ${item.asset_code}:`, jvErr);
-          continue; // Skip or stop? Let's skip to keep moving but log
-        }
+          }, db);
 
         postedJvs.push(journalId);
 
         // Update database records inside transaction
-        await db.beginTransaction();
-        try {
           // 1. Update Schedule Row
           await db.execute(
             `UPDATE asset_depreciation_schedule SET status = 'Posted', posted_date = ? WHERE id = ?`,
@@ -384,12 +368,6 @@ export async function POST(req: NextRequest) {
           await db.commit();
         } catch (dbErr) {
           await db.rollback();
-          // Reverse JV if DB updates fail
-          try {
-            if (journalId) await AccountingEngine.reverseJournalEntry(user.companyId, journalId);
-          } catch (revErr) {
-            console.error('Failed to reverse JV after DB failure:', revErr);
-          }
           throw dbErr;
         }
       }
@@ -431,19 +409,13 @@ export async function POST(req: NextRequest) {
         if (txRows.length > 0) {
           const { journal_id, id: txId } = txRows[0];
 
-          // 1. Reverse accounting journal entry
-          try {
-            if (journal_id) {
-              await AccountingEngine.reverseJournalEntry(user.companyId, journal_id);
-            }
-          } catch (jvErr: any) {
-            console.error(`Failed to reverse JV ${journal_id}:`, jvErr);
-            // Even if JV reversal fails (e.g. already reversed), keep going to fix asset numbers
-          }
-
-          // 2. Update DB records inside transaction
+          // 1. Reverse accounting journal entry and update DB records inside one transaction
           await db.beginTransaction();
           try {
+            if (journal_id) {
+              await AccountingEngine.reverseJournalEntry(user.companyId, journal_id, db);
+            }
+
             // Update Schedule Row
             await db.execute(
               `UPDATE asset_depreciation_schedule SET status = 'Planned', posted_date = NULL WHERE id = ?`,
@@ -547,6 +519,7 @@ export async function POST(req: NextRequest) {
 
       // Post Journal Entry (JV)
       let journalId = null;
+      await db.beginTransaction();
       try {
         journalId = await AccountingEngine.postJournalEntry({
           companyId: user.companyId,
@@ -556,14 +529,9 @@ export async function POST(req: NextRequest) {
           description: `استبعاد أصل ثابت: ${asset.name_ar} (النوع: ${disposalType}, الربح/الخسارة: ${gainLoss.toFixed(2)}) / Disposal of asset: ${asset.name_en} (${disposalType})`,
           operator: user.username,
           lines: jvLines
-        });
-      } catch (jvErr: any) {
-        return NextResponse.json({ message: `Failed to post disposal JV: ${jvErr.message}` }, { status: 400 });
-      }
+        }, db);
 
-      // Update Database Asset details inside transaction
-      await db.beginTransaction();
-      try {
+        // Update Database Asset details inside transaction
         // 1. Update Asset status to Sold/Disposed
         const statusValue = disposalType === 'Sale' ? 'Sold' : 'Disposed';
         await db.execute(
@@ -607,11 +575,6 @@ export async function POST(req: NextRequest) {
         });
       } catch (dbErr) {
         await db.rollback();
-        try {
-          if (journalId) await AccountingEngine.reverseJournalEntry(user.companyId, journalId);
-        } catch (revErr) {
-          console.error('Failed to reverse JV after disposal DB updates failure:', revErr);
-        }
         throw dbErr;
       }
     }
@@ -684,22 +647,19 @@ export async function PUT(req: NextRequest) {
 
     // Case 1: No depreciation posted yet
     if (postedCount === 0) {
+      let journalId = null;
+      await db.beginTransaction();
+      try {
       // Reverse old purchase JV
       const purchaseJvs = await db.query<any>(
         `SELECT journal_id FROM journal_entries WHERE ref_no = ? AND company_id = ?`,
         [`FA-PUR-${existingAsset.code}`, user.companyId]
       );
       if (purchaseJvs.length > 0) {
-        try {
-          await AccountingEngine.reverseJournalEntry(user.companyId, purchaseJvs[0].journal_id);
-        } catch (revErr) {
-          console.error('Error reversing old purchase JV:', revErr);
-        }
+        await AccountingEngine.reverseJournalEntry(user.companyId, purchaseJvs[0].journal_id, db);
       }
 
       // Post new purchase JV
-      let journalId = null;
-      try {
         journalId = await AccountingEngine.postJournalEntry({
           companyId: user.companyId,
           entryDate: purchaseDate,
@@ -711,13 +671,8 @@ export async function PUT(req: NextRequest) {
             { accountCode: assetAccount, debit: costNum, credit: 0, notes: notes || '' },
             { accountCode: paidFromAccount || existingAsset.paid_from_account || '1001', debit: 0, credit: costNum, notes: notes || '' }
           ]
-        });
-      } catch (err: any) {
-        return NextResponse.json({ message: `Journal entry failed: ${err.message}` }, { status: 400 });
-      }
+        }, db);
 
-      await db.beginTransaction();
-      try {
         // Update Fixed Asset details
         await db.execute(
           `UPDATE fixed_assets 
@@ -780,11 +735,6 @@ export async function PUT(req: NextRequest) {
         return NextResponse.json({ message: 'Fixed Asset updated successfully / تم تعديل الأصل بنجاح' });
       } catch (err: any) {
         await db.rollback();
-        try {
-          if (journalId) await AccountingEngine.reverseJournalEntry(user.companyId, journalId);
-        } catch (revErr) {
-          console.error('Failed to reverse JV after asset update failure:', revErr);
-        }
         throw err;
       }
     }
@@ -813,9 +763,10 @@ export async function PUT(req: NextRequest) {
       }
 
       // Adjust cost value in Ledger
+      await db.beginTransaction();
+      try {
       const difference = costNum - Number(existingAsset.purchase_cost);
       if (difference !== 0) {
-        try {
           await AccountingEngine.postJournalEntry({
             companyId: user.companyId,
             entryDate: new Date().toISOString().split('T')[0],
@@ -830,14 +781,9 @@ export async function PUT(req: NextRequest) {
               { accountCode: paidFromAccount || '1001', debit: Math.abs(difference), credit: 0, notes: 'Cost decrease adjustment' },
               { accountCode: assetAccount, debit: 0, credit: Math.abs(difference), notes: 'Cost decrease adjustment' }
             ]
-          });
-        } catch (adjErr: any) {
-          return NextResponse.json({ message: `Adjustment entry failed: ${adjErr.message}` }, { status: 400 });
-        }
+          }, db);
       }
 
-      await db.beginTransaction();
-      try {
         const remainingNbv = costNum - totalDeprec;
 
         // Delete planned lines

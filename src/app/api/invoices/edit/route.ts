@@ -134,8 +134,8 @@ export const POST = handleApiRoute(
             // Revert: add back for sales, subtract for purchases
             const revertAdj = type === 'Sales' ? baseQty : -baseQty;
             await db.execute(
-              `UPDATE products SET current_stock = current_stock + ? WHERE id = ?`,
-              [revertAdj, origItem.product_id]
+              `UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?`,
+              [revertAdj, origItem.product_id, user.companyId]
             );
 
             // Log inventory movement for reversion
@@ -163,7 +163,7 @@ export const POST = handleApiRoute(
           [invoiceNo, user.companyId]
         );
         if (origJvs.length > 0) {
-          await AccountingEngine.reverseJournalEntry(user.companyId, origJvs[0].journal_id);
+          await AccountingEngine.reverseJournalEntry(user.companyId, origJvs[0].journal_id, db);
         }
 
         // C. Revert linked voucher and its JV (if exists)
@@ -173,7 +173,7 @@ export const POST = handleApiRoute(
             [linkedVoucherId, user.companyId]
           );
           if (voucherJvs.length > 0) {
-            await AccountingEngine.reverseJournalEntry(user.companyId, voucherJvs[0].journal_id);
+            await AccountingEngine.reverseJournalEntry(user.companyId, voucherJvs[0].journal_id, db);
           }
           // Delete from cashbox
           await db.execute(
@@ -298,8 +298,6 @@ export const POST = handleApiRoute(
               ]
             );
 
-            // Deduct stock for new quantities
-            await db.execute(`UPDATE products SET current_stock = current_stock - ? WHERE id = ?`, [qtyBase, item.productId]);
             await InventoryEngine.recordMovement({
               companyId: user.companyId,
               productId: item.productId,
@@ -311,7 +309,7 @@ export const POST = handleApiRoute(
               salesPrice: item.unitPrice,
               notes: `Sold via Sales Invoice (Edited) / تعديل مبيعات فاتورة رقم ${invoiceNo}`,
               operator: user.username
-            });
+            }, db);
           } else {
             await db.execute(
               `INSERT INTO purchase_invoice_items (invoice_no, product_id, quantity, unit_price, unit_used, subtotal) 
@@ -326,7 +324,7 @@ export const POST = handleApiRoute(
               ]
             );
 
-            // Update product cost price and add to stock
+            // Update product cost price; stock is updated by InventoryEngine below.
             const prodRows = await db.query<any>(
               `SELECT base_unit, conversion_factor FROM products WHERE id = ? AND company_id = ?`,
               [item.productId, user.companyId]
@@ -336,8 +334,8 @@ export const POST = handleApiRoute(
             const baseCostILS = (Number(item.unitPrice) * rate) / factor;
 
             await db.execute(
-              `UPDATE products SET purchase_price = ?, current_stock = current_stock + ? WHERE id = ?`,
-              [baseCostILS, Number(item.quantity) * factor, item.productId]
+              `UPDATE products SET purchase_price = ? WHERE id = ? AND company_id = ?`,
+              [baseCostILS, item.productId, user.companyId]
             );
 
             await InventoryEngine.recordMovement({
@@ -351,7 +349,7 @@ export const POST = handleApiRoute(
               salesPrice: 0,
               notes: `Purchased via Purchase Invoice (Edited) / تعديل مشتريات فاتورة رقم ${invoiceNo}`,
               operator: user.username
-            });
+            }, db);
           }
         }
 
@@ -438,7 +436,7 @@ export const POST = handleApiRoute(
           description: `${type === 'Sales' ? 'Sales' : 'Purchase'} Invoice (Edited) / تعديل قيد فاتورة رقم ${invoiceNo}`,
           operator: user.username,
           lines: jvLines
-        });
+        }, db);
 
         // H. Create new voucher if paidAmt > 0
         if (newPaidAmt > 0 && newVoucherNo) {
@@ -514,7 +512,7 @@ export const POST = handleApiRoute(
             description: `${type === 'Sales' ? 'Receipt' : 'Payment'} Voucher / سند رقم ${newVoucherNo} - فاتورة: ${invoiceNo}`,
             operator: user.username,
             lines: voucherJvLines
-          });
+          }, db);
         }
 
         // I. Update Customer/Supplier Balance
@@ -564,17 +562,6 @@ export const POST = handleApiRoute(
               [item.productId, user.companyId]
             );
             if (prodRows.length > 0) {
-              const prod = prodRows[0];
-              const factor = item.unitUsed === prod.base_unit ? 1.0 : (prod.conversion_factor || 1.0);
-              const baseQtyDiff = qtyDiff * factor;
-
-              const stockAdj = type === 'Sales' ? -baseQtyDiff : baseQtyDiff;
-
-              await db.execute(
-                `UPDATE products SET current_stock = current_stock + ? WHERE id = ?`,
-                [stockAdj, item.productId]
-              );
-
               await InventoryEngine.recordMovement({
                 companyId: user.companyId,
                 productId: item.productId,
@@ -584,7 +571,7 @@ export const POST = handleApiRoute(
                 unitUsed: item.unitUsed,
                 notes: `Invoice Edit Adjustment / تسوية تعديل فاتورة`,
                 operator: user.username
-              });
+              }, db);
             }
           }
         }
@@ -604,8 +591,8 @@ export const POST = handleApiRoute(
 
               const revertAdj = type === 'Sales' ? baseQty : -baseQty;
               await db.execute(
-                `UPDATE products SET current_stock = current_stock + ? WHERE id = ?`,
-                [revertAdj, origItem.product_id]
+                `UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?`,
+                [revertAdj, origItem.product_id, user.companyId]
               );
             }
           }
@@ -680,7 +667,7 @@ export const POST = handleApiRoute(
             description: `Adjusting JV for Invoice total change / تسوية تعديل فاتورة رقم ${invoiceNo}`,
             operator: user.username,
             lines: jvLines
-          });
+          }, db);
         }
 
         // C. Adjusting Voucher for payment difference
@@ -790,7 +777,7 @@ export const POST = handleApiRoute(
             description: `Adjustment Voucher / سند تسوية رقم ${adjVoucherNo} - فاتورة: ${invoiceNo}`,
             operator: user.username,
             lines: adjVoucherJvLines
-          });
+          }, db);
         }
 
         // D. Update Invoice Header record

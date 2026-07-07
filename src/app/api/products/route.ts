@@ -120,6 +120,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    await db.beginTransaction();
+    try {
     // Insert Product
     const result = await db.execute(
       `INSERT INTO products (
@@ -171,13 +173,19 @@ export async function POST(req: NextRequest) {
         salesPrice: wholesalePrice || 0,
         notes: 'Initial Opening Stock / رصيد بضاعة أول المدة',
         operator: user.username,
-      });
+      }, db);
     }
+
+    await db.commit();
 
     return NextResponse.json({
       message: 'Product created successfully / تم إنشاء المنتج بنجاح',
       product: { id: productId, code, nameAr },
     });
+    } catch (err) {
+      await db.rollback();
+      throw err;
+    }
   } catch (err) {
     console.error('API Error in products/route.ts:', err);
     return NextResponse.json(
