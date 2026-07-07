@@ -566,6 +566,212 @@ export class BIExportPrintEngine {
             </div>
           `;
         }).join('');
+      } else if (displayMode === 'detailed_simple') {
+        // SIMPLIFIED DETAILED MODE: Flowing compact blocks in a single table
+        printContentHtml = `
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th style="text-align: start; padding: 4px 6px;">${isAr ? 'التاريخ' : 'Date'}</th>
+                <th style="text-align: start; padding: 4px 6px;">${isAr ? 'رقم المستند' : 'Document No'}</th>
+                <th style="text-align: start; padding: 4px 6px;">${isAr ? 'النوع' : 'Type'}</th>
+                <th style="text-align: start; padding: 4px 6px;">${isAr ? 'العميل / المورد' : 'Partner'}</th>
+                <th style="text-align: right; padding: 4px 6px;">${isAr ? 'مدين (+)' : 'Debit'}</th>
+                <th style="text-align: right; padding: 4px 6px;">${isAr ? 'دائن (-)' : 'Credit'}</th>
+                <th style="text-align: right; padding: 4px 6px;">${isAr ? 'الرصيد الجاري' : 'Running Balance'}</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        printContentHtml += rows.map((row) => {
+          const parentKey = row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no;
+          const detailsForKey = details ? details[String(parentKey)] : null;
+
+          let date = '-';
+          let docNo = parentKey || '-';
+          let docTypeLabel = '-';
+          let partnerName = '-';
+          let debit = 0;
+          let credit = 0;
+          let runningBal = 0;
+
+          if (reportId === 'customer_statement' || reportId === 'supplier_statement') {
+            date = row.op_date || '-';
+            docTypeLabel = isAr ? (row.op_type || 'حركة') : (row.op_type || 'Movement');
+            partnerName = row.customer_name || row.supplier_name || '-';
+            debit = row.debit || 0;
+            credit = row.credit || 0;
+            runningBal = row.balance !== undefined ? row.balance : 0;
+          } else if (reportId === 'general_ledger') {
+            date = row.entry_date || '-';
+            docTypeLabel = isAr ? 'قيد محاسبي' : 'Journal Entry';
+            partnerName = row.account_name || '-';
+            debit = row.debit || 0;
+            credit = row.credit || 0;
+            runningBal = row.running_balance !== undefined ? row.running_balance : 0;
+          } else if (reportId === 'cashbox') {
+            date = row.transaction_date || '-';
+            docTypeLabel = isAr ? (row.transaction_type === 'Receipt' ? 'سند قبض' : 'سند صرف') : row.transaction_type;
+            partnerName = row.party_type || '-';
+            debit = row.transaction_type === 'Receipt' ? row.amount_ils : 0;
+            credit = row.transaction_type === 'Payment' ? row.amount_ils : 0;
+            runningBal = row.balance !== undefined ? row.balance : 0;
+          } else if (reportId === 'stock_card') {
+            date = row.movement_date || '-';
+            docTypeLabel = isAr ? (row.movement_type === 'IN' ? 'وارد مخزني' : 'صادر مخزني') : row.movement_type;
+            partnerName = row.notes || '-';
+            debit = row.qty_in || 0;
+            credit = row.qty_out || 0;
+            runningBal = row.balance !== undefined ? row.balance : 0;
+          } else {
+            date = row.invoice_date || row.entry_date || row.op_date || '-';
+            docTypeLabel = row.ref_type || (isAr ? 'مستند' : 'Document');
+            partnerName = row.customer_name || row.supplier_name || '-';
+            debit = row.debit || row.grand_total || 0;
+            credit = row.credit || 0;
+            runningBal = row.balance || row.remaining_amount || 0;
+          }
+
+          const mainRowHtml = `
+            <tr style="background-color: #f3f4f6; font-weight: bold; border-top: 1.5px solid #000; page-break-inside: avoid;">
+              <td style="border: 1px solid #000; padding: 5px 8px;">${BIFormatter.formatDate(date, locale)}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px; font-family: monospace;">${docNo}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px;">${docTypeLabel}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px;">${partnerName}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right;">${debit > 0 ? debit.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right;">${credit > 0 ? credit.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right; font-family: monospace;">${runningBal.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            </tr>
+          `;
+
+          if (!detailsForKey) {
+            return mainRowHtml;
+          }
+
+          const itemRows = detailsForKey.sections?.find((s: any) => s.titleEn.includes('Item') || s.titleAr.includes('أصناف'))?.rows || [];
+          const paymentRows = detailsForKey.sections?.find((s: any) => s.titleEn.includes('Receipt') || s.titleEn.includes('Payment') || s.titleAr.includes('الدفعات') || s.titleAr.includes('المسددة'))?.rows || [];
+          const journalRows = detailsForKey.sections?.find((s: any) => s.titleEn.includes('Journal') || s.titleAr.includes('القيود') || s.titleAr.includes('المحاسبي'))?.rows || [];
+
+          let jNo = '';
+          let jDebitTotal = 0;
+          let jCreditTotal = 0;
+          let jBalanced = true;
+          if (journalRows.length > 0) {
+            jNo = journalRows[0].journal_id || '-';
+            journalRows.forEach((j: any) => {
+              jDebitTotal += Number(j.debit || 0);
+              jCreditTotal += Number(j.credit || 0);
+            });
+            jBalanced = Math.abs(jDebitTotal - jCreditTotal) < 0.05;
+          }
+
+          const hasDetails = itemRows.length > 0 || paymentRows.length > 0 || journalRows.length > 0;
+          if (!hasDetails) {
+            return mainRowHtml;
+          }
+
+          let subDetailsHtml = `
+            <tr style="page-break-inside: avoid;">
+              <td colSpan="7" style="border: 1px solid #000; padding: 6px 15px; background-color: #ffffff;">
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+          `;
+
+          if (itemRows.length > 0) {
+            subDetailsHtml += `
+              <div>
+                <span style="font-size: 8px; font-weight: bold; color: #000; display: block; border-bottom: 1.5px solid #000; padding-bottom: 2px; margin-bottom: 3px;">
+                  ${isAr ? 'الأصناف والمبيعات المباشرة:' : 'Line Items:'}
+                </span>
+                <table class="detail-table" style="margin: 0; width: 100%;">
+                  <thead>
+                    <tr>
+                      <th style="text-align: start;">${isAr ? 'كود الصنف' : 'Code'}</th>
+                      <th style="text-align: start;">${isAr ? 'اسم الصنف' : 'Name'}</th>
+                      <th style="text-align: center;">${isAr ? 'الكمية' : 'Qty'}</th>
+                      <th style="text-align: start;">${isAr ? 'الوحدة' : 'Unit'}</th>
+                      <th style="text-align: right;">${isAr ? 'السعر' : 'Price'}</th>
+                      <th style="text-align: right;">${isAr ? 'الخصم' : 'Discount'}</th>
+                      <th style="text-align: right;">${isAr ? 'الإجمالي' : 'Total'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${itemRows.map((it: any) => `
+                      <tr>
+                        <td style="font-family: monospace;">${it.item_code}</td>
+                        <td>${it.item_name}</td>
+                        <td style="text-align: center;">${it.quantity}</td>
+                        <td>${it.unit || '-'}</td>
+                        <td style="text-align: right;">${Number(it.unit_price || 0).toFixed(2)}</td>
+                        <td style="text-align: right; color: #ea580c;">${it.discount > 0 ? Number(it.discount).toFixed(2) : '-'}</td>
+                        <td style="text-align: right; font-weight: bold;">${Number(it.line_total || (it.quantity * it.unit_price)).toFixed(2)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+          if (paymentRows.length > 0) {
+            subDetailsHtml += `
+              <div>
+                <span style="font-size: 8px; font-weight: bold; color: #000; display: block; border-bottom: 1.5px solid #000; padding-bottom: 2px; margin-bottom: 3px;">
+                  ${isAr ? 'سندات الدفع والتحصيل المالي المرتبطة:' : 'Payments & Receipts:'}
+                </span>
+                <table class="detail-table" style="margin: 0; width: 100%;">
+                  <thead>
+                    <tr>
+                      <th style="text-align: start;">${isAr ? 'رقم السند' : 'Voucher No'}</th>
+                      <th style="text-align: start;">${isAr ? 'التاريخ' : 'Date'}</th>
+                      <th style="text-align: start;">${isAr ? 'البيان' : 'Notes'}</th>
+                      <th style="text-align: right;">${isAr ? 'المبلغ' : 'Amount'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${paymentRows.map((pay: any) => `
+                      <tr>
+                        <td style="font-family: monospace;">${pay.ref_no || pay.invoice_no}</td>
+                        <td>${BIFormatter.formatDate(pay.transaction_date, locale)}</td>
+                        <td>${pay.notes || '-'}</td>
+                        <td style="text-align: right; font-weight: bold; color: #16a34a;">${Number(pay.amount).toFixed(2)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+          if (journalRows.length > 0) {
+            subDetailsHtml += `
+              <div>
+                <span style="font-size: 8px; font-weight: bold; color: #000; display: block; border-bottom: 1.5px solid #000; padding-bottom: 2px; margin-bottom: 3px;">
+                  ${isAr ? 'خلاصة الأثر المحاسبي وقيد اليومية المزدوج:' : 'Double Entry Journal Summary:'}
+                </span>
+                <div style="display: flex; gap: 15px; font-size: 7.5px; padding: 4px; background-color: #f8fafc; border: 1px solid #000; border-radius: 3px; box-sizing: border-box;">
+                  <div><strong>${isAr ? 'رقم القيد:' : 'Journal No:'}</strong> <span style="font-family: monospace;">${jNo}</span></div>
+                  <div><strong>${isAr ? 'إجمالي المدين:' : 'Debit Total:'}</strong> ${Number(jDebitTotal).toFixed(2)}</div>
+                  <div><strong>${isAr ? 'إجمالي الدائن:' : 'Credit Total:'}</strong> ${Number(jCreditTotal).toFixed(2)}</div>
+                  <div style="color: ${jBalanced ? '#16a34a' : '#ea580c'}"><strong>${jBalanced ? (isAr ? 'متطابق ✓' : 'Balanced ✓') : (isAr ? 'غير متوازن ⚠️' : 'Unbalanced ⚠️')}</strong></div>
+                </div>
+              </div>
+            `;
+          }
+
+          subDetailsHtml += `
+                </div>
+              </td>
+            </tr>
+          `;
+
+          return mainRowHtml + subDetailsHtml;
+        }).join('');
+
+        printContentHtml += `
+            </tbody>
+          </table>
+        `;
       } else if (displayMode === 'summary') {
         // SUMMARY MODE: Executive Dashboard Blocks
         const isCustomer = reportId === 'customer_statement';
