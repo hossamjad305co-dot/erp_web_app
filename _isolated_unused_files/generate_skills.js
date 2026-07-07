@@ -69,6 +69,7 @@ const skillsData = [
   { id: "vercel-design-expert", name: "Vercel Design Expert", category: "UI", level: 3, priority: "Normal", deps: ["design-system-architect"], tags: ["vercel", "minimalism", "modern"] },
   { id: "stripe-design-expert", name: "Stripe Design Expert", category: "UI", level: 3, priority: "Normal", deps: ["design-system-architect"], tags: ["stripe", "gradients", "premium"] },
   { id: "linear-design-expert", name: "Linear Design Expert", category: "UI", level: 3, priority: "Normal", deps: ["design-system-architect"], tags: ["linear", "darkmode", "keyboard-shortcuts"] },
+  { id: "ui-ux-pro-max", name: "UI/UX Pro Max", category: "UI", level: 1, priority: "High", deps: [], tags: ["ui", "ux", "design", "mobile", "web"] },
 
   // UX Category
   { id: "senior-ux-designer", name: "Senior UX Designer", category: "UX", level: 1, priority: "High", deps: [], tags: ["ux", "usability", "flows"] },
@@ -432,6 +433,9 @@ for (const [filename, content] of Object.entries(sharedComponents)) {
 // Generate the 200+ Skills programmatically
 skillsData.forEach(skill => {
   const skillId = skill.id;
+  if (skillId === 'ui-ux-pro-max') {
+    return;
+  }
   const skillDir = path.join(SKILLS_DIR, skillId);
   ensureDir(skillDir);
 
@@ -831,10 +835,12 @@ fs.writeFileSync(path.join(SKILLS_DIR, 'skills_registry.json'), JSON.stringify(r
 
 // 2. routing_rules.json
 const routingRules = {
+  "ui": ["ui-ux-pro-max", "design-system-architect", "typography-expert", "color-system-expert"],
+  "design": ["ui-ux-pro-max", "senior-ui-designer", "senior-ux-designer"],
   "invoice": ["invoice-expert", "accounts-receivable-expert", "vat-expert", "invoice-printing-expert"],
   "billing": ["invoice-expert", "accounts-receivable-expert"],
   "create invoice": ["invoice-expert", "accounts-receivable-expert", "vat-expert", "pdf-generation-expert"],
-  "journal": ["journal-entry-expert", "general-ledger-expert", "double-entry-accounting"],
+  "journal": ["journal-entry-expert", "general-ledger-expert"],
   "ledger": ["general-ledger-expert", "chart-of-accounts-expert"],
   "reconciliation": ["bank-reconciliation-expert", "trial-balance-expert"],
   "depreciation": ["depreciation-expert", "fixed-assets-expert"],

@@ -138,9 +138,10 @@ parsedSkills.forEach(s => {
 // 6. Validate Routing targets
 Object.entries(routingRules).forEach(([intent, mappings]) => {
   mappings.forEach(m => {
-    if (!ids.has(m.skill)) {
+    const targetSkill = typeof m === 'string' ? m : m.skill;
+    if (!ids.has(targetSkill)) {
       reports.routingRules.status = "FAIL";
-      reports.routingRules.errors.push(`Routing rule intent \`"${intent}"\` targets non-existent skill: \`"${m.skill}"\``);
+      reports.routingRules.errors.push(`Routing rule intent \`"${intent}"\` targets non-existent skill: \`"${targetSkill}"\``);
     }
   });
 });

@@ -14,6 +14,12 @@
   --color-secondary: #f59e0b;
   --color-accent: #3b82f6;
 
+  /* Semantic Colors */
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #3b82f6;
+
   /* Color variables - Dark Theme (Default) */
   --bg-base: #0d1117;
   --bg-surface: #161b22;
@@ -33,6 +39,12 @@
   --color-primary-light: rgba(15, 118, 110, 0.1);
   --color-secondary: #b45309;
   --color-accent: #1d4ed8;
+
+  /* Semantic Colors Light */
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #2563eb;
 
   --bg-base: #f6f8fa;
   --bg-surface: #ffffff;
@@ -119,6 +131,55 @@ body {
 }
 .border-\[\#21262d\] {
   border-color: var(--bg-hover) !important;
+}
+
+/* Redirect legacy Tailwind teal colors to active theme primary colors globally */
+.text-teal-400,
+.text-teal-500,
+.text-teal-600 {
+  color: var(--color-primary) !important;
+}
+.bg-teal-400,
+.bg-teal-500,
+.bg-teal-600 {
+  background-color: var(--color-primary) !important;
+}
+.hover\:bg-teal-300:hover,
+.hover\:bg-teal-500:hover,
+.hover\:bg-teal-600:hover {
+  background-color: var(--color-primary-hover) !important;
+}
+.border-teal-400,
+.border-teal-500,
+.border-teal-600 {
+  border-color: var(--color-primary) !important;
+}
+.bg-teal-500\/10,
+.bg-teal-500\/20 {
+  background-color: var(--color-primary-light) !important;
+}
+.bg-teal-500\/5 {
+  background-color: rgba(20, 184, 166, 0.05) !important;
+}
+.border-teal-500\/20 {
+  border-color: rgba(20, 184, 166, 0.2) !important;
+}
+.focus\:ring-teal-500:focus,
+.focus\:ring-teal-400:focus,
+.focus-within\:ring-teal-500:focus-within {
+  --tw-ring-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+}
+
+/* Keyboard Accessibility - Visible Focus Rings (WCAG 2.2 AA) */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-primary) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px var(--bg-base) !important;
 }
 .text-\[\#c9d1d9\] {
   color: var(--text-base) !important;
