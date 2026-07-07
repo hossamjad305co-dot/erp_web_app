@@ -82,7 +82,9 @@ export class BIExportPrintEngine {
     detailsHeaders?: any[],
     showStamp?: boolean,
     showSignature?: boolean,
-    username?: string
+    username?: string,
+    dateRange?: string,
+    orientationOverride?: 'auto' | 'portrait' | 'landscape'
   ) {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'absolute';
@@ -105,11 +107,46 @@ export class BIExportPrintEngine {
         printedHeaders = headers.filter(h => !detailsKeys.includes(h.key));
       }
 
+      // Determine Orientation
+      let finalOrientation: 'portrait' | 'landscape' = 'portrait';
+      if (orientationOverride === 'portrait') {
+        finalOrientation = 'portrait';
+      } else if (orientationOverride === 'landscape') {
+        finalOrientation = 'landscape';
+      } else {
+        // Auto orientation detection
+        let totalEstimatedWidth = 0;
+        printedHeaders.forEach(h => {
+          const key = h.key.toLowerCase();
+          if (key.includes('notes') || key.includes('name') || key.includes('description') || key.includes('authorized')) {
+            totalEstimatedWidth += 180;
+          } else if (key.includes('code') || key.includes('date') || key.includes('no') || key.includes('id')) {
+            totalEstimatedWidth += 100;
+          } else {
+            totalEstimatedWidth += 90;
+          }
+        });
+
+        if (totalEstimatedWidth > 720 || displayMode === 'detailed') {
+          finalOrientation = 'landscape';
+        } else {
+          finalOrientation = 'portrait';
+        }
+      }
+
       const tableHeaders = printedHeaders.map(h => `<th>${locale === 'ar' ? h.labelAr : h.labelEn}</th>`).join('');
       const tableRows = rows.map(row => {
         const cells = printedHeaders.map(h => {
-          const val = row[h.key];
-          return `<td>${val === undefined || val === null ? '-' : String(val)}</td>`;
+          let val = row[h.key];
+          if (val === undefined || val === null) return `<td>-</td>`;
+          
+          const isNum = h.type === 'number' || h.type === 'currency';
+          const alignStyle = isNum ? 'text-align: left; font-variant-numeric: tabular-nums;' : '';
+          
+          if (typeof val === 'number') {
+            val = val.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          }
+          return `<td ${alignStyle ? `style="${alignStyle}"` : ''}>${String(val)}</td>`;
         }).join('');
 
         let detailHtml = '';
@@ -119,18 +156,29 @@ export class BIExportPrintEngine {
           if (rowDetails.length > 0) {
             const detailHeadersHtml = detailsHeaders.map((dh: any) => `<th>${locale === 'ar' ? dh.labelAr : dh.labelEn}</th>`).join('');
             const detailRowsHtml = rowDetails.map((det: any) => {
-              const detCells = detailsHeaders.map((dh: any) => `<td>${det[dh.key] === undefined || det[dh.key] === null ? '-' : String(det[dh.key])}</td>`).join('');
+              const detCells = detailsHeaders.map((dh: any) => {
+                let val = det[dh.key];
+                if (val === undefined || val === null) return `<td>-</td>`;
+                
+                const isNum = dh.type === 'number' || dh.type === 'currency';
+                const alignStyle = isNum ? 'text-align: left; font-variant-numeric: tabular-nums;' : '';
+                
+                if (typeof val === 'number') {
+                  val = val.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+                return `<td ${alignStyle ? `style="${alignStyle}"` : ''}>${String(val)}</td>`;
+              }).join('');
               return `<tr>${detCells}</tr>`;
             }).join('');
 
             detailHtml = `
               <tr class="detail-row">
-                <td colspan="${printedHeaders.length}" style="padding: 8px 15px; background-color: #f8fafc;">
-                  <table class="detail-table" style="width: 100%; border-collapse: collapse; margin: 5px 0; border: 1px solid #e2e8f0;">
+                <td colspan="${printedHeaders.length}" style="padding: 6px 12px; background-color: #f8fafc;">
+                  <table class="detail-table">
                     <thead>
-                      <tr style="background-color: #f1f5f9; color: #475569; font-weight: bold; font-size: 10px;">${detailHeadersHtml}</tr>
+                      <tr>${detailHeadersHtml}</tr>
                     </thead>
-                    <tbody style="font-size: 10px; color: #334155;">
+                    <tbody>
                       ${detailRowsHtml}
                     </tbody>
                   </table>
@@ -142,6 +190,21 @@ export class BIExportPrintEngine {
 
         return `<tr>${cells}</tr>${detailHtml}`;
       }).join('');
+
+      let totalsRowHtml = '';
+      if (summary && Object.keys(summary).length > 0) {
+        const totalCells = printedHeaders.map((h, idx) => {
+          if (idx === 0) {
+            return `<td style="font-weight: bold; background-color: #f1f5f9; border-top: 2px double #1e293b; border-bottom: 2px double #1e293b;">${locale === 'ar' ? 'المجموع الإجمالي' : 'Grand Total'}</td>`;
+          }
+          const val = summary[h.key];
+          if (val !== undefined && val !== null && typeof val === 'number') {
+            return `<td style="font-weight: bold; background-color: #f1f5f9; border-top: 2px double #1e293b; border-bottom: 2px double #1e293b; text-align: left; font-variant-numeric: tabular-nums;">${val.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`;
+          }
+          return `<td style="background-color: #f1f5f9; border-top: 2px double #1e293b; border-bottom: 2px double #1e293b;">-</td>`;
+        }).join('');
+        totalsRowHtml = `<tr class="totals-row">${totalCells}</tr>`;
+      }
 
       // Build Dynamic Company Info from Settings
       const companyName = locale === 'ar' ? (settings['Company Name Arabic'] || settings['Store Name'] || '-') : (settings['Company Name English'] || settings['Store Name'] || '-');
@@ -168,7 +231,7 @@ export class BIExportPrintEngine {
       });
 
       const dynamicFieldsHtml = dynamicFields.map(f => `
-        <div style="font-size: 10px; line-height: 1.4;"><strong>${f.label}:</strong> ${f.value}</div>
+        <div><strong>${f.label}:</strong> ${f.value}</div>
       `).join('');
 
       doc.write(`
@@ -178,144 +241,173 @@ export class BIExportPrintEngine {
             <style>
               @media print {
                 @page {
-                  size: A4;
-                  margin: 1.5cm;
+                  size: A4 ${finalOrientation};
+                  margin: 1cm;
                 }
                 body {
                   margin: 0;
                   color: #000;
                   background: #fff;
+                  -webkit-print-color-adjust: exact;
+                  print-color-adjust: exact;
                 }
                 .no-print {
                   display: none !important;
                 }
+                header, footer {
+                  display: none !important;
+                }
               }
               body {
-                font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-                padding: 10px;
-                color: #1e293b;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                padding: 5px;
+                color: #000;
                 background: #fff;
-                font-size: 11px;
+                font-size: 9.5px;
+                direction: ${locale === 'ar' ? 'rtl' : 'ltr'};
               }
-              .print-header-grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr 1fr;
-                gap: 15px;
-                border-bottom: 2px solid #0f766e;
-                padding-bottom: 15px;
-                margin-bottom: 20px;
+              .header-box {
+                border: 2px solid #1e293b;
+                padding: 10px;
+                margin-bottom: 15px;
+                box-sizing: border-box;
+                width: 100%;
               }
-              .comp-details {
-                text-align: start;
+              .header-table {
+                width: 100%;
+                border-collapse: collapse;
               }
-              .sys-details {
-                text-align: end;
-              }
-              .center-title {
-                text-align: center;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-              }
-              .logo {
-                max-height: 55px;
-                max-width: 150px;
-                object-fit: contain;
-                margin-bottom: 8px;
-              }
-              .report-title-lbl {
-                font-size: 16px;
-                font-weight: 800;
-                color: #0f766e;
-                margin: 4px 0;
+              .header-table td {
+                border: none !important;
+                padding: 2px !important;
               }
               .report-table {
                 width: 100%;
                 border-collapse: collapse;
+                margin-top: 10px;
                 margin-bottom: 20px;
               }
-              .report-table th, .report-table td {
-                border: 1px solid #cbd5e1;
-                padding: 8px 10px;
-                text-align: start;
-              }
               .report-table th {
-                background-color: #f1f5f9;
+                background-color: #e2e8f0 !important;
+                color: #000 !important;
                 font-weight: bold;
-                color: #334155;
+                font-size: 9.5px;
+                border: 1px solid #1e293b;
+                padding: 6px 8px;
+                text-align: center;
               }
-              .report-table tr:nth-child(even) {
-                background-color: #f8fafc;
+              .report-table td {
+                font-size: 9px;
+                border: 1px solid #1e293b;
+                padding: 5px 8px;
               }
-              .report-table tr.detail-row {
-                background-color: transparent !important;
+              .detail-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin: 4px 0;
               }
-              .detail-table th, .detail-table td {
-                padding: 5px 8px !important;
+              .detail-table th {
+                background-color: #cbd5e1 !important;
+                color: #000 !important;
+                font-weight: bold;
+                font-size: 8.5px;
+                border: 1px solid #94a3b8;
+                padding: 4px 6px;
+                text-align: center;
+              }
+              .detail-table td {
+                font-size: 8.5px;
+                border: 1px solid #94a3b8;
+                padding: 4px 6px;
+                background-color: #ffffff;
+                color: #1e293b;
+              }
+              thead {
+                display: table-header-group;
+              }
+              tfoot {
+                display: table-footer-group;
+              }
+              tr {
+                page-break-inside: avoid;
               }
               .footer-stamp-sig {
                 display: flex;
                 justify-content: space-around;
-                margin-top: 40px;
+                margin-top: 30px;
                 page-break-inside: avoid;
               }
               .stamp-box, .sig-box {
-                border: 1px dashed #94a3b8;
-                border-radius: 6px;
-                width: 220px;
-                height: 110px;
+                border: 1px dashed #475569;
+                border-radius: 4px;
+                width: 200px;
+                height: 90px;
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
                 align-items: center;
-                padding: 8px;
+                padding: 6px;
                 box-sizing: border-box;
                 background-color: #f8fafc;
               }
               .metadata-footer {
-                margin-top: 30px;
-                border-top: 1px solid #e2e8f0;
-                padding-top: 8px;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                border-top: 1px solid #1e293b;
+                padding-top: 4px;
                 display: flex;
                 justify-content: space-between;
-                font-size: 9px;
-                color: #64748b;
-                page-break-inside: avoid;
+                font-size: 8px;
+                color: #000;
+              }
+              .page-number::after {
+                counter-increment: page;
+                content: counter(page);
               }
             </style>
           </head>
           <body>
-            <div class="print-header-grid">
-              <!-- Active Company Info -->
-              <div class="comp-details">
-                <div style="font-size: 12px; font-weight: bold; color: #0f766e; margin-bottom: 4px;">${companyName}</div>
-                <div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'الرقم الضريبي' : 'Tax Number'}:</strong> ${companyTax}</div>
-                ${companyCR ? `<div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'السجل التجاري' : 'CR Number'}:</strong> ${companyCR}</div>` : ''}
-                <div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'الهاتف' : 'Phone'}:</strong> ${companyPhone}</div>
-                <div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'الجوال' : 'Mobile'}:</strong> ${companyMobile}</div>
-                <div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'العنوان' : 'Address'}:</strong> ${companyAddress}</div>
-                <div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'البريد الإلكتروني' : 'Email'}:</strong> ${companyEmail}</div>
-                ${dynamicFieldsHtml}
-              </div>
-              
-              <!-- Center Section -->
-              <div class="center-title">
-                ${logoUrl ? `<img class="logo" src="${logoUrl}" />` : ''}
-                <div class="report-title-lbl">${title}</div>
-                <div style="font-size: 10px; color: #64748b;">${locale === 'ar' ? 'عرض التقرير:' : 'View Mode:'} ${displayMode === 'summary' ? (locale === 'ar' ? 'ملخص' : 'Summary') : displayMode === 'detailed' ? (locale === 'ar' ? 'مفصل' : 'Detailed') : (locale === 'ar' ? 'عادي' : 'Normal')}</div>
-              </div>
-
-              <!-- System / Parent Company Info -->
-              <div class="sys-details">
-                <div style="font-size: 11px; font-weight: bold; color: #334155; margin-bottom: 4px;">${locale === 'ar' ? 'اسم النظام: نظام المحاسبة ERP' : 'System Name: ERP Accounting System'}</div>
-                <div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'إصدار النظام' : 'System Version'}:</strong> v2.4.0</div>
-                <div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'الشركة الأم' : 'Parent Company'}:</strong> ${locale === 'ar' ? 'حلول الجاذبية المتكاملة' : 'Integrated Gravity Solutions'}</div>
-                <div style="line-height: 1.4;"><strong>${locale === 'ar' ? 'رقم جوال الشركة الأم' : 'Parent Company Mobile'}:</strong> 0598885167</div>
-              </div>
+            <!-- Al Aseel Centered Header Box -->
+            <div class="header-box">
+              <table class="header-table">
+                <tr>
+                  <!-- Company details -->
+                  <td style="width: 35%; text-align: ${locale === 'ar' ? 'right' : 'left'}; vertical-align: top; font-size: 9px; line-height: 1.4;">
+                    <div style="font-size: 14px; font-weight: bold; color: #000; margin-bottom: 4px;">${companyName}</div>
+                    <div><strong>${locale === 'ar' ? 'الرقم الضريبي' : 'Tax ID'}:</strong> ${companyTax}</div>
+                    ${companyCR ? `<div><strong>${locale === 'ar' ? 'السجل التجاري' : 'CR No'}:</strong> ${companyCR}</div>` : ''}
+                    <div><strong>${locale === 'ar' ? 'الهاتف' : 'Phone'}:</strong> ${companyPhone}</div>
+                    <div><strong>${locale === 'ar' ? 'الجوال' : 'Mobile'}:</strong> ${companyMobile}</div>
+                    <div><strong>${locale === 'ar' ? 'العنوان' : 'Address'}:</strong> ${companyAddress}</div>
+                    <div><strong>${locale === 'ar' ? 'البريد الإلكتروني' : 'Email'}:</strong> ${companyEmail}</div>
+                    ${dynamicFieldsHtml}
+                  </td>
+                  
+                  <!-- Center title and range -->
+                  <td style="width: 30%; text-align: center; vertical-align: middle;">
+                    ${logoUrl ? `<img src="${logoUrl}" style="max-height: 50px; max-width: 130px; object-fit: contain; margin-bottom: 6px;" />` : ''}
+                    <div style="font-size: 16px; font-weight: 800; text-decoration: underline; color: #000; margin-bottom: 4px;">${title}</div>
+                    ${dateRange ? `<div style="font-size: 10px; color: #334155; font-weight: bold; margin-top: 2px;">${dateRange}</div>` : ''}
+                  </td>
+                  
+                  <!-- System Details -->
+                  <td style="width: 35%; text-align: ${locale === 'ar' ? 'left' : 'right'}; vertical-align: top; font-size: 9px; line-height: 1.4;">
+                    <div style="font-weight: bold; color: #000; margin-bottom: 4px;">${locale === 'ar' ? 'نظام المحاسبة ERP' : 'ERP Accounting System'}</div>
+                    <div><strong>${locale === 'ar' ? 'إصدار النظام' : 'System Version'}:</strong> v2.4.0</div>
+                    <div><strong>${locale === 'ar' ? 'الشركة الأم' : 'Parent Company'}:</strong> ${locale === 'ar' ? 'حلول الجاذبية المتكاملة' : 'Integrated Gravity Solutions'}</div>
+                    <div><strong>${locale === 'ar' ? 'جوال الشركة الأم' : 'Parent Mobile'}:</strong> 0598885167</div>
+                    <div style="margin-top: 8px; border-top: 1px dashed #94a3b8; padding-top: 4px; font-size: 8.5px;">
+                      <div><strong>${locale === 'ar' ? 'المستخدم:' : 'User:'}</strong> ${username || 'Guest'}</div>
+                      <div><strong>${locale === 'ar' ? 'الجهة:' : 'Orientation:'}</strong> ${finalOrientation === 'landscape' ? (locale === 'ar' ? 'عرضي' : 'Landscape') : (locale === 'ar' ? 'طولي' : 'Portrait')}</div>
+                    </div>
+                  </td>
+                </tr>
+              </table>
             </div>
 
-            <!-- Report Grid -->
+            <!-- Report Grid Table -->
             <table class="report-table">
               <thead>
                 <tr>${tableHeaders}</tr>
@@ -323,33 +415,34 @@ export class BIExportPrintEngine {
               <tbody>
                 ${tableRows}
               </tbody>
+              ${totalsRowHtml ? `<tfoot>${totalsRowHtml}</tfoot>` : ''}
             </table>
 
-            <!-- Signature and Stamp options -->
+            <!-- Signature and Stamp -->
             ${(showStamp || showSignature) ? `
               <div class="footer-stamp-sig">
                 ${showStamp ? `
                   <div class="stamp-box">
-                    <span style="font-size: 10px; font-weight: bold; color: #475569;">${locale === 'ar' ? 'الختم الرسمي' : 'Official Stamp'}</span>
-                    ${settings['Company Stamp'] ? `<img src="${settings['Company Stamp']}" style="max-height: 70px; max-width: 180px; object-fit: contain;" />` : ''}
+                    <span style="font-size: 9px; font-weight: bold; color: #1e293b;">${locale === 'ar' ? 'الختم الرسمي' : 'Official Stamp'}</span>
+                    ${settings['Company Stamp'] ? `<img src="${settings['Company Stamp']}" style="max-height: 55px; max-width: 160px; object-fit: contain;" />` : ''}
                     <span></span>
                   </div>
                 ` : ''}
                 ${showSignature ? `
                   <div class="sig-box">
-                    <span style="font-size: 10px; font-weight: bold; color: #475569;">${locale === 'ar' ? 'التوقيع المعتمد' : 'Authorized Signature'}</span>
-                    <div style="border-bottom: 1px solid #cbd5e1; width: 80%; margin: 20px 0 5px 0;"></div>
-                    <span style="font-size: 9px; color: #64748b;">${locale === 'ar' ? 'توقيع المدير المالي' : 'Finance Manager Signature'}</span>
+                    <span style="font-size: 9px; font-weight: bold; color: #1e293b;">${locale === 'ar' ? 'التوقيع المعتمد' : 'Authorized Signature'}</span>
+                    <div style="border-bottom: 1px solid #94a3b8; width: 80%; margin: 15px 0 5px 0;"></div>
+                    <span style="font-size: 8px; color: #475569;">${locale === 'ar' ? 'توقيع المدير المالي' : 'Finance Manager Signature'}</span>
                   </div>
                 ` : ''}
               </div>
             ` : ''}
 
-            <!-- Metadata Footer -->
+            <!-- Metadata Fixed Footer -->
             <div class="metadata-footer">
               <div><strong>${locale === 'ar' ? 'المستخرج:' : 'Printed By:'}</strong> ${username || 'Guest'}</div>
               <div><strong>${locale === 'ar' ? 'تاريخ الطباعة:' : 'Print Date:'}</strong> ${printDate} - ${printTime}</div>
-              <div>Page 1 of 1</div>
+              <div>${locale === 'ar' ? 'صفحة ' : 'Page '} <span class="page-number"></span></div>
             </div>
 
             <script>
@@ -366,6 +459,7 @@ export class BIExportPrintEngine {
       doc.close();
     }
   }
+
 
   static exportToCSV(title: string, headers: any[], rows: any[], locale: string) {
     if (rows.length === 0) return;
