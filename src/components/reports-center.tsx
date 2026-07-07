@@ -37,16 +37,6 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const { locale, t } = useTranslation();
   const { registerLoadingTask } = useLoading();
 
-  // Map of reports in each category (moved metadata lookup helper above state definitions)
-  const getSelectedReportMeta = () => {
-    for (const cat of Object.keys(REPORT_METADATA)) {
-      const found = REPORT_METADATA[cat].find(r => r.id === selectedReportId);
-      if (found) return found;
-    }
-    return null;
-  };
-  const selectedReportMeta = getSelectedReportMeta();
-
   // Navigation & Sub-modules Tabs
   const [activeTab, setActiveTab] = useState<'dashboard' | 'report' | 'pivot' | 'custom' | 'insights' | 'health'>('dashboard');
   const [selectedReportId, setSelectedReportId] = useState('sales');
@@ -282,6 +272,15 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
       { id: 'expenses', labelAr: 'تقرير المصاريف التشغيلية', labelEn: 'Operational Expenses Report' }
     ]
   };
+
+  const getSelectedReportMeta = () => {
+    for (const cat of Object.keys(REPORT_METADATA)) {
+      const found = REPORT_METADATA[cat].find(r => r.id === selectedReportId);
+      if (found) return found;
+    }
+    return null;
+  };
+  const selectedReportMeta = getSelectedReportMeta();
 
   useEffect(() => {
     fetchFilterOptions();
