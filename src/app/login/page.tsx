@@ -94,45 +94,49 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-full flex items-center justify-center bg-[#0d1117] py-12 px-4 sm:px-6 lg:px-8 relative">
+    <div className="min-h-full flex items-center justify-center bg-[var(--bg-base)] py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Decorative ambient background glows */}
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-[var(--color-primary)]/10 blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full bg-[var(--color-accent)]/10 blur-[120px] pointer-events-none" />
+
       {/* Floating Language Selector */}
       <button
         onClick={toggleLanguage}
-        className="absolute top-6 right-6 flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-sm text-[#8b949e] transition-all cursor-pointer"
+        className="absolute top-6 right-6 flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-sm text-[var(--text-muted)] hover:text-[var(--text-base)] transition-all cursor-pointer shadow-sm z-10"
       >
         <GlobeIcon size={16} />
         <span>{locale === 'ar' ? 'English' : 'عربي'}</span>
       </button>
 
-      <div className="max-w-md w-full space-y-8 bg-[#161b22] border border-[#30363d] p-8 rounded-xl shadow-2xl backdrop-blur-md animate-loginFadeIn">
+      <div className="max-w-md w-full space-y-8 bg-[var(--bg-surface)]/80 border border-[var(--border-base)] p-8 rounded-2xl shadow-2xl backdrop-blur-lg animate-loginFadeIn relative z-10">
         <div>
           {/* ERP Logo / Header */}
-          <div className="mx-auto h-12 w-12 rounded-full bg-teal-500/10 flex items-center justify-center border border-teal-500/20 text-teal-400">
-            <LockIcon size={24} />
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-[var(--color-primary)]/10 flex items-center justify-center border border-[var(--color-primary)]/20 text-[var(--color-primary)] shadow-inner">
+            <LockIcon size={28} className="stroke-[2.5]" />
           </div>
-          <h2 className="mt-6 text-center text-3xl font-bold tracking-tight text-[#f0f6fc]">
+          <h2 className="mt-6 text-center text-3xl font-extrabold tracking-tight text-[var(--text-bright)]">
             {t('appName')}
           </h2>
-          <p className="mt-2 text-center text-sm text-[#8b949e]">
+          <p className="mt-2 text-center text-sm text-[var(--text-muted)]">
             {locale === 'ar' ? 'تسجيل الدخول إلى لوحة التحكم' : 'Sign in to access your dashboard'}
           </p>
         </div>
 
         {error && (
-          <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-3 text-red-400 text-sm animate-pulse">
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center gap-3 text-red-400 text-sm animate-pulse text-start">
             <AlertIcon size={18} className="flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         <form className="mt-8 space-y-6" onSubmit={handleLogin}>
-          <div className="rounded-md shadow-sm space-y-4">
+          <div className="space-y-4">
             <div>
-              <label htmlFor="username-input" className="block text-sm font-medium text-[#8b949e] mb-1 text-start">
+              <label htmlFor="username-input" className="block text-xs font-semibold text-[var(--text-muted)] mb-1.5 text-start uppercase tracking-wider">
                 {locale === 'ar' ? 'اسم المستخدم' : 'Username'}
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8b949e]">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
                   <UserIcon size={18} />
                 </div>
                 <input
@@ -145,18 +149,18 @@ export default function LoginPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="appearance-none rounded-lg relative block w-full pl-10 pr-3 py-2 border border-[#30363d] bg-[#0d1117] placeholder-[#484f58] text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm transition-all"
+                  className="appearance-none rounded-xl relative block w-full pl-11 pr-4 py-2.5 border border-[var(--border-base)] bg-[var(--bg-base)] placeholder-[var(--text-muted)] text-[var(--text-base)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent text-sm transition-all shadow-sm"
                   placeholder={locale === 'ar' ? 'أدخل اسم المستخدم (مثال: admin)' : 'Enter username (e.g. admin)'}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password-input" className="block text-sm font-medium text-[#8b949e] mb-1 text-start">
+              <label htmlFor="password-input" className="block text-xs font-semibold text-[var(--text-muted)] mb-1.5 text-start uppercase tracking-wider">
                 {locale === 'ar' ? 'كلمة المرور' : 'Password'}
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8b949e]">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
                   <LockIcon size={18} />
                 </div>
                 <input
@@ -167,7 +171,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="appearance-none rounded-lg relative block w-full pl-10 pr-3 py-2 border border-[#30363d] bg-[#0d1117] placeholder-[#484f58] text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm transition-all"
+                  className="appearance-none rounded-xl relative block w-full pl-11 pr-4 py-2.5 border border-[var(--border-base)] bg-[var(--bg-base)] placeholder-[var(--text-muted)] text-[var(--text-base)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent text-sm transition-all shadow-sm"
                   placeholder={locale === 'ar' ? 'أدخل كلمة المرور (مثال: admin123)' : 'Enter password (e.g. admin123)'}
                 />
               </div>
@@ -178,7 +182,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="group relative w-full flex justify-center items-center gap-2 py-2.5 px-4 border border-transparent text-sm font-medium rounded-lg text-[#0d1117] bg-teal-400 hover:bg-teal-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="group relative w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent text-sm font-semibold rounded-xl text-[var(--bg-base)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--color-primary)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[var(--color-primary)]/10"
             >
               {loading ? (
                 <>
@@ -192,9 +196,9 @@ export default function LoginPage() {
           </div>
         </form>
 
-        <div className="pt-4 border-t border-[#30363d] text-center text-xs text-[#8b949e]">
-          <p>{locale === 'ar' ? 'نظام البركة للمحاسبة والمستودعات' : 'Al-Barakah Accounting & ERP System'}</p>
-          <p className="mt-1 text-[#484f58]">{locale === 'ar' ? 'للمساعدة تواصل مع مسؤول النظام' : 'Contact your system administrator for access'}</p>
+        <div className="pt-4 border-t border-[var(--border-base)] text-center text-xs text-[var(--text-muted)]">
+          <p className="font-medium">{locale === 'ar' ? 'نظام البركة للمحاسبة والمستودعات' : 'Al-Barakah Accounting & ERP System'}</p>
+          <p className="mt-1 text-[var(--text-muted)] opacity-70">{locale === 'ar' ? 'للمساعدة تواصل مع مسؤول النظام' : 'Contact your system administrator for access'}</p>
         </div>
       </div>
     </div>
