@@ -297,6 +297,12 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
     }
   }, [prefilledAccountCode]);
 
+  useEffect(() => {
+    if (reportData) {
+      handleExecuteReport(selectedReportId);
+    }
+  }, [displayMode]);
+
   const fetchSettingsAndUser = async () => {
     try {
       const [settingsRes, userRes] = await Promise.all([

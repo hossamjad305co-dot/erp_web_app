@@ -12,11 +12,21 @@ export class BIExportPrintEngine {
   ) {
     if (rows.length === 0) return;
 
+    let printedHeaders = headers;
+    if (displayMode === 'summary') {
+      const detailsKeys = [
+        'entry_date', 'op_date', 'invoice_date', 'date', 'movement_date', 'transaction_date', 'expense_date',
+        'journal_id', 'invoice_no', 'ref_no', 'ref_type', 'return_no', 'voucher_no',
+        'created_by', 'authorized_operator', 'notes', 'description'
+      ];
+      printedHeaders = headers.filter(h => !detailsKeys.includes(h.key));
+    }
+
     const excelData: any[] = [];
     rows.forEach(row => {
       // Add parent row
       const parentItem: Record<string, any> = {};
-      headers.forEach(h => {
+      printedHeaders.forEach(h => {
         parentItem[locale === 'ar' ? h.labelAr : h.labelEn] = row[h.key];
       });
       excelData.push(parentItem);
@@ -28,7 +38,7 @@ export class BIExportPrintEngine {
         if (rowDetails.length > 0) {
           // Add a sub-header row
           const subHeader: Record<string, any> = {};
-          headers.forEach((h, idx) => {
+          printedHeaders.forEach((h, idx) => {
             if (idx === 0) {
               subHeader[locale === 'ar' ? h.labelAr : h.labelEn] = locale === 'ar' ? '  -- تفاصيل البند --' : '  -- Details --';
             } else {
@@ -85,9 +95,19 @@ export class BIExportPrintEngine {
     if (doc) {
       doc.open();
 
-      const tableHeaders = headers.map(h => `<th>${locale === 'ar' ? h.labelAr : h.labelEn}</th>`).join('');
+      let printedHeaders = headers;
+      if (displayMode === 'summary') {
+        const detailsKeys = [
+          'entry_date', 'op_date', 'invoice_date', 'date', 'movement_date', 'transaction_date', 'expense_date',
+          'journal_id', 'invoice_no', 'ref_no', 'ref_type', 'return_no', 'voucher_no',
+          'created_by', 'authorized_operator', 'notes', 'description'
+        ];
+        printedHeaders = headers.filter(h => !detailsKeys.includes(h.key));
+      }
+
+      const tableHeaders = printedHeaders.map(h => `<th>${locale === 'ar' ? h.labelAr : h.labelEn}</th>`).join('');
       const tableRows = rows.map(row => {
-        const cells = headers.map(h => {
+        const cells = printedHeaders.map(h => {
           const val = row[h.key];
           return `<td>${val === undefined || val === null ? '-' : String(val)}</td>`;
         }).join('');
@@ -105,7 +125,7 @@ export class BIExportPrintEngine {
 
             detailHtml = `
               <tr class="detail-row">
-                <td colspan="${headers.length}" style="padding: 8px 15px; background-color: #f8fafc;">
+                <td colspan="${printedHeaders.length}" style="padding: 8px 15px; background-color: #f8fafc;">
                   <table class="detail-table" style="width: 100%; border-collapse: collapse; margin: 5px 0; border: 1px solid #e2e8f0;">
                     <thead>
                       <tr style="background-color: #f1f5f9; color: #475569; font-weight: bold; font-size: 10px;">${detailHeadersHtml}</tr>
