@@ -236,20 +236,79 @@ export class BIExportPrintEngine {
                 `;
               }
             } else if ((detailsForKey as any).sections && (detailsForKey as any).sections.length > 0) {
-              const sectionsHtml = (detailsForKey as any).sections.map((section: any) => {
-                const sectionTitle = locale === 'ar' ? section.titleAr : section.titleEn;
+              const res = detailsForKey as any;
+              const isAr = locale === 'ar';
+              const warnings = res.warnings || [];
+              const chain = res.documentChain || [];
+              const impact = res.financialImpact;
+              const audit = res.audit;
+
+              // Build Warnings HTML
+              let warningsHtml = '';
+              if (warnings.length > 0) {
+                warningsHtml = `
+                  <div style="border: 1px solid #dc2626; padding: 6px; margin-bottom: 8px; border-radius: 4px; background-color: #fef2f2; color: #991b1b; font-size: 8.5px;">
+                    <strong>${isAr ? '⚠️ تنبيهات تدقيقية نشطة:' : '⚠️ Active audit exceptions:'}</strong>
+                    <ul style="margin: 3px 0 0 0; padding-left: 15px; list-style-type: disc;">
+                      ${warnings.map((w: string) => `<li>${w}</li>`).join('')}
+                    </ul>
+                  </div>
+                `;
+              } else {
+                warningsHtml = `
+                  <div style="border: 1px solid #10b981; padding: 5px; margin-bottom: 8px; border-radius: 4px; background-color: #ecfdf5; color: #065f46; font-size: 8.5px; font-weight: 500;">
+                    ✓ ${isAr ? 'حالة المطابقة: القيد متوازن ومطابق للدفاتر الفرعية والمستندات بنسبة 100%' : 'Reconciliation Status: Balanced & fully matched with sub-ledgers (100%)'}
+                  </div>
+                `;
+              }
+
+              // Build Document Chain HTML
+              let chainHtml = '';
+              if (chain.length > 0) {
+                const chainSteps = chain.map((node: any) => {
+                  const label = isAr ? node.labelAr : node.labelEn;
+                  if (node.exists) {
+                    return `<strong>${label} (${node.refNo})</strong>`;
+                  } else {
+                    return `<span style="color: #94a3b8; text-decoration: line-through;">${label}</span>`;
+                  }
+                }).join(isAr ? ' ← ' : ' → ');
+
+                chainHtml = `
+                  <div style="margin-bottom: 8px; font-size: 8.5px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 4px;">
+                    <strong>${isAr ? 'سلسلة المستندات المرتبطة:' : 'Related Document Chain:'}</strong> ${chainSteps}
+                  </div>
+                `;
+              }
+
+              // Build Financial Impact HTML
+              let impactHtml = '';
+              if (impact) {
+                impactHtml = `
+                  <div style="margin-bottom: 8px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; background-color: #f8fafc; font-size: 8px;">
+                    <strong>${isAr ? 'الأثر المالي للعملية:' : 'Transaction Financial Impact:'}</strong>
+                    <span style="margin: 0 10px;">${isAr ? 'رصيد الحساب الجاري:' : 'Account Balance:'} ${impact.balanceAfter.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2 })}</span> | 
+                    <span style="margin: 0 10px;">${isAr ? 'تكلفة المبيعات:' : 'COGS:'} ${(impact.cogs || 0).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2 })}</span> | 
+                    <span style="margin: 0 10px;">${isAr ? 'الضرائب المتولدة:' : 'VAT Generated:'} ${(impact.vat || 0).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                `;
+              }
+
+              // Build Sections Tables
+              const sectionsHtml = res.sections.map((section: any) => {
+                const sectionTitle = isAr ? section.titleAr : section.titleEn;
                 if (section.rows.length === 0) {
                   return `
-                    <div style="margin-bottom: 12px;">
-                      <h4 style="font-size: 10px; font-weight: bold; color: #0f172a; margin: 4px 0; border-bottom: 1px dashed #cbd5e1; padding-bottom: 2px;">${sectionTitle}</h4>
-                      <div style="font-size: 9px; color: #64748b; font-style: italic; padding: 4px;">
-                        ${locale === 'ar' ? 'لا توجد تفاصيل إضافية لهذا السجل.' : 'No additional details found for this record.'}
+                    <div style="margin-bottom: 10px;">
+                      <h4 style="font-size: 9px; font-weight: bold; color: #000; margin: 4px 0; border-bottom: 1px dashed #94a3b8; padding-bottom: 2px;">${sectionTitle}</h4>
+                      <div style="font-size: 8.5px; color: #64748b; font-style: italic; padding: 2px;">
+                        ${isAr ? 'لا توجد تفاصيل إضافية لهذا السجل.' : 'No additional details found for this record.'}
                       </div>
                     </div>
                   `;
                 }
 
-                const detailHeadersHtml = section.headers.map((dh: any) => `<th>${locale === 'ar' ? dh.labelAr : dh.labelEn}</th>`).join('');
+                const detailHeadersHtml = section.headers.map((dh: any) => `<th>${isAr ? dh.labelAr : dh.labelEn}</th>`).join('');
                 const detailRowsHtml = section.rows.map((det: any) => {
                   const detCells = section.headers.map((dh: any) => {
                     let val = det[dh.key];
@@ -267,8 +326,8 @@ export class BIExportPrintEngine {
                 }).join('');
 
                 return `
-                  <div style="margin-bottom: 12px; page-break-inside: avoid;">
-                    <h4 style="font-size: 10px; font-weight: bold; color: #0f172a; margin: 4px 0; border-bottom: 1px dashed #cbd5e1; padding-bottom: 2px;">${sectionTitle}</h4>
+                  <div style="margin-bottom: 10px; page-break-inside: avoid;">
+                    <h4 style="font-size: 9px; font-weight: bold; color: #000; margin: 4px 0; border-bottom: 1px dashed #94a3b8; padding-bottom: 2px;">${sectionTitle}</h4>
                     <table class="detail-table">
                       <thead>
                         <tr>${detailHeadersHtml}</tr>
@@ -281,10 +340,30 @@ export class BIExportPrintEngine {
                 `;
               }).join('');
 
+              // Build Audit Footer HTML
+              let auditHtml = '';
+              if (audit) {
+                auditHtml = `
+                  <div style="margin-top: 10px; display: flex; justify-content: space-between; font-size: 7.5px; color: #475569; page-break-inside: avoid; border-top: 1px solid #e2e8f0; padding-top: 4px;">
+                    <div>
+                      <div>${isAr ? 'منشأ بواسطة:' : 'Created By:'} ${audit.createdBy} | ${isAr ? 'حالة السند:' : 'Status:'} ${audit.status}</div>
+                    </div>
+                    <div style="display: flex; gap: 40px;">
+                      <div style="border-bottom: 1px dashed #94a3b8; width: 100px; text-align: center;">${isAr ? 'توقيع المحاسب' : 'Accountant Sig'}</div>
+                      <div style="border-bottom: 1px dashed #94a3b8; width: 100px; text-align: center;">${isAr ? 'اعتماد الإدارة المالي' : 'CFO Sig'}</div>
+                    </div>
+                  </div>
+                `;
+              }
+
               detailHtml = `
-                <tr class="detail-row">
-                  <td colspan="${printedHeaders.length}" style="padding: 6px 12px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;">
+                <tr class="detail-row" style="page-break-inside: avoid;">
+                  <td colspan="${printedHeaders.length}" style="padding: 8px 12px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;">
+                    ${warningsHtml}
+                    ${chainHtml}
+                    ${impactHtml}
                     ${sectionsHtml}
+                    ${auditHtml}
                   </td>
                 </tr>
               `;
