@@ -272,9 +272,9 @@ input:focus, select:focus, textarea:focus {
     page-break-after: avoid;
   }
 
-  /* Add page URL and date to footer */
+  /* Reset print margins to remove browser default headers, footers, and URLs */
   @page {
-    margin: 1.5cm;
+    margin: 0 !important;
   }
 }
 

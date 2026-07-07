@@ -443,6 +443,49 @@ export class BIExportPrintEngine {
             `;
           }
 
+          // Render any additional sections dynamically
+          let additionalSectionsHtml = '';
+          if (detailsForKey.sections && detailsForKey.sections.length > 0) {
+            const customRenderedTitles = ['Item', 'Payment', 'Receipt', 'Journal', 'Inventory', 'المخازن', 'القيود', 'المحاسبي', 'الأصناف', 'الدفعات', 'المسددة'];
+            const additionalSections = detailsForKey.sections.slice(1).filter((section: any) => {
+              if (!section.rows || section.rows.length === 0) return false;
+              const titleEn = section.titleEn || '';
+              const titleAr = section.titleAr || '';
+              const isCustom = customRenderedTitles.some(t => titleEn.includes(t) || titleAr.includes(t));
+              return !isCustom;
+            });
+
+            additionalSectionsHtml = additionalSections.map((section: any) => {
+              const headersHtml = section.headers.map((dh: any) => `<th>${isAr ? dh.labelAr : dh.labelEn}</th>`).join('');
+              const rowsHtml = section.rows.map((detRow: any) => {
+                const cellsHtml = section.headers.map((dh: any) => {
+                  let val = detRow[dh.key];
+                  if (val === undefined || val === null) val = '-';
+                  if (dh.type === 'currency') return `<td>ILS ${Number(val).toFixed(2)}</td>`;
+                  if (dh.type === 'number') return `<td>${Number(val).toFixed(2)}</td>`;
+                  return `<td>${val}</td>`;
+                }).join('');
+                return `<tr>${cellsHtml}</tr>`;
+              }).join('');
+
+              return `
+                <div style="margin-bottom: 12px; page-break-inside: avoid;">
+                  <h4 style="font-size: 9px; font-weight: bold; margin: 4px 0; border-bottom: 1px solid #000; padding-bottom: 2px;">
+                    ${isAr ? section.titleAr : section.titleEn}
+                  </h4>
+                  <table class="detail-table">
+                    <thead>
+                      <tr>${headersHtml}</tr>
+                    </thead>
+                    <tbody>
+                      ${rowsHtml}
+                    </tbody>
+                  </table>
+                </div>
+              `;
+            }).join('');
+          }
+
           // Financial Impact HTML
           let impactHtml = '';
           if (impact) {
@@ -511,6 +554,7 @@ export class BIExportPrintEngine {
               ${paymentsHtml}
               ${journalHtml}
               ${inventoryHtml}
+              ${additionalSectionsHtml}
               ${impactHtml}
               ${auditHtml}
               ${runningBalanceHtml}
