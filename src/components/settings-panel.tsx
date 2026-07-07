@@ -216,6 +216,425 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
   const [selectedRole, setSelectedRole] = useState('Administrator');
   const [rolePermissions, setRolePermissions] = useState<any[]>([]);
 
+  // Theme Customization Stack & Helper States
+  const [colorHistory, setColorHistory] = useState<any[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+  const [themeJsonInput, setThemeJsonInput] = useState('');
+
+  // Convert hex color to RGB
+  const hexToRgb = (hex: string) => {
+    const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+    const fullHex = hex.replace(shorthandRegex, (_: string, r: string, g: string, b: string) => r + r + g + g + b + b);
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
+    return result ? {
+      r: parseInt(result[1], 16),
+      g: parseInt(result[2], 16),
+      b: parseInt(result[3], 16)
+    } : { r: 0, g: 0, b: 0 };
+  };
+
+  // HSL Converter helpers
+  const rgbToHsl = (r: number, g: number, b: number) => {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+        case g: h = (b - r) / d + 2; break;
+        case b: h = (r - g) / d + 4; break;
+      }
+      h /= 6;
+    }
+    return { h: h * 360, s: s * 100, l: l * 100 };
+  };
+
+  const hslToRgb = (h: number, s: number, l: number) => {
+    h /= 360; s /= 100; l /= 100;
+    let r = l, g = l, b = l;
+    if (s !== 0) {
+      const hue2rgb = (p: number, q: number, t: number) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    return {
+      r: Math.round(r * 255),
+      g: Math.round(g * 255),
+      b: Math.round(b * 255)
+    };
+  };
+
+  const hexToHsl = (hex: string) => {
+    const { r, g, b } = hexToRgb(hex);
+    return rgbToHsl(r, g, b);
+  };
+
+  const hslToHex = (h: number, s: number, l: number) => {
+    const { r, g, b } = hslToRgb(h, s, l);
+    const toHex = (c: number) => {
+      const hStr = c.toString(16);
+      return hStr.length === 1 ? '0' + hStr : hStr;
+    };
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  };
+
+  // Luminance & Contrast
+  const getLuminance = (hex: string) => {
+    const { r, g, b } = hexToRgb(hex);
+    const a = [r, g, b].map((v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+  };
+
+  const getContrastRatio = (color1: string, color2: string) => {
+    const lum1 = getLuminance(color1);
+    const lum2 = getLuminance(color2);
+    const brightest = Math.max(lum1, lum2);
+    const darkest = Math.min(lum1, lum2);
+    return (brightest + 0.05) / (darkest + 0.05);
+  };
+
+  // Auto-Fix contrast adjustment
+  const autoFixContrast = (fgHex: string, bgHex: string, targetRatio: number = 4.5) => {
+    let fgHsl = hexToHsl(fgHex);
+    let bgHsl = hexToHsl(bgHex);
+    let iterations = 0;
+    while (getContrastRatio(hslToHex(fgHsl.h, fgHsl.s, fgHsl.l), hslToHex(bgHsl.h, bgHsl.s, bgHsl.l)) < targetRatio && iterations < 20) {
+      iterations++;
+      if (fgHsl.l > bgHsl.l) {
+        fgHsl.l = Math.min(100, fgHsl.l + 3);
+        bgHsl.l = Math.max(0, bgHsl.l - 3);
+      } else {
+        bgHsl.l = Math.min(100, bgHsl.l + 3);
+        fgHsl.l = Math.max(0, fgHsl.l - 3);
+      }
+    }
+    return {
+      fg: hslToHex(fgHsl.h, fgHsl.s, fgHsl.l),
+      bg: hslToHex(bgHsl.h, bgHsl.s, bgHsl.l)
+    };
+  };
+
+  // Evaluate Theme Health parameters
+  const evaluateThemeHealth = () => {
+    let warnings: string[] = [];
+    let healthScore = 100;
+    
+    // 1. Text vs Background
+    const crTextBg = getContrastRatio(textColor, backgroundColor);
+    if (crTextBg < 4.5) {
+      warnings.push(locale === 'ar' 
+        ? `تباين النص الأساسي مع الخلفية ضعيف (${crTextBg.toFixed(1)}:1). المطلوب: 4.5:1` 
+        : `Base Text vs Background contrast is low (${crTextBg.toFixed(1)}:1). Required: 4.5:1`);
+      healthScore -= crTextBg < 3.0 ? 30 : 15;
+    }
+
+    // 2. Primary Color vs Background
+    const crPrimaryBg = getContrastRatio(primaryColor, backgroundColor);
+    if (crPrimaryBg < 3.0) {
+      warnings.push(locale === 'ar'
+        ? `تباين اللون الرئيسي مع الخلفية ضعيف (${crPrimaryBg.toFixed(1)}:1). المطلوب: 3.0:1`
+        : `Primary Color vs Background contrast is low (${crPrimaryBg.toFixed(1)}:1). Required: 3.0:1`);
+      healthScore -= 15;
+    }
+
+    // 3. Text vs Card Surface
+    const crTextSurface = getContrastRatio(textColor, surfaceColor);
+    if (crTextSurface < 4.5) {
+      warnings.push(locale === 'ar'
+        ? `تباين النص الأساسي مع كروت الواجهة ضعيف (${crTextSurface.toFixed(1)}:1). المطلوب: 4.5:1`
+        : `Base Text vs Card Surface contrast is low (${crTextSurface.toFixed(1)}:1). Required: 4.5:1`);
+      healthScore -= crTextSurface < 3.0 ? 25 : 12;
+    }
+
+    // 4. Bright Text vs Card Surface
+    const crBrightSurface = getContrastRatio(brightColor, surfaceColor);
+    if (crBrightSurface < 4.5) {
+      warnings.push(locale === 'ar'
+        ? `تباين العناوين مع كروت الواجهة ضعيف (${crBrightSurface.toFixed(1)}:1). المطلوب: 4.5:1`
+        : `Bright Text vs Card Surface contrast is low (${crBrightSurface.toFixed(1)}:1). Required: 4.5:1`);
+      healthScore -= 10;
+    }
+
+    // 5. Muted Text vs Card Surface
+    const crMutedSurface = getContrastRatio(mutedColor, surfaceColor);
+    if (crMutedSurface < 3.0) {
+      warnings.push(locale === 'ar'
+        ? `تباين النص الباهت مع كروت الواجهة ضعيف (${crMutedSurface.toFixed(1)}:1). المطلوب: 3.0:1`
+        : `Muted Text vs Card Surface contrast is low (${crMutedSurface.toFixed(1)}:1). Required: 3.0:1`);
+      healthScore -= 10;
+    }
+
+    healthScore = Math.max(10, healthScore);
+    const accessibilityScore = healthScore;
+    const readabilityScore = Math.round(100 - (crTextBg < 4.5 ? 40 : 0) - (crTextSurface < 4.5 ? 40 : 0) - (crBrightSurface < 4.5 ? 20 : 0));
+    const consistencyScore = Math.round(100 - (crPrimaryBg < 3.0 ? 50 : 0) - (crMutedSurface < 3.0 ? 50 : 0));
+    const isWcagCompliant = crTextBg >= 4.5 && crTextSurface >= 4.5 && crPrimaryBg >= 3.0;
+
+    return {
+      warnings,
+      healthScore,
+      accessibilityScore,
+      readabilityScore: Math.max(10, readabilityScore),
+      consistencyScore: Math.max(10, consistencyScore),
+      isWcagCompliant
+    };
+  };
+
+  // Undo/Redo/Reset Actions
+  const pushColorState = (newColors: any) => {
+    const nextHistory = colorHistory.slice(0, historyIndex + 1);
+    nextHistory.push(newColors);
+    setColorHistory(nextHistory);
+    setHistoryIndex(nextHistory.length - 1);
+  };
+
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      const prevIndex = historyIndex - 1;
+      setHistoryIndex(prevIndex);
+      applyColorObject(colorHistory[prevIndex]);
+    }
+  };
+
+  const handleRedo = () => {
+    if (historyIndex < colorHistory.length - 1) {
+      const nextIndex = historyIndex + 1;
+      setHistoryIndex(nextIndex);
+      applyColorObject(colorHistory[nextIndex]);
+    }
+  };
+
+  const applyColorObject = (colors: any) => {
+    setPrimaryColor(colors.primary);
+    setPrimaryHoverColor(colors.primaryHover);
+    setPrimaryLightColor(colors.primaryLight);
+    setSecondaryColor(colors.secondary);
+    setAccentColor(colors.accent);
+    setBackgroundColor(colors.background);
+    setSurfaceColor(colors.surface);
+    setHoverColor(colors.hover);
+    setBorderColor(colors.border);
+    setTextColor(colors.text);
+    setMutedColor(colors.muted);
+    setBrightColor(colors.bright);
+    
+    // Live update document element style properties
+    if (typeof window !== 'undefined') {
+      const docEl = document.documentElement;
+      docEl.style.setProperty('--color-primary', colors.primary);
+      docEl.style.setProperty('--color-primary-hover', colors.primaryHover);
+      docEl.style.setProperty('--color-primary-light', colors.primaryLight);
+      docEl.style.setProperty('--color-secondary', colors.secondary);
+      docEl.style.setProperty('--color-accent', colors.accent);
+      docEl.style.setProperty('--bg-base', colors.background);
+      docEl.style.setProperty('--bg-surface', colors.surface);
+      docEl.style.setProperty('--bg-hover', colors.hover);
+      docEl.style.setProperty('--border-base', colors.border);
+      docEl.style.setProperty('--text-base', colors.text);
+      docEl.style.setProperty('--text-muted', colors.muted);
+      docEl.style.setProperty('--text-bright', colors.bright);
+    }
+  };
+
+  const handleAutoFixAll = () => {
+    let newPrimary = primaryColor;
+    let newBg = backgroundColor;
+    let newSurface = surfaceColor;
+    let newText = textColor;
+    let newMuted = mutedColor;
+    let newBright = brightColor;
+
+    if (getContrastRatio(newText, newBg) < 4.5) {
+      const fixed = autoFixContrast(newText, newBg, 4.5);
+      newText = fixed.fg;
+      newBg = fixed.bg;
+    }
+    if (getContrastRatio(newPrimary, newBg) < 3.0) {
+      const fixed = autoFixContrast(newPrimary, newBg, 3.0);
+      newPrimary = fixed.fg;
+      newBg = fixed.bg;
+    }
+    if (getContrastRatio(newText, newSurface) < 4.5) {
+      const fixed = autoFixContrast(newText, newSurface, 4.5);
+      newText = fixed.fg;
+      newSurface = fixed.bg;
+    }
+    if (getContrastRatio(newBright, newSurface) < 4.5) {
+      const fixed = autoFixContrast(newBright, newSurface, 4.5);
+      newBright = fixed.fg;
+      newSurface = fixed.bg;
+    }
+    if (getContrastRatio(newMuted, newSurface) < 3.0) {
+      const fixed = autoFixContrast(newMuted, newSurface, 3.0);
+      newMuted = fixed.fg;
+      newSurface = fixed.bg;
+    }
+
+    setPrimaryColor(newPrimary);
+    setBackgroundColor(newBg);
+    setSurfaceColor(newSurface);
+    setTextColor(newText);
+    setMutedColor(newMuted);
+    setBrightColor(newBright);
+
+    const primaryHsl = hexToHsl(newPrimary);
+    const hoverHsl = { ...primaryHsl, l: Math.max(0, primaryHsl.l - 8) };
+    const hoverHex = hslToHex(hoverHsl.h, hoverHsl.s, hoverHsl.l);
+    const lightColor = `rgba(${hexToRgb(newPrimary).r}, ${hexToRgb(newPrimary).g}, ${hexToRgb(newPrimary).b}, 0.1)`;
+    
+    setPrimaryHoverColor(hoverHex);
+    setPrimaryLightColor(lightColor);
+
+    const updatedColors = {
+      primary: newPrimary,
+      primaryHover: hoverHex,
+      primaryLight: lightColor,
+      secondary: secondaryColor,
+      accent: accentColor,
+      background: newBg,
+      surface: newSurface,
+      hover: hoverColor,
+      border: borderColor,
+      text: newText,
+      muted: newMuted,
+      bright: newBright
+    };
+
+    applyColorObject(updatedColors);
+    pushColorState(updatedColors);
+  };
+
+  const handleExportTheme = () => {
+    const exportObj = {
+      primary: primaryColor,
+      primaryHover: primaryHoverColor,
+      primaryLight: primaryLightColor,
+      secondary: secondaryColor,
+      accent: accentColor,
+      background: backgroundColor,
+      surface: surfaceColor,
+      hover: hoverColor,
+      border: borderColor,
+      text: textColor,
+      muted: mutedColor,
+      bright: brightColor,
+      preset: presetTheme,
+      mode: themeMode
+    };
+    navigator.clipboard.writeText(JSON.stringify(exportObj, null, 2));
+    alert(locale === 'ar' ? 'تم نسخ رمز المظهر بنجاح إلى الحافظة!' : 'Theme JSON copied to clipboard successfully!');
+  };
+
+  const handleImportTheme = () => {
+    try {
+      const parsed = JSON.parse(themeJsonInput);
+      if (parsed.primary && parsed.background && parsed.surface) {
+        const imported = {
+          primary: parsed.primary,
+          primaryHover: parsed.primaryHover || parsed.primary,
+          primaryLight: parsed.primaryLight || 'rgba(20, 184, 166, 0.1)',
+          secondary: parsed.secondary || '#f59e0b',
+          accent: parsed.accent || '#3b82f6',
+          background: parsed.background,
+          surface: parsed.surface,
+          hover: parsed.hover || parsed.surface,
+          border: parsed.border || '#30363d',
+          text: parsed.text || '#c9d1d9',
+          muted: parsed.muted || '#8b949e',
+          bright: parsed.bright || '#f0f6fc'
+        };
+        applyColorObject(imported);
+        pushColorState(imported);
+        if (parsed.preset) setPresetTheme(parsed.preset);
+        if (parsed.mode) {
+          setThemeMode(parsed.mode);
+          setTheme(parsed.mode as Theme);
+        }
+        alert(locale === 'ar' ? 'تم استيراد المظهر وتطبيقه بنجاح!' : 'Theme imported and applied successfully!');
+        setThemeJsonInput('');
+      } else {
+        alert(locale === 'ar' ? 'رمز المظهر غير صالح! يجب أن يحتوي على الألوان الأساسية.' : 'Invalid theme JSON! Must contain basic colors.');
+      }
+    } catch (e) {
+      alert(locale === 'ar' ? 'فشل استيراد المظهر. تأكد من أن الرمز JSON صالح.' : 'Failed to import theme. Ensure the JSON is valid.');
+    }
+  };
+
+  const onColorValChange = (setter: React.Dispatch<React.SetStateAction<string>>, fieldName: string, val: string) => {
+    setter(val);
+    setPresetTheme('Custom');
+    if (typeof window !== 'undefined') {
+      const docEl = document.documentElement;
+      let varName = `--color-${fieldName}`;
+      if (fieldName === 'background') varName = '--bg-base';
+      else if (fieldName === 'surface') varName = '--bg-surface';
+      else if (fieldName === 'hover') varName = '--bg-hover';
+      else if (fieldName === 'border') varName = '--border-base';
+      else if (fieldName === 'text') varName = '--text-base';
+      else if (fieldName === 'muted') varName = '--text-muted';
+      else if (fieldName === 'bright') varName = '--text-bright';
+      docEl.style.setProperty(varName, val);
+    }
+  };
+
+  const onColorPickerCommit = (fieldName: string, val: string) => {
+    const updated: any = {};
+    updated[fieldName] = val;
+    if (fieldName === 'primary') {
+      const primaryHsl = hexToHsl(val);
+      const hoverHsl = { ...primaryHsl, l: Math.max(0, primaryHsl.l - 8) };
+      const hoverHex = hslToHex(hoverHsl.h, hoverHsl.s, hoverHsl.l);
+      const lightColor = `rgba(${hexToRgb(val).r}, ${hexToRgb(val).g}, ${hexToRgb(val).b}, 0.1)`;
+      setPrimaryHoverColor(hoverHex);
+      setPrimaryLightColor(lightColor);
+      updated.primaryHover = hoverHex;
+      updated.primaryLight = lightColor;
+    }
+    commitColorsToHistory(updated);
+  };
+
+  const commitColorsToHistory = (newColors: any) => {
+    const updated = {
+      primary: primaryColor,
+      primaryHover: primaryHoverColor,
+      primaryLight: primaryLightColor,
+      secondary: secondaryColor,
+      accent: accentColor,
+      background: backgroundColor,
+      surface: surfaceColor,
+      hover: hoverColor,
+      border: borderColor,
+      text: textColor,
+      muted: mutedColor,
+      bright: brightColor,
+      ...newColors
+    };
+    pushColorState(updated);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('themeChanged'));
+      }
+    };
+  }, []);
+
   useEffect(() => {
     fetchSettings();
     fetchRolesAndPermissions();
@@ -330,6 +749,23 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         setTextColor(resolvedColors.text);
         setMutedColor(resolvedColors.muted);
         setBrightColor(resolvedColors.bright);
+
+        const initialColors = {
+          primary: resolvedColors.primary,
+          primaryHover: resolvedColors.primaryHover,
+          primaryLight: resolvedColors.primaryLight,
+          secondary: resolvedColors.secondary,
+          accent: resolvedColors.accent,
+          background: resolvedColors.background,
+          surface: resolvedColors.surface,
+          hover: resolvedColors.hover,
+          border: resolvedColors.border,
+          text: resolvedColors.text,
+          muted: resolvedColors.muted,
+          bright: resolvedColors.bright
+        };
+        setColorHistory([initialColors]);
+        setHistoryIndex(0);
 
         setTheme(loadedTheme);
         setThemeColor(resolvedColors.primary);
@@ -463,22 +899,20 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
     let presetKey = `${presetName} (${resolvedMode})`;
     if (presetName === 'Dark Premium') {
       presetKey = 'Dark Premium';
+    } else if (presetName === 'Linear') {
+      presetKey = 'Linear (Dark)';
+    } else if (presetName === 'Stripe') {
+      presetKey = 'Stripe (Light)';
+    } else if (presetName === 'Odoo') {
+      presetKey = 'Odoo (Dark)';
+    } else if (presetName === 'Microsoft Dynamics') {
+      presetKey = 'Microsoft Dynamics (Light)';
     }
 
     const presetColors = THEME_PRESETS[presetKey];
     if (presetColors) {
-      setPrimaryColor(presetColors.primary);
-      setPrimaryHoverColor(presetColors.primaryHover);
-      setPrimaryLightColor(presetColors.primaryLight);
-      setSecondaryColor(presetColors.secondary);
-      setAccentColor(presetColors.accent);
-      setBackgroundColor(presetColors.background);
-      setSurfaceColor(presetColors.surface);
-      setHoverColor(presetColors.hover);
-      setBorderColor(presetColors.border);
-      setTextColor(presetColors.text);
-      setMutedColor(presetColors.muted);
-      setBrightColor(presetColors.bright);
+      applyColorObject(presetColors);
+      pushColorState(presetColors);
     }
   };
 
@@ -526,6 +960,15 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
           !isValidHex(backgroundColor) || !isValidHex(surfaceColor) || !isValidHex(borderColor) ||
           !isValidHex(textColor) || !isValidHex(mutedColor) || !isValidHex(brightColor)) {
         setError(locale === 'ar' ? 'الرجاء إدخال ألوان صالحة بصيغة Hex (مثال: #FFFFFF)' : 'Please enter valid hex colors (e.g. #FFFFFF)');
+        setLoading(false);
+        return;
+      }
+      
+      const health = evaluateThemeHealth();
+      if (!health.isWcagCompliant) {
+        setError(locale === 'ar' 
+          ? 'فشل الحفظ: تباين الألوان منخفض وغير متوافق مع معايير WCAG AA. يرجى تعديل الألوان أو استخدام الإصلاح التلقائي.' 
+          : 'Save failed: Contrast is too low and does not comply with WCAG AA standards. Please adjust colors or use Auto-Fix.');
         setLoading(false);
         return;
       }
@@ -1259,6 +1702,10 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 <option value="Green Accounting">{locale === 'ar' ? 'أخضر محاسبي / Green Accounting' : 'Green Accounting'}</option>
                 <option value="Purple Modern">{locale === 'ar' ? 'بنفسجي عصري / Purple Modern' : 'Purple Modern'}</option>
                 <option value="Orange Retail">{locale === 'ar' ? 'برتقالي تجزئة / Orange Retail' : 'Orange Retail'}</option>
+                <option value="Linear">Linear (Dark)</option>
+                <option value="Stripe">Stripe (Light)</option>
+                <option value="Odoo">Odoo (Dark)</option>
+                <option value="Microsoft Dynamics">Microsoft Dynamics (Light)</option>
                 <option value="Custom">{locale === 'ar' ? 'مخصص / Custom colors' : 'Custom Colors'}</option>
               </select>
             </div>
@@ -1322,192 +1769,350 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             {/* Color Shades Grid */}
             <div className="col-span-2 grid grid-cols-2 md:grid-cols-3 gap-4 p-4 rounded-xl border border-[#30363d] bg-[#0d1117]">
-              <h4 className="col-span-2 md:col-span-3 text-xs font-bold text-teal-400 mb-2 border-b border-[#30363d] pb-2">
-                {locale === 'ar' ? 'تخصيص الألوان يدويًا (وضع مخصص)' : 'Manual Color Customization (Custom Mode)'}
+              <h4 className="col-span-2 md:col-span-3 text-xs font-bold text-teal-400 mb-2 border-b border-[#30363d] pb-2 flex justify-between items-center">
+                <span>{locale === 'ar' ? 'تخصيص الألوان يدويًا (وضع مخصص)' : 'Manual Color Customization (Custom Mode)'}</span>
+                
+                {/* Undo / Redo Actions */}
+                <div className="flex gap-1.5 no-print">
+                  <button 
+                    type="button" 
+                    disabled={historyIndex <= 0} 
+                    onClick={handleUndo} 
+                    className="px-2 py-0.5 rounded bg-[#161b22] border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-bold"
+                  >
+                    {locale === 'ar' ? 'تراجع' : 'Undo'}
+                  </button>
+                  <button 
+                    type="button" 
+                    disabled={historyIndex >= colorHistory.length - 1} 
+                    onClick={handleRedo} 
+                    className="px-2 py-0.5 rounded bg-[#161b22] border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-bold"
+                  >
+                    {locale === 'ar' ? 'إعادة' : 'Redo'}
+                  </button>
+                </div>
               </h4>
               
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اللون الرئيسي / Primary' : 'Primary Color'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={primaryColor} onChange={(e) => handleColorChange(setPrimaryColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={primaryColor} onChange={(e) => handleColorChange(setPrimaryColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={primaryColor} onInput={(e: any) => onColorValChange(setPrimaryColor, 'primary', e.target.value)} onChange={(e: any) => onColorPickerCommit('primary', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={primaryColor} onChange={(e: any) => { onColorValChange(setPrimaryColor, 'primary', e.target.value); onColorPickerCommit('primary', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'تأثير التمرير الرئيسي / Primary Hover' : 'Primary Hover'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={primaryHoverColor} onChange={(e) => handleColorChange(setPrimaryHoverColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={primaryHoverColor} onChange={(e) => handleColorChange(setPrimaryHoverColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={primaryHoverColor} onInput={(e: any) => onColorValChange(setPrimaryHoverColor, 'primary-hover', e.target.value)} onChange={(e: any) => onColorPickerCommit('primaryHover', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={primaryHoverColor} onChange={(e: any) => { onColorValChange(setPrimaryHoverColor, 'primary-hover', e.target.value); onColorPickerCommit('primaryHover', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الخلفية الخفيفة للنشط / Light Primary' : 'Light Primary (active bg)'}</label>
-                <input type="text" value={primaryLightColor} onChange={(e) => handleColorChange(setPrimaryLightColor, e.target.value)} className="w-full px-2.5 py-1.5 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                <input type="text" value={primaryLightColor} onChange={(e: any) => { onColorValChange(setPrimaryLightColor, 'primary-light', e.target.value); onColorPickerCommit('primaryLight', e.target.value); }} className="w-full px-2.5 py-1.5 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اللون الثانوي / Secondary' : 'Secondary Color'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={secondaryColor} onChange={(e) => handleColorChange(setSecondaryColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={secondaryColor} onChange={(e) => handleColorChange(setSecondaryColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={secondaryColor} onInput={(e: any) => onColorValChange(setSecondaryColor, 'secondary', e.target.value)} onChange={(e: any) => onColorPickerCommit('secondary', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={secondaryColor} onChange={(e: any) => { onColorValChange(setSecondaryColor, 'secondary', e.target.value); onColorPickerCommit('secondary', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اللون المساعد / Accent' : 'Accent Color'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={accentColor} onChange={(e) => handleColorChange(setAccentColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={accentColor} onChange={(e) => handleColorChange(setAccentColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={accentColor} onInput={(e: any) => onColorValChange(setAccentColor, 'accent', e.target.value)} onChange={(e: any) => onColorPickerCommit('accent', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={accentColor} onChange={(e: any) => { onColorValChange(setAccentColor, 'accent', e.target.value); onColorPickerCommit('accent', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون الخلفية الرئيسي / Base Background' : 'Base Background'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={backgroundColor} onChange={(e) => handleColorChange(setBackgroundColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={backgroundColor} onChange={(e) => handleColorChange(setBackgroundColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={backgroundColor} onInput={(e: any) => onColorValChange(setBackgroundColor, 'background', e.target.value)} onChange={(e: any) => onColorPickerCommit('background', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={backgroundColor} onChange={(e: any) => { onColorValChange(setBackgroundColor, 'background', e.target.value); onColorPickerCommit('background', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون الكروت / Card Surface' : 'Card Surface'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={surfaceColor} onChange={(e) => handleColorChange(setSurfaceColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={surfaceColor} onChange={(e) => handleColorChange(setSurfaceColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={surfaceColor} onInput={(e: any) => onColorValChange(setSurfaceColor, 'surface', e.target.value)} onChange={(e: any) => onColorPickerCommit('surface', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={surfaceColor} onChange={(e: any) => { onColorValChange(setSurfaceColor, 'surface', e.target.value); onColorPickerCommit('surface', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون التمرير بالجدول / Item Hover bg' : 'Item Hover bg'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={hoverColor} onChange={(e) => handleColorChange(setHoverColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={hoverColor} onChange={(e) => handleColorChange(setHoverColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={hoverColor} onInput={(e: any) => onColorValChange(setHoverColor, 'hover', e.target.value)} onChange={(e: any) => onColorPickerCommit('hover', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={hoverColor} onChange={(e: any) => { onColorValChange(setHoverColor, 'hover', e.target.value); onColorPickerCommit('hover', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون الحدود / Border Base' : 'Border Base'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={borderColor} onChange={(e) => handleColorChange(setBorderColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={borderColor} onChange={(e) => handleColorChange(setBorderColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={borderColor} onInput={(e: any) => onColorValChange(setBorderColor, 'border', e.target.value)} onChange={(e: any) => onColorPickerCommit('border', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={borderColor} onChange={(e: any) => { onColorValChange(setBorderColor, 'border', e.target.value); onColorPickerCommit('border', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون النص / Base Text' : 'Base Text'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={textColor} onChange={(e) => handleColorChange(setTextColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={textColor} onChange={(e) => handleColorChange(setTextColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={textColor} onInput={(e: any) => onColorValChange(setTextColor, 'text', e.target.value)} onChange={(e: any) => onColorPickerCommit('text', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={textColor} onChange={(e: any) => { onColorValChange(setTextColor, 'text', e.target.value); onColorPickerCommit('text', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'النص الباهت / Muted Text' : 'Muted Text'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={mutedColor} onChange={(e) => handleColorChange(setMutedColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={mutedColor} onChange={(e) => handleColorChange(setMutedColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={mutedColor} onInput={(e: any) => onColorValChange(setMutedColor, 'muted', e.target.value)} onChange={(e: any) => onColorPickerCommit('muted', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={mutedColor} onChange={(e: any) => { onColorValChange(setMutedColor, 'muted', e.target.value); onColorPickerCommit('muted', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العناوين والنصوص العالية / Bright Text' : 'Bright Text'}</label>
                 <div className="flex gap-2 items-center">
-                  <input type="color" value={brightColor} onChange={(e) => handleColorChange(setBrightColor, e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={brightColor} onChange={(e) => handleColorChange(setBrightColor, e.target.value)} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="color" value={brightColor} onInput={(e: any) => onColorValChange(setBrightColor, 'bright', e.target.value)} onChange={(e: any) => onColorPickerCommit('bright', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
+                  <input type="text" value={brightColor} onChange={(e: any) => { onColorValChange(setBrightColor, 'bright', e.target.value); onColorPickerCommit('bright', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
                 </div>
               </div>
             </div>
 
-            {/* Live Preview section */}
-            <div className="col-span-2 pt-6 border-t border-[#30363d] space-y-4">
-              <h4 className="text-xs font-bold text-teal-400">
-                {locale === 'ar' ? 'معاينة حية للمظهر / Live Theme Preview' : 'Live Theme Preview'}
-              </h4>
-              <p className="text-[11px] text-[#8b949e]">
-                {locale === 'ar' ? 'تظهر التعديلات أدناه مباشرة قبل الحفظ' : 'Draft colors apply instantly to components below before saving'}
-              </p>
-
-              <div 
-                style={{
-                  '--color-primary': primaryColor,
-                  '--color-primary-hover': primaryHoverColor,
-                  '--color-primary-light': primaryLightColor,
-                  '--color-secondary': secondaryColor,
-                  '--color-accent': accentColor,
-                  '--bg-base': backgroundColor,
-                  '--bg-surface': surfaceColor,
-                  '--bg-hover': hoverColor,
-                  '--border-base': borderColor,
-                  '--text-base': textColor,
-                  '--text-muted': mutedColor,
-                  '--text-bright': brightColor,
-                } as React.CSSProperties} 
-                className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-base)] space-y-6 select-none shadow-xl font-sans"
-              >
+            {/* Live Preview & Theme Health section */}
+            <div className="col-span-2 pt-6 border-t border-[#30363d] space-y-6">
+              
+              {/* Theme Health & Validation Panel */}
+              {(() => {
+                const health = evaluateThemeHealth();
                 
-                {/* Header bar preview */}
-                <div className="flex justify-between items-center bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-base)]">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded bg-teal-400 flex items-center justify-center text-xs font-bold text-black font-mono">الب</div>
-                    <span className="text-xs font-bold text-[var(--text-bright)]">نظام البركة ERP</span>
-                  </div>
-                  <span className="text-[10px] text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded font-bold font-mono">Active Tab</span>
-                </div>
-
-                {/* Cards & Stats */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-base)] space-y-2">
-                    <span className="text-[10px] text-[var(--text-muted)] font-bold uppercase">{locale === 'ar' ? 'إجمالي المبيعات' : 'Total Sales'}</span>
-                    <div className="flex justify-between items-end">
-                      <span className="text-md font-bold text-[var(--text-bright)] font-mono">₪ 45,280.00</span>
-                      <span className="text-[9px] text-teal-400 font-bold font-mono">+12.4%</span>
+                return (
+                  <div className="p-5 rounded-xl border border-[#30363d] bg-[#0d1117] text-start space-y-4">
+                    <div className="flex justify-between items-center border-b border-[#30363d] pb-3">
+                      <div>
+                        <h4 className="text-xs font-bold text-teal-400">
+                          {locale === 'ar' ? 'لوحة تقييم صحة المظهر والتباين (WCAG 2.2)' : 'Theme Health & Contrast Dashboard (WCAG 2.2)'}
+                        </h4>
+                        <p className="text-[10px] text-[#8b949e]">
+                          {locale === 'ar' ? 'فحص تلقائي للتباين وجودة الألوان بناءً على معايير سهولة الوصول' : 'Automated color validation for contrast and accessibility standard compliance'}
+                        </p>
+                      </div>
+                      
+                      {/* Compliant Status badge */}
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded font-sans ${
+                        health.isWcagCompliant 
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                          : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                      }`}>
+                        {health.isWcagCompliant 
+                          ? (locale === 'ar' ? 'متوافق مع WCAG AA' : 'WCAG AA Compliant') 
+                          : (locale === 'ar' ? 'غير متوافق / تباين ضعيف' : 'WCAG Violations Detected')}
+                      </span>
                     </div>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-base)] space-y-2">
-                    <span className="text-[10px] text-[var(--text-muted)] font-bold uppercase">{locale === 'ar' ? 'المصروفات التشغيلية' : 'Operating Expenses'}</span>
-                    <div className="flex justify-between items-end">
-                      <span className="text-md font-bold text-[var(--text-bright)] font-mono">₪ 8,140.00</span>
-                      <span className="text-[9px] text-amber-400 font-bold font-mono">-4.2%</span>
+
+                    {/* Progress bars ratings grid */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-[#8b949e] font-bold">{locale === 'ar' ? 'الصحة العامة للمظهر' : 'Overall Health Score'}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-teal-500 h-full transition-all duration-300" style={{ width: `${health.healthScore}%` }} />
+                          </div>
+                          <span className="font-mono font-bold text-teal-400">{health.healthScore}%</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-[#8b949e] font-bold">{locale === 'ar' ? 'سهولة الوصول (Accessibility)' : 'Accessibility Score'}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-emerald-500 h-full transition-all duration-300" style={{ width: `${health.accessibilityScore}%` }} />
+                          </div>
+                          <span className="font-mono font-bold text-emerald-400">{health.accessibilityScore}%</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-[#8b949e] font-bold">{locale === 'ar' ? 'وضوح القراءة (Readability)' : 'Readability Score'}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-blue-500 h-full transition-all duration-300" style={{ width: `${health.readabilityScore}%` }} />
+                          </div>
+                          <span className="font-mono font-bold text-blue-400">{health.readabilityScore}%</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-[#8b949e] font-bold">{locale === 'ar' ? 'الاتساق البصري (Consistency)' : 'Visual Consistency'}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-purple-500 h-full transition-all duration-300" style={{ width: `${health.consistencyScore}%` }} />
+                          </div>
+                          <span className="font-mono font-bold text-purple-400">{health.consistencyScore}%</span>
+                        </div>
+                      </div>
                     </div>
+
+                    {/* Warnings List & Auto-Fix */}
+                    {health.warnings.length > 0 ? (
+                      <div className="p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-[11px] space-y-3">
+                        <div className="flex justify-between items-center">
+                          <span className="font-bold text-rose-400 flex items-center gap-1">
+                            <span className="h-1.5 w-1.5 bg-rose-500 rounded-full animate-ping" />
+                            {locale === 'ar' ? 'مشاكل التباين والقراءة المكتشفة:' : 'Contrast Warnings Detected:'}
+                          </span>
+                          
+                          <button
+                            type="button"
+                            onClick={handleAutoFixAll}
+                            className="px-2.5 py-1 bg-rose-500 hover:bg-rose-400 text-white rounded font-bold text-[10px] transition-all cursor-pointer shadow"
+                          >
+                            {locale === 'ar' ? 'إصلاح التباين تلقائياً (Auto-Fix)' : 'Auto-Fix All Warnings'}
+                          </button>
+                        </div>
+                        <ul className="list-disc pl-4 space-y-1 text-gray-300 text-start">
+                          {health.warnings.map((warn, i) => (
+                            <li key={i}>{warn}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-400 font-semibold text-start">
+                        {locale === 'ar' ? '✓ المظهر الحالي متوافق تماماً مع إرشادات التباين وسهولة الوصول!' : '✓ Theme passes all accessibility contrast and readability safety guidelines!'}
+                      </div>
+                    )}
                   </div>
-                </div>
+                );
+              })()}
 
-                {/* Buttons & Alerts */}
-                <div className="flex flex-wrap gap-2 items-center">
-                  <button type="button" className="px-3.5 py-1.5 rounded-lg bg-teal-400 text-black text-xs font-bold transition-all cursor-default">Primary Action</button>
-                  <button type="button" className="px-3.5 py-1.5 rounded-lg border border-[var(--border-base)] text-[var(--text-base)] hover:bg-[var(--bg-hover)] text-xs font-bold transition-all cursor-default font-semibold">Secondary</button>
-                  <span className="text-amber-400 text-xs font-bold bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20">Secondary Badge</span>
-                  <span className="text-blue-400 text-xs font-bold bg-blue-400/10 px-3 py-1 rounded-lg border border-blue-500/20">Accent Alert</span>
+              {/* JSON Theme Code Import/Export */}
+              <div className="p-4 rounded-xl border border-[#30363d] bg-[#161b22] text-start space-y-3">
+                <h4 className="text-xs font-bold text-[#8b949e] uppercase tracking-wider pb-1 border-b border-[#30363d] flex justify-between items-center">
+                  <span>{locale === 'ar' ? 'استيراد وتصدير المظهر (JSON)' : 'Import & Export Theme Configuration (JSON)'}</span>
+                  <button
+                    type="button"
+                    onClick={handleExportTheme}
+                    className="px-2.5 py-1 bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-[#f0f6fc] rounded font-semibold text-[10px] transition-all cursor-pointer"
+                  >
+                    {locale === 'ar' ? 'نسخ رمز التصدير' : 'Copy Export Code'}
+                  </button>
+                </h4>
+                <div className="flex gap-2 items-center">
+                  <input
+                    type="text"
+                    value={themeJsonInput}
+                    onChange={(e) => setThemeJsonInput(e.target.value)}
+                    placeholder={locale === 'ar' ? 'قم بلصق رمز المظهر (JSON) هنا للاستيراد...' : 'Paste theme JSON config code here to import...'}
+                    className="flex-1 px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] font-mono focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleImportTheme}
+                    className="px-3.5 py-1.5 bg-teal-400 hover:bg-teal-300 text-black rounded-lg font-semibold text-xs transition-all cursor-pointer"
+                  >
+                    {locale === 'ar' ? 'استيراد المظهر' : 'Import Theme'}
+                  </button>
                 </div>
-
-                {/* Table preview */}
-                <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-surface)] text-[var(--text-base)]">
-                  <table className="w-full text-[10px] text-start">
-                    <thead className="bg-[var(--bg-hover)] text-[var(--text-muted)] font-bold">
-                      <tr className="border-b border-[var(--border-base)]">
-                        <th className="p-2 text-start">Item</th>
-                        <th className="p-2 text-start">Qty</th>
-                        <th className="p-2 text-start">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr className="border-b border-[var(--border-base)] hover:bg-[var(--bg-hover)]">
-                        <td className="p-2 font-bold text-teal-400">P1004</td>
-                        <td className="p-2 font-mono">24 pcs</td>
-                        <td className="p-2 text-teal-400 font-bold">In Stock</td>
-                      </tr>
-                      <tr className="hover:bg-[var(--bg-hover)]">
-                        <td className="p-2 font-bold text-teal-400">P1005</td>
-                        <td className="p-2 font-mono">2 pcs</td>
-                        <td className="p-2 text-amber-400 font-bold">Low Stock</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
               </div>
+
+              {/* Real Interactive Live Preview */}
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold text-teal-400 text-start">
+                  {locale === 'ar' ? 'معاينة حية للمظهر / Live Theme Preview' : 'Live Theme Preview'}
+                </h4>
+                <p className="text-[11px] text-[#8b949e] text-start">
+                  {locale === 'ar' ? 'تظهر التعديلات أدناه مباشرة قبل الحفظ' : 'Draft colors apply instantly to components below before saving'}
+                </p>
+
+                <div 
+                  style={{
+                    '--color-primary': primaryColor,
+                    '--color-primary-hover': primaryHoverColor,
+                    '--color-primary-light': primaryLightColor,
+                    '--color-secondary': secondaryColor,
+                    '--color-accent': accentColor,
+                    '--bg-base': backgroundColor,
+                    '--bg-surface': surfaceColor,
+                    '--bg-hover': hoverColor,
+                    '--border-base': borderColor,
+                    '--text-base': textColor,
+                    '--text-muted': mutedColor,
+                    '--text-bright': brightColor,
+                  } as React.CSSProperties} 
+                  className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-base)] space-y-6 select-none shadow-xl font-sans"
+                >
+                  
+                  {/* Header bar preview */}
+                  <div className="flex justify-between items-center bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-base)]">
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded bg-[var(--color-primary)] flex items-center justify-center text-xs font-bold text-[var(--bg-base)] font-mono">الب</div>
+                      <span className="text-xs font-bold text-[var(--text-bright)]">نظام البركة ERP</span>
+                    </div>
+                    <span className="text-[10px] text-[var(--color-primary)] bg-[var(--color-primary-light)] px-2 py-0.5 rounded font-bold font-mono">Active Tab</span>
+                  </div>
+
+                  {/* Cards & Stats */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-base)] space-y-2">
+                      <span className="text-[10px] text-[var(--text-muted)] font-bold uppercase">{locale === 'ar' ? 'إجمالي المبيعات' : 'Total Sales'}</span>
+                      <div className="flex justify-between items-end">
+                        <span className="text-md font-bold text-[var(--text-bright)] font-mono">₪ 45,280.00</span>
+                        <span className="text-[9px] text-[var(--color-primary)] font-bold font-mono">+12.4%</span>
+                      </div>
+                    </div>
+                    <div className="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-base)] space-y-2">
+                      <span className="text-[10px] text-[var(--text-muted)] font-bold uppercase">{locale === 'ar' ? 'المصروفات التشغيلية' : 'Operating Expenses'}</span>
+                      <div className="flex justify-between items-end">
+                        <span className="text-md font-bold text-[var(--text-bright)] font-mono">₪ 8,140.00</span>
+                        <span className="text-[9px] text-amber-400 font-bold font-mono">-4.2%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Buttons & Alerts */}
+                  <div className="flex flex-wrap gap-2 items-center">
+                    <button type="button" className="px-3.5 py-1.5 rounded-lg bg-[var(--color-primary)] text-[var(--bg-base)] text-xs font-bold transition-all cursor-default">Primary Action</button>
+                    <button type="button" className="px-3.5 py-1.5 rounded-lg border border-[var(--border-base)] text-[var(--text-base)] hover:bg-[var(--bg-hover)] text-xs font-bold transition-all cursor-default font-semibold">Secondary</button>
+                    <span className="text-amber-400 text-xs font-bold bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20">Secondary Badge</span>
+                    <span className="text-blue-400 text-xs font-bold bg-blue-400/10 px-3 py-1 rounded-lg border border-blue-500/20">Accent Alert</span>
+                  </div>
+
+                  {/* Table preview */}
+                  <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-surface)] text-[var(--text-base)]">
+                    <table className="w-full text-[10px] text-start">
+                      <thead className="bg-[var(--bg-hover)] text-[var(--text-muted)] font-bold">
+                        <tr className="border-b border-[var(--border-base)]">
+                          <th className="p-2 text-start">Item</th>
+                          <th className="p-2 text-start">Qty</th>
+                          <th className="p-2 text-start">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-[var(--border-base)] hover:bg-[var(--bg-hover)]">
+                          <td className="p-2 font-bold text-[var(--color-primary)]">P1004</td>
+                          <td className="p-2 font-mono">24 pcs</td>
+                          <td className="p-2 text-[var(--color-primary)] font-bold font-mono">In Stock</td>
+                        </tr>
+                        <tr className="hover:bg-[var(--bg-hover)]">
+                          <td className="p-2 font-bold text-[var(--color-primary)]">P1005</td>
+                          <td className="p-2 font-mono">2 pcs</td>
+                          <td className="p-2 text-amber-400 font-bold">Low Stock</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                </div>
+              </div>
+
             </div>
 
           </div>
