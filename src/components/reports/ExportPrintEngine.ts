@@ -546,6 +546,7 @@ export class BIExportPrintEngine {
             <div class="metadata-footer">
               <div><strong>${locale === 'ar' ? 'المستخرج:' : 'Printed By:'}</strong> ${username || 'Guest'}</div>
               <div><strong>${locale === 'ar' ? 'تاريخ الطباعة:' : 'Print Date:'}</strong> ${printDate} - ${printTime}</div>
+              <div><strong>${locale === 'ar' ? 'ترخيص النظام:' : 'System License:'}</strong> ${locale === 'ar' ? 'مرخص للاستخدام الرسمي - شركة البطل للتجارة والمقاولات' : 'Licensed for Official Use - Al-Batal Trading & Contracting'}</div>
               <div>${locale === 'ar' ? 'صفحة ' : 'Page '} <span class="page-number"></span></div>
             </div>
 
