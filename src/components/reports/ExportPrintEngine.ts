@@ -7,7 +7,7 @@ export class BIExportPrintEngine {
     headers: any[],
     rows: any[],
     locale: string,
-    displayMode?: 'summary' | 'normal' | 'detailed',
+    displayMode?: 'summary' | 'normal' | 'detailed_simple' | 'detailed_full' | 'detailed',
     details?: Record<string, any>,
     detailsHeaders?: any[]
   ) {
@@ -32,13 +32,13 @@ export class BIExportPrintEngine {
         parentItem[locale === 'ar' ? h.labelAr : h.labelEn] = row[h.key];
       });
       
-      if (displayMode === 'detailed') {
+      if (displayMode === 'detailed' || displayMode === 'detailed_simple' || displayMode === 'detailed_full') {
         parentItem[isAr ? 'نوع السجل' : 'Record Type'] = isAr ? 'مستند رئيسي' : 'Primary Document';
       }
       excelData.push(parentItem);
 
       // If detailed mode, append grouped sub-hierarchies under this parent row
-      if (displayMode === 'detailed' && details) {
+      if ((displayMode === 'detailed' || displayMode === 'detailed_simple' || displayMode === 'detailed_full') && details) {
         const parentKey = row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no;
         const detailsForKey = details[String(parentKey)];
         
@@ -156,10 +156,10 @@ export class BIExportPrintEngine {
     summary: any,
     locale: string,
     settings: Record<string, string>,
-    displayMode?: 'summary' | 'normal' | 'detailed',
+    displayMode?: 'summary' | 'normal' | 'detailed_simple' | 'detailed_full' | 'detailed',
     details?: Record<string, any>,
     detailsHeaders?: any[],
-    showStamp?: boolean,
+    showStamp?: boolean | 'stamped' | 'unstamped',
     showSignature?: boolean,
     username?: string,
     dateRange?: string,
@@ -212,7 +212,7 @@ export class BIExportPrintEngine {
       } else if (orientationOverride === 'landscape') {
         finalOrientation = 'landscape';
       } else {
-        if (printedHeaders.length > 6 || displayMode === 'detailed') {
+        if (printedHeaders.length > 6 || displayMode === 'detailed_simple' || displayMode === 'detailed_full' || displayMode === 'detailed') {
           finalOrientation = 'landscape';
         }
       }
@@ -222,7 +222,7 @@ export class BIExportPrintEngine {
       // ------------------------------------------
       let printContentHtml = '';
 
-      if (displayMode === 'detailed') {
+      if (displayMode === 'detailed_full' || displayMode === 'detailed') {
         // DETAILED MODE: Continuous stream of full monochrome Accounting Blocks
         printContentHtml = rows.map((row, idx) => {
           const parentKey = row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no;
@@ -278,95 +278,92 @@ export class BIExportPrintEngine {
           let warningsHtml = '';
           if (warnings.length > 0) {
             warningsHtml = `
-              <div style="border: 1px dashed #000; padding: 8px; margin-bottom: 12px; background-color: #f9fafb; font-size: 8.5px;">
-                <strong>${isAr ? '⚠️ استثناءات الرقابة وتنبيهات التدقيق:' : '⚠️ Audit Exceptions:'}</strong>
-                <ul style="margin: 3px 0 0 0; padding-left: 15px; list-style-type: square;">
+              <div style="border: 2px solid #000; background-color: #f9fafb; padding: 6px 10px; margin-bottom: 10px; font-size: 8px;">
+                <strong style="color: #000;">⚠️ ${isAr ? 'تنبيهات التدقيق الداخلي:' : 'Auditing Warnings:'}</strong>
+                <ul style="margin: 3px 0 0 15px; padding: 0;">
                   ${warnings.map((w: string) => `<li>${w}</li>`).join('')}
                 </ul>
               </div>
             `;
           }
 
-          // Document Chain HTML
+          // Document relationship flow
           let chainHtml = '';
           if (chain.length > 0) {
-            const chainSteps = chain.map((node: any) => {
-              const label = isAr ? node.labelAr : node.labelEn;
-              return node.exists ? `[ ${label} (${node.refNo}) ]` : `<span style="text-decoration: line-through; color: #777;">${label}</span>`;
-            }).join(' -> ');
             chainHtml = `
-              <div style="margin-bottom: 10px; font-size: 8.5px; border-bottom: 1px dashed #000; padding-bottom: 4px;">
-                <strong>${isAr ? 'تتبع مسار دورة حياة المستند:' : 'Traceability Chain:'}</strong> ${chainSteps}
+              <div style="font-size: 8px; margin-bottom: 10px; border: 1px solid #000; padding: 4px 8px; background-color: #f9fafb;">
+                <strong>🔗 ${isAr ? 'سلسلة المستندات المرتبطة:' : 'Document Relationship Flow:'}</strong>
+                <span style="font-family: monospace; font-weight: bold; margin-left: 5px;">
+                  ${chain.map((c: any) => `[${c.type_ar || c.type} ${c.doc_no}]`).join(' ➔ ')}
+                </span>
               </div>
             `;
           }
 
-          // Items Table HTML - HIDING if empty!
+          // 1. Items Table
           let itemsTableHtml = '';
           if (itemRows.length > 0) {
             itemsTableHtml = `
-              <div style="margin-bottom: 12px;">
-                <h4 style="font-size: 9px; font-weight: bold; margin: 4px 0;">${isAr ? 'تفاصيل الأصناف والكميات' : 'Item details'}</h4>
-                <table class="detail-table">
+              <div style="margin-bottom: 10px;">
+                <span style="font-size: 9px; font-weight: bold; display: block; border-bottom: 2px solid #000; padding-bottom: 2px; margin-bottom: 4px;">
+                  ${isAr ? '🛒 تفاصيل المواد والأصناف للفاتورة:' : '🛒 Line Items & Materials:'}
+                </span>
+                <table style="width: 100%; font-size: 8.5px; border-collapse: collapse;">
                   <thead>
-                    <tr>
-                      <th>${isAr ? 'كود الصنف' : 'Code'}</th>
-                      <th>${isAr ? 'اسم الصنف' : 'Item Name'}</th>
-                      <th>${isAr ? 'الكمية' : 'Qty'}</th>
-                      <th>${isAr ? 'سعر الوحدة' : 'Price'}</th>
-                      <th>${isAr ? 'الخصم' : 'Discount'}</th>
-                      <th>${isAr ? 'الإجمالي' : 'Total'}</th>
+                    <tr style="background-color: #f1f5f9; border-bottom: 1.5px solid #000;">
+                      <th style="padding: 3px; border: 1px solid #000; text-align: start;">${isAr ? 'كود الصنف' : 'Code'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: start;">${isAr ? 'اسم الصنف' : 'Name'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: center;">${isAr ? 'الكمية' : 'Qty'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: start;">${isAr ? 'الوحدة' : 'Unit'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: right;">${isAr ? 'السعر' : 'Price'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: right;">${isAr ? 'الخصم' : 'Discount'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: right;">${isAr ? 'الإجمالي' : 'Total'}</th>
                     </tr>
                   </thead>
                   <tbody>
                     ${itemRows.map((it: any) => `
                       <tr>
-                        <td>${it.item_code}</td>
-                        <td>${it.item_name}</td>
-                        <td style="text-align: center;">${it.quantity}</td>
-                        <td style="text-align: right;">${Number(it.unit_price || 0).toFixed(2)}</td>
-                        <td style="text-align: right;">${Number(it.discount || 0).toFixed(2)}</td>
-                        <td style="text-align: right; font-weight: bold;">${Number(it.line_total || (it.quantity * it.unit_price)).toFixed(2)}</td>
+                        <td style="padding: 3px; border: 1px solid #000; font-family: monospace;">${it.item_code}</td>
+                        <td style="padding: 3px; border: 1px solid #000;">${it.item_name}</td>
+                        <td style="padding: 3px; border: 1px solid #000; text-align: center;">${it.quantity}</td>
+                        <td style="padding: 3px; border: 1px solid #000;">${it.unit || '-'}</td>
+                        <td style="padding: 3px; border: 1px solid #000; text-align: right;">${Number(it.unit_price || 0).toFixed(2)}</td>
+                        <td style="padding: 3px; border: 1px solid #000; text-align: right;">${it.discount > 0 ? Number(it.discount).toFixed(2) : '-'}</td>
+                        <td style="padding: 3px; border: 1px solid #000; text-align: right; font-weight: bold;">${Number(it.line_total || (it.quantity * it.unit_price)).toFixed(2)}</td>
                       </tr>
                     `).join('')}
                   </tbody>
                 </table>
-                <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
-                  <div style="width: 200px; border: 1px solid #000; padding: 6px; font-size: 8.5px;">
-                    <div style="display: flex; justify-content: space-between;"><span>${isAr ? 'المجموع الأساسي:' : 'Subtotal:'}</span><span>${Number(headerData.subtotal || row.subtotal || 0).toFixed(2)}</span></div>
-                    <div style="display: flex; justify-content: space-between;"><span>${isAr ? 'الضريبة VAT:' : 'VAT:'}</span><span>${Number(headerData.tax || row.tax || 0).toFixed(2)}</span></div>
-                    <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px solid #000; border-bottom: 3px double #000; margin-top: 2px; padding: 2px 0;">
-                      <span>${isAr ? 'صافي الإجمالي:' : 'Net Total:'}</span>
-                      <span>${Number(headerData.grand_total || row.grand_total || 0).toFixed(2)}</span>
-                    </div>
-                  </div>
-                </div>
               </div>
             `;
           }
 
-          // Payments Vouchers HTML - HIDING if empty!
+          // 2. Payments Table
           let paymentsHtml = '';
           if (paymentRows.length > 0) {
             paymentsHtml = `
-              <div style="margin-bottom: 12px;">
-                <h4 style="font-size: 9px; font-weight: bold; margin: 4px 0;">${isAr ? 'السندات والدفعات المباشرة المرتبطة' : 'Linked Receipts & Vouchers'}</h4>
-                <table class="detail-table">
+              <div style="margin-bottom: 10px;">
+                <span style="font-size: 9px; font-weight: bold; display: block; border-bottom: 2px solid #000; padding-bottom: 2px; margin-bottom: 4px;">
+                  ${isAr ? '💵 حركات التحصيل المالي والسندات المرتبطة:' : '💵 Payments & Financial Receipts:'}
+                </span>
+                <table style="width: 100%; font-size: 8.5px; border-collapse: collapse;">
                   <thead>
-                    <tr>
-                      <th>${isAr ? 'رقم السند' : 'Voucher No'}</th>
-                      <th>${isAr ? 'تاريخ السند' : 'Voucher Date'}</th>
-                      <th>${isAr ? 'البيان' : 'Notes'}</th>
-                      <th>${isAr ? 'المبلغ' : 'Amount'}</th>
+                    <tr style="background-color: #f1f5f9; border-bottom: 1.5px solid #000;">
+                      <th style="padding: 3px; border: 1px solid #000; text-align: start;">${isAr ? 'رقم السند' : 'Voucher No'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: start;">${isAr ? 'التاريخ' : 'Date'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: start;">${isAr ? 'طريقة الدفع' : 'Method'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: start;">${isAr ? 'البيان' : 'Notes'}</th>
+                      <th style="padding: 3px; border: 1px solid #000; text-align: right;">${isAr ? 'المبلغ' : 'Amount'}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    ${paymentRows.map((p: any) => `
+                    ${paymentRows.map((pay: any) => `
                       <tr>
-                        <td>${p.ref_no || p.invoice_no}</td>
-                        <td>${p.transaction_date || '-'}</td>
-                        <td>${p.notes || '-'}</td>
-                        <td style="text-align: right; font-weight: bold;">${Number(p.amount || 0).toFixed(2)}</td>
+                        <td style="padding: 3px; border: 1px solid #000; font-family: monospace;">${pay.ref_no || pay.invoice_no}</td>
+                        <td style="padding: 3px; border: 1px solid #000;">${BIFormatter.formatDate(pay.transaction_date, locale)}</td>
+                        <td style="padding: 3px; border: 1px solid #000;">${pay.payment_method || pay.method || '-'}</td>
+                        <td style="padding: 3px; border: 1px solid #000;">${pay.notes || '-'}</td>
+                        <td style="padding: 3px; border: 1px solid #000; text-align: right; font-weight: bold; color: #000;">${Number(pay.amount).toFixed(2)}</td>
                       </tr>
                     `).join('')}
                   </tbody>
@@ -375,23 +372,18 @@ export class BIExportPrintEngine {
             `;
           }
 
-          // Journal Entry Impact HTML - HIDING if empty!
+          // 3. Double-Entry Journal Impact
           let journalHtml = '';
           if (journalRows.length > 0) {
+            let jDebitTotal = 0;
+            let jCreditTotal = 0;
+            journalRows.forEach((r: any) => {
+              jDebitTotal += Number(r.debit || 0);
+              jCreditTotal += Number(r.credit || 0);
+            });
+            const isJBalanced = Math.abs(jDebitTotal - jCreditTotal) < 0.05;
+
             journalHtml = `
-              <div style="margin-bottom: 12px;">
-                <h4 style="font-size: 9px; font-weight: bold; margin: 4px 0;">${isAr ? 'أثر قيد اليومية المزدوج' : 'Double Entry Journal Entry'}</h4>
-                <table class="detail-table">
-                  <thead>
-                    <tr>
-                      <th>${isAr ? 'رمز الحساب' : 'Account Code'}</th>
-                      <th>${isAr ? 'اسم الحساب' : 'Account Name'}</th>
-                      <th>${isAr ? 'البيان' : 'Description'}</th>
-                      <th>${isAr ? 'مدين' : 'Debit'}</th>
-                      <th>${isAr ? 'دائن' : 'Credit'}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
                     ${journalRows.map((j: any) => `
                       <tr>
                         <td>${j.account_code}</td>
@@ -976,31 +968,54 @@ export class BIExportPrintEngine {
             <!-- Print Content -->
             ${printContentHtml}
 
-            <!-- Signatures at the end of simple list table reports -->
-            ${(displayMode !== 'detailed' && (showStamp || showSignature)) ? `
-              <div style="display: flex; justify-content: space-around; margin-top: 30px; page-break-inside: avoid;">
-                ${showStamp ? `
-                  <div style="border: 1px dashed #000; width: 180px; height: 80px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 6px;">
-                    <span style="font-size: 9px; font-weight: bold;">${isAr ? 'الختم الرسمي' : 'Official Stamp'}</span>
-                    ${settings['Company Stamp'] ? `<img src="${settings['Company Stamp']}" style="max-height: 50px; max-width: 140px; object-fit: contain;" />` : ''}
-                    <span></span>
+            <!-- Signatures and Stamps section -->
+            ${(() => {
+              const isStamped = showStamp === 'stamped' || showStamp === true;
+              const companyStampUrl = settings['Company Stamp'] || '';
+              
+              let stampBoxHtml = '';
+              if (isStamped) {
+                stampBoxHtml = `
+                  <div class="stamp-wrapper" style="border: 2px dashed #1e40af; border-radius: 5px; width: 180px; height: 110px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: #1e40af; font-size: 7.5px; font-weight: bold; line-height: 1.25; position: relative; padding: 4px; box-sizing: border-box; background-color: rgba(30, 64, 175, 0.02); page-break-inside: avoid;">
+                    ${companyStampUrl ? `<img src="${companyStampUrl}" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-height: 80px; max-width: 150px; object-fit: contain; opacity: 0.85;" />` : ''}
+                    <span style="font-size: 8.5px; text-decoration: underline; margin-bottom: 2px; color: #1e40af;">${isAr ? 'ختم الاعتماد الرسمي' : 'OFFICIAL SEAL'}</span>
+                    <span style="font-weight: 800; font-size: 8px;">${companyName}</span>
+                    <span>${isAr ? 'سجل تجاري رقم:' : 'CR Number:'} ${companyCR || '-'}</span>
+                    <span>${isAr ? 'المستخدم:' : 'User:'} ${username || 'Guest'}</span>
+                    <span>${isAr ? 'تاريخ الختم:' : 'Date Stamped:'} ${printDate}</span>
+                    <span style="font-size: 7px; color: #15803d; font-weight: 900; margin-top: 1px;">★ ${isAr ? 'حالة التقرير: معتمد ومختوم' : 'Status: Stamped & Approved'} ★</span>
                   </div>
-                ` : ''}
-                ${showSignature ? `
-                  <div style="border: 1px dashed #000; width: 180px; height: 80px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 6px;">
-                    <span style="font-size: 9px; font-weight: bold;">${isAr ? 'التوقيع المعتمد' : 'Authorized Signature'}</span>
-                    <div style="border-bottom: 1px solid #000; width: 80%; margin: 15px 0 5px 0;"></div>
-                    <span style="font-size: 8px;">${isAr ? 'توقيع المدير المالي' : 'Finance Manager Signature'}</span>
+                `;
+              } else {
+                stampBoxHtml = `
+                  <div style="width: 180px; height: 110px; display: flex; justify-content: center; align-items: center; text-align: center; border: 1px dashed #ccc; font-size: 8.5px; color: #9ca3af; font-style: italic; page-break-inside: avoid;">
+                    ${isAr ? 'نسخة غير مختومة' : 'Unstamped Copy'}
                   </div>
-                ` : ''}
-              </div>
-            ` : ''}
+                `;
+              }
+
+              const signatureBoxHtml = showSignature ? `
+                <div style="border: 1px dashed #000; width: 180px; height: 110px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 6px; box-sizing: border-box; page-break-inside: avoid;">
+                  <span style="font-size: 9px; font-weight: bold;">${isAr ? 'التوقيع المعتمد' : 'Authorized Signature'}</span>
+                  <div style="border-bottom: 1px solid #000; width: 80%; margin: 25px 0 5px 0;"></div>
+                  <span style="font-size: 8px;">${isAr ? 'توقيع المدير المالي' : 'Finance Manager Signature'}</span>
+                </div>
+              ` : '';
+
+              return `
+                <div style="display: flex; justify-content: space-around; margin-top: 30px; page-break-inside: avoid;">
+                  ${stampBoxHtml}
+                  ${signatureBoxHtml}
+                </div>
+              `;
+            })()}
 
             <!-- Metadata Fixed Footer -->
             <div class="metadata-footer">
-              <div><strong>${isAr ? 'المستخرج:' : 'Printed By:'}</strong> ${username || 'Guest'}</div>
-              <div><strong>${isAr ? 'تاريخ الطباعة:' : 'Print Date:'}</strong> ${printDate} - ${printTime}</div>
-              <div><strong>${isAr ? 'ترخيص النظام:' : 'System License:'}</strong> ${isAr ? 'مرخص للاستخدام الرسمي - شركة البطة للتجارة والمقاولات' : 'Licensed for Official Use'}</div>
+              <div><strong>${isAr ? 'المستخرج:' : 'Printed By:'}</strong> ${username || 'Guest'} | <strong>${isAr ? 'تاريخ الطباعة:' : 'Print Date:'}</strong> ${printDate} - ${printTime}</div>
+              <div style="font-weight: bold; font-size: 8.5px; color: #444; margin-top: 2px;">
+                ${isAr ? 'هذا البرنامج مرخص من الشركة الأم. برنامج مرخص ومعتمد من الشركة الأم، وجميع الحقوق محفوظة.' : 'This program is licensed by the parent company. Licensed and approved by the parent company, all rights reserved.'}
+              </div>
               <div>${isAr ? 'صفحة ' : 'Page '} <span class="page-number"></span></div>
             </div>
 

@@ -47,21 +47,21 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
 
   // Display mode & Print options
-  const [displayMode, setDisplayMode] = useState<'summary' | 'normal' | 'detailed'>('normal');
-  const [showStampOption, setShowStampOption] = useState(false);
+  const [displayMode, setDisplayMode] = useState<'summary' | 'normal' | 'detailed_simple' | 'detailed_full'>('normal');
+  const [stampStatus, setStampStatus] = useState<'stamped' | 'unstamped'>('unstamped');
   const [showSignatureOption, setShowSignatureOption] = useState(false);
   const [printOrientation, setPrintOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto');
   const [rowDetails, setRowDetails] = useState<Record<string, any>>({});
   const [loadingRowDetails, setLoadingRowDetails] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    const savedMode = localStorage.getItem('reports_display_mode') as 'summary' | 'normal' | 'detailed';
-    if (savedMode && ['summary', 'normal', 'detailed'].includes(savedMode)) {
+    const savedMode = localStorage.getItem('reports_display_mode') as 'summary' | 'normal' | 'detailed_simple' | 'detailed_full';
+    if (savedMode && ['summary', 'normal', 'detailed_simple', 'detailed_full'].includes(savedMode)) {
       setDisplayMode(savedMode);
     }
   }, []);
 
-  const handleDisplayModeChange = (mode: 'summary' | 'normal' | 'detailed') => {
+  const handleDisplayModeChange = (mode: 'summary' | 'normal' | 'detailed_simple' | 'detailed_full') => {
     setDisplayMode(mode);
     localStorage.setItem('reports_display_mode', mode);
   };
@@ -144,7 +144,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const handlePrint = async () => {
     if (!reportData) return;
     let details: Record<string, any> = {};
-    if (displayMode === 'detailed') {
+    if (displayMode === 'detailed_simple' || displayMode === 'detailed_full') {
       details = await ensureAllDetailsLoaded();
     }
     const rangeText = locale === 'ar' 
@@ -161,7 +161,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
       displayMode,
       details,
       reportData.detailsHeaders || [],
-      showStampOption,
+      stampStatus,
       showSignatureOption,
       user ? user.username : '',
       rangeText,
@@ -172,7 +172,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const handleExcelExport = async () => {
     if (!reportData) return;
     let details: Record<string, any> = {};
-    if (displayMode === 'detailed') {
+    if (displayMode === 'detailed_simple' || displayMode === 'detailed_full') {
       details = await ensureAllDetailsLoaded();
     }
     BIExportPrintEngine.exportToExcel(
@@ -418,7 +418,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
       const data = await res.json();
       if (res.ok) {
         setReportData(data);
-        if (displayMode === 'detailed' && data.rows && data.rows.length > 0) {
+        if ((displayMode === 'detailed_simple' || displayMode === 'detailed_full') && data.rows && data.rows.length > 0) {
           const rowKeys = data.rows.map((row: any) => 
             row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no
           ).filter(Boolean);
@@ -807,7 +807,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'عرض التقرير:' : 'Report View:'}</span>
                     <div className="flex bg-[#0d1117] border border-base rounded-lg p-0.5">
-                      {(['summary', 'normal', 'detailed'] as const).map((mode) => (
+                      {(['summary', 'normal', 'detailed_simple', 'detailed_full'] as const).map((mode) => (
                         <button
                           key={mode}
                           onClick={() => handleDisplayModeChange(mode)}
@@ -819,7 +819,8 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                         >
                           {mode === 'summary' ? (locale === 'ar' ? 'ملخص' : 'Summary') :
                            mode === 'normal' ? (locale === 'ar' ? 'عادي' : 'Normal') :
-                           (locale === 'ar' ? 'مفصل' : 'Detailed')}
+                           mode === 'detailed_simple' ? (locale === 'ar' ? 'مفصل مبسط' : 'Simplified Detailed') :
+                           (locale === 'ar' ? 'مفصل كامل' : 'Full Detailed')}
                         </button>
                       ))}
                     </div>
@@ -827,15 +828,17 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
 
                   <div className="flex items-center gap-4">
                     <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'خيارات الطباعة:' : 'Print Options:'}</span>
-                    <label className="flex items-center gap-2 text-xs text-bright cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={showStampOption}
-                        onChange={(e) => setShowStampOption(e.target.checked)}
-                        className="rounded border-[#30363d] bg-[#0d1117] text-primary focus:ring-0 focus:ring-offset-0 w-4 h-4 cursor-pointer"
-                      />
-                      <span>{locale === 'ar' ? 'إظهار مكان الختم' : 'Show Stamp Area'}</span>
-                    </label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-bright font-semibold">{locale === 'ar' ? 'حالة الختم:' : 'Stamp Status:'}</span>
+                      <select
+                        value={stampStatus}
+                        onChange={(e) => setStampStatus(e.target.value as 'stamped' | 'unstamped')}
+                        className="text-xs bg-[#0d1117] text-bright border border-base rounded-lg px-2.5 py-1 focus:ring-0 focus:border-primary cursor-pointer outline-none font-bold"
+                      >
+                        <option value="unstamped">{locale === 'ar' ? 'غير مختوم' : 'Not Stamped'}</option>
+                        <option value="stamped">{locale === 'ar' ? 'مختوم' : 'Stamped'}</option>
+                      </select>
+                    </div>
                     <label className="flex items-center gap-2 text-xs text-bright cursor-pointer select-none">
                       <input
                         type="checkbox"
