@@ -51,7 +51,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const [showStampOption, setShowStampOption] = useState(false);
   const [showSignatureOption, setShowSignatureOption] = useState(false);
   const [printOrientation, setPrintOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto');
-  const [rowDetails, setRowDetails] = useState<Record<string, any[]>>({});
+  const [rowDetails, setRowDetails] = useState<Record<string, any>>({});
   const [loadingRowDetails, setLoadingRowDetails] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
     }
   };
 
-  const ensureAllDetailsLoaded = async (): Promise<Record<string, any[]>> => {
+  const ensureAllDetailsLoaded = async (): Promise<Record<string, any>> => {
     if (!reportData || !reportData.rows) return {};
     const rowKeys = reportData.rows.map((row: any) => 
       row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no
@@ -143,7 +143,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
 
   const handlePrint = async () => {
     if (!reportData) return;
-    let details = {};
+    let details: Record<string, any> = {};
     if (displayMode === 'detailed') {
       details = await ensureAllDetailsLoaded();
     }
@@ -171,7 +171,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
 
   const handleExcelExport = async () => {
     if (!reportData) return;
-    let details = {};
+    let details: Record<string, any> = {};
     if (displayMode === 'detailed') {
       details = await ensureAllDetailsLoaded();
     }
@@ -931,6 +931,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                   }}
                   onDrillDown={handleDrillDown}
                   columnLayouts={columnLayouts}
+                  reportId={selectedReportId}
                   displayMode={displayMode}
                   detailsHeaders={reportData?.detailsHeaders || []}
                   rowDetails={rowDetails}

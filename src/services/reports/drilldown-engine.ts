@@ -10,6 +10,33 @@ export interface DrillDownSection {
 
 export interface DrillDownResult {
   sections: DrillDownSection[];
+  audit?: {
+    createdBy: string;
+    createdAt: string | null;
+    updatedBy: string;
+    updatedAt: string | null;
+    postedBy: string;
+    postedAt: string | null;
+    status: string;
+    refNo: string;
+    sourceModule: string;
+  };
+  warnings?: string[];
+  documentChain?: {
+    labelAr: string;
+    labelEn: string;
+    refNo: string;
+    exists: boolean;
+  }[];
+  financialImpact?: {
+    balanceBefore: number;
+    balanceAfter: number;
+    inventoryBefore?: number;
+    inventoryAfter?: number;
+    cogs?: number;
+    revenue?: number;
+    vat?: number;
+  };
 }
 
 export class BIDrillDownEngine {
@@ -79,13 +106,18 @@ export class BIDrillDownEngine {
       if (!key) continue;
       const type = await this.detectKeyType(companyId, key);
       const sections: DrillDownSection[] = [];
+      let auditData: any = undefined;
+      let warningsList: string[] = [];
+      let chainData: any[] = [];
+      let impactData: any = undefined;
 
       if (type === 'sales_invoice') {
         // Section 1: Header details
         const headerRows = await dbService.query<any>(
           `SELECT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, s.currency, 
                   s.exchange_rate, s.subtotal, s.discount, s.tax, s.grand_total, s.paid_amount, 
-                  s.remaining_amount, s.payment_status as status, s.notes, s.created_by
+                  s.remaining_amount, s.payment_status as status, s.notes, s.created_by,
+                  s.created_at, s.updated_at, s.created_by_user, s.updated_by_user
            FROM sales_invoices s
            LEFT JOIN customers c ON s.customer_id = c.id
            WHERE s.invoice_no = ? AND s.company_id = ? AND s.deleted_at IS NULL;`,
@@ -216,13 +248,72 @@ export class BIDrillDownEngine {
           rows: movementRows
         });
 
+        // Compute Warnings
+        const inv = headerRows[0];
+        const hasJournal = journalRows.length > 0;
+        if (!hasJournal) {
+          warningsList.push('تحذير: لا توجد قيود يومية مقابلة لهذه الفاتورة (Missing Journal Entry)');
+        } else {
+          let deb = 0; let cred = 0;
+          journalRows.forEach((r: any) => { deb += Number(r.debit || 0); cred += Number(r.credit || 0); });
+          if (Math.abs(deb - cred) > 0.01) {
+            warningsList.push('تحذير: قيد اليومية غير متوازن محاسبياً (Unbalanced Journal)');
+          }
+        }
+        const hasMovement = movementRows.length > 0;
+        if (!hasMovement) {
+          warningsList.push('تحذير: لا توجد حركة مخازن لهذه الفاتورة (Missing Stock Movement)');
+        } else {
+          movementRows.forEach((m: any) => {
+            if (Number(m.remaining_stock) < 0) {
+              warningsList.push(`تحذير: رصيد الصنف [${m.item_code}] سالب بعد الحركة (Negative Stock)`);
+            }
+          });
+        }
+        if (inv && Number(inv.paid_amount) > Number(inv.grand_total)) {
+          warningsList.push('تحذير: تم دفع مبلغ زائد عن قيمة الفاتورة (Overpaid Invoice)');
+        }
+
+        // Document Chain
+        chainData.push({ labelAr: 'طلب مبيعات', labelEn: 'Sales Order', refNo: 'N/A', exists: false });
+        chainData.push({ labelAr: 'سند تسليم', labelEn: 'Delivery Note', refNo: hasMovement ? movementRows[0].ref_no : 'N/A', exists: hasMovement });
+        chainData.push({ labelAr: 'فاتورة مبيعات', labelEn: 'Sales Invoice', refNo: key, exists: true });
+        chainData.push({ labelAr: 'سند قبض', labelEn: 'Receipt Voucher', refNo: paymentRows.length > 0 ? paymentRows[0].ref_no : 'N/A', exists: paymentRows.length > 0 });
+        chainData.push({ labelAr: 'قيد محاسبي', labelEn: 'Journal Entry', refNo: hasJournal ? journalRows[0].journal_id : 'N/A', exists: hasJournal });
+
+        // Financial Impact
+        let totalCOGS = 0;
+        lineRows.forEach((r: any) => { totalCOGS += Number(r.quantity || 0) * Number(r.cost_price || 0); });
+        impactData = {
+          balanceBefore: inv ? Number(inv.grand_total) : 0,
+          balanceAfter: inv ? Number(inv.remaining_amount) : 0,
+          inventoryBefore: hasMovement ? Number(movementRows[0].remaining_stock) + Number(movementRows[0].qty_out) : 0,
+          inventoryAfter: hasMovement ? Number(movementRows[0].remaining_stock) : 0,
+          cogs: totalCOGS,
+          revenue: inv ? Number(inv.subtotal) - Number(inv.discount) : 0,
+          vat: inv ? Number(inv.tax) : 0
+        };
+
+        // Audit Trail
+        auditData = {
+          createdBy: inv ? (inv.created_by_user || inv.created_by || 'System') : 'System',
+          createdAt: inv ? inv.created_at : null,
+          updatedBy: inv ? (inv.updated_by_user || 'None') : 'None',
+          updatedAt: inv ? inv.updated_at : null,
+          postedBy: inv ? (inv.created_by_user || 'System') : 'System',
+          postedAt: inv ? inv.created_at : null,
+          status: inv ? (inv.remaining_amount === 0 ? 'Fully Paid / مسددة بالكامل' : inv.paid_amount > 0 ? 'Partially Paid / مسددة جزئياً' : 'Unpaid / غير مسددة') : 'Draft',
+          refNo: key,
+          sourceModule: 'Sales / المبيعات'
+        };
 
       } else if (type === 'purchase_invoice') {
         // Section 1: Header details
         const headerRows = await dbService.query<any>(
           `SELECT p.invoice_no, p.invoice_date, s.name as supplier_name, p.payment_type, p.currency, 
                   p.exchange_rate, p.subtotal, p.discount, p.tax, p.grand_total, p.paid_amount, 
-                  p.remaining_amount, p.payment_status as status, p.notes, p.created_by
+                  p.remaining_amount, p.payment_status as status, p.notes, p.created_by,
+                  p.created_at, p.updated_at, p.updated_by
            FROM purchase_invoices p
            LEFT JOIN suppliers s ON p.supplier_id = s.id
            WHERE p.invoice_no = ? AND p.company_id = ? AND p.deleted_at IS NULL;`,
@@ -351,6 +442,55 @@ export class BIDrillDownEngine {
           rows: movementRows
         });
 
+        // Compute Warnings
+        const pinv = headerRows[0];
+        const hasJournal = journalRows.length > 0;
+        if (!hasJournal) {
+          warningsList.push('تحذير: لا توجد قيود يومية مقابلة لهذه الفاتورة (Missing Journal Entry)');
+        } else {
+          let deb = 0; let cred = 0;
+          journalRows.forEach((r: any) => { deb += Number(r.debit || 0); cred += Number(r.credit || 0); });
+          if (Math.abs(deb - cred) > 0.01) {
+            warningsList.push('تحذير: قيد اليومية غير متوازن محاسبياً (Unbalanced Journal)');
+          }
+        }
+        const hasMovement = movementRows.length > 0;
+        if (!hasMovement) {
+          warningsList.push('تحذير: لا توجد حركة مخازن لهذه الفاتورة (Missing Stock Movement)');
+        }
+        if (pinv && Number(pinv.paid_amount) > Number(pinv.grand_total)) {
+          warningsList.push('تحذير: تم سداد مبلغ زائد عن قيمة الفاتورة الكلية (Overpaid Invoice)');
+        }
+
+        // Document Chain
+        chainData.push({ labelAr: 'سند استلام بضائع', labelEn: 'Goods Receipt', refNo: hasMovement ? movementRows[0].ref_no : 'N/A', exists: hasMovement });
+        chainData.push({ labelAr: 'فاتورة مشتريات', labelEn: 'Purchase Invoice', refNo: key, exists: true });
+        chainData.push({ labelAr: 'سند صرف مالي', labelEn: 'Payment Voucher', refNo: paymentRows.length > 0 ? paymentRows[0].ref_no : 'N/A', exists: paymentRows.length > 0 });
+        chainData.push({ labelAr: 'قيد محاسبي تفصيلي', labelEn: 'Journal Entry', refNo: hasJournal ? journalRows[0].journal_id : 'N/A', exists: hasJournal });
+
+        // Financial Impact
+        impactData = {
+          balanceBefore: pinv ? Number(pinv.grand_total) : 0,
+          balanceAfter: pinv ? Number(pinv.remaining_amount) : 0,
+          inventoryBefore: hasMovement ? Number(movementRows[0].remaining_stock) - Number(movementRows[0].qty_in) : 0,
+          inventoryAfter: hasMovement ? Number(movementRows[0].remaining_stock) : 0,
+          cogs: 0,
+          revenue: 0,
+          vat: pinv ? Number(pinv.tax) : 0
+        };
+
+        // Audit Trail
+        auditData = {
+          createdBy: pinv ? pinv.created_by || 'System' : 'System',
+          createdAt: pinv ? pinv.created_at : null,
+          updatedBy: pinv ? pinv.updated_by || 'None' : 'None',
+          updatedAt: pinv ? pinv.updated_at : null,
+          postedBy: pinv ? pinv.created_by || 'System' : 'System',
+          postedAt: pinv ? pinv.created_at : null,
+          status: pinv ? (pinv.remaining_amount === 0 ? 'Fully Paid / مسددة بالكامل' : pinv.paid_amount > 0 ? 'Partially Paid / مسددة جزئياً' : 'Unpaid / غير مسددة') : 'Draft',
+          refNo: key,
+          sourceModule: 'Purchases / المشتريات'
+        };
 
       } else if (type === 'journal_entry') {
         // Section 1: Detailed lines
@@ -380,7 +520,7 @@ export class BIDrillDownEngine {
 
         // Resolve linked document reference
         const entries = await dbService.query<any>(
-          `SELECT ref_no, ref_type FROM journal_entries WHERE journal_id = ? AND company_id = ? AND deleted_at IS NULL LIMIT 1;`,
+          `SELECT ref_no, ref_type, created_by, created_at, updated_by, updated_at, authorized_operator FROM journal_entries WHERE journal_id = ? AND company_id = ? AND deleted_at IS NULL LIMIT 1;`,
           [key, companyId]
         );
         
@@ -608,11 +748,47 @@ export class BIDrillDownEngine {
           }
         }
 
+        // Warnings
+        const jv = entries[0];
+        let totalDebit = 0; let totalCredit = 0;
+        lineRows.forEach((r: any) => { totalDebit += Number(r.debit || 0); totalCredit += Number(r.credit || 0); });
+        if (Math.abs(totalDebit - totalCredit) > 0.01) {
+          warningsList.push('تحذير: قيد اليومية غير متوازن محاسبياً (Unbalanced Journal)');
+        }
+
+        // Document Chain
+        if (jv && jv.ref_no) {
+          chainData.push({ labelAr: 'سند المصدر المرتبط', labelEn: 'Linked Source Doc', refNo: jv.ref_no, exists: true });
+        }
+        chainData.push({ labelAr: 'قيد اليومية التفصيلي', labelEn: 'Journal Entry', refNo: key, exists: true });
+
+        // Financial Impact
+        impactData = {
+          balanceBefore: totalDebit,
+          balanceAfter: totalCredit,
+          cogs: 0,
+          revenue: 0,
+          vat: 0
+        };
+
+        // Audit Trail
+        auditData = {
+          createdBy: jv ? jv.created_by || 'System' : 'System',
+          createdAt: jv ? jv.created_at : null,
+          updatedBy: jv ? jv.updated_by || 'None' : 'None',
+          updatedAt: jv ? jv.updated_at : null,
+          postedBy: jv ? jv.authorized_operator || jv.created_by || 'System' : 'System',
+          postedAt: jv ? jv.created_at : null,
+          status: 'Posted / مرحل',
+          refNo: key,
+          sourceModule: 'General Ledger / الدفتر العام'
+        };
+
       } else if (type === 'cashbox_transaction') {
         // Section 1: Voucher detail
         const details = await dbService.query<any>(
           `SELECT ref_no, transaction_date, account_code, party_type, amount, transaction_type, 
-                  invoice_no, notes, currency, exchange_rate, created_by
+                  invoice_no, notes, currency, exchange_rate, created_by, created_at, updated_at, updated_by
            FROM cashbox_transactions
            WHERE ref_no = ? AND company_id = ? AND deleted_at IS NULL;`,
           [key, companyId]
@@ -695,6 +871,44 @@ export class BIDrillDownEngine {
           rows: journalRows
         });
 
+        // Warnings
+        const hasJournal = journalRows.length > 0;
+        if (!hasJournal) {
+          warningsList.push('تحذير: السند ليس له قيد محاسبي توليدي (No Journal Entry)');
+        }
+        if (voucher && !voucher.invoice_no) {
+          warningsList.push('تحذير: هذا السند غير مخصص لأي فاتورة (Unallocated Voucher)');
+        }
+
+        // Document Chain
+        if (voucher && voucher.invoice_no) {
+          chainData.push({ labelAr: voucher.transaction_type === 'Receipt' ? 'فاتورة مبيعات مرتبطة' : 'فاتورة مشتريات مرتبطة', labelEn: 'Linked Invoice', refNo: voucher.invoice_no, exists: true });
+        }
+        chainData.push({ labelAr: voucher?.transaction_type === 'Receipt' ? 'سند قبض مالي' : 'سند صرف مالي', labelEn: voucher?.transaction_type === 'Receipt' ? 'Receipt Voucher' : 'Payment Voucher', refNo: key, exists: true });
+        chainData.push({ labelAr: 'قيد محاسبي تفصيلي', labelEn: 'Journal Entry', refNo: hasJournal ? journalRows[0].journal_id : 'N/A', exists: hasJournal });
+
+        // Financial Impact
+        impactData = {
+          balanceBefore: voucher ? Number(voucher.amount) : 0,
+          balanceAfter: 0,
+          cogs: 0,
+          revenue: 0,
+          vat: 0
+        };
+
+        // Audit Trail
+        auditData = {
+          createdBy: voucher ? voucher.created_by || 'System' : 'System',
+          createdAt: voucher ? voucher.created_at : null,
+          updatedBy: voucher ? voucher.updated_by || 'None' : 'None',
+          updatedAt: voucher ? voucher.updated_at : null,
+          postedBy: voucher ? voucher.created_by || 'System' : 'System',
+          postedAt: voucher ? voucher.created_at : null,
+          status: voucher?.invoice_no ? 'Fully Allocated / مخصص بالكامل' : 'Unallocated / غير مخصص',
+          refNo: key,
+          sourceModule: 'Treasury & Cashbox / الخزينة والصندوق'
+        };
+
       } else if (type === 'account') {
         // Section 1: Opening balance & general card details
         const info = await dbService.query<any>(
@@ -775,7 +989,13 @@ export class BIDrillDownEngine {
         });
       }
 
-      result[key] = { sections };
+      result[key] = {
+        sections,
+        audit: auditData,
+        warnings: warningsList,
+        documentChain: chainData,
+        financialImpact: impactData
+      };
     }
 
     return result;
