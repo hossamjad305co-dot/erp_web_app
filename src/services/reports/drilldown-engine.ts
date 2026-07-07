@@ -85,7 +85,7 @@ export class BIDrillDownEngine {
         const headerRows = await dbService.query<any>(
           `SELECT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, s.currency, 
                   s.exchange_rate, s.subtotal, s.discount, s.tax, s.grand_total, s.paid_amount, 
-                  s.remaining_amount, s.status, s.notes, s.created_by
+                  s.remaining_amount, s.payment_status as status, s.notes, s.created_by
            FROM sales_invoices s
            LEFT JOIN customers c ON s.customer_id = c.id
            WHERE s.invoice_no = ? AND s.company_id = ? AND s.deleted_at IS NULL;`,
@@ -115,7 +115,7 @@ export class BIDrillDownEngine {
 
         // Section 2: Items / lines details
         const lineRows = await dbService.query<any>(
-          `SELECT p.code as item_code, p.barcode, p.name_ar as item_name, i.quantity, p.unit, 
+          `SELECT p.code as item_code, p.barcode, p.name_ar as item_name, i.quantity, p.base_unit as unit, 
                   i.unit_price, i.cost_price, (i.subtotal - (i.quantity * i.cost_price)) as profit, 
                   i.subtotal as line_total, i.batch_no, i.expiry_date
            FROM sales_invoice_items i
@@ -222,7 +222,7 @@ export class BIDrillDownEngine {
         const headerRows = await dbService.query<any>(
           `SELECT p.invoice_no, p.invoice_date, s.name as supplier_name, p.payment_type, p.currency, 
                   p.exchange_rate, p.subtotal, p.discount, p.tax, p.grand_total, p.paid_amount, 
-                  p.remaining_amount, p.status, p.notes, p.created_by
+                  p.remaining_amount, p.payment_status as status, p.notes, p.created_by
            FROM purchase_invoices p
            LEFT JOIN suppliers s ON p.supplier_id = s.id
            WHERE p.invoice_no = ? AND p.company_id = ? AND p.deleted_at IS NULL;`,
@@ -252,7 +252,7 @@ export class BIDrillDownEngine {
 
         // Section 2: Lines details
         const lineRows = await dbService.query<any>(
-          `SELECT pr.code as item_code, pr.barcode, pr.name_ar as item_name, i.quantity, pr.unit, 
+          `SELECT pr.code as item_code, pr.barcode, pr.name_ar as item_name, i.quantity, pr.base_unit as unit, 
                   i.unit_price, i.cost_price, i.subtotal as line_total, i.batch_no, i.expiry_date
            FROM purchase_invoice_items i
            INNER JOIN products pr ON i.product_id = pr.id
@@ -391,7 +391,7 @@ export class BIDrillDownEngine {
           const salesHeader = await dbService.query<any>(
             `SELECT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, s.currency, 
                     s.exchange_rate, s.subtotal, s.discount, s.tax, s.grand_total, s.paid_amount, 
-                    s.remaining_amount, s.status, s.notes, s.created_by
+                    s.remaining_amount, s.payment_status as status, s.notes, s.created_by
              FROM sales_invoices s
              LEFT JOIN customers c ON s.customer_id = c.id
              WHERE s.invoice_no = ? AND s.company_id = ? AND s.deleted_at IS NULL;`,
@@ -419,7 +419,7 @@ export class BIDrillDownEngine {
 
             // Push Sales Invoice Items
             const salesLines = await dbService.query<any>(
-              `SELECT p.code as item_code, p.barcode, p.name_ar as item_name, i.quantity, p.unit, 
+              `SELECT p.code as item_code, p.barcode, p.name_ar as item_name, i.quantity, p.base_unit as unit, 
                       i.unit_price, i.cost_price, (i.subtotal - (i.quantity * i.cost_price)) as profit, 
                       i.subtotal as line_total, i.batch_no, i.expiry_date
                FROM sales_invoice_items i
@@ -489,7 +489,7 @@ export class BIDrillDownEngine {
           const purchaseHeader = await dbService.query<any>(
             `SELECT p.invoice_no, p.invoice_date, s.name as supplier_name, p.payment_type, p.currency, 
                     p.exchange_rate, p.subtotal, p.discount, p.tax, p.grand_total, p.paid_amount, 
-                    p.remaining_amount, p.status, p.notes, p.created_by
+                    p.remaining_amount, p.payment_status as status, p.notes, p.created_by
              FROM purchase_invoices p
              LEFT JOIN suppliers s ON p.supplier_id = s.id
              WHERE p.invoice_no = ? AND p.company_id = ? AND p.deleted_at IS NULL;`,
@@ -517,7 +517,7 @@ export class BIDrillDownEngine {
 
             // Push Purchase Invoice Items
             const purchaseLines = await dbService.query<any>(
-              `SELECT pr.code as item_code, pr.barcode, pr.name_ar as item_name, i.quantity, pr.unit, 
+              `SELECT pr.code as item_code, pr.barcode, pr.name_ar as item_name, i.quantity, pr.base_unit as unit, 
                       i.unit_price, i.cost_price, i.subtotal as line_total, i.batch_no, i.expiry_date
                FROM purchase_invoice_items i
                INNER JOIN products pr ON i.product_id = pr.id
@@ -635,6 +635,40 @@ export class BIDrillDownEngine {
           ],
           rows: details
         });
+
+        // Section 1.5: Applied Invoices
+        const voucher = details[0];
+        let appliedRows: any[] = [];
+        if (voucher) {
+          if (voucher.transaction_type === 'Receipt' && voucher.invoice_no) {
+            appliedRows = await dbService.query<any>(
+              `SELECT invoice_no, grand_total, paid_amount, remaining_amount, payment_status
+               FROM sales_invoices
+               WHERE invoice_no = ? AND company_id = ? AND deleted_at IS NULL;`,
+              [voucher.invoice_no, companyId]
+            );
+          } else if (voucher.transaction_type === 'Payment' && voucher.invoice_no) {
+            appliedRows = await dbService.query<any>(
+              `SELECT invoice_no, grand_total, paid_amount, remaining_amount, payment_status
+               FROM purchase_invoices
+               WHERE invoice_no = ? AND company_id = ? AND deleted_at IS NULL;`,
+              [voucher.invoice_no, companyId]
+            );
+          }
+        }
+        sections.push({
+          titleAr: 'الفواتير المسددة',
+          titleEn: 'Applied Invoices',
+          headers: [
+            { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No', type: 'text' },
+            { key: 'grand_total', labelAr: 'قيمة الفاتورة', labelEn: 'Net Total', type: 'currency' },
+            { key: 'paid_amount', labelAr: 'المدفوع', labelEn: 'Paid', type: 'number' },
+            { key: 'remaining_amount', labelAr: 'المتبقي', labelEn: 'Remaining', type: 'number' },
+            { key: 'payment_status', labelAr: 'حالة السداد', labelEn: 'Payment Status', type: 'text' }
+          ],
+          rows: appliedRows
+        });
+
 
         // Section 2: Journal impact
         const journalRows = await dbService.query<any>(
