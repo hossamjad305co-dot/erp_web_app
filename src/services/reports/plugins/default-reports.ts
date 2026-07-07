@@ -1,4 +1,26 @@
-import { ReportPlugin } from '../types';
+import { ReportPlugin, ReportColumn } from '../types';
+
+const transactionDetailsColumns: ReportColumn[] = [
+  { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+  { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+  { key: 'quantity', labelAr: 'الكمية', labelEn: 'Qty', type: 'number' },
+  { key: 'unit', labelAr: 'الوحدة', labelEn: 'Unit', type: 'text' },
+  { key: 'unit_price', labelAr: 'سعر الوحدة', labelEn: 'Unit Price', type: 'number' },
+  { key: 'discount', labelAr: 'الخصم', labelEn: 'Discount', type: 'number' },
+  { key: 'tax', labelAr: 'الضريبة', labelEn: 'Tax', type: 'number' },
+  { key: 'total', labelAr: 'الإجمالي', labelEn: 'Total', type: 'currency' }
+];
+
+const accountingDetailsColumns: ReportColumn[] = [
+  { key: 'journal_entry_number', labelAr: 'رقم القيد', labelEn: 'JV ID', type: 'text' },
+  { key: 'posting_date', labelAr: 'تاريخ الترحيل', labelEn: 'Posting Date', type: 'date' },
+  { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Acc Code', type: 'text' },
+  { key: 'account_name', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+  { key: 'description', labelAr: 'البيان / الوصف', labelEn: 'Description', type: 'text' },
+  { key: 'debit', labelAr: 'مدين', labelEn: 'Debit', type: 'number' },
+  { key: 'credit', labelAr: 'دائن', labelEn: 'Credit', type: 'number' },
+  { key: 'running_balance', labelAr: 'الرصيد الجاري', labelEn: 'Running Balance', type: 'currency' }
+];
 
 // 1. Sales Report Plugin v1
 export const salesReportPluginV1: ReportPlugin = {
@@ -27,6 +49,36 @@ export const salesReportPluginV1: ReportPlugin = {
   ],
   defaultSort: { key: 'invoice_date', direction: 'DESC' },
   buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    if (filters.displayMode === 'summary') {
+      let sql = `
+        SELECT 
+          '' as invoice_no,
+          '' as invoice_date,
+          c.name as customer_name,
+          'Summary / إجمالي المبيعات' as payment_type,
+          s.currency,
+          1.0 as exchange_rate,
+          SUM(s.grand_total) as grand_total,
+          SUM(s.paid_amount) as paid_amount,
+          SUM(s.remaining_amount) as remaining_amount,
+          'Multiple' as created_by,
+          SUM(s.grand_total * s.exchange_rate) as grand_total_ils
+        FROM sales_invoices s 
+        LEFT JOIN customers c ON s.customer_id = c.id
+        WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
+      `;
+      const params: any[] = [companyId, start, end];
+      if (filters.customerId) {
+        sql += ` AND s.customer_id = ?`;
+        params.push(Number(filters.customerId));
+      }
+      sql += ` GROUP BY c.id, c.name, s.currency`;
+      return { sql, params };
+    }
+
     let sql = `
       SELECT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, 
              s.currency, s.exchange_rate, s.grand_total, s.paid_amount, s.remaining_amount, 
@@ -35,17 +87,32 @@ export const salesReportPluginV1: ReportPlugin = {
       LEFT JOIN customers c ON s.customer_id = c.id
       WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
     `;
-    const params: any[] = [
-      companyId,
-      filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00',
-      filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59'
-    ];
-
+    const params: any[] = [companyId, start, end];
     if (filters.customerId) {
       sql += ` AND s.customer_id = ?`;
       params.push(Number(filters.customerId));
     }
     return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        i.invoice_no as parent_key,
+        p.code as item_code,
+        p.name_ar as item_name,
+        i.quantity,
+        i.unit_used as unit,
+        i.unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        i.subtotal as total
+      FROM sales_invoice_items i
+      INNER JOIN products p ON i.product_id = p.id
+      WHERE i.invoice_no IN (${placeholders})
+    `;
+    return { sql, params: parentKeys };
   }
 };
 
@@ -76,6 +143,36 @@ export const purchaseReportPluginV1: ReportPlugin = {
   ],
   defaultSort: { key: 'invoice_date', direction: 'DESC' },
   buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    if (filters.displayMode === 'summary') {
+      let sql = `
+        SELECT 
+          '' as invoice_no,
+          '' as invoice_date,
+          s.name as supplier_name,
+          'Summary / إجمالي المشتريات' as payment_type,
+          p.currency,
+          1.0 as exchange_rate,
+          SUM(p.grand_total) as grand_total,
+          SUM(p.paid_amount) as paid_amount,
+          SUM(p.remaining_amount) as remaining_amount,
+          'Multiple' as created_by,
+          SUM(p.grand_total * p.exchange_rate) as grand_total_ils
+        FROM purchase_invoices p 
+        LEFT JOIN suppliers s ON p.supplier_id = s.id
+        WHERE p.company_id = ? AND p.invoice_date BETWEEN ? AND ? AND p.deleted_at IS NULL
+      `;
+      const params: any[] = [companyId, start, end];
+      if (filters.supplierId) {
+        sql += ` AND p.supplier_id = ?`;
+        params.push(Number(filters.supplierId));
+      }
+      sql += ` GROUP BY s.id, s.name, p.currency`;
+      return { sql, params };
+    }
+
     let sql = `
       SELECT p.invoice_no, p.invoice_date, s.name as supplier_name, p.payment_type, 
              p.currency, p.exchange_rate, p.grand_total, p.paid_amount, p.remaining_amount, 
@@ -84,17 +181,32 @@ export const purchaseReportPluginV1: ReportPlugin = {
       LEFT JOIN suppliers s ON p.supplier_id = s.id
       WHERE p.company_id = ? AND p.invoice_date BETWEEN ? AND ? AND p.deleted_at IS NULL
     `;
-    const params: any[] = [
-      companyId,
-      filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00',
-      filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59'
-    ];
-
+    const params: any[] = [companyId, start, end];
     if (filters.supplierId) {
       sql += ` AND p.supplier_id = ?`;
       params.push(Number(filters.supplierId));
     }
     return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        i.invoice_no as parent_key,
+        p.code as item_code,
+        p.name_ar as item_name,
+        i.quantity,
+        i.unit_used as unit,
+        i.unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        i.subtotal as total
+      FROM purchase_invoice_items i
+      INNER JOIN products p ON i.product_id = p.id
+      WHERE i.invoice_no IN (${placeholders})
+    `;
+    return { sql, params: parentKeys };
   }
 };
 
@@ -165,46 +277,79 @@ export const trialBalancePluginV1: ReportPlugin = {
   buildSql(companyId: number, filters: any) {
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
-    const sql = `
-      SELECT 
-        a.account_code,
-        a.name_ar,
-        a.name_en,
-        a.account_type,
-        a.nature,
-        CASE 
-          WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(prev.debit, 0) - COALESCE(prev.credit, 0))
-          ELSE (a.opening_balance + COALESCE(prev.credit, 0) - COALESCE(prev.debit, 0))
-        END as opening_balance,
-        COALESCE(curr.debit, 0) as debit_movement,
-        COALESCE(curr.credit, 0) as credit_movement,
-        CASE 
-          WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(prev.debit, 0) - COALESCE(prev.credit, 0) + COALESCE(curr.debit, 0) - COALESCE(curr.credit, 0))
-          ELSE (a.opening_balance + COALESCE(prev.credit, 0) - COALESCE(prev.debit, 0) + COALESCE(curr.credit, 0) - COALESCE(curr.debit, 0))
-        END as ending_balance
-      FROM accounts a
-      LEFT JOIN (
-        SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
-        FROM journal_entry_lines l
-        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
-        WHERE e.company_id = ? AND e.entry_date < ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
-        GROUP BY l.account_code
-      ) prev ON a.account_code = prev.account_code
-      LEFT JOIN (
-        SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
-        FROM journal_entry_lines l
-        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
-        WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
-        GROUP BY l.account_code
-      ) curr ON a.account_code = curr.account_code
-      WHERE a.company_id = ? AND a.deleted_at IS NULL
+    let sql = `
+      WITH tb AS (
+        SELECT 
+          a.account_code,
+          a.name_ar,
+          a.name_en,
+          a.account_type,
+          a.nature,
+          CASE 
+            WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(prev.debit, 0) - COALESCE(prev.credit, 0))
+            ELSE (a.opening_balance + COALESCE(prev.credit, 0) - COALESCE(prev.debit, 0))
+          END as opening_balance,
+          COALESCE(curr.debit, 0) as debit_movement,
+          COALESCE(curr.credit, 0) as credit_movement,
+          CASE 
+            WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(prev.debit, 0) - COALESCE(prev.credit, 0) + COALESCE(curr.debit, 0) - COALESCE(curr.credit, 0))
+            ELSE (a.opening_balance + COALESCE(prev.credit, 0) - COALESCE(prev.debit, 0) + COALESCE(curr.credit, 0) - COALESCE(curr.debit, 0))
+          END as ending_balance
+        FROM accounts a
+        LEFT JOIN (
+          SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
+          FROM journal_entry_lines l
+          INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+          WHERE e.company_id = ? AND e.entry_date < ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+          GROUP BY l.account_code
+        ) prev ON a.account_code = prev.account_code
+        LEFT JOIN (
+          SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
+          FROM journal_entry_lines l
+          INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+          WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+          GROUP BY l.account_code
+        ) curr ON a.account_code = curr.account_code
+        WHERE a.company_id = ? AND a.deleted_at IS NULL
+      )
+      SELECT * FROM tb
+      WHERE 1=1
     `;
     const params = [
       companyId, start,
       companyId, start, end,
       companyId
     ];
+
+    if (filters.displayMode === 'summary') {
+      sql += ` AND (ending_balance != 0 OR debit_movement != 0 OR credit_movement != 0)`;
+    }
+
     return { sql, params };
+  },
+  detailsColumns: accountingDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[], filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        l.account_code as parent_key,
+        l.journal_id as journal_entry_number,
+        e.entry_date as posting_date,
+        l.account_code,
+        a.name_ar as account_name,
+        l.notes as description,
+        l.debit,
+        l.credit,
+        0.0 as running_balance
+      FROM journal_entry_lines l
+      INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+      INNER JOIN accounts a ON l.account_code = a.account_code
+      WHERE l.account_code IN (${placeholders}) AND e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+      ORDER BY e.entry_date ASC, l.journal_id ASC, l.id ASC
+    `;
+    return { sql, params: [...parentKeys, companyId, start, end] };
   }
 };
 
@@ -236,6 +381,40 @@ export const customerStatementPluginV1: ReportPlugin = {
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
     
+    if (filters.displayMode === 'summary') {
+      const sql = `
+        WITH ops AS (
+          SELECT invoice_date as op_date, 'Credit Sale / فاتورة بيع آجل' as op_type, invoice_no as ref_no, 
+                 (grand_total * exchange_rate) as debit, (paid_amount * exchange_rate) as credit, notes
+          FROM sales_invoices 
+          WHERE company_id = ? AND customer_id = ? AND invoice_date BETWEEN ? AND ? AND deleted_at IS NULL
+          
+          UNION ALL
+          
+          SELECT transaction_date as op_date, 'Receipt Voucher / سند قبض' as op_type, ref_no, 
+                 0.0 as debit, (amount * exchange_rate) as credit, notes
+          FROM cashbox_transactions 
+          WHERE company_id = ? AND party_type = 'Customer' AND party_id = ? AND transaction_type = 'Receipt'
+          AND transaction_date BETWEEN ? AND ? AND deleted_at IS NULL
+        )
+        SELECT 
+          ? as op_date,
+          'Total Movements / إجمالي الحركة' as op_type,
+          'SUMMARY' as ref_no,
+          SUM(debit) as debit,
+          SUM(credit) as credit,
+          'Summary of movements in date range' as notes,
+          ((SELECT COALESCE(opening_balance, 0) FROM customers WHERE id = ?) + SUM(debit - credit)) as balance
+        FROM ops
+      `;
+      const params = [
+        companyId, customerId, start, end,
+        companyId, customerId, start, end,
+        start, customerId
+      ];
+      return { sql, params };
+    }
+
     const sql = `
       WITH ops AS (
         SELECT invoice_date as op_date, 'Credit Sale / فاتورة بيع آجل' as op_type, invoice_no as ref_no, 
@@ -262,6 +441,26 @@ export const customerStatementPluginV1: ReportPlugin = {
       customerId
     ];
     return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        i.invoice_no as parent_key,
+        p.code as item_code,
+        p.name_ar as item_name,
+        i.quantity,
+        i.unit_used as unit,
+        i.unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        i.subtotal as total
+      FROM sales_invoice_items i
+      INNER JOIN products p ON i.product_id = p.id
+      WHERE i.invoice_no IN (${placeholders})
+    `;
+    return { sql, params: parentKeys };
   }
 };
 
@@ -293,6 +492,40 @@ export const supplierStatementPluginV1: ReportPlugin = {
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
     
+    if (filters.displayMode === 'summary') {
+      const sql = `
+        WITH ops AS (
+          SELECT invoice_date as op_date, 'Purchase / فاتورة مشتريات' as op_type, invoice_no as ref_no, 
+                 (paid_amount * exchange_rate) as debit, (grand_total * exchange_rate) as credit, notes
+          FROM purchase_invoices 
+          WHERE company_id = ? AND supplier_id = ? AND invoice_date BETWEEN ? AND ? AND deleted_at IS NULL
+          
+          UNION ALL
+          
+          SELECT transaction_date as op_date, 'Payment Voucher / سند صرف' as op_type, ref_no, 
+                 (amount * exchange_rate) as debit, 0.0 as credit, notes
+          FROM cashbox_transactions 
+          WHERE company_id = ? AND party_type = 'Supplier' AND party_id = ? AND transaction_type = 'Payment'
+          AND transaction_date BETWEEN ? AND ? AND deleted_at IS NULL
+        )
+        SELECT 
+          ? as op_date,
+          'Total Movements / إجمالي الحركة' as op_type,
+          'SUMMARY' as ref_no,
+          SUM(debit) as debit,
+          SUM(credit) as credit,
+          'Summary of movements in date range' as notes,
+          ((SELECT COALESCE(opening_balance, 0) FROM suppliers WHERE id = ?) + SUM(credit - debit)) as balance
+        FROM ops
+      `;
+      const params = [
+        companyId, supplierId, start, end,
+        companyId, supplierId, start, end,
+        start, supplierId
+      ];
+      return { sql, params };
+    }
+
     const sql = `
       WITH ops AS (
         SELECT invoice_date as op_date, 'Purchase / فاتورة مشتريات' as op_type, invoice_no as ref_no, 
@@ -319,6 +552,26 @@ export const supplierStatementPluginV1: ReportPlugin = {
       supplierId
     ];
     return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        i.invoice_no as parent_key,
+        p.code as item_code,
+        p.name_ar as item_name,
+        i.quantity,
+        i.unit_used as unit,
+        i.unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        i.subtotal as total
+      FROM purchase_invoice_items i
+      INNER JOIN products p ON i.product_id = p.id
+      WHERE i.invoice_no IN (${placeholders})
+    `;
+    return { sql, params: parentKeys };
   }
 };
 
@@ -353,6 +606,31 @@ export const generalLedgerPluginV1: ReportPlugin = {
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
     
+    if (filters.displayMode === 'summary') {
+      const sql = `
+        SELECT 
+          l.account_code, 
+          a.name_ar as account_name, 
+          '' as entry_date, 
+          '' as journal_id, 
+          '' as ref_type, 
+          '' as ref_no,
+          SUM(l.debit) as debit, 
+          SUM(l.credit) as credit,
+          (COALESCE(a.opening_balance, 0) + SUM(CASE WHEN a.nature = 'Debit' THEN l.debit - l.credit ELSE l.credit - l.debit END)) as running_balance,
+          'Summary / ملخص الحساب' as notes, 
+          '' as authorized_operator
+        FROM journal_entry_lines l
+        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+        INNER JOIN accounts a ON l.account_code = a.account_code
+        WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+        ${filters.accountCode ? ' AND l.account_code = ?' : ''}
+        GROUP BY l.account_code, a.name_ar, a.opening_balance, a.nature
+      `;
+      const params = filters.accountCode ? [companyId, start, end, filters.accountCode] : [companyId, start, end];
+      return { sql, params };
+    }
+
     let sql = `
       WITH ops AS (
         SELECT l.id, e.entry_date, l.journal_id, e.ref_type, e.ref_no, l.account_code, 
@@ -384,6 +662,27 @@ export const generalLedgerPluginV1: ReportPlugin = {
     params.push(companyId, companyId, start, end);
     
     return { sql, params };
+  },
+  detailsColumns: accountingDetailsColumns.slice(0, -1), // Hide running balance for JVs
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        l.journal_id as parent_key,
+        l.journal_id as journal_entry_number,
+        e.entry_date as posting_date,
+        l.account_code,
+        a.name_ar as account_name,
+        l.notes as description,
+        l.debit,
+        l.credit
+      FROM journal_entry_lines l
+      INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+      INNER JOIN accounts a ON l.account_code = a.account_code
+      WHERE l.journal_id IN (${placeholders}) AND e.company_id = ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+      ORDER BY l.id ASC
+    `;
+    return { sql, params: [...parentKeys, companyId] };
   }
 };
 
@@ -459,6 +758,30 @@ export const profitLossPluginV1: ReportPlugin = {
       companyId, companyId, companyId
     ];
     return { sql, params };
+  },
+  detailsColumns: accountingDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[], filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        l.account_code as parent_key,
+        l.journal_id as journal_entry_number,
+        e.entry_date as posting_date,
+        l.account_code,
+        a.name_ar as account_name,
+        l.notes as description,
+        l.debit,
+        l.credit,
+        0.0 as running_balance
+      FROM journal_entry_lines l
+      INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+      INNER JOIN accounts a ON l.account_code = a.account_code
+      WHERE l.account_code IN (${placeholders}) AND e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+      ORDER BY e.entry_date ASC, l.journal_id ASC, l.id ASC
+    `;
+    return { sql, params: [...parentKeys, companyId, start, end] };
   }
 };
 
@@ -550,6 +873,30 @@ export const balanceSheetPluginV1: ReportPlugin = {
     `;
     const params = Array(14).fill(companyId);
     return { sql, params };
+  },
+  detailsColumns: accountingDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[], filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        l.account_code as parent_key,
+        l.journal_id as journal_entry_number,
+        e.entry_date as posting_date,
+        l.account_code,
+        a.name_ar as account_name,
+        l.notes as description,
+        l.debit,
+        l.credit,
+        0.0 as running_balance
+      FROM journal_entry_lines l
+      INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+      INNER JOIN accounts a ON l.account_code = a.account_code
+      WHERE l.account_code IN (${placeholders}) AND e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+      ORDER BY e.entry_date ASC, l.journal_id ASC, l.id ASC
+    `;
+    return { sql, params: [...parentKeys, companyId, start, end] };
   }
 };
 
@@ -932,6 +1279,30 @@ export const salesReturnsPluginV1: ReportPlugin = {
   ],
   defaultSort: { key: 'return_date', direction: 'DESC' },
   buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    
+    if (filters.displayMode === 'summary') {
+      let sql = `
+        SELECT 
+          '' as return_no,
+          '' as return_date,
+          c.name as customer_name,
+          'Summary / إجمالي المردودات' as payment_type,
+          r.currency,
+          1.0 as exchange_rate,
+          SUM(r.grand_total) as grand_total,
+          'Multiple' as created_by,
+          SUM(r.grand_total * r.exchange_rate) as grand_total_ils
+        FROM sales_returns r
+        LEFT JOIN customers c ON r.customer_id = c.id
+        WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL
+      `;
+      const params = [companyId, start, end];
+      sql += ` GROUP BY c.id, c.name, r.currency`;
+      return { sql, params };
+    }
+
     const sql = `
       SELECT r.return_no, r.return_date, c.name as customer_name, r.payment_type, 
              r.currency, r.exchange_rate, r.grand_total, r.created_by,
@@ -940,12 +1311,28 @@ export const salesReturnsPluginV1: ReportPlugin = {
       LEFT JOIN customers c ON r.customer_id = c.id
       WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL
     `;
-    const params = [
-      companyId,
-      filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00',
-      filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59'
-    ];
+    const params = [companyId, start, end];
     return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        i.return_no as parent_key,
+        p.code as item_code,
+        p.name_ar as item_name,
+        i.quantity,
+        i.unit_used as unit,
+        i.unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        i.subtotal as total
+      FROM sales_return_items i
+      INNER JOIN products p ON i.product_id = p.id
+      WHERE i.return_no IN (${placeholders})
+    `;
+    return { sql, params: parentKeys };
   }
 };
 
@@ -974,6 +1361,30 @@ export const purchaseReturnsPluginV1: ReportPlugin = {
   ],
   defaultSort: { key: 'return_date', direction: 'DESC' },
   buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    if (filters.displayMode === 'summary') {
+      let sql = `
+        SELECT 
+          '' as return_no,
+          '' as return_date,
+          s.name as supplier_name,
+          'Summary / إجمالي المردودات' as payment_type,
+          r.currency,
+          1.0 as exchange_rate,
+          SUM(r.grand_total) as grand_total,
+          'Multiple' as created_by,
+          SUM(r.grand_total * r.exchange_rate) as grand_total_ils
+        FROM purchase_returns r
+        LEFT JOIN suppliers s ON r.supplier_id = s.id
+        WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL
+      `;
+      const params = [companyId, start, end];
+      sql += ` GROUP BY s.id, s.name, r.currency`;
+      return { sql, params };
+    }
+
     const sql = `
       SELECT r.return_no, r.return_date, s.name as supplier_name, r.payment_type, 
              r.currency, r.exchange_rate, r.grand_total, r.created_by,
@@ -982,12 +1393,28 @@ export const purchaseReturnsPluginV1: ReportPlugin = {
       LEFT JOIN suppliers s ON r.supplier_id = s.id
       WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL
     `;
-    const params = [
-      companyId,
-      filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00',
-      filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59'
-    ];
+    const params = [companyId, start, end];
     return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        i.return_no as parent_key,
+        p.code as item_code,
+        p.name_ar as item_name,
+        i.quantity,
+        i.unit_used as unit,
+        i.unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        i.subtotal as total
+      FROM purchase_return_items i
+      INNER JOIN products p ON i.product_id = p.id
+      WHERE i.return_no IN (${placeholders})
+    `;
+    return { sql, params: parentKeys };
   }
 };
 
@@ -1016,18 +1443,55 @@ export const cashboxPluginV1: ReportPlugin = {
   ],
   defaultSort: { key: 'transaction_date', direction: 'DESC' },
   buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    if (filters.displayMode === 'summary') {
+      const sql = `
+        SELECT 
+          'SUMMARY' as ref_no,
+          '' as transaction_date,
+          transaction_type,
+          currency,
+          SUM(amount) as amount,
+          SUM(amount * exchange_rate) as amount_ils,
+          'Summary of transactions' as notes,
+          'Multiple' as created_by
+        FROM cashbox_transactions
+        WHERE company_id = ? AND transaction_date BETWEEN ? AND ? AND deleted_at IS NULL
+        GROUP BY transaction_type, currency
+      `;
+      const params = [companyId, start, end];
+      return { sql, params };
+    }
+
     const sql = `
       SELECT ref_no, transaction_date, transaction_type, notes, currency, amount, exchange_rate,
              (amount * exchange_rate) as amount_ils, created_by
       FROM cashbox_transactions
       WHERE company_id = ? AND transaction_date BETWEEN ? AND ? AND deleted_at IS NULL
     `;
-    const params = [
-      companyId,
-      filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00',
-      filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59'
-    ];
+    const params = [companyId, start, end];
     return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        ref_no as parent_key,
+        '-' as item_code,
+        notes as item_name,
+        1 as quantity,
+        'سند' as unit,
+        amount as unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        (amount * exchange_rate) as total
+      FROM cashbox_transactions
+      WHERE ref_no IN (${placeholders}) AND company_id = ? AND deleted_at IS NULL
+    `;
+    return { sql, params: [...parentKeys, companyId] };
   }
 };
 
@@ -1055,6 +1519,32 @@ export const expensesPluginV1: ReportPlugin = {
   ],
   defaultSort: { key: 'expense_date', direction: 'DESC' },
   buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    if (filters.displayMode === 'summary') {
+      let sql = `
+        SELECT 
+          'SUMMARY' as voucher_no,
+          '' as expense_date,
+          e.account_code,
+          a.name_ar as account_name,
+          SUM(e.amount) as amount,
+          'Summary of expenses' as notes,
+          'Multiple' as created_by
+        FROM expenses e
+        INNER JOIN accounts a ON e.account_code = a.account_code
+        WHERE e.company_id = ? AND e.expense_date BETWEEN ? AND ? AND e.deleted_at IS NULL
+      `;
+      const params: any[] = [companyId, start, end];
+      if (filters.accountCode) {
+        sql += ` AND e.account_code = ?`;
+        params.push(filters.accountCode);
+      }
+      sql += ` GROUP BY e.account_code, a.name_ar`;
+      return { sql, params };
+    }
+
     let sql = `
       SELECT e.voucher_no, e.expense_date, e.account_code, a.name_ar as account_name, e.amount, e.notes, e.created_by
       FROM expenses e
@@ -1063,14 +1553,33 @@ export const expensesPluginV1: ReportPlugin = {
     `;
     const params: any[] = [
       companyId,
-      filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00',
-      filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59'
+      start,
+      end
     ];
     if (filters.accountCode) {
       sql += ` AND e.account_code = ?`;
       params.push(filters.accountCode);
     }
     return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        voucher_no as parent_key,
+        account_code as item_code,
+        notes as item_name,
+        1 as quantity,
+        'سند' as unit,
+        amount as unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        amount as total
+      FROM expenses
+      WHERE voucher_no IN (${placeholders}) AND company_id = ? AND deleted_at IS NULL
+    `;
+    return { sql, params: [...parentKeys, companyId] };
   }
 };
 

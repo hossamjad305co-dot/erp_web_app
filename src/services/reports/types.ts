@@ -41,6 +41,10 @@ export interface ReportPlugin {
   
   // KPI computation definition
   getKpis?(companyId: number): Promise<any[]>;
+
+  // Generic detailed rows support
+  detailsColumns?: ReportColumn[];
+  buildDetailsSql?(companyId: number, parentKeys: any[], filters: Record<string, any>): { sql: string; params: any[] };
 }
 
 export interface AdvancedFilterCondition {
@@ -74,4 +78,8 @@ export interface ReportQueryParams {
   
   advancedFilters?: AdvancedFilterCondition[];
   formulaDefinitions?: { key: string; formula: string }[];
+
+  displayMode?: 'summary' | 'normal' | 'detailed';
+  fetchDetailsForKeys?: any[];
 }
+
