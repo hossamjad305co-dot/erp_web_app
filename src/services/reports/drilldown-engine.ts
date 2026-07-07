@@ -189,6 +189,34 @@ export class BIDrillDownEngine {
           rows: journalRows
         });
 
+        // Section 5: Inventory Movements
+        const movementRows = await dbService.query<any>(
+          `SELECT m.ref_no, p.code as item_code, p.name_ar as item_name, m.movement_type, 
+                  CASE WHEN m.movement_type = 'OUT' THEN m.quantity ELSE 0 END as qty_out,
+                  CASE WHEN m.movement_type = 'IN' THEN m.quantity ELSE 0 END as qty_in,
+                  m.cost_price, p.current_stock as remaining_stock, m.notes
+           FROM inventory_movements m
+           INNER JOIN products p ON m.product_id = p.id
+           WHERE m.ref_no = ? AND m.company_id = ? AND m.deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'حركة المخازن',
+          titleEn: 'Inventory Movements',
+          headers: [
+            { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+            { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+            { key: 'movement_type', labelAr: 'نوع الحركة', labelEn: 'Type', type: 'text' },
+            { key: 'qty_out', labelAr: 'الكمية الخارجة', labelEn: 'Qty Out', type: 'number' },
+            { key: 'qty_in', labelAr: 'الكمية الداخلة', labelEn: 'Qty In', type: 'number' },
+            { key: 'cost_price', labelAr: 'التكلفة', labelEn: 'Cost Price', type: 'number' },
+            { key: 'remaining_stock', labelAr: 'الرصيد المتبقي للمنتج', labelEn: 'Remaining Stock', type: 'number' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' }
+          ],
+          rows: movementRows
+        });
+
+
       } else if (type === 'purchase_invoice') {
         // Section 1: Header details
         const headerRows = await dbService.query<any>(
@@ -296,6 +324,34 @@ export class BIDrillDownEngine {
           rows: journalRows
         });
 
+        // Section 5: Inventory Movements
+        const movementRows = await dbService.query<any>(
+          `SELECT m.ref_no, p.code as item_code, p.name_ar as item_name, m.movement_type, 
+                  CASE WHEN m.movement_type = 'OUT' THEN m.quantity ELSE 0 END as qty_out,
+                  CASE WHEN m.movement_type = 'IN' THEN m.quantity ELSE 0 END as qty_in,
+                  m.cost_price, p.current_stock as remaining_stock, m.notes
+           FROM inventory_movements m
+           INNER JOIN products p ON m.product_id = p.id
+           WHERE m.ref_no = ? AND m.company_id = ? AND m.deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'حركة المخازن',
+          titleEn: 'Inventory Movements',
+          headers: [
+            { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+            { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+            { key: 'movement_type', labelAr: 'نوع الحركة', labelEn: 'Type', type: 'text' },
+            { key: 'qty_out', labelAr: 'الكمية الخارجة', labelEn: 'Qty Out', type: 'number' },
+            { key: 'qty_in', labelAr: 'الكمية الداخلة', labelEn: 'Qty In', type: 'number' },
+            { key: 'cost_price', labelAr: 'التكلفة', labelEn: 'Cost Price', type: 'number' },
+            { key: 'remaining_stock', labelAr: 'الرصيد المتبقي للمنتج', labelEn: 'Remaining Stock', type: 'number' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' }
+          ],
+          rows: movementRows
+        });
+
+
       } else if (type === 'journal_entry') {
         // Section 1: Detailed lines
         const lineRows = await dbService.query<any>(
@@ -322,25 +378,235 @@ export class BIDrillDownEngine {
           rows: lineRows
         });
 
-        // Section 2: Linked source document if any
-        const linkedDocs = await dbService.query<any>(
-          `SELECT ref_type, ref_no, description, entry_date, created_by
-           FROM journal_entries
-           WHERE journal_id = ? AND company_id = ? AND deleted_at IS NULL;`,
+        // Resolve linked document reference
+        const entries = await dbService.query<any>(
+          `SELECT ref_no, ref_type FROM journal_entries WHERE journal_id = ? AND company_id = ? AND deleted_at IS NULL LIMIT 1;`,
           [key, companyId]
         );
-        sections.push({
-          titleAr: 'المستندات المرتبطة',
-          titleEn: 'Linked Documents',
-          headers: [
-            { key: 'ref_type', labelAr: 'نوع المستند', labelEn: 'Document Type', type: 'text' },
-            { key: 'ref_no', labelAr: 'رقم المستند', labelEn: 'Document Ref', type: 'text' },
-            { key: 'description', labelAr: 'البيان / الوصف', labelEn: 'Description', type: 'text' },
-            { key: 'entry_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
-            { key: 'created_by', labelAr: 'بواسطة', labelEn: 'Created By', type: 'text' }
-          ],
-          rows: linkedDocs.filter((r: any) => r.ref_no)
-        });
+        
+        if (entries.length > 0 && entries[0].ref_no) {
+          const refNo = entries[0].ref_no;
+
+          // Check if refNo is a sales invoice
+          const salesHeader = await dbService.query<any>(
+            `SELECT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, s.currency, 
+                    s.exchange_rate, s.subtotal, s.discount, s.tax, s.grand_total, s.paid_amount, 
+                    s.remaining_amount, s.status, s.notes, s.created_by
+             FROM sales_invoices s
+             LEFT JOIN customers c ON s.customer_id = c.id
+             WHERE s.invoice_no = ? AND s.company_id = ? AND s.deleted_at IS NULL;`,
+            [refNo, companyId]
+          );
+
+          if (salesHeader.length > 0) {
+            // Push Sales Invoice Header
+            sections.push({
+              titleAr: 'بيانات فاتورة المبيعات المرتبطة',
+              titleEn: 'Related Sales Invoice Details',
+              headers: [
+                { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No', type: 'text' },
+                { key: 'invoice_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+                { key: 'customer_name', labelAr: 'العميل', labelEn: 'Customer', type: 'text' },
+                { key: 'payment_type', labelAr: 'طريقة الدفع', labelEn: 'Payment Type', type: 'text' },
+                { key: 'currency', labelAr: 'العملة', labelEn: 'Currency', type: 'text' },
+                { key: 'grand_total', labelAr: 'المجموع النهائي', labelEn: 'Net Total', type: 'currency' },
+                { key: 'paid_amount', labelAr: 'المدفوع', labelEn: 'Paid', type: 'number' },
+                { key: 'remaining_amount', labelAr: 'المتبقي', labelEn: 'Remaining', type: 'number' },
+                { key: 'status', labelAr: 'الحالة', labelEn: 'Status', type: 'text' }
+              ],
+              rows: salesHeader
+            });
+
+            // Push Sales Invoice Items
+            const salesLines = await dbService.query<any>(
+              `SELECT p.code as item_code, p.barcode, p.name_ar as item_name, i.quantity, p.unit, 
+                      i.unit_price, i.cost_price, (i.subtotal - (i.quantity * i.cost_price)) as profit, 
+                      i.subtotal as line_total, i.batch_no, i.expiry_date
+               FROM sales_invoice_items i
+               INNER JOIN products p ON i.product_id = p.id
+               WHERE i.invoice_no = ? AND i.deleted_at IS NULL;`,
+              [refNo]
+            );
+            sections.push({
+              titleAr: 'أصناف الفاتورة المرتبطة',
+              titleEn: 'Related Invoice Lines',
+              headers: [
+                { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+                { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+                { key: 'quantity', labelAr: 'الكمية', labelEn: 'Qty', type: 'number' },
+                { key: 'unit_price', labelAr: 'سعر الوحدة', labelEn: 'Unit Price', type: 'number' },
+                { key: 'line_total', labelAr: 'الإجمالي', labelEn: 'Line Total', type: 'currency' }
+              ],
+              rows: salesLines
+            });
+
+            // Push Sales Invoice Payments
+            const salesPayments = await dbService.query<any>(
+              `SELECT ref_no, transaction_date, amount, currency, notes, created_by
+               FROM cashbox_transactions
+               WHERE invoice_no = ? AND company_id = ? AND deleted_at IS NULL;`,
+              [refNo, companyId]
+            );
+            sections.push({
+              titleAr: 'سندات الدفع الفاتورة',
+              titleEn: 'Invoice Payments',
+              headers: [
+                { key: 'ref_no', labelAr: 'رقم السند', labelEn: 'Voucher No', type: 'text' },
+                { key: 'transaction_date', labelAr: 'تاريخ السند', labelEn: 'Date', type: 'date' },
+                { key: 'amount', labelAr: 'المبلغ', labelEn: 'Amount', type: 'currency' },
+                { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' }
+              ],
+              rows: salesPayments
+            });
+
+            // Push Sales Invoice Inventory Movements
+            const salesMovements = await dbService.query<any>(
+              `SELECT m.ref_no, p.code as item_code, p.name_ar as item_name, m.movement_type, 
+                      CASE WHEN m.movement_type = 'OUT' THEN m.quantity ELSE 0 END as qty_out,
+                      CASE WHEN m.movement_type = 'IN' THEN m.quantity ELSE 0 END as qty_in,
+                      m.cost_price, p.current_stock as remaining_stock, m.notes
+               FROM inventory_movements m
+               INNER JOIN products p ON m.product_id = p.id
+               WHERE m.ref_no = ? AND m.company_id = ? AND m.deleted_at IS NULL;`,
+              [refNo, companyId]
+            );
+            sections.push({
+              titleAr: 'حركة المخازن للفاتورة المرتبطة',
+              titleEn: 'Related Invoice Inventory Movements',
+              headers: [
+                { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+                { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+                { key: 'qty_out', labelAr: 'الكمية الخارجة', labelEn: 'Qty Out', type: 'number' },
+                { key: 'qty_in', labelAr: 'الكمية الداخلة', labelEn: 'Qty In', type: 'number' },
+                { key: 'cost_price', labelAr: 'التكلفة', labelEn: 'Cost Price', type: 'number' },
+                { key: 'remaining_stock', labelAr: 'الرصيد المتبقي للمنتج', labelEn: 'Remaining Stock', type: 'number' }
+              ],
+              rows: salesMovements
+            });
+          }
+
+          // Check if refNo is a purchase invoice
+          const purchaseHeader = await dbService.query<any>(
+            `SELECT p.invoice_no, p.invoice_date, s.name as supplier_name, p.payment_type, p.currency, 
+                    p.exchange_rate, p.subtotal, p.discount, p.tax, p.grand_total, p.paid_amount, 
+                    p.remaining_amount, p.status, p.notes, p.created_by
+             FROM purchase_invoices p
+             LEFT JOIN suppliers s ON p.supplier_id = s.id
+             WHERE p.invoice_no = ? AND p.company_id = ? AND p.deleted_at IS NULL;`,
+            [refNo, companyId]
+          );
+
+          if (purchaseHeader.length > 0) {
+            // Push Purchase Invoice Header
+            sections.push({
+              titleAr: 'بيانات فاتورة المشتريات المرتبطة',
+              titleEn: 'Related Purchase Invoice Details',
+              headers: [
+                { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No', type: 'text' },
+                { key: 'invoice_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+                { key: 'supplier_name', labelAr: 'المورد', labelEn: 'Supplier', type: 'text' },
+                { key: 'payment_type', labelAr: 'طريقة الدفع', labelEn: 'Payment Type', type: 'text' },
+                { key: 'currency', labelAr: 'العملة', labelEn: 'Currency', type: 'text' },
+                { key: 'grand_total', labelAr: 'المجموع النهائي', labelEn: 'Net Total', type: 'currency' },
+                { key: 'paid_amount', labelAr: 'المدفوع', labelEn: 'Paid', type: 'number' },
+                { key: 'remaining_amount', labelAr: 'المتبقي', labelEn: 'Remaining', type: 'number' },
+                { key: 'status', labelAr: 'الحالة', labelEn: 'Status', type: 'text' }
+              ],
+              rows: purchaseHeader
+            });
+
+            // Push Purchase Invoice Items
+            const purchaseLines = await dbService.query<any>(
+              `SELECT pr.code as item_code, pr.barcode, pr.name_ar as item_name, i.quantity, pr.unit, 
+                      i.unit_price, i.cost_price, i.subtotal as line_total, i.batch_no, i.expiry_date
+               FROM purchase_invoice_items i
+               INNER JOIN products pr ON i.product_id = pr.id
+               WHERE i.invoice_no = ? AND i.deleted_at IS NULL;`,
+              [refNo]
+            );
+            sections.push({
+              titleAr: 'أصناف فاتورة المشتريات المرتبطة',
+              titleEn: 'Related Purchase Invoice Lines',
+              headers: [
+                { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+                { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+                { key: 'quantity', labelAr: 'الكمية', labelEn: 'Qty', type: 'number' },
+                { key: 'unit_price', labelAr: 'سعر الوحدة', labelEn: 'Unit Price', type: 'number' },
+                { key: 'line_total', labelAr: 'الإجمالي', labelEn: 'Line Total', type: 'currency' }
+              ],
+              rows: purchaseLines
+            });
+
+            // Push Purchase Invoice Payments
+            const purchasePayments = await dbService.query<any>(
+              `SELECT ref_no, transaction_date, amount, currency, notes, created_by
+               FROM cashbox_transactions
+               WHERE invoice_no = ? AND company_id = ? AND deleted_at IS NULL;`,
+              [refNo, companyId]
+            );
+            sections.push({
+              titleAr: 'سندات الدفع الفاتورة',
+              titleEn: 'Invoice Payments',
+              headers: [
+                { key: 'ref_no', labelAr: 'رقم السند', labelEn: 'Voucher No', type: 'text' },
+                { key: 'transaction_date', labelAr: 'تاريخ السند', labelEn: 'Date', type: 'date' },
+                { key: 'amount', labelAr: 'المبلغ', labelEn: 'Amount', type: 'currency' },
+                { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' }
+              ],
+              rows: purchasePayments
+            });
+
+            // Push Purchase Invoice Inventory Movements
+            const purchaseMovements = await dbService.query<any>(
+              `SELECT m.ref_no, p.code as item_code, p.name_ar as item_name, m.movement_type, 
+                      CASE WHEN m.movement_type = 'OUT' THEN m.quantity ELSE 0 END as qty_out,
+                      CASE WHEN m.movement_type = 'IN' THEN m.quantity ELSE 0 END as qty_in,
+                      m.cost_price, p.current_stock as remaining_stock, m.notes
+               FROM inventory_movements m
+               INNER JOIN products p ON m.product_id = p.id
+               WHERE m.ref_no = ? AND m.company_id = ? AND m.deleted_at IS NULL;`,
+              [refNo, companyId]
+            );
+            sections.push({
+              titleAr: 'حركة المخازن للفاتورة المرتبطة',
+              titleEn: 'Related Invoice Inventory Movements',
+              headers: [
+                { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+                { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+                { key: 'qty_out', labelAr: 'الكمية الخارجة', labelEn: 'Qty Out', type: 'number' },
+                { key: 'qty_in', labelAr: 'الكمية الداخلة', labelEn: 'Qty In', type: 'number' },
+                { key: 'cost_price', labelAr: 'التكلفة', labelEn: 'Cost Price', type: 'number' },
+                { key: 'remaining_stock', labelAr: 'الرصيد المتبقي للمنتج', labelEn: 'Remaining Stock', type: 'number' }
+              ],
+              rows: purchaseMovements
+            });
+          }
+
+          // Check if refNo is a cashbox transaction
+          const cashboxVoucher = await dbService.query<any>(
+            `SELECT ref_no, transaction_date, account_code, party_type, amount, transaction_type, 
+                    invoice_no, notes, currency, exchange_rate, created_by
+             FROM cashbox_transactions
+             WHERE ref_no = ? AND company_id = ? AND deleted_at IS NULL;`,
+            [refNo, companyId]
+          );
+
+          if (cashboxVoucher.length > 0) {
+            sections.push({
+              titleAr: 'سند الصندوق المرتبط',
+              titleEn: 'Related Cashbox Voucher',
+              headers: [
+                { key: 'ref_no', labelAr: 'رقم السند', labelEn: 'Voucher No', type: 'text' },
+                { key: 'transaction_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+                { key: 'amount', labelAr: 'المبلغ', labelEn: 'Amount', type: 'currency' },
+                { key: 'transaction_type', labelAr: 'نوع السند', labelEn: 'Voucher Type', type: 'text' },
+                { key: 'invoice_no', labelAr: 'الفاتورة المرتبطة', labelEn: 'Invoice Ref', type: 'text' },
+                { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' }
+              ],
+              rows: cashboxVoucher
+            });
+          }
+        }
 
       } else if (type === 'cashbox_transaction') {
         // Section 1: Voucher detail
