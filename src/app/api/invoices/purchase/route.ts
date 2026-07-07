@@ -199,7 +199,7 @@ export async function POST(req: NextRequest) {
           salesPrice: 0,
           notes: `Purchased via Purchase Invoice / مشتريات بموجب فاتورة رقم ${invoiceNo}`,
           operator: user.username
-        });
+        }, db);
       }
 
       // 3. Compile Double-entry Journal Lines for Purchase Invoice (routed fully through Accounts Payable 2100)
@@ -244,7 +244,7 @@ export async function POST(req: NextRequest) {
         description: `Purchase Invoice / قيد فاتورة مشتريات رقم ${invoiceNo}`,
         operator: user.username,
         lines: jvLines
-      });
+      }, db);
 
       // 4. Automatic Payment Voucher if paid amount > 0
       if (paidAmt > 0 && voucherNo) {
@@ -310,7 +310,7 @@ export async function POST(req: NextRequest) {
           description: `Payment Voucher / سند صرف رقم ${voucherNo} - فاتورة مشتريات: ${invoiceNo}`,
           operator: user.username,
           lines: voucherJvLines
-        });
+        }, db);
       }
 
       // 5. Update Supplier Current Balance in supplier profile

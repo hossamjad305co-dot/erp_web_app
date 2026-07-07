@@ -24,6 +24,10 @@ export class AccountingEngine {
   static async getNextJournalID(companyId: number, txClient?: DbService): Promise<string> {
     const db: DbService = txClient || dbService;
     const timestamp = new Date().getFullYear();
+    await db.query(
+      `SELECT pg_advisory_xact_lock(hashtext(?));`,
+      [`journal_entries:${companyId}:${timestamp}`]
+    );
     const rows = await db.query<any>(
       `SELECT journal_id FROM journal_entries 
        WHERE company_id = ? AND journal_id LIKE 'JV-${timestamp}-%' 
@@ -62,9 +66,6 @@ export class AccountingEngine {
 
     const db = txClient || dbService;
     await db.initialize();
-    
-    // Generate journal ID if not provided
-    const journalId = input.journalId || (await this.getNextJournalID(input.companyId, db));
 
     // Start database transaction
     if (!txClient) {
@@ -72,6 +73,9 @@ export class AccountingEngine {
     }
 
     try {
+      // Generate journal ID inside the transaction so concurrent postings cannot reuse the same ID.
+      const journalId = input.journalId || (await this.getNextJournalID(input.companyId, db));
+
       // 2. Insert Journal Entry Header
       await db.execute(
         `INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) 
@@ -83,7 +87,7 @@ export class AccountingEngine {
       for (const line of input.lines) {
         // Find account details
         const accounts = await db.query<any>(
-          `SELECT nature, current_balance FROM accounts WHERE account_code = ? AND company_id = ?`,
+          `SELECT nature FROM accounts WHERE account_code = ? AND company_id = ?`,
           [line.accountCode, input.companyId]
         );
 
@@ -101,12 +105,10 @@ export class AccountingEngine {
           adjustment = line.credit - line.debit;
         }
 
-        const newBalance = (account.current_balance || 0) + adjustment;
-
-        // Update Account Balance
+        // Update account balance atomically to avoid lost updates under concurrent postings.
         await db.execute(
-          `UPDATE accounts SET current_balance = ? WHERE account_code = ? AND company_id = ?`,
-          [newBalance, line.accountCode, input.companyId]
+          `UPDATE accounts SET current_balance = current_balance + ? WHERE account_code = ? AND company_id = ?`,
+          [adjustment, line.accountCode, input.companyId]
         );
 
         // Insert Journal Line details
@@ -130,30 +132,34 @@ export class AccountingEngine {
   }
 
   // Reverse and delete a posted journal entry, returning account balances back
-  static async reverseJournalEntry(companyId: number, journalId: string): Promise<void> {
-    await dbService.initialize();
-    
-    // Find header
-    const headers = await dbService.query<any>(
-      `SELECT journal_id FROM journal_entries WHERE journal_id = ? AND company_id = ?`,
-      [journalId, companyId]
-    );
-    if (headers.length === 0) {
-      throw new Error(`Journal entry ${journalId} not found.`);
+  static async reverseJournalEntry(companyId: number, journalId: string, txClient?: DbService): Promise<void> {
+    const db = txClient || dbService;
+    await db.initialize();
+
+    if (!txClient) {
+      await db.beginTransaction();
     }
 
-    // Find lines
-    const lines = await dbService.query<any>(
-      `SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?`,
-      [journalId]
-    );
-
-    await dbService.beginTransaction();
     try {
+      // Find header
+      const headers = await db.query<any>(
+        `SELECT journal_id FROM journal_entries WHERE journal_id = ? AND company_id = ?`,
+        [journalId, companyId]
+      );
+      if (headers.length === 0) {
+        throw new Error(`Journal entry ${journalId} not found.`);
+      }
+
+      // Find lines
+      const lines = await db.query<any>(
+        `SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?`,
+        [journalId]
+      );
+
       // Reverse balance adjustments
       for (const line of lines) {
-        const accounts = await dbService.query<any>(
-          `SELECT nature, current_balance FROM accounts WHERE account_code = ? AND company_id = ?`,
+        const accounts = await db.query<any>(
+          `SELECT nature FROM accounts WHERE account_code = ? AND company_id = ?`,
           [line.account_code, companyId]
         );
         if (accounts.length > 0) {
@@ -166,21 +172,24 @@ export class AccountingEngine {
             // Original: credit - debit. Reversal: debit - credit
             reversalAdjustment = line.debit - line.credit;
           }
-          const restoredBalance = (account.current_balance || 0) + reversalAdjustment;
 
-          await dbService.execute(
-            `UPDATE accounts SET current_balance = ? WHERE account_code = ? AND company_id = ?`,
-            [restoredBalance, line.account_code, companyId]
+          await db.execute(
+            `UPDATE accounts SET current_balance = current_balance + ? WHERE account_code = ? AND company_id = ?`,
+            [reversalAdjustment, line.account_code, companyId]
           );
         }
       }
 
       // Delete lines and headers (Cascade delete on cascade constraints)
-      await dbService.execute(`DELETE FROM journal_entries WHERE journal_id = ? AND company_id = ?`, [journalId, companyId]);
+      await db.execute(`DELETE FROM journal_entries WHERE journal_id = ? AND company_id = ?`, [journalId, companyId]);
 
-      await dbService.commit();
+      if (!txClient) {
+        await db.commit();
+      }
     } catch (err) {
-      await dbService.rollback();
+      if (!txClient) {
+        await db.rollback();
+      }
       throw err;
     }
   }

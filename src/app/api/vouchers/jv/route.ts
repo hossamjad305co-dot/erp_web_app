@@ -312,25 +312,34 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    // 1. Reverse balance adjustments and delete old lines/header
-    await AccountingEngine.reverseJournalEntry(user.companyId, journalId);
+    await db.beginTransaction();
+    let newJournalId: string;
+    try {
+      // 1. Reverse balance adjustments and delete old lines/header
+      await AccountingEngine.reverseJournalEntry(user.companyId, journalId, db);
 
-    // 2. Post the new details under the SAME journalId
-    const newJournalId = await AccountingEngine.postJournalEntry({
-      companyId: user.companyId,
-      journalId: journalId, // Force the original journal_id
-      entryDate,
-      refType: 'Manual',
-      refNo: 'MANUAL',
-      description,
-      operator: user.username,
-      lines: lines.map((l: any) => ({
-        accountCode: l.accountCode,
-        debit: Number(l.debit) || 0,
-        credit: Number(l.credit) || 0,
-        notes: l.notes || ''
-      }))
-    });
+      // 2. Post the new details under the SAME journalId
+      newJournalId = await AccountingEngine.postJournalEntry({
+        companyId: user.companyId,
+        journalId: journalId, // Force the original journal_id
+        entryDate,
+        refType: 'Manual',
+        refNo: 'MANUAL',
+        description,
+        operator: user.username,
+        lines: lines.map((l: any) => ({
+          accountCode: l.accountCode,
+          debit: Number(l.debit) || 0,
+          credit: Number(l.credit) || 0,
+          notes: l.notes || ''
+        }))
+      }, db);
+
+      await db.commit();
+    } catch (err) {
+      await db.rollback();
+      throw err;
+    }
 
     return NextResponse.json({
       message: 'Journal entry updated successfully / تم تحديث القيد المحاسبي بنجاح',
@@ -535,17 +544,17 @@ export async function DELETE(req: NextRequest) {
           await db.execute('UPDATE sales_invoice_items SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE invoice_no = ?', [user.username, reason, sourceId]);
           
           // Reverse customer balance
-          const inv = await db.query<any>('SELECT customer_id, payment_type, remaining_amount FROM sales_invoices WHERE invoice_no = ?', [sourceId]);
+          const inv = await db.query<any>('SELECT customer_id, payment_type, remaining_amount FROM sales_invoices WHERE invoice_no = ? AND company_id = ?', [sourceId, user.companyId]);
           if (inv.length > 0 && inv[0].payment_type === 'Credit') {
-            await db.execute('UPDATE customers SET current_balance = current_balance - ? WHERE id = ?', [inv[0].remaining_amount, inv[0].customer_id]);
+            await db.execute('UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?', [inv[0].remaining_amount, inv[0].customer_id, user.companyId]);
           }
 
           // Reverse inventory movements
-          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ?', [sourceId]);
+          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ? AND company_id = ?', [sourceId, user.companyId]);
           for (const m of movements) {
-            await db.execute('UPDATE products SET current_stock = current_stock + ? WHERE id = ?', [m.quantity, m.product_id]);
+            await db.execute('UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?', [m.quantity, m.product_id, user.companyId]);
           }
-          await db.execute('UPDATE inventory_movements SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE ref_no = ?', [user.username, reason, sourceId]);
+          await db.execute('UPDATE inventory_movements SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE ref_no = ? AND company_id = ?', [user.username, reason, sourceId, user.companyId]);
 
           // Insert into Recycle Bin
           const items = await db.query('SELECT * FROM sales_invoice_items WHERE invoice_no = ?', [sourceId]);
@@ -560,17 +569,20 @@ export async function DELETE(req: NextRequest) {
           await db.execute('UPDATE purchase_invoice_items SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE invoice_no = ?', [user.username, reason, sourceId]);
           
           // Reverse supplier balance
-          const inv = await db.query<any>('SELECT supplier_id, payment_type, remaining_amount FROM purchase_invoices WHERE invoice_no = ?', [sourceId]);
+          const inv = await db.query<any>('SELECT supplier_id, payment_type, remaining_amount FROM purchase_invoices WHERE invoice_no = ? AND company_id = ?', [sourceId, user.companyId]);
           if (inv.length > 0 && inv[0].payment_type === 'Credit') {
-            await db.execute('UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ?', [inv[0].remaining_amount, inv[0].supplier_id]);
+            await db.execute('UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?', [inv[0].remaining_amount, inv[0].supplier_id, user.companyId]);
           }
 
           // Reverse inventory movements
-          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ?', [sourceId]);
+          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ? AND company_id = ?', [sourceId, user.companyId]);
           for (const m of movements) {
-            await db.execute('UPDATE products SET current_stock = current_stock - ? WHERE id = ?', [m.quantity, m.product_id]);
+            const stockUpdate = await db.execute('UPDATE products SET current_stock = current_stock - ? WHERE id = ? AND company_id = ? AND current_stock >= ?', [m.quantity, m.product_id, user.companyId, m.quantity]);
+            if (stockUpdate.rowsAffected === 0) {
+              throw new Error(`Insufficient stock to delete purchase invoice ${sourceId}.`);
+            }
           }
-          await db.execute('UPDATE inventory_movements SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE ref_no = ?', [user.username, reason, sourceId]);
+          await db.execute('UPDATE inventory_movements SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE ref_no = ? AND company_id = ?', [user.username, reason, sourceId, user.companyId]);
 
           // Insert into Recycle Bin
           const items = await db.query('SELECT * FROM purchase_invoice_items WHERE invoice_no = ?', [sourceId]);
@@ -582,14 +594,14 @@ export async function DELETE(req: NextRequest) {
         }
         else if (sourceModule === 'Receipt' || sourceModule === 'Payment') {
           await db.execute('UPDATE cashbox_transactions SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE ref_no = ?', [user.username, reason, sourceId]);
-          const trans = await db.query<any>('SELECT * FROM cashbox_transactions WHERE ref_no = ?', [sourceId]);
+          const trans = await db.query<any>('SELECT * FROM cashbox_transactions WHERE ref_no = ? AND company_id = ?', [sourceId, user.companyId]);
           
           // Reverse customer/supplier balance
           if (trans.length > 0 && trans[0].party_id) {
             if (sourceModule === 'Receipt') {
-              await db.execute('UPDATE customers SET current_balance = current_balance + ? WHERE id = ?', [trans[0].amount, trans[0].party_id]);
+              await db.execute('UPDATE customers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?', [trans[0].amount, trans[0].party_id, user.companyId]);
             } else {
-              await db.execute('UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ?', [trans[0].amount, trans[0].party_id]);
+              await db.execute('UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?', [trans[0].amount, trans[0].party_id, user.companyId]);
             }
           }
 
@@ -611,15 +623,15 @@ export async function DELETE(req: NextRequest) {
         }
         else if (sourceModule === 'Waste') {
           await db.execute('UPDATE waste_transactions SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE id = ?', [user.username, reason, sourceId]);
-          const waste = await db.query<any>('SELECT * FROM waste_transactions WHERE id = ?', [sourceId]);
+          const waste = await db.query<any>('SELECT * FROM waste_transactions WHERE id = ? AND company_id = ?', [sourceId, user.companyId]);
           
           // Reverse stock level
           if (waste.length > 0) {
-            await db.execute('UPDATE products SET current_stock = current_stock + ? WHERE id = ?', [waste[0].quantity, waste[0].product_id]);
+            await db.execute('UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?', [waste[0].quantity, waste[0].product_id, user.companyId]);
           }
 
           // Delete inventory movement
-          await db.execute('UPDATE inventory_movements SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE ref_no = ?', [user.username, reason, 'WST-' + sourceId]);
+          await db.execute('UPDATE inventory_movements SET deleted_at = CURRENT_TIMESTAMP, deleted_by = ?, delete_reason = ? WHERE ref_no = ? AND company_id = ?', [user.username, reason, 'WST-' + sourceId, user.companyId]);
 
           // Insert into Recycle Bin
           await db.execute(

@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
           // Credit Cashbox / Bank Account
           { accountCode: paidFromAccount, debit: 0, credit: Number(amount), notes: notes || '' }
         ]
-      });
+      }, db);
 
       await db.commit();
       return NextResponse.json({
