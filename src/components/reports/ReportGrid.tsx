@@ -533,6 +533,13 @@ export default function ReportGrid({
     const impact = details.financialImpact;
     const audit = details.audit;
 
+    const customRenderedTitles = [
+      'Item Lines', 'تفاصيل الأصناف',
+      'Receipt Vouchers', 'Payment Vouchers', 'الدفعات', 'المسددة', 'سندات الدفع الفاتورة', 'Invoice Payments',
+      'Journal Entry Impact', 'القيود والأثر المحاسبي', 'الأثر المحاسبي والقيود', 'تفاصيل القيد المحاسبي', 'Journal Entry Lines',
+      'Inventory Movements', 'حركة المخازن'
+    ];
+
     // Detect if this block is for a Sales Invoice or Purchase Invoice or Journal or Cashbox Voucher
     const isSales = details.sections.some((s: any) => s.titleEn.includes('Invoice Details') || s.titleAr.includes('بيانات الفاتورة')) && (row.customer_name || row.customerId);
     const isPurchase = details.sections.some((s: any) => s.titleEn.includes('Purchase Details') || s.titleAr.includes('بيانات الفاتورة')) && (row.supplier_name || row.supplierId);
@@ -929,6 +936,46 @@ export default function ReportGrid({
             </div>
           </div>
         )}
+
+        {/* Dynamic Additional Sections */}
+        {(() => {
+          const customRenderedTitles = ['Item', 'Payment', 'Receipt', 'Journal', 'Inventory', 'المخازن', 'القيود', 'المحاسبي', 'الأصناف', 'الدفعات', 'المسددة'];
+          return details.sections.slice(1).filter((section: any) => {
+            if (!section.rows || section.rows.length === 0) return false;
+            const titleEn = section.titleEn || '';
+            const titleAr = section.titleAr || '';
+            const isCustom = customRenderedTitles.some(t => titleEn.includes(t) || titleAr.includes(t));
+            return !isCustom;
+          }).map((section: any, sIdx: number) => (
+            <div key={sIdx} className="space-y-3">
+              <div className="text-[10px] font-bold text-muted uppercase tracking-wider flex items-center gap-1.5 border-b border-base pb-1.5">
+                <span>{isAr ? section.titleAr : section.titleEn}</span>
+              </div>
+              <div className="border border-base rounded-lg overflow-hidden bg-[#0d1117]">
+                <table className="w-full text-xs text-start border-collapse">
+                  <thead className="bg-surface text-[#8b949e] border-b border-base font-semibold">
+                    <tr>
+                      {section.headers.map((dh: any, hIdx: number) => (
+                        <th key={hIdx} className="py-2 px-3 text-start">{isAr ? dh.labelAr : dh.labelEn}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-base font-mono">
+                    {section.rows.map((detRow: any, rIdx: number) => (
+                      <tr key={rIdx} className="hover:bg-hover/30">
+                        {section.headers.map((dh: any, cIdx: number) => (
+                          <td key={cIdx} className="py-2 px-3 text-bright">
+                            {renderCellContent(detRow[dh.key], dh.type)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ));
+        })()}
 
         {/* 6. Financial Profitability Impact */}
         {impact && (
