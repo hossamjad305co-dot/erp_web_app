@@ -244,33 +244,81 @@ export default function ReportGrid({
                         <td colSpan={visibleColumns.length + 1} className="py-2.5 px-6">
                           <div className="border border-base rounded-lg overflow-hidden bg-[#0d1117]/60">
                             {rowDetails[parentKey] ? (
-                              rowDetails[parentKey].length === 0 ? (
-                                <div className="p-3 text-muted text-center text-xs">
-                                  {locale === 'ar' ? 'لا توجد تفاصيل لهذا البند' : 'No details found for this item'}
-                                </div>
-                              ) : (
-                                <table className="w-full border-collapse text-xs">
-                                  <thead className="bg-[#161b22] text-[#8b949e] border-b border-base font-semibold">
-                                    <tr>
-                                      {detailsHeaders.map(dh => (
-                                        <th key={dh.key} className="py-2 px-3 text-start">
-                                          {locale === 'ar' ? dh.labelAr : dh.labelEn}
-                                        </th>
-                                      ))}
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-[#21262d]">
-                                    {rowDetails[parentKey].map((detRow: any, dIdx: number) => (
-                                      <tr key={dIdx} className="hover:bg-[#161b22]/40">
+                              Array.isArray(rowDetails[parentKey]) ? (
+                                rowDetails[parentKey].length === 0 ? (
+                                  <div className="p-3 text-muted text-center text-xs">
+                                    {locale === 'ar' ? 'لا توجد تفاصيل لهذا البند' : 'No details found for this item'}
+                                  </div>
+                                ) : (
+                                  <table className="w-full border-collapse text-xs">
+                                    <thead className="bg-[#161b22] text-[#8b949e] border-b border-base font-semibold">
+                                      <tr>
                                         {detailsHeaders.map(dh => (
-                                          <td key={dh.key} className="py-2 px-3 text-muted">
-                                            {renderCellContent(detRow[dh.key], dh.type)}
-                                          </td>
+                                          <th key={dh.key} className="py-2 px-3 text-start">
+                                            {locale === 'ar' ? dh.labelAr : dh.labelEn}
+                                          </th>
                                         ))}
                                       </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#21262d]">
+                                      {rowDetails[parentKey].map((detRow: any, dIdx: number) => (
+                                        <tr key={dIdx} className="hover:bg-[#161b22]/40">
+                                          {detailsHeaders.map(dh => (
+                                            <td key={dh.key} className="py-2 px-3 text-muted">
+                                              {renderCellContent(detRow[dh.key], dh.type)}
+                                            </td>
+                                          ))}
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                )
+                              ) : (
+                                (rowDetails[parentKey] as any).sections && (rowDetails[parentKey] as any).sections.length > 0 ? (
+                                  <div className="flex flex-col divide-y divide-[#21262d]">
+                                    {(rowDetails[parentKey] as any).sections.map((section: any, sIdx: number) => (
+                                      <div key={sIdx} className="p-4">
+                                        <h4 className="text-xs font-bold text-primary mb-2">
+                                          {locale === 'ar' ? section.titleAr : section.titleEn}
+                                        </h4>
+                                        {section.rows.length === 0 ? (
+                                          <div className="text-muted text-xs italic p-1">
+                                            {locale === 'ar' ? 'لا توجد تفاصيل إضافية لهذا السجل.' : 'No additional details found for this record.'}
+                                          </div>
+                                        ) : (
+                                          <div className="overflow-x-auto border border-base rounded-lg bg-[#0d1117]/80">
+                                            <table className="w-full border-collapse text-xs">
+                                              <thead className="bg-[#161b22] text-[#8b949e] border-b border-base font-semibold">
+                                                <tr>
+                                                  {section.headers.map((dh: any) => (
+                                                    <th key={dh.key} className="py-2 px-3 text-start">
+                                                      {locale === 'ar' ? dh.labelAr : dh.labelEn}
+                                                    </th>
+                                                  ))}
+                                                </tr>
+                                              </thead>
+                                              <tbody className="divide-y divide-[#21262d]">
+                                                {section.rows.map((detRow: any, dIdx: number) => (
+                                                  <tr key={dIdx} className="hover:bg-[#161b22]/40">
+                                                    {section.headers.map((dh: any) => (
+                                                      <td key={dh.key} className="py-2 px-3 text-muted">
+                                                        {renderCellContent(detRow[dh.key], dh.type)}
+                                                      </td>
+                                                    ))}
+                                                  </tr>
+                                                ))}
+                                              </tbody>
+                                            </table>
+                                          </div>
+                                        )}
+                                      </div>
                                     ))}
-                                  </tbody>
-                                </table>
+                                  </div>
+                                ) : (
+                                  <div className="p-3 text-muted text-center text-xs">
+                                    {locale === 'ar' ? 'لا توجد تفاصيل لهذا البند' : 'No details found for this item'}
+                                  </div>
+                                )
                               )
                             ) : (
                               <div className="p-3 text-muted text-center flex items-center justify-center gap-2 text-xs">

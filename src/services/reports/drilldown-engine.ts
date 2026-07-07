@@ -1,0 +1,483 @@
+import { dbService } from '../db';
+import { ReportColumn } from './types';
+
+export interface DrillDownSection {
+  titleAr: string;
+  titleEn: string;
+  headers: ReportColumn[];
+  rows: any[];
+}
+
+export interface DrillDownResult {
+  sections: DrillDownSection[];
+}
+
+export class BIDrillDownEngine {
+  /**
+   * Automatically detects the entity/document type of a given parent key by checking the database.
+   */
+  static async detectKeyType(companyId: number, key: string): Promise<'sales_invoice' | 'purchase_invoice' | 'journal_entry' | 'cashbox_transaction' | 'account' | 'product' | 'unknown'> {
+    await dbService.initialize();
+
+    // 1. Check if it's a sales invoice
+    const sales = await dbService.query<any>(
+      'SELECT 1 FROM sales_invoices WHERE invoice_no = ? AND company_id = ? AND deleted_at IS NULL LIMIT 1;',
+      [key, companyId]
+    );
+    if (sales.length > 0) return 'sales_invoice';
+
+    // 2. Check if it's a purchase invoice
+    const purchases = await dbService.query<any>(
+      'SELECT 1 FROM purchase_invoices WHERE invoice_no = ? AND company_id = ? AND deleted_at IS NULL LIMIT 1;',
+      [key, companyId]
+    );
+    if (purchases.length > 0) return 'purchase_invoice';
+
+    // 3. Check if it's a journal entry
+    const jvs = await dbService.query<any>(
+      'SELECT 1 FROM journal_entries WHERE journal_id = ? AND company_id = ? AND deleted_at IS NULL LIMIT 1;',
+      [key, companyId]
+    );
+    if (jvs.length > 0) return 'journal_entry';
+
+    // 4. Check if it's a cashbox transaction
+    const cashbox = await dbService.query<any>(
+      'SELECT 1 FROM cashbox_transactions WHERE ref_no = ? AND company_id = ? AND deleted_at IS NULL LIMIT 1;',
+      [key, companyId]
+    );
+    if (cashbox.length > 0) return 'cashbox_transaction';
+
+    // 5. Check if it's an account
+    const accounts = await dbService.query<any>(
+      'SELECT 1 FROM accounts WHERE account_code = ? AND company_id = ? AND deleted_at IS NULL LIMIT 1;',
+      [key, companyId]
+    );
+    if (accounts.length > 0) return 'account';
+
+    // 6. Check if it's a product
+    const products = await dbService.query<any>(
+      'SELECT 1 FROM products WHERE (code = ? OR id::text = ?) AND company_id = ? AND deleted_at IS NULL LIMIT 1;',
+      [key, key, companyId]
+    );
+    if (products.length > 0) return 'product';
+
+    return 'unknown';
+  }
+
+  /**
+   * Fetches full drilldown details for a list of parent keys.
+   */
+  static async fetchDetails(
+    companyId: number,
+    parentKeys: string[],
+    reportId: string,
+    filters: Record<string, any>
+  ): Promise<Record<string, DrillDownResult>> {
+    const result: Record<string, DrillDownResult> = {};
+
+    for (const key of parentKeys) {
+      if (!key) continue;
+      const type = await this.detectKeyType(companyId, key);
+      const sections: DrillDownSection[] = [];
+
+      if (type === 'sales_invoice') {
+        // Section 1: Header details
+        const headerRows = await dbService.query<any>(
+          `SELECT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, s.currency, 
+                  s.exchange_rate, s.subtotal, s.discount, s.tax, s.grand_total, s.paid_amount, 
+                  s.remaining_amount, s.status, s.notes, s.created_by
+           FROM sales_invoices s
+           LEFT JOIN customers c ON s.customer_id = c.id
+           WHERE s.invoice_no = ? AND s.company_id = ? AND s.deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'بيانات الفاتورة',
+          titleEn: 'Invoice Details',
+          headers: [
+            { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No', type: 'text' },
+            { key: 'invoice_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'customer_name', labelAr: 'العميل', labelEn: 'Customer', type: 'text' },
+            { key: 'payment_type', labelAr: 'طريقة الدفع', labelEn: 'Payment Type', type: 'text' },
+            { key: 'currency', labelAr: 'العملة', labelEn: 'Currency', type: 'text' },
+            { key: 'exchange_rate', labelAr: 'سعر الصرف', labelEn: 'Exchange Rate', type: 'number' },
+            { key: 'subtotal', labelAr: 'المجموع الأصلي', labelEn: 'Subtotal', type: 'number' },
+            { key: 'discount', labelAr: 'الخصم', labelEn: 'Discount', type: 'number' },
+            { key: 'tax', labelAr: 'الضريبة', labelEn: 'Tax', type: 'number' },
+            { key: 'grand_total', labelAr: 'المجموع النهائي', labelEn: 'Net Total', type: 'currency' },
+            { key: 'paid_amount', labelAr: 'المدفوع', labelEn: 'Paid', type: 'number' },
+            { key: 'remaining_amount', labelAr: 'المتبقي', labelEn: 'Remaining', type: 'number' },
+            { key: 'status', labelAr: 'الحالة', labelEn: 'Status', type: 'text' },
+            { key: 'notes', labelAr: 'ملاحظات', labelEn: 'Notes', type: 'text' }
+          ],
+          rows: headerRows
+        });
+
+        // Section 2: Items / lines details
+        const lineRows = await dbService.query<any>(
+          `SELECT p.code as item_code, p.barcode, p.name_ar as item_name, i.quantity, p.unit, 
+                  i.unit_price, i.cost_price, (i.subtotal - (i.quantity * i.cost_price)) as profit, 
+                  i.subtotal as line_total, i.batch_no, i.expiry_date
+           FROM sales_invoice_items i
+           INNER JOIN products p ON i.product_id = p.id
+           WHERE i.invoice_no = ? AND i.deleted_at IS NULL;`,
+          [key]
+        );
+        sections.push({
+          titleAr: 'تفاصيل الأصناف',
+          titleEn: 'Item Lines',
+          headers: [
+            { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+            { key: 'barcode', labelAr: 'الباركود', labelEn: 'Barcode', type: 'text' },
+            { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+            { key: 'quantity', labelAr: 'الكمية', labelEn: 'Qty', type: 'number' },
+            { key: 'unit', labelAr: 'الوحدة', labelEn: 'Unit', type: 'text' },
+            { key: 'unit_price', labelAr: 'سعر الوحدة', labelEn: 'Unit Price', type: 'number' },
+            { key: 'cost_price', labelAr: 'التكلفة', labelEn: 'Cost', type: 'number' },
+            { key: 'profit', labelAr: 'الربح', labelEn: 'Profit', type: 'number' },
+            { key: 'line_total', labelAr: 'الإجمالي', labelEn: 'Line Total', type: 'currency' },
+            { key: 'batch_no', labelAr: 'رقم التشغيلة', labelEn: 'Batch No', type: 'text' },
+            { key: 'expiry_date', labelAr: 'تاريخ الانتهاء', labelEn: 'Expiry Date', type: 'date' }
+          ],
+          rows: lineRows
+        });
+
+        // Section 3: Receipt Vouchers / Payments
+        const paymentRows = await dbService.query<any>(
+          `SELECT ref_no, transaction_date, amount, currency, exchange_rate, notes, created_by
+           FROM cashbox_transactions
+           WHERE invoice_no = ? AND company_id = ? AND deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'الدفعات والسندات المرتبطة',
+          titleEn: 'Receipt Vouchers',
+          headers: [
+            { key: 'ref_no', labelAr: 'رقم السند', labelEn: 'Voucher No', type: 'text' },
+            { key: 'transaction_date', labelAr: 'تاريخ السند', labelEn: 'Date', type: 'date' },
+            { key: 'amount', labelAr: 'المبلغ', labelEn: 'Amount', type: 'currency' },
+            { key: 'currency', labelAr: 'العملة', labelEn: 'Currency', type: 'text' },
+            { key: 'exchange_rate', labelAr: 'سعر الصرف', labelEn: 'Rate', type: 'number' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' },
+            { key: 'created_by', labelAr: 'المستلم', labelEn: 'Received By', type: 'text' }
+          ],
+          rows: paymentRows
+        });
+
+        // Section 4: Double entry accounting impact
+        const journalRows = await dbService.query<any>(
+          `SELECT l.journal_id, e.entry_date, l.account_code, a.name_ar as account_name, l.notes, l.debit, l.credit
+           FROM journal_entry_lines l
+           INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+           INNER JOIN accounts a ON l.account_code = a.account_code
+           WHERE e.ref_no = ? AND e.company_id = ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+           ORDER BY l.id ASC;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'القيود والأثر المحاسبي',
+          titleEn: 'Journal Entry Impact',
+          headers: [
+            { key: 'journal_id', labelAr: 'رقم القيد', labelEn: 'Journal ID', type: 'text' },
+            { key: 'entry_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Account Code', type: 'text' },
+            { key: 'account_name', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' },
+            { key: 'debit', labelAr: 'مدين', labelEn: 'Debit', type: 'number' },
+            { key: 'credit', labelAr: 'دائن', labelEn: 'Credit', type: 'number' }
+          ],
+          rows: journalRows
+        });
+
+      } else if (type === 'purchase_invoice') {
+        // Section 1: Header details
+        const headerRows = await dbService.query<any>(
+          `SELECT p.invoice_no, p.invoice_date, s.name as supplier_name, p.payment_type, p.currency, 
+                  p.exchange_rate, p.subtotal, p.discount, p.tax, p.grand_total, p.paid_amount, 
+                  p.remaining_amount, p.status, p.notes, p.created_by
+           FROM purchase_invoices p
+           LEFT JOIN suppliers s ON p.supplier_id = s.id
+           WHERE p.invoice_no = ? AND p.company_id = ? AND p.deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'بيانات الفاتورة',
+          titleEn: 'Purchase Details',
+          headers: [
+            { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No', type: 'text' },
+            { key: 'invoice_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'supplier_name', labelAr: 'المورد', labelEn: 'Supplier', type: 'text' },
+            { key: 'payment_type', labelAr: 'طريقة الدفع', labelEn: 'Payment Type', type: 'text' },
+            { key: 'currency', labelAr: 'العملة', labelEn: 'Currency', type: 'text' },
+            { key: 'exchange_rate', labelAr: 'سعر الصرف', labelEn: 'Exchange Rate', type: 'number' },
+            { key: 'subtotal', labelAr: 'المجموع الأصلي', labelEn: 'Subtotal', type: 'number' },
+            { key: 'discount', labelAr: 'الخصم', labelEn: 'Discount', type: 'number' },
+            { key: 'tax', labelAr: 'الضريبة', labelEn: 'Tax', type: 'number' },
+            { key: 'grand_total', labelAr: 'المجموع النهائي', labelEn: 'Net Total', type: 'currency' },
+            { key: 'paid_amount', labelAr: 'المدفوع', labelEn: 'Paid', type: 'number' },
+            { key: 'remaining_amount', labelAr: 'المتبقي', labelEn: 'Remaining', type: 'number' },
+            { key: 'status', labelAr: 'الحالة', labelEn: 'Status', type: 'text' },
+            { key: 'notes', labelAr: 'ملاحظات', labelEn: 'Notes', type: 'text' }
+          ],
+          rows: headerRows
+        });
+
+        // Section 2: Lines details
+        const lineRows = await dbService.query<any>(
+          `SELECT pr.code as item_code, pr.barcode, pr.name_ar as item_name, i.quantity, pr.unit, 
+                  i.unit_price, i.cost_price, i.subtotal as line_total, i.batch_no, i.expiry_date
+           FROM purchase_invoice_items i
+           INNER JOIN products pr ON i.product_id = pr.id
+           WHERE i.invoice_no = ? AND i.deleted_at IS NULL;`,
+          [key]
+        );
+        sections.push({
+          titleAr: 'تفاصيل الأصناف',
+          titleEn: 'Item Lines',
+          headers: [
+            { key: 'item_code', labelAr: 'كود الصنف', labelEn: 'Item Code', type: 'text' },
+            { key: 'barcode', labelAr: 'الباركود', labelEn: 'Barcode', type: 'text' },
+            { key: 'item_name', labelAr: 'اسم الصنف', labelEn: 'Item Name', type: 'text' },
+            { key: 'quantity', labelAr: 'الكمية', labelEn: 'Qty', type: 'number' },
+            { key: 'unit', labelAr: 'الوحدة', labelEn: 'Unit', type: 'text' },
+            { key: 'unit_price', labelAr: 'سعر الوحدة', labelEn: 'Unit Price', type: 'number' },
+            { key: 'cost_price', labelAr: 'التكلفة', labelEn: 'Cost Price', type: 'number' },
+            { key: 'line_total', labelAr: 'الإجمالي', labelEn: 'Line Total', type: 'currency' },
+            { key: 'batch_no', labelAr: 'رقم التشغيلة', labelEn: 'Batch No', type: 'text' },
+            { key: 'expiry_date', labelAr: 'تاريخ الانتهاء', labelEn: 'Expiry Date', type: 'date' }
+          ],
+          rows: lineRows
+        });
+
+        // Section 3: Payments
+        const paymentRows = await dbService.query<any>(
+          `SELECT ref_no, transaction_date, amount, currency, exchange_rate, notes, created_by
+           FROM cashbox_transactions
+           WHERE invoice_no = ? AND company_id = ? AND deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'السندات والدفعات المباشرة',
+          titleEn: 'Payment Vouchers',
+          headers: [
+            { key: 'ref_no', labelAr: 'رقم السند', labelEn: 'Voucher No', type: 'text' },
+            { key: 'transaction_date', labelAr: 'تاريخ السند', labelEn: 'Date', type: 'date' },
+            { key: 'amount', labelAr: 'المبلغ', labelEn: 'Amount', type: 'currency' },
+            { key: 'currency', labelAr: 'العملة', labelEn: 'Currency', type: 'text' },
+            { key: 'exchange_rate', labelAr: 'سعر الصرف', labelEn: 'Rate', type: 'number' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' },
+            { key: 'created_by', labelAr: 'بواسطة', labelEn: 'By', type: 'text' }
+          ],
+          rows: paymentRows
+        });
+
+        // Section 4: Double entry impact
+        const journalRows = await dbService.query<any>(
+          `SELECT l.journal_id, e.entry_date, l.account_code, a.name_ar as account_name, l.notes, l.debit, l.credit
+           FROM journal_entry_lines l
+           INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+           INNER JOIN accounts a ON l.account_code = a.account_code
+           WHERE e.ref_no = ? AND e.company_id = ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+           ORDER BY l.id ASC;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'القيود والأثر المحاسبي',
+          titleEn: 'Journal Entry Impact',
+          headers: [
+            { key: 'journal_id', labelAr: 'رقم القيد', labelEn: 'Journal ID', type: 'text' },
+            { key: 'entry_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Account Code', type: 'text' },
+            { key: 'account_name', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' },
+            { key: 'debit', labelAr: 'مدين', labelEn: 'Debit', type: 'number' },
+            { key: 'credit', labelAr: 'دائن', labelEn: 'Credit', type: 'number' }
+          ],
+          rows: journalRows
+        });
+
+      } else if (type === 'journal_entry') {
+        // Section 1: Detailed lines
+        const lineRows = await dbService.query<any>(
+          `SELECT l.journal_id, e.entry_date, l.account_code, a.name_ar as account_name, l.notes, l.debit, l.credit
+           FROM journal_entry_lines l
+           INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+           INNER JOIN accounts a ON l.account_code = a.account_code
+           WHERE l.journal_id = ? AND e.company_id = ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+           ORDER BY l.id ASC;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'تفاصيل القيد المحاسبي',
+          titleEn: 'Journal Entry Lines',
+          headers: [
+            { key: 'journal_id', labelAr: 'رقم القيد', labelEn: 'Journal ID', type: 'text' },
+            { key: 'entry_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Account Code', type: 'text' },
+            { key: 'account_name', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' },
+            { key: 'debit', labelAr: 'مدين', labelEn: 'Debit', type: 'number' },
+            { key: 'credit', labelAr: 'دائن', labelEn: 'Credit', type: 'number' }
+          ],
+          rows: lineRows
+        });
+
+        // Section 2: Linked source document if any
+        const linkedDocs = await dbService.query<any>(
+          `SELECT ref_type, ref_no, description, entry_date, created_by
+           FROM journal_entries
+           WHERE journal_id = ? AND company_id = ? AND deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'المستندات المرتبطة',
+          titleEn: 'Linked Documents',
+          headers: [
+            { key: 'ref_type', labelAr: 'نوع المستند', labelEn: 'Document Type', type: 'text' },
+            { key: 'ref_no', labelAr: 'رقم المستند', labelEn: 'Document Ref', type: 'text' },
+            { key: 'description', labelAr: 'البيان / الوصف', labelEn: 'Description', type: 'text' },
+            { key: 'entry_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'created_by', labelAr: 'بواسطة', labelEn: 'Created By', type: 'text' }
+          ],
+          rows: linkedDocs.filter((r: any) => r.ref_no)
+        });
+
+      } else if (type === 'cashbox_transaction') {
+        // Section 1: Voucher detail
+        const details = await dbService.query<any>(
+          `SELECT ref_no, transaction_date, account_code, party_type, amount, transaction_type, 
+                  invoice_no, notes, currency, exchange_rate, created_by
+           FROM cashbox_transactions
+           WHERE ref_no = ? AND company_id = ? AND deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'تفاصيل حركة النقدية',
+          titleEn: 'Voucher Details',
+          headers: [
+            { key: 'ref_no', labelAr: 'رقم السند', labelEn: 'Voucher No', type: 'text' },
+            { key: 'transaction_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'account_code', labelAr: 'الحساب الرئيسي', labelEn: 'Ledger Account', type: 'text' },
+            { key: 'party_type', labelAr: 'الجهة المستلمة/الدافعة', labelEn: 'Party Type', type: 'text' },
+            { key: 'amount', labelAr: 'المبلغ', labelEn: 'Amount', type: 'currency' },
+            { key: 'transaction_type', labelAr: 'نوع السند', labelEn: 'Voucher Type', type: 'text' },
+            { key: 'invoice_no', labelAr: 'الفاتورة المرتبطة', labelEn: 'Invoice Ref', type: 'text' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' },
+            { key: 'currency', labelAr: 'العملة', labelEn: 'Currency', type: 'text' },
+            { key: 'exchange_rate', labelAr: 'سعر الصرف', labelEn: 'Rate', type: 'number' },
+            { key: 'created_by', labelAr: 'المستخدم', labelEn: 'Created By', type: 'text' }
+          ],
+          rows: details
+        });
+
+        // Section 2: Journal impact
+        const journalRows = await dbService.query<any>(
+          `SELECT l.journal_id, e.entry_date, l.account_code, a.name_ar as account_name, l.notes, l.debit, l.credit
+           FROM journal_entry_lines l
+           INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+           INNER JOIN accounts a ON l.account_code = a.account_code
+           WHERE e.ref_no = ? AND e.company_id = ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+           ORDER BY l.id ASC;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'الأثر المحاسبي والقيود',
+          titleEn: 'Journal Entry Impact',
+          headers: [
+            { key: 'journal_id', labelAr: 'رقم القيد', labelEn: 'Journal ID', type: 'text' },
+            { key: 'entry_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Account Code', type: 'text' },
+            { key: 'account_name', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' },
+            { key: 'debit', labelAr: 'مدين', labelEn: 'Debit', type: 'number' },
+            { key: 'credit', labelAr: 'دائن', labelEn: 'Credit', type: 'number' }
+          ],
+          rows: journalRows
+        });
+
+      } else if (type === 'account') {
+        // Section 1: Opening balance & general card details
+        const info = await dbService.query<any>(
+          `SELECT account_code, name_ar, nature, opening_balance, current_balance, notes
+           FROM accounts
+           WHERE account_code = ? AND company_id = ? AND deleted_at IS NULL;`,
+          [key, companyId]
+        );
+        sections.push({
+          titleAr: 'بطاقة الحساب والرصيد الافتتاحي',
+          titleEn: 'Account Information',
+          headers: [
+            { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Account Code', type: 'text' },
+            { key: 'name_ar', labelAr: 'الاسم العربي', labelEn: 'Arabic Name', type: 'text' },
+            { key: 'nature', labelAr: 'الطبيعة', labelEn: 'Nature', type: 'text' },
+            { key: 'opening_balance', labelAr: 'الرصيد الافتتاحي', labelEn: 'Opening Bal', type: 'number' },
+            { key: 'current_balance', labelAr: 'الرصيد الجاري', labelEn: 'Current Bal', type: 'currency' },
+            { key: 'notes', labelAr: 'البيان / ملاحظات', labelEn: 'Notes', type: 'text' }
+          ],
+          rows: info
+        });
+
+        // Section 2: Ledger Movements in Date Range
+        const startD = filters.startDate || '1970-01-01';
+        const endD = filters.endDate || '2099-12-31';
+        const movements = await dbService.query<any>(
+          `SELECT l.journal_id, e.entry_date, e.ref_type, e.ref_no, l.notes, l.debit, l.credit
+           FROM journal_entry_lines l
+           INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+           WHERE l.account_code = ? AND e.company_id = ? AND e.entry_date BETWEEN ? AND ? 
+             AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+           ORDER BY e.entry_date ASC, l.journal_id ASC, l.id ASC;`,
+          [key, companyId, startD, endD]
+        );
+        sections.push({
+          titleAr: 'حركات دفتر الأستاذ التفصيلية',
+          titleEn: 'Ledger Movements',
+          headers: [
+            { key: 'journal_id', labelAr: 'رقم القيد', labelEn: 'Journal ID', type: 'text' },
+            { key: 'entry_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+            { key: 'ref_type', labelAr: 'المرجع', labelEn: 'Ref Type', type: 'text' },
+            { key: 'ref_no', labelAr: 'رقم المرجع', labelEn: 'Ref No', type: 'text' },
+            { key: 'notes', labelAr: 'البيان', labelEn: 'Notes', type: 'text' },
+            { key: 'debit', labelAr: 'مدين', labelEn: 'Debit', type: 'number' },
+            { key: 'credit', labelAr: 'دائن', labelEn: 'Credit', type: 'number' }
+          ],
+          rows: movements
+        });
+
+      } else if (type === 'product') {
+        // Section 1: Card movements
+        const startD = filters.startDate || '1970-01-01';
+        const endD = filters.endDate || '2099-12-31';
+        const movements = await dbService.query<any>(
+          `SELECT ref_no, movement_type, movement_date, quantity, cost_price, sales_price, 
+                  batch_no, expiry_date, notes
+           FROM inventory_movements
+           WHERE product_id = (SELECT id FROM products WHERE (code = ? OR id::text = ?) AND company_id = ? AND deleted_at IS NULL LIMIT 1)
+             AND company_id = ? AND movement_date BETWEEN ? AND ? AND deleted_at IS NULL
+           ORDER BY movement_date ASC, id ASC;`,
+          [key, key, companyId, companyId, startD, endD]
+        );
+        sections.push({
+          titleAr: 'بطاقة حركة الصنف المخزنية',
+          titleEn: 'Stock Ledger Movements',
+          headers: [
+            { key: 'ref_no', labelAr: 'رقم السند', labelEn: 'Ref No', type: 'text' },
+            { key: 'movement_type', labelAr: 'نوع الحركة', labelEn: 'Type', type: 'text' },
+            { key: 'movement_date', labelAr: 'تاريخ الحركة', labelEn: 'Date', type: 'date' },
+            { key: 'quantity', labelAr: 'الكمية', labelEn: 'Quantity', type: 'number' },
+            { key: 'cost_price', labelAr: 'تكلفة الوحدة', labelEn: 'Cost Price', type: 'number' },
+            { key: 'sales_price', labelAr: 'سعر البيع', labelEn: 'Sales Price', type: 'number' },
+            { key: 'batch_no', labelAr: 'رقم التشغيلة', labelEn: 'Batch No', type: 'text' },
+            { key: 'expiry_date', labelAr: 'تاريخ الانتهاء', labelEn: 'Expiry', type: 'date' },
+            { key: 'notes', labelAr: 'ملاحظات الحركة', labelEn: 'Notes', type: 'text' }
+          ],
+          rows: movements
+        });
+      }
+
+      result[key] = { sections };
+    }
+
+    return result;
+  }
+}

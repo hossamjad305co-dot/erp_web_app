@@ -7,7 +7,7 @@ export class BIExportPrintEngine {
     rows: any[],
     locale: string,
     displayMode?: 'summary' | 'normal' | 'detailed',
-    details?: Record<string, any[]>,
+    details?: Record<string, any>,
     detailsHeaders?: any[]
   ) {
     if (rows.length === 0) return;
@@ -32,32 +32,78 @@ export class BIExportPrintEngine {
       excelData.push(parentItem);
 
       // If detailed mode, find details
-      if (displayMode === 'detailed' && details && detailsHeaders) {
+      if (displayMode === 'detailed' && details) {
         const parentKey = row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no;
-        const rowDetails = details[String(parentKey)] || [];
-        if (rowDetails.length > 0) {
-          // Add a sub-header row
-          const subHeader: Record<string, any> = {};
-          printedHeaders.forEach((h, idx) => {
-            if (idx === 0) {
-              subHeader[locale === 'ar' ? h.labelAr : h.labelEn] = locale === 'ar' ? '  -- تفاصيل البند --' : '  -- Details --';
-            } else {
-              subHeader[locale === 'ar' ? h.labelAr : h.labelEn] = '';
+        const detailsForKey = details[String(parentKey)];
+        
+        if (detailsForKey) {
+          if (Array.isArray(detailsForKey)) {
+            if (detailsForKey.length > 0 && detailsHeaders) {
+              // Add a sub-header row
+              const subHeader: Record<string, any> = {};
+              printedHeaders.forEach((h, idx) => {
+                if (idx === 0) {
+                  subHeader[locale === 'ar' ? h.labelAr : h.labelEn] = locale === 'ar' ? '  -- تفاصيل البند --' : '  -- Details --';
+                } else {
+                  subHeader[locale === 'ar' ? h.labelAr : h.labelEn] = '';
+                }
+              });
+              excelData.push(subHeader);
+              
+              detailsForKey.forEach((det: any) => {
+                const detailItem: Record<string, any> = {};
+                detailsHeaders.forEach((dh: any) => {
+                  detailItem[locale === 'ar' ? `    ${dh.labelAr}` : `    ${dh.labelEn}`] = det[dh.key];
+                });
+                excelData.push(detailItem);
+              });
+              excelData.push({});
             }
-          });
-          excelData.push(subHeader);
-          
-          rowDetails.forEach((det: any) => {
-            const detailItem: Record<string, any> = {};
-            // Map details fields using parent columns to keep width alignment
-            detailsHeaders.forEach((dh: any) => {
-              detailItem[locale === 'ar' ? `    ${dh.labelAr}` : `    ${dh.labelEn}`] = det[dh.key];
-            });
-            excelData.push(detailItem);
-          });
+          } else if ((detailsForKey as any).sections && (detailsForKey as any).sections.length > 0) {
+            (detailsForKey as any).sections.forEach((section: any) => {
+              // Add section title
+              const sectionTitleRow: Record<string, any> = {};
+              printedHeaders.forEach((h, idx) => {
+                if (idx === 0) {
+                  sectionTitleRow[locale === 'ar' ? h.labelAr : h.labelEn] = `  -- ${locale === 'ar' ? section.titleAr : section.titleEn} --`;
+                } else {
+                  sectionTitleRow[locale === 'ar' ? h.labelAr : h.labelEn] = '';
+                }
+              });
+              excelData.push(sectionTitleRow);
 
-          // Add empty row for spacing
-          excelData.push({});
+              if (section.rows.length === 0) {
+                const emptyRow: Record<string, any> = {};
+                printedHeaders.forEach((h, idx) => {
+                  if (idx === 0) {
+                    emptyRow[locale === 'ar' ? h.labelAr : h.labelEn] = locale === 'ar' ? '    (لا توجد تفاصيل إضافية)' : '    (No additional details)';
+                  } else {
+                    emptyRow[locale === 'ar' ? h.labelAr : h.labelEn] = '';
+                  }
+                });
+                excelData.push(emptyRow);
+              } else {
+                // Add section columns headers
+                const columnsHeaderRow: Record<string, any> = {};
+                section.headers.forEach((dh: any) => {
+                  columnsHeaderRow[locale === 'ar' ? `    ${dh.labelAr}` : `    ${dh.labelEn}`] = locale === 'ar' ? dh.labelAr : dh.labelEn;
+                });
+                excelData.push(columnsHeaderRow);
+
+                // Add section rows
+                section.rows.forEach((det: any) => {
+                  const detailItem: Record<string, any> = {};
+                  section.headers.forEach((dh: any) => {
+                    let val = det[dh.key];
+                    if (val === undefined || val === null) val = '-';
+                    detailItem[locale === 'ar' ? `    ${dh.labelAr}` : `    ${dh.labelEn}`] = val;
+                  });
+                  excelData.push(detailItem);
+                });
+              }
+            });
+            excelData.push({});
+          }
         }
       }
     });
@@ -150,41 +196,99 @@ export class BIExportPrintEngine {
         }).join('');
 
         let detailHtml = '';
-        if (displayMode === 'detailed' && details && detailsHeaders) {
+        if (displayMode === 'detailed' && details) {
           const parentKey = row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no;
-          const rowDetails = details[String(parentKey)] || [];
-          if (rowDetails.length > 0) {
-            const detailHeadersHtml = detailsHeaders.map((dh: any) => `<th>${locale === 'ar' ? dh.labelAr : dh.labelEn}</th>`).join('');
-            const detailRowsHtml = rowDetails.map((det: any) => {
-              const detCells = detailsHeaders.map((dh: any) => {
-                let val = det[dh.key];
-                if (val === undefined || val === null) return `<td>-</td>`;
-                
-                const isNum = dh.type === 'number' || dh.type === 'currency';
-                const alignStyle = isNum ? 'text-align: left; font-variant-numeric: tabular-nums;' : '';
-                
-                if (typeof val === 'number') {
-                  val = val.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                }
-                return `<td ${alignStyle ? `style="${alignStyle}"` : ''}>${String(val)}</td>`;
-              }).join('');
-              return `<tr>${detCells}</tr>`;
-            }).join('');
+          const detailsForKey = details[String(parentKey)];
 
-            detailHtml = `
-              <tr class="detail-row">
-                <td colspan="${printedHeaders.length}" style="padding: 6px 12px; background-color: #f8fafc;">
-                  <table class="detail-table">
-                    <thead>
-                      <tr>${detailHeadersHtml}</tr>
-                    </thead>
-                    <tbody>
-                      ${detailRowsHtml}
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-            `;
+          if (detailsForKey) {
+            if (Array.isArray(detailsForKey)) {
+              if (detailsForKey.length > 0 && detailsHeaders) {
+                const detailHeadersHtml = detailsHeaders.map((dh: any) => `<th>${locale === 'ar' ? dh.labelAr : dh.labelEn}</th>`).join('');
+                const detailRowsHtml = detailsForKey.map((det: any) => {
+                  const detCells = detailsHeaders.map((dh: any) => {
+                    let val = det[dh.key];
+                    if (val === undefined || val === null) return `<td>-</td>`;
+                    
+                    const isNum = dh.type === 'number' || dh.type === 'currency';
+                    const alignStyle = isNum ? 'text-align: left; font-variant-numeric: tabular-nums;' : '';
+                    
+                    if (typeof val === 'number') {
+                      val = val.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    }
+                    return `<td ${alignStyle ? `style="${alignStyle}"` : ''}>${String(val)}</td>`;
+                  }).join('');
+                  return `<tr>${detCells}</tr>`;
+                }).join('');
+
+                detailHtml = `
+                  <tr class="detail-row">
+                    <td colspan="${printedHeaders.length}" style="padding: 6px 12px; background-color: #f8fafc;">
+                      <table class="detail-table">
+                        <thead>
+                          <tr>${detailHeadersHtml}</tr>
+                        </thead>
+                        <tbody>
+                          ${detailRowsHtml}
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                `;
+              }
+            } else if ((detailsForKey as any).sections && (detailsForKey as any).sections.length > 0) {
+              const sectionsHtml = (detailsForKey as any).sections.map((section: any) => {
+                const sectionTitle = locale === 'ar' ? section.titleAr : section.titleEn;
+                if (section.rows.length === 0) {
+                  return `
+                    <div style="margin-bottom: 12px;">
+                      <h4 style="font-size: 10px; font-weight: bold; color: #0f172a; margin: 4px 0; border-bottom: 1px dashed #cbd5e1; padding-bottom: 2px;">${sectionTitle}</h4>
+                      <div style="font-size: 9px; color: #64748b; font-style: italic; padding: 4px;">
+                        ${locale === 'ar' ? 'لا توجد تفاصيل إضافية لهذا السجل.' : 'No additional details found for this record.'}
+                      </div>
+                    </div>
+                  `;
+                }
+
+                const detailHeadersHtml = section.headers.map((dh: any) => `<th>${locale === 'ar' ? dh.labelAr : dh.labelEn}</th>`).join('');
+                const detailRowsHtml = section.rows.map((det: any) => {
+                  const detCells = section.headers.map((dh: any) => {
+                    let val = det[dh.key];
+                    if (val === undefined || val === null) return `<td>-</td>`;
+                    
+                    const isNum = dh.type === 'number' || dh.type === 'currency';
+                    const alignStyle = isNum ? 'text-align: left; font-variant-numeric: tabular-nums;' : '';
+                    
+                    if (typeof val === 'number') {
+                      val = val.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    }
+                    return `<td ${alignStyle ? `style="${alignStyle}"` : ''}>${String(val)}</td>`;
+                  }).join('');
+                  return `<tr>${detCells}</tr>`;
+                }).join('');
+
+                return `
+                  <div style="margin-bottom: 12px; page-break-inside: avoid;">
+                    <h4 style="font-size: 10px; font-weight: bold; color: #0f172a; margin: 4px 0; border-bottom: 1px dashed #cbd5e1; padding-bottom: 2px;">${sectionTitle}</h4>
+                    <table class="detail-table">
+                      <thead>
+                        <tr>${detailHeadersHtml}</tr>
+                      </thead>
+                      <tbody>
+                        ${detailRowsHtml}
+                      </tbody>
+                    </table>
+                  </div>
+                `;
+              }).join('');
+
+              detailHtml = `
+                <tr class="detail-row">
+                  <td colspan="${printedHeaders.length}" style="padding: 6px 12px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;">
+                    ${sectionsHtml}
+                  </td>
+                </tr>
+              `;
+            }
           }
         }
 
