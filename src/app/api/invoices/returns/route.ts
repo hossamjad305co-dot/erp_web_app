@@ -219,7 +219,7 @@ export async function POST(req: NextRequest) {
           salesPrice: type === 'Sales' ? item.unitPrice : 0,
           notes: `Return Document / مردودات بموجب سند رقم ${returnNo}`,
           operator: user.username
-        });
+        }, db);
       }
 
       // 5. Compile Double-Entry Accounting entries
@@ -311,7 +311,7 @@ export async function POST(req: NextRequest) {
         description: `${type === 'Sales' ? 'Sales' : 'Purchase'} Return Invoice / قيد مردودات رقم ${returnNo}`,
         operator: user.username,
         lines: jvLines
-      });
+      }, db);
 
       // 6. Update Customer/Supplier Balance in profile if refund method is Store Credit
       if (refundMethod === 'Store Credit') {

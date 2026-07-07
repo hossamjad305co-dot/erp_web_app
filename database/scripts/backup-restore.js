@@ -18,6 +18,40 @@ const tablesOrder = [
   'products',
   'customers',
   'suppliers',
+  'settings',
+  'notifications',
+  'audit_logs',
+  'audit_trail_logs',
+  'print_logs',
+  'report_favorites',
+  'report_saved_filters',
+  'report_saved_layouts',
+  'report_templates',
+  'report_schedules',
+  'report_custom_definitions',
+  'report_pivot_definitions',
+  'report_background_jobs',
+  'report_materialized_cache',
+  'report_audit_logs',
+  'draft_invoices',
+  'draft_invoice_items',
+  'expense_categories',
+  'recurring_expenses',
+  'employees',
+  'employee_attendance',
+  'salary_payments',
+  'employee_advances',
+  'payroll_runs',
+  'payroll_items',
+  'fixed_assets',
+  'asset_depreciation_schedule',
+  'asset_transactions',
+  'bom_formulas',
+  'bom_items',
+  'manufacturing_operations',
+  'restaurant_orders',
+  'restaurant_order_items',
+  'waste_transactions',
   'sales_invoices',
   'sales_invoice_items',
   'purchase_invoices',
@@ -27,37 +61,14 @@ const tablesOrder = [
   'expenses',
   'journal_entries',
   'journal_entry_lines',
-  'settings',
   'attachments',
   'user_dashboard_settings',
   'sales_returns',
   'sales_return_items',
   'purchase_returns',
   'purchase_return_items',
-  'audit_logs',
-  'print_logs',
-  'waste_transactions',
-  'draft_invoices',
-  'draft_invoice_items',
-  'expense_categories',
-  'recurring_expenses',
-  'employees',
-  'employee_advances',
-  'payroll_runs',
-  'payroll_items',
-  'fixed_assets',
-  'asset_depreciation_schedule',
-  'asset_transactions',
   'deleted_records',
-  'backups',
-  'notifications',
-  'employee_attendance',
-  'salary_payments',
-  'bom_formulas',
-  'bom_items',
-  'manufacturing_operations',
-  'restaurant_orders',
-  'restaurant_order_items'
+  'backups'
 ];
 
 // Ensure backups directory exists
@@ -132,9 +143,6 @@ async function restore(backupFilePath) {
     }
     console.log('Integrity check passed. File verified.');
 
-    // Disable triggers to prevent foreign key constraint violations
-    await client.query("SET session_replication_role = 'replica';");
-
     // Clean tables in reverse order
     console.log('Cleaning existing tables...');
     for (let i = tablesOrder.length - 1; i >= 0; i--) {
@@ -180,8 +188,6 @@ async function restore(backupFilePath) {
     console.error('Restore failed:', err);
     throw err;
   } finally {
-    // Re-enable triggers
-    await client.query("SET session_replication_role = 'origin';");
     await client.end();
   }
 }

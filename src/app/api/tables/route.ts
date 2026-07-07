@@ -305,7 +305,7 @@ export async function POST(req: NextRequest) {
             salesPrice: item.unit_price,
             notes: `Sold via Table ${order.table_number} Order / مبيعات طاولة رقم ${order.table_number}`,
             operator: user.username
-          });
+          }, db);
         }
 
         // 3. Post Invoice JV
@@ -358,7 +358,7 @@ export async function POST(req: NextRequest) {
           description: `Sales Invoice / قيد فاتورة طاولة رقم ${order.table_number}`,
           operator: user.username,
           lines: jvLines
-        });
+        }, db);
 
         // 4. Create Cashbox Transaction & Receipt Voucher JV
         const pAccount = paymentMethod === 'Bank' ? '1002' : '1001';
@@ -404,7 +404,7 @@ export async function POST(req: NextRequest) {
           description: `Receipt Voucher / سند طاولة رقم ${order.table_number} - فاتورة: ${invoiceNo}`,
           operator: user.username,
           lines: voucherJvLines
-        });
+        }, db);
 
         // 5. Update restaurant table order state
         await db.execute(
