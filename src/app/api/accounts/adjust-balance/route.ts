@@ -44,6 +44,8 @@ export async function POST(req: NextRequest) {
     const adjNature = type === 'opening' ? 'Credit' : 'Debit';
     const adjType = type === 'opening' ? 'Equity' : 'Expense';
 
+    await db.beginTransaction();
+    try {
     const adjCheck = await db.query<any>(
       'SELECT account_code FROM accounts WHERE account_code = ? AND company_id = ?',
       [adjCode, user.companyId]
@@ -100,7 +102,7 @@ export async function POST(req: NextRequest) {
       description: `تعديل رصيد الحساب ${acc.name_ar}: ${reason} / Account balance adjustment for ${acc.name_en}`,
       operator: user.username,
       lines: jvLines
-    });
+    }, db);
 
     // 4. Update opening_balance if type === 'opening'
     if (type === 'opening') {
@@ -122,10 +124,16 @@ export async function POST(req: NextRequest) {
       ]
     );
 
+    await db.commit();
+
     return NextResponse.json({
       message: 'Account balance adjusted successfully / تم تسوية رصيد الحساب بنجاح',
       journalId
     });
+    } catch (err) {
+      await db.rollback();
+      throw err;
+    }
   } catch (err) {
     console.error('API Error in accounts/adjust-balance/route.ts:', err);
     return NextResponse.json(

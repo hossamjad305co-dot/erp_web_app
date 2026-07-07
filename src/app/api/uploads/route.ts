@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       await db.execute(
         `INSERT INTO settings (name, company_id, value, description)
          VALUES (?, ?, ?, 'Company branding media file path')
-         ON CONFLICT(name) DO UPDATE SET value = ?;`,
+         ON CONFLICT(company_id, name) DO UPDATE SET value = ?;`,
         [settingName, user.companyId, relativeUrl, relativeUrl]
       );
     } else {

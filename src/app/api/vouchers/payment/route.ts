@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
         description: `Payment Voucher / سند صرف رقم ${refNo} - المورد: ${supplierName}`,
         operator: user.username,
         lines: jvLines
-      });
+      }, db);
 
       // 4. Update Supplier Current Balance (Subtract amount from supplier's outstanding balance)
       await db.execute(

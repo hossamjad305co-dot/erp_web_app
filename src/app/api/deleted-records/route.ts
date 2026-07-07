@@ -43,7 +43,7 @@ export const POST = handleApiRoute(
     const db = await getDb();
 
     if (action === 'restore') {
-      const records = await db.query<any>('SELECT * FROM deleted_records WHERE id = ?', [id]);
+      const records = await db.query<any>('SELECT * FROM deleted_records WHERE id = ? AND company_id = ?', [id, user.companyId]);
       if (records.length === 0) {
         return NextResponse.json({ message: 'Record not found in Recycle Bin.' }, { status: 404 });
       }
@@ -68,8 +68,8 @@ export const POST = handleApiRoute(
         await db.execute(
           `UPDATE ${rec.source_table} 
            SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? 
-           WHERE ${pkCol} = ?`,
-          [user.username, rec.source_id]
+           WHERE ${pkCol} = ? AND company_id = ?`,
+          [user.username, rec.source_id, user.companyId]
         );
 
         // 2. Perform type-specific restore accounting/inventory corrections
@@ -78,7 +78,7 @@ export const POST = handleApiRoute(
           await db.execute(`UPDATE journal_entry_lines SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE journal_id = ?`, [user.username, rec.source_id]);
           const lines = await db.query<any>('SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?', [rec.source_id]);
           for (const line of lines) {
-            const accounts = await db.query<any>('SELECT nature, current_balance FROM accounts WHERE account_code = ?', [line.account_code]);
+            const accounts = await db.query<any>('SELECT nature, current_balance FROM accounts WHERE account_code = ? AND company_id = ?', [line.account_code, user.companyId]);
             if (accounts.length > 0) {
               const account = accounts[0];
               let adjustment = 0;
@@ -87,63 +87,69 @@ export const POST = handleApiRoute(
               } else {
                 adjustment = line.credit - line.debit;
               }
-              await db.execute('UPDATE accounts SET current_balance = current_balance + ? WHERE account_code = ?', [adjustment, line.account_code]);
+              await db.execute('UPDATE accounts SET current_balance = current_balance + ? WHERE account_code = ? AND company_id = ?', [adjustment, line.account_code, user.companyId]);
             }
           }
         } 
         else if (rec.record_type === 'sales_invoice') {
           await db.execute(`UPDATE sales_invoice_items SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE invoice_no = ?`, [user.username, rec.source_id]);
           // Re-apply customer balance
-          const invoice = await db.query<any>('SELECT customer_id, payment_type, remaining_amount FROM sales_invoices WHERE invoice_no = ?', [rec.source_id]);
+          const invoice = await db.query<any>('SELECT customer_id, payment_type, remaining_amount FROM sales_invoices WHERE invoice_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (invoice.length > 0 && invoice[0].payment_type === 'Credit') {
-            await db.execute('UPDATE customers SET current_balance = current_balance + ? WHERE id = ?', [invoice[0].remaining_amount, invoice[0].customer_id]);
+            await db.execute('UPDATE customers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?', [invoice[0].remaining_amount, invoice[0].customer_id, user.companyId]);
           }
           // Re-apply inventory movements
-          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ?', [rec.source_id]);
+          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           for (const m of movements) {
-            await db.execute('UPDATE products SET current_stock = current_stock - ? WHERE id = ?', [m.quantity, m.product_id]);
+            const stockUpdate = await db.execute('UPDATE products SET current_stock = current_stock - ? WHERE id = ? AND company_id = ? AND current_stock >= ?', [m.quantity, m.product_id, user.companyId, m.quantity]);
+            if (stockUpdate.rowsAffected === 0) {
+              throw new Error(`Insufficient stock to restore sales invoice ${rec.source_id}.`);
+            }
           }
-          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ?', [user.username, rec.source_id]);
+          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ? AND company_id = ?', [user.username, rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'purchase_invoice') {
           await db.execute(`UPDATE purchase_invoice_items SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE invoice_no = ?`, [user.username, rec.source_id]);
           // Re-apply supplier balance
-          const invoice = await db.query<any>('SELECT supplier_id, payment_type, remaining_amount FROM purchase_invoices WHERE invoice_no = ?', [rec.source_id]);
+          const invoice = await db.query<any>('SELECT supplier_id, payment_type, remaining_amount FROM purchase_invoices WHERE invoice_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (invoice.length > 0 && invoice[0].payment_type === 'Credit') {
-            await db.execute('UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ?', [invoice[0].remaining_amount, invoice[0].supplier_id]);
+            await db.execute('UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?', [invoice[0].remaining_amount, invoice[0].supplier_id, user.companyId]);
           }
           // Re-apply inventory movements
-          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ?', [rec.source_id]);
+          const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           for (const m of movements) {
-            await db.execute('UPDATE products SET current_stock = current_stock + ? WHERE id = ?', [m.quantity, m.product_id]);
+            await db.execute('UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?', [m.quantity, m.product_id, user.companyId]);
           }
-          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ?', [user.username, rec.source_id]);
+          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ? AND company_id = ?', [user.username, rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'Receipt') {
-          const trans = await db.query<any>('SELECT party_id, amount FROM cashbox_transactions WHERE ref_no = ?', [rec.source_id]);
+          const trans = await db.query<any>('SELECT party_id, amount FROM cashbox_transactions WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (trans.length > 0 && trans[0].party_id) {
-            await db.execute('UPDATE customers SET current_balance = current_balance - ? WHERE id = ?', [trans[0].amount, trans[0].party_id]);
+            await db.execute('UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?', [trans[0].amount, trans[0].party_id, user.companyId]);
           }
         }
         else if (rec.record_type === 'Payment') {
-          const trans = await db.query<any>('SELECT party_id, amount FROM cashbox_transactions WHERE ref_no = ?', [rec.source_id]);
+          const trans = await db.query<any>('SELECT party_id, amount FROM cashbox_transactions WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (trans.length > 0 && trans[0].party_id) {
-            await db.execute('UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ?', [trans[0].amount, trans[0].party_id]);
+            await db.execute('UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?', [trans[0].amount, trans[0].party_id, user.companyId]);
           }
         }
         else if (rec.record_type === 'Waste') {
-          const waste = await db.query<any>('SELECT product_id, quantity FROM waste_transactions WHERE id = ?', [rec.source_id]);
+          const waste = await db.query<any>('SELECT product_id, quantity FROM waste_transactions WHERE id = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (waste.length > 0) {
-            await db.execute('UPDATE products SET current_stock = current_stock - ? WHERE id = ?', [waste[0].quantity, waste[0].product_id]);
+            const stockUpdate = await db.execute('UPDATE products SET current_stock = current_stock - ? WHERE id = ? AND company_id = ? AND current_stock >= ?', [waste[0].quantity, waste[0].product_id, user.companyId, waste[0].quantity]);
+            if (stockUpdate.rowsAffected === 0) {
+              throw new Error(`Insufficient stock to restore waste transaction ${rec.source_id}.`);
+            }
           }
-          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ?', [user.username, 'WST-' + rec.source_id]);
+          await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ? AND company_id = ?', [user.username, 'WST-' + rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'payroll') {
           await db.execute('UPDATE payroll_items SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE payroll_run_id = ?', [user.username, rec.source_id]);
         }
 
         // Delete recycle bin record
-        await db.execute('DELETE FROM deleted_records WHERE id = ?', [id]);
+        await db.execute('DELETE FROM deleted_records WHERE id = ? AND company_id = ?', [id, user.companyId]);
 
         // Insert Audit Log
         await db.execute(

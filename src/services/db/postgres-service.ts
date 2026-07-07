@@ -9,6 +9,69 @@ let globalPool: Pool | null = null;
 // Cache for prepared standard SQL query strings to bypass regex replacements
 const sqlCache = new Map<string, string>();
 
+const BACKUP_TABLES = [
+  'companies',
+  'roles',
+  'users',
+  'permissions',
+  'currencies',
+  'accounts',
+  'products',
+  'customers',
+  'suppliers',
+  'settings',
+  'notifications',
+  'audit_logs',
+  'audit_trail_logs',
+  'print_logs',
+  'report_favorites',
+  'report_saved_filters',
+  'report_saved_layouts',
+  'report_templates',
+  'report_schedules',
+  'report_custom_definitions',
+  'report_pivot_definitions',
+  'report_background_jobs',
+  'report_materialized_cache',
+  'report_audit_logs',
+  'draft_invoices',
+  'draft_invoice_items',
+  'expense_categories',
+  'recurring_expenses',
+  'employees',
+  'employee_attendance',
+  'salary_payments',
+  'employee_advances',
+  'payroll_runs',
+  'payroll_items',
+  'fixed_assets',
+  'asset_depreciation_schedule',
+  'asset_transactions',
+  'bom_formulas',
+  'bom_items',
+  'manufacturing_operations',
+  'restaurant_orders',
+  'restaurant_order_items',
+  'waste_transactions',
+  'sales_invoices',
+  'sales_invoice_items',
+  'purchase_invoices',
+  'purchase_invoice_items',
+  'inventory_movements',
+  'cashbox_transactions',
+  'expenses',
+  'journal_entries',
+  'journal_entry_lines',
+  'attachments',
+  'user_dashboard_settings',
+  'sales_returns',
+  'sales_return_items',
+  'purchase_returns',
+  'purchase_return_items',
+  'deleted_records',
+  'backups',
+] as const;
+
 function prepareSql(sql: string): string {
   const cached = sqlCache.get(sql);
   if (cached) return cached;
@@ -170,53 +233,8 @@ export class PostgresDbService implements DbService {
     const filename = `${backupName}_pg_${timestamp}.json`;
     const backupPath = path.join(backupDir, filename);
 
-    // List of tables to dump in dependency order
-    const tables = [
-      'companies',
-      'roles',
-      'users',
-      'permissions',
-      'currencies',
-      'accounts',
-      'products',
-      'customers',
-      'suppliers',
-      'settings',
-      'notifications',
-      'audit_logs',
-      'print_logs',
-      'draft_invoices',
-      'draft_invoice_items',
-      'expense_categories',
-      'recurring_expenses',
-      'employees',
-      'employee_advances',
-      'payroll_runs',
-      'payroll_items',
-      'fixed_assets',
-      'asset_depreciation_schedule',
-      'asset_transactions',
-      'waste_transactions',
-      'sales_invoices',
-      'sales_invoice_items',
-      'purchase_invoices',
-      'purchase_invoice_items',
-      'inventory_movements',
-      'cashbox_transactions',
-      'expenses',
-      'journal_entries',
-      'journal_entry_lines',
-      'attachments',
-      'user_dashboard_settings',
-      'sales_returns',
-      'sales_return_items',
-      'purchase_returns',
-      'purchase_return_items',
-      'backups'
-    ];
-
     const dataDump: Record<string, any[]> = {};
-    for (const table of tables) {
+    for (const table of BACKUP_TABLES) {
       try {
         const rows = await this.query(`SELECT * FROM ${table}`);
         dataDump[table] = rows;
@@ -238,60 +256,15 @@ export class PostgresDbService implements DbService {
     const fileContent = await fs.promises.readFile(backupFilePath, 'utf8');
     const dataDump = JSON.parse(fileContent);
 
-    // List of tables to restore in dependency order
-    const tables = [
-      'companies',
-      'roles',
-      'users',
-      'permissions',
-      'currencies',
-      'accounts',
-      'products',
-      'customers',
-      'suppliers',
-      'settings',
-      'notifications',
-      'audit_logs',
-      'print_logs',
-      'draft_invoices',
-      'draft_invoice_items',
-      'expense_categories',
-      'recurring_expenses',
-      'employees',
-      'employee_advances',
-      'payroll_runs',
-      'payroll_items',
-      'fixed_assets',
-      'asset_depreciation_schedule',
-      'asset_transactions',
-      'waste_transactions',
-      'sales_invoices',
-      'sales_invoice_items',
-      'purchase_invoices',
-      'purchase_invoice_items',
-      'inventory_movements',
-      'cashbox_transactions',
-      'expenses',
-      'journal_entries',
-      'journal_entry_lines',
-      'attachments',
-      'user_dashboard_settings',
-      'sales_returns',
-      'sales_return_items',
-      'purchase_returns',
-      'purchase_return_items',
-      'backups'
-    ];
-
     await this.beginTransaction();
     try {
       // Truncate tables in reverse dependency order to avoid constraint issues
-      for (const table of [...tables].reverse()) {
+      for (const table of [...BACKUP_TABLES].reverse()) {
         await this.execute(`TRUNCATE TABLE ${table} CASCADE;`);
       }
 
       // Re-insert data from backup in forward dependency order (parents before children)
-      for (const table of tables) {
+      for (const table of BACKUP_TABLES) {
         const rows = dataDump[table];
         if (!rows || rows.length === 0) continue;
 

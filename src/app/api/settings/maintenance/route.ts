@@ -20,7 +20,10 @@ const tablesList = [
   'asset_transactions', 'deleted_records', 'backups', 'notifications',
   'employee_attendance', 'salary_payments', 'bom_formulas', 'bom_items',
   'manufacturing_operations', 'restaurant_orders', 'restaurant_order_items',
-  'audit_trail_logs'
+  'audit_trail_logs', 'report_favorites', 'report_saved_filters',
+  'report_saved_layouts', 'report_templates', 'report_schedules',
+  'report_custom_definitions', 'report_pivot_definitions',
+  'report_background_jobs', 'report_materialized_cache', 'report_audit_logs'
 ];
 
 export const POST = handleApiRoute(

@@ -214,12 +214,21 @@ export async function POST(req: NextRequest) {
       );
       const wasteId = result.lastID;
 
-      // 2. Reduce Stock in products table
-      const newStock = product.current_stock - qtyInBase;
-      await db.execute(
-        `UPDATE products SET current_stock = ? WHERE id = ? AND company_id = ?`,
-        [newStock, product.id, user.companyId]
+      // 2. Reduce Stock in products table atomically
+      const stockUpdate = await db.execute(
+        `UPDATE products
+         SET current_stock = current_stock - ?
+         WHERE id = ? AND company_id = ? AND current_stock >= ?`,
+        [qtyInBase, product.id, user.companyId, qtyInBase]
       );
+      if (stockUpdate.rowsAffected === 0) {
+        throw new Error('Insufficient stock for waste transaction.');
+      }
+      const stockRows = await db.query<any>(
+        `SELECT current_stock FROM products WHERE id = ? AND company_id = ?`,
+        [product.id, user.companyId]
+      );
+      const newStock = stockRows.length > 0 ? stockRows[0].current_stock : 0;
 
       // 3. Create Inventory Movement
       await db.execute(
@@ -259,7 +268,7 @@ export async function POST(req: NextRequest) {
             { accountCode: lossAccount, debit: totalCost, credit: 0, notes: notes || '' },
             { accountCode: inventoryAccount, debit: 0, credit: totalCost, notes: notes || '' }
           ]
-        });
+        }, db);
       }
 
       // 5. Create Audit Log
@@ -367,40 +376,33 @@ export async function PUT(req: NextRequest) {
       }
     }
 
-    // Reverse original Journal Entry if it exists
-    const jvs = await db.query<any>(
-      `SELECT journal_id FROM journal_entries WHERE ref_no = ? AND ref_type = 'Voucher' AND company_id = ?`,
-      [`WST-${existingTx.id}`, user.companyId]
-    );
-    if (jvs.length > 0) {
-      try {
-        await AccountingEngine.reverseJournalEntry(user.companyId, jvs[0].journal_id);
-      } catch (revErr: any) {
-        console.error('Error reversing original waste JV:', revErr);
-      }
-    }
-
     await db.beginTransaction();
     try {
+      // Reverse original Journal Entry if it exists
+      const jvs = await db.query<any>(
+        `SELECT journal_id FROM journal_entries WHERE ref_no = ? AND ref_type = 'Voucher' AND company_id = ?`,
+        [`WST-${existingTx.id}`, user.companyId]
+      );
+      if (jvs.length > 0) {
+        await AccountingEngine.reverseJournalEntry(user.companyId, jvs[0].journal_id, db);
+      }
+
       // Revert stock of the original product
       await db.execute(
         `UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?`,
         [origQtyInBase, origProduct.id, user.companyId]
       );
 
-      // Fetch the updated new product stock (might be the same product, so we read it inside transaction)
-      const updatedNewProductRows = await db.query<any>(
-        `SELECT current_stock FROM products WHERE id = ? AND company_id = ?`,
-        [newProduct.id, user.companyId]
+      // Apply new stock reduction atomically
+      const stockUpdate = await db.execute(
+        `UPDATE products
+         SET current_stock = current_stock - ?
+         WHERE id = ? AND company_id = ? AND current_stock >= ?`,
+        [newQtyInBase, newProduct.id, user.companyId, newQtyInBase]
       );
-      const updatedStock = updatedNewProductRows[0].current_stock;
-
-      // Apply new stock reduction
-      const newStock = updatedStock - newQtyInBase;
-      await db.execute(
-        `UPDATE products SET current_stock = ? WHERE id = ? AND company_id = ?`,
-        [newStock, newProduct.id, user.companyId]
-      );
+      if (stockUpdate.rowsAffected === 0) {
+        throw new Error('Insufficient stock for updated waste transaction.');
+      }
 
       // Update Waste Transaction
       await db.execute(
@@ -475,8 +477,6 @@ export async function PUT(req: NextRequest) {
         ]
       );
 
-      await db.commit();
-
       // Post new balanced JV
       const totalCost = newQtyInBase * newProduct.purchase_price;
       let newJournalId = null;
@@ -496,8 +496,10 @@ export async function PUT(req: NextRequest) {
             { accountCode: lossAccount, debit: totalCost, credit: 0, notes: notes || '' },
             { accountCode: inventoryAccount, debit: 0, credit: totalCost, notes: notes || '' }
           ]
-        });
+        }, db);
       }
+
+      await db.commit();
 
       return NextResponse.json({
         message: 'Waste transaction updated successfully / تم تعديل حركة التالف بنجاح',
