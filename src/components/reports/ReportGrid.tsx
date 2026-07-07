@@ -35,7 +35,7 @@ interface ReportGridProps {
   columnLayouts?: Record<string, { visible: boolean; frozen: boolean; width: number }>;
   
   // Detailed display properties
-  displayMode?: 'summary' | 'normal' | 'detailed';
+  displayMode?: 'summary' | 'normal' | 'detailed_simple' | 'detailed_full';
   detailsHeaders?: Column[];
   rowDetails?: Record<string, any>;
   loadingRowDetails?: Record<string, boolean>;
@@ -490,7 +490,224 @@ export default function ReportGrid({
   };
 
   // ==========================================
-  // 3. DETAILED MODE (مفصل)
+  // 2.5 SIMPLIFIED DETAILED MODE (مفصل مبسط)
+  // ==========================================
+  const renderSimplifiedDetailedMode = () => {
+    if (loading) return renderLoading();
+    if (rows.length === 0) return renderEmptyState();
+
+    return (
+      <div className="flex-1 overflow-x-auto min-h-[350px] p-6 bg-[var(--bg-base)]">
+        <table className="w-full border-collapse border border-base">
+          <thead className="bg-[#0d1117] border-b border-base text-[#8b949e] select-none text-xs">
+            <tr>
+              <th className="py-2.5 px-4 text-start font-bold">{isAr ? 'التاريخ' : 'Date'}</th>
+              <th className="py-2.5 px-4 text-start font-bold">{isAr ? 'رقم المستند' : 'Document No'}</th>
+              <th className="py-2.5 px-4 text-start font-bold">{isAr ? 'النوع' : 'Type'}</th>
+              <th className="py-2.5 px-4 text-start font-bold">{isAr ? 'العميل / المورد' : 'Partner'}</th>
+              <th className="py-2.5 px-4 text-right font-bold">{isAr ? 'مدين (+)' : 'Debit'}</th>
+              <th className="py-2.5 px-4 text-right font-bold">{isAr ? 'دائن (-)' : 'Credit'}</th>
+              <th className="py-2.5 px-4 text-right font-bold">{isAr ? 'الرصيد الجاري' : 'Running Balance'}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-base text-xs">
+            {rows.map((row, idx) => {
+              const parentKey = getParentRowKey(row);
+              const details = rowDetails[parentKey];
+
+              // Resolve header row values
+              let date = '-';
+              let docNo = parentKey || '-';
+              let docTypeLabel = '-';
+              let partnerName = '-';
+              let debit = 0;
+              let credit = 0;
+              let runningBal = 0;
+
+              if (reportId === 'customer_statement' || reportId === 'supplier_statement') {
+                date = row.op_date || '-';
+                docTypeLabel = isAr ? (row.op_type || 'حركة') : (row.op_type || 'Movement');
+                partnerName = row.customer_name || row.supplier_name || '-';
+                debit = row.debit || 0;
+                credit = row.credit || 0;
+                runningBal = row.balance !== undefined ? row.balance : 0;
+              } else if (reportId === 'general_ledger') {
+                date = row.entry_date || '-';
+                docTypeLabel = isAr ? 'قيد محاسبي' : 'Journal Entry';
+                partnerName = row.account_name || '-';
+                debit = row.debit || 0;
+                credit = row.credit || 0;
+                runningBal = row.running_balance !== undefined ? row.running_balance : 0;
+              } else if (reportId === 'cashbox') {
+                date = row.transaction_date || '-';
+                docTypeLabel = isAr ? (row.transaction_type === 'Receipt' ? 'سند قبض' : 'سند صرف') : row.transaction_type;
+                partnerName = row.party_type || '-';
+                debit = row.transaction_type === 'Receipt' ? row.amount_ils : 0;
+                credit = row.transaction_type === 'Payment' ? row.amount_ils : 0;
+                runningBal = row.balance !== undefined ? row.balance : 0;
+              } else if (reportId === 'stock_card') {
+                date = row.movement_date || '-';
+                docTypeLabel = isAr ? (row.movement_type === 'IN' ? 'وارد مخزني' : 'صادر مخزني') : row.movement_type;
+                partnerName = row.notes || '-';
+                debit = row.qty_in || 0;
+                credit = row.qty_out || 0;
+                runningBal = row.balance !== undefined ? row.balance : 0;
+              } else {
+                date = row.invoice_date || row.entry_date || row.op_date || '-';
+                docTypeLabel = row.ref_type || (isAr ? 'مستند' : 'Document');
+                partnerName = row.customer_name || row.supplier_name || '-';
+                debit = row.debit || row.grand_total || 0;
+                credit = row.credit || 0;
+                runningBal = row.balance || row.remaining_amount || 0;
+              }
+
+              // Extract sub-details
+              const itemRows = details?.sections?.find((s: any) => s.titleEn.includes('Item') || s.titleAr.includes('أصناف'))?.rows || [];
+              const paymentRows = details?.sections?.find((s: any) => s.titleEn.includes('Receipt') || s.titleEn.includes('Payment') || s.titleAr.includes('الدفعات') || s.titleAr.includes('المسددة'))?.rows || [];
+              const journalRows = details?.sections?.find((s: any) => s.titleEn.includes('Journal') || s.titleAr.includes('القيود') || s.titleAr.includes('المحاسبي'))?.rows || [];
+
+              // Calculate Journal Totals
+              let jNo = '';
+              let jDebitTotal = 0;
+              let jCreditTotal = 0;
+              let jBalanced = true;
+              if (journalRows.length > 0) {
+                jNo = journalRows[0].journal_id || '-';
+                journalRows.forEach((j: any) => {
+                  jDebitTotal += Number(j.debit || 0);
+                  jCreditTotal += Number(j.credit || 0);
+                });
+                jBalanced = Math.abs(jDebitTotal - jCreditTotal) < 0.05;
+              }
+
+              const hasDetails = details && (itemRows.length > 0 || paymentRows.length > 0 || journalRows.length > 0);
+
+              return (
+                <React.Fragment key={idx}>
+                  {/* Main Header Row */}
+                  <tr className="bg-[#161b22]/40 hover:bg-[#161b22]/70 font-semibold transition-colors">
+                    <td className="py-2 px-4">{BIFormatter.formatDate(date, locale)}</td>
+                    <td className="py-2 px-4 font-mono text-primary">{docNo}</td>
+                    <td className="py-2 px-4">{docTypeLabel}</td>
+                    <td className="py-2 px-4">{partnerName}</td>
+                    <td className="py-2 px-4 text-right font-mono text-emerald-400">{debit > 0 ? BIFormatter.formatNumber(debit, locale) : '-'}</td>
+                    <td className="py-2 px-4 text-right font-mono text-orange-400">{credit > 0 ? BIFormatter.formatNumber(credit, locale) : '-'}</td>
+                    <td className="py-2 px-4 text-right font-mono text-bright">{BIFormatter.formatCurrency(runningBal, locale)}</td>
+                  </tr>
+
+                  {/* Nested Details Row */}
+                  {hasDetails && (
+                    <tr className="bg-[#0d1117]/40">
+                      <td colSpan={7} className="py-2 px-6">
+                        <div className="border border-base rounded-lg p-3 bg-[#0d1117]/60 space-y-3">
+                          {/* 1. Items Table */}
+                          {itemRows.length > 0 && (
+                            <div className="space-y-1">
+                              <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
+                                {isAr ? '🛒 الأصناف والمبيعات المباشرة:' : '🛒 Line Items:'}
+                              </span>
+                              <table className="w-full text-[11px] border-collapse">
+                                <thead className="bg-[#161b22] text-[#8b949e] border-b border-base font-semibold">
+                                  <tr>
+                                    <th className="py-1 px-2 text-start">{isAr ? 'كود الصنف' : 'Code'}</th>
+                                    <th className="py-1 px-2 text-start">{isAr ? 'اسم الصنف' : 'Item Name'}</th>
+                                    <th className="py-1 px-2 text-center">{isAr ? 'الكمية' : 'Qty'}</th>
+                                    <th className="py-1 px-2 text-start">{isAr ? 'الوحدة' : 'Unit'}</th>
+                                    <th className="py-1 px-2 text-right">{isAr ? 'السعر' : 'Price'}</th>
+                                    <th className="py-1 px-2 text-right">{isAr ? 'الخصم' : 'Discount'}</th>
+                                    <th className="py-1 px-2 text-right">{isAr ? 'الإجمالي' : 'Total'}</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#21262d]">
+                                  {itemRows.map((it: any, itIdx: number) => (
+                                    <tr key={itIdx} className="hover:bg-[#161b22]/30">
+                                      <td className="py-1 px-2 font-mono text-muted">{it.item_code}</td>
+                                      <td className="py-1 px-2 text-bright">{it.item_name}</td>
+                                      <td className="py-1 px-2 text-center font-mono">{it.quantity}</td>
+                                      <td className="py-1 px-2 text-muted">{it.unit || '-'}</td>
+                                      <td className="py-1 px-2 text-right font-mono">{BIFormatter.formatNumber(it.unit_price, locale)}</td>
+                                      <td className="py-1 px-2 text-right font-mono text-orange-400">{it.discount > 0 ? BIFormatter.formatNumber(it.discount, locale) : '-'}</td>
+                                      <td className="py-1 px-2 text-right font-mono text-bright font-bold">{BIFormatter.formatCurrency(it.line_total || (it.quantity * it.unit_price), locale)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+
+                          {/* 2. Payments Table */}
+                          {paymentRows.length > 0 && (
+                            <div className="space-y-1">
+                              <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
+                                {isAr ? '💵 سندات الدفع والتحصيل المالي المرتبطة:' : '💵 Payments & Vouchers:'}
+                              </span>
+                              <table className="w-full text-[11px] border-collapse">
+                                <thead className="bg-[#161b22] text-[#8b949e] border-b border-base font-semibold">
+                                  <tr>
+                                    <th className="py-1 px-2 text-start">{isAr ? 'رقم السند' : 'Voucher No'}</th>
+                                    <th className="py-1 px-2 text-start">{isAr ? 'التاريخ' : 'Date'}</th>
+                                    <th className="py-1 px-2 text-start">{isAr ? 'البيان' : 'Notes'}</th>
+                                    <th className="py-1 px-2 text-right">{isAr ? 'المبلغ' : 'Amount'}</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#21262d]">
+                                  {paymentRows.map((pay: any, pIdx: number) => (
+                                    <tr key={pIdx} className="hover:bg-[#161b22]/30">
+                                      <td className="py-1 px-2 font-mono text-bright">{pay.ref_no || pay.invoice_no}</td>
+                                      <td className="py-1 px-2 font-mono text-muted">{BIFormatter.formatDate(pay.transaction_date, locale)}</td>
+                                      <td className="py-1 px-2 text-muted">{pay.notes || '-'}</td>
+                                      <td className="py-1 px-2 text-right font-mono text-emerald-400 font-bold">{BIFormatter.formatCurrency(pay.amount, locale)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+
+                          {/* 3. Journal Entry Summary */}
+                          {journalRows.length > 0 && (
+                            <div className="space-y-1">
+                              <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
+                                {isAr ? '⚖️ خلاصة الأثر المحاسبي وقيد اليومية المزدوج:' : '⚖️ Double Entry Journal Summary:'}
+                              </span>
+                              <div className="flex flex-wrap items-center gap-6 p-2 bg-[#161b22]/40 border border-base rounded-md text-[11px]">
+                                <div>
+                                  <span className="text-muted mr-1.5">{isAr ? 'رقم القيد:' : 'Journal No:'}</span>
+                                  <strong className="font-mono text-primary">{jNo}</strong>
+                                </div>
+                                <div>
+                                  <span className="text-muted mr-1.5">{isAr ? 'إجمالي المدين:' : 'Debit Total:'}</span>
+                                  <strong className="font-mono text-emerald-400">{jDebitTotal}</strong>
+                                </div>
+                                <div>
+                                  <span className="text-muted mr-1.5">{isAr ? 'إجمالي الدائن:' : 'Credit Total:'}</span>
+                                  <strong className="font-mono text-orange-400">{jCreditTotal}</strong>
+                                </div>
+                                <span className={`text-[9px] px-2 py-0.5 rounded border ${
+                                  jBalanced 
+                                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
+                                    : 'bg-orange-500/10 border-orange-500/20 text-orange-400'
+                                }`}>
+                                  {jBalanced ? (isAr ? 'قيد متوازن ومطابق ✓' : 'Balanced ✓') : (isAr ? 'قيد غير متوازن ⚠️' : 'Unbalanced ⚠️')}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  // ==========================================
+  // 3. DETAILED MODE (مفصل كامل)
   // ==========================================
   const renderDetailedMode = () => {
     if (loading) return renderLoading();
@@ -1104,7 +1321,13 @@ export default function ReportGrid({
 
   return (
     <div className="bg-surface border border-base rounded-xl overflow-hidden shadow-sm flex flex-col h-full">
-      {displayMode === 'detailed' ? renderDetailedMode() : displayMode === 'summary' ? renderSummaryMode() : renderNormalMode()}
+      {displayMode === 'detailed_full' 
+        ? renderDetailedMode() 
+        : displayMode === 'detailed_simple' 
+          ? renderSimplifiedDetailedMode() 
+          : displayMode === 'summary' 
+            ? renderSummaryMode() 
+            : renderNormalMode()}
       
       {/* Pagination Controls */}
       {displayMode !== 'summary' && rows.length > 0 && (
