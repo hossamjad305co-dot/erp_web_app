@@ -11,12 +11,25 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const productId = searchParams.get('productId');
+    const refNo = searchParams.get('refNo');
+
+    const db = await getDb();
+
+    if (refNo) {
+      const movements = await db.query<any>(
+        `SELECT im.*, p.name_ar, p.name_en, p.code as product_code
+         FROM inventory_movements im
+         JOIN products p ON im.product_id = p.id
+         WHERE im.ref_no = ? AND im.company_id = ?
+         ORDER BY im.id DESC`,
+        [refNo, user.companyId]
+      );
+      return NextResponse.json({ movements });
+    }
 
     if (!productId) {
       return NextResponse.json({ message: 'Product ID is required. / معرف الصنف مطلوب' }, { status: 400 });
     }
-
-    const db = await getDb();
 
     // 1. Fetch Product basic info
     const productRows = await db.query<any>(

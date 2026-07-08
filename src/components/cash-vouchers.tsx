@@ -36,6 +36,9 @@ export default function CashVouchers() {
   const [currency, setCurrency] = useState('ILS');
   const [exchangeRate, setExchangeRate] = useState(1.0);
   const [notes, setNotes] = useState('');
+  const [partnerSearch, setPartnerSearch] = useState('');
+  const [expenseSearch, setExpenseSearch] = useState('');
+  const [submitted, setSubmitted] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -141,7 +144,18 @@ export default function CashVouchers() {
     }
   };
 
+  const filteredPartners = partners.filter(p => 
+    p.name.toLowerCase().includes(partnerSearch.toLowerCase()) || 
+    p.code.toLowerCase().includes(partnerSearch.toLowerCase())
+  );
+  const filteredExpenseAccounts = expenseAccounts.filter(a => 
+    a.name_ar.toLowerCase().includes(expenseSearch.toLowerCase()) || 
+    a.name_en.toLowerCase().includes(expenseSearch.toLowerCase()) || 
+    a.account_code.includes(expenseSearch)
+  );
+
   const handlePostVoucher = async (e: React.FormEvent) => {
+    setSubmitted(true);
     e.preventDefault();
     setError('');
     setSuccess('');
@@ -390,27 +404,27 @@ export default function CashVouchers() {
   return (
     <>
       {/* On-screen Input Form Dashboard UI (hidden when printing) */}
-      <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start no-print">
+      <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start no-print">
         {/* Header */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[#30363d] pb-4 gap-4">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[var(--border-base)] pb-4 gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[#f0f6fc]">
+            <h2 className="text-xl font-bold text-[var(--text-bright)]">
               {voucherType === 'Receipt' ? (locale === 'ar' ? 'سند قبض جديد' : 'New Receipt Voucher') :
                voucherType === 'Payment' ? (locale === 'ar' ? 'سند صرف جديد' : 'New Payment Voucher') :
                (locale === 'ar' ? 'سند إثبات مصروف' : 'New Expense Voucher')}
             </h2>
-            <p className="text-xs text-[#8b949e] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1">
               {locale === 'ar' ? 'إدخل حركات القبض والصرف للموردين والعملاء والمصاريف التشغيلية مباشرة' : 'Direct cash operations vouchers posting to directories'}
             </p>
           </div>
 
           {/* Voucher Type selector */}
-          <div className="flex rounded-lg border border-[#30363d] p-0.5 bg-[#0d1117]">
+          <div className="flex rounded-lg border border-[var(--border-base)] p-0.5 bg-[var(--bg-base)]">
             <button
               type="button"
               onClick={() => setVoucherType('Receipt')}
               className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${
-                voucherType === 'Receipt' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+                voucherType === 'Receipt' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
               }`}
             >
               {locale === 'ar' ? 'سند قبض' : 'Receipt'}
@@ -419,7 +433,7 @@ export default function CashVouchers() {
               type="button"
               onClick={() => setVoucherType('Payment')}
               className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${
-                voucherType === 'Payment' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+                voucherType === 'Payment' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
               }`}
             >
               {locale === 'ar' ? 'سند صرف' : 'Payment'}
@@ -428,7 +442,7 @@ export default function CashVouchers() {
               type="button"
               onClick={() => setVoucherType('Expense')}
               className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${
-                voucherType === 'Expense' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+                voucherType === 'Expense' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
               }`}
             >
               {locale === 'ar' ? 'سند مصروف' : 'Expense'}
@@ -451,193 +465,264 @@ export default function CashVouchers() {
         )}
 
         {/* Form */}
-        <form onSubmit={handlePostVoucher} className="space-y-4 max-w-2xl mx-auto">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                {locale === 'ar' ? 'رقم السند المرجعي' : 'Voucher Ref No.'}
-              </label>
-              <input
-                type="text"
-                required
-                value={refNo}
-                onChange={(e) => setRefNo(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                {locale === 'ar' ? 'تاريخ السند' : 'Voucher Date'}
-              </label>
-              <input
-                type="date"
-                required
-                value={transactionDate}
-                onChange={(e) => setTransactionDate(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                {locale === 'ar' ? 'صندوق نقدية الصرف/القبض' : 'Paid From / Received To'}
-              </label>
-              <select
-                value={accountCode}
-                onChange={(e) => setAccountCode(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-              >
-                {cashAccounts.map(acc => (
-                  <option key={acc.account_code} value={acc.account_code}>
-                    {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Dynamic input based on Voucher type */}
-            <div>
-              {voucherType === 'Expense' ? (
-                <>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1 font-sans">
-                    {locale === 'ar' ? 'حساب المصروف المستهدف' : 'Target Expense Account'}
-                  </label>
-                  <select
-                    required
-                    value={expenseAccountCode}
-                    onChange={(e) => setExpenseAccountCode(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-                  >
-                    <option value="">{locale === 'ar' ? '-- اختر حساب المصروف --' : '-- Select Expense Account --'}</option>
-                    {expenseAccounts.map(acc => (
-                      <option key={acc.account_code} value={acc.account_code}>
-                        {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : (
-                <>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1 font-sans">
-                    {voucherType === 'Receipt' ? (locale === 'ar' ? 'العميل المستحق القبض' : 'Customer') : (locale === 'ar' ? 'المورد المستحق الصرف' : 'Supplier')}
-                  </label>
-                  <select
-                    required
-                    value={partnerId}
-                    onChange={(e) => setPartnerId(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-                  >
-                    <option value="">{locale === 'ar' ? '-- اختر الحساب المقابل --' : '-- Select Partner --'}</option>
-                    {partners.map(p => (
-                      <option key={p.id} value={p.id}>{p.code} - {p.name}</option>
-                    ))}
-                  </select>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Currency selection row (only for partners) */}
-          {voucherType !== 'Expense' && (
-            <div className="grid grid-cols-3 gap-4 bg-[#0d1117] p-3 rounded-lg border border-[#30363d]">
+        <form onSubmit={handlePostVoucher} className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
+          <div className="lg:col-span-2 space-y-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'عملة السند' : 'Voucher Currency'}
-                </label>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-                >
-                  <option value="ILS">ILS / شيكل ₪</option>
-                  <option value="USD">USD / دولار $</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'سعر الصرف للشيكل' : 'Exchange Rate'}
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                  {locale === 'ar' ? 'رقم السند المرجعي' : 'Voucher Ref No.'}
                 </label>
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
                   required
-                  disabled={currency === 'ILS'}
-                  value={exchangeRate}
-                  onChange={(e) => setExchangeRate(Number(e.target.value) || 1.0)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none disabled:opacity-50"
+                  value={refNo}
+                  onChange={(e) => setRefNo(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'المعادل المعروض بالشيكل' : 'ILS Equivalent'}
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                  {locale === 'ar' ? 'تاريخ السند' : 'Voucher Date'}
                 </label>
-                <div className="px-3 py-2 text-sm text-teal-400 font-mono font-bold">
-                  {((Number(amount) || 0) * exchangeRate).toFixed(2)} ₪
+                <input
+                  type="date"
+                  required
+                  value={transactionDate}
+                  onChange={(e) => setTransactionDate(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                  {locale === 'ar' ? 'صندوق نقدية الصرف/القبض' : 'Paid From / Received To'}
+                </label>
+                <select
+                  value={accountCode}
+                  onChange={(e) => setAccountCode(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                >
+                  {cashAccounts.map(acc => (
+                    <option key={acc.account_code} value={acc.account_code}>
+                      {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Dynamic input based on Voucher type */}
+              <div>
+                {voucherType === 'Expense' ? (
+                  <>
+                    <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1 font-sans">
+                      {locale === 'ar' ? 'حساب المصروف المستهدف' : 'Target Expense Account'}
+                    </label>
+                    <div className="space-y-1.5">
+                      <input 
+                        type="text" 
+                        placeholder={locale === 'ar' ? '🔍 ابحث باسم أو كود المصروف...' : '🔍 Search expense account...'}
+                        value={expenseSearch}
+                        onChange={(e) => setExpenseSearch(e.target.value)}
+                        className="w-full px-3 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] font-sans"
+                      />
+                      <select
+                        required
+                        value={expenseAccountCode}
+                        onChange={(e) => setExpenseAccountCode(e.target.value)}
+                        className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                      >
+                        <option value="">{locale === 'ar' ? '-- اختر حساب المصروف --' : '-- Select Expense Account --'}</option>
+                        {filteredExpenseAccounts.map(acc => (
+                          <option key={acc.account_code} value={acc.account_code}>
+                            {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en}
+                          </option>
+                        ))}
+                      </select>
+                      {submitted && !expenseAccountCode && (
+                        <span className="text-red-500 text-[10px] block mt-1">{locale === 'ar' ? 'يرجى اختيار حساب المصروف' : 'This field is required'}</span>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1 font-sans">
+                      {voucherType === 'Receipt' ? (locale === 'ar' ? 'العميل المستحق القبض' : 'Customer') : (locale === 'ar' ? 'المورد المستحق الصرف' : 'Supplier')}
+                    </label>
+                    <div className="space-y-1.5">
+                      <input 
+                        type="text" 
+                        placeholder={locale === 'ar' ? '🔍 ابحث باسم أو كود الشريك...' : '🔍 Search partner name or code...'}
+                        value={partnerSearch}
+                        onChange={(e) => setPartnerSearch(e.target.value)}
+                        className="w-full px-3 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] font-sans"
+                      />
+                      <select
+                        required
+                        value={partnerId}
+                        onChange={(e) => setPartnerId(e.target.value)}
+                        className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                      >
+                        <option value="">{locale === 'ar' ? '-- اختر الحساب المقابل --' : '-- Select Partner --'}</option>
+                        {filteredPartners.map(p => (
+                          <option key={p.id} value={p.id}>{p.code} - {p.name}</option>
+                        ))}
+                      </select>
+                      {submitted && !partnerId && (
+                        <span className="text-red-500 text-[10px] block mt-1">{locale === 'ar' ? 'يرجى اختيار الحساب المقابل' : 'This field is required'}</span>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Currency selection row (only for partners) */}
+            {voucherType !== 'Expense' && (
+              <div className="grid grid-cols-3 gap-4 bg-[var(--bg-base)] p-3 rounded-lg border border-[var(--border-base)]">
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                    {locale === 'ar' ? 'عملة السند' : 'Voucher Currency'}
+                  </label>
+                  <select
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                  >
+                    <option value="ILS">ILS / شيكل ₪</option>
+                    <option value="USD">USD / دولار $</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                    {locale === 'ar' ? 'سعر الصرف للشيكل' : 'Exchange Rate'}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    disabled={currency === 'ILS'}
+                    value={exchangeRate}
+                    onChange={(e) => setExchangeRate(Number(e.target.value) || 1.0)}
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none disabled:opacity-50 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                    {locale === 'ar' ? 'المعادل المعروض بالشيكل' : 'ILS Equivalent'}
+                  </label>
+                  <div className="px-3 py-2 text-sm text-[var(--color-primary)] font-mono font-bold">
+                    {((Number(amount) || 0) * exchangeRate).toFixed(2)} ₪
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1 font-sans">
+                {locale === 'ar' ? 'مبلغ الحركة المالي' : 'Voucher Amount'}
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0.00"
+                className={`w-full px-3 py-1.5 border rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono text-right ${
+                  submitted && (!amount || Number(amount) <= 0) ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
+                }`}
+              />
+              {submitted && (!amount || Number(amount) <= 0) && (
+                <span className="text-red-500 text-[10px] block mt-1">{locale === 'ar' ? 'يرجى إدخال مبلغ صالح أكبر من الصفر' : 'A valid amount greater than zero is required'}</span>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1 font-sans">
+                {locale === 'ar' ? 'شرح وتفاصيل السند' : 'Description Notes'}
+              </label>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                placeholder={locale === 'ar' ? 'تفصيل إضافي لعملية القبض/الصرف...' : 'Voucher line notes details...'}
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
+              />
+            </div>
+          </div> {/* End Left Column */}
+
+          {/* Right Sticky Column */}
+          <div className="lg:sticky lg:top-20 space-y-6 h-fit">
+            {/* Voucher Summary Card */}
+            <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-4">
+              <h3 className="text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-[var(--border-base)] pb-2">
+                {locale === 'ar' ? 'ملخص الحركة والمراجعة' : 'Voucher Overview'}
+              </h3>
+              
+              <div className="space-y-3 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'نوع السند:' : 'Voucher Type:'}</span>
+                  <span className="font-bold text-[var(--color-primary)]">
+                    {voucherType === 'Receipt' ? (locale === 'ar' ? 'قبض' : 'Receipt') :
+                     voucherType === 'Payment' ? (locale === 'ar' ? 'صرف' : 'Payment') :
+                     (locale === 'ar' ? 'مصروف' : 'Expense')}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'المبلغ:' : 'Amount:'}</span>
+                  <span className="font-mono font-bold text-[var(--text-bright)] text-sm">
+                    {Number(amount || 0).toFixed(2)} {currency === 'ILS' ? '₪' : '$'}
+                  </span>
+                </div>
+                {currency !== 'ILS' && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'المعادل بالشيكل:' : 'Equivalent ILS:'}</span>
+                    <span className="font-mono font-bold text-[var(--color-primary)]">
+                      {((Number(amount) || 0) * exchangeRate).toFixed(2)} ₪
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Actions button */}
+              <div className="pt-4 flex flex-col gap-2 no-print">
+                <button
+                  id="post-voucher-btn"
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-2.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-sm font-bold transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {loading ? t('loading') : t('save')}
+                </button>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPreviewModal(true)}
+                    className="flex-1 py-2 rounded-lg border border-[var(--border-base)] bg-[var(--color-primary-light)] text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1"
+                  >
+                    <Eye size={14} />
+                    <span>{locale === 'ar' ? 'معاينة' : 'Preview'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logPrintAction('Print');
+                      window.print();
+                    }}
+                    className="flex-1 py-2 rounded-lg border border-[var(--border-base)] text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer flex items-center justify-center gap-1 font-semibold"
+                  >
+                    <FileText size={14} />
+                    <span>{locale === 'ar' ? 'طباعة' : 'Print'}</span>
+                  </button>
                 </div>
               </div>
             </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-semibold text-[#8b949e] mb-1 font-sans">
-              {locale === 'ar' ? 'مبلغ الحركة المالي' : 'Voucher Amount'}
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
-              className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono text-right"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#8b949e] mb-1 font-sans">
-              {locale === 'ar' ? 'شرح وتفاصيل السند' : 'Description Notes'}
-            </label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              placeholder={locale === 'ar' ? 'تفصيل إضافي لعملية القبض/الصرف...' : 'Voucher line notes details...'}
-              className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-            />
-          </div>
-
-          <div className="pt-4 border-t border-[#30363d] flex items-center justify-end gap-3 bg-[#161b22]/50 p-4 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setShowPreviewModal(true)}
-              className="px-4 py-2 rounded-lg border border-[#30363d] bg-teal-400/10 text-teal-400 hover:bg-teal-400/20 text-sm font-semibold transition-all cursor-pointer flex items-center gap-1 font-sans"
-            >
-              <Eye size={16} />
-              <span>{locale === 'ar' ? 'معاينة المطبوع' : 'Print Preview'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                logPrintAction('Print');
-                window.print();
-              }}
-              className="px-4 py-2 rounded-lg border border-[#30363d] text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer flex items-center gap-1 font-sans"
-            >
-              <FileText size={16} />
-              <span>{locale === 'ar' ? 'طباعة السند' : 'Print Voucher'}</span>
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-6 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 font-sans"
-            >
-              {loading ? t('loading') : t('save')}
-            </button>
           </div>
         </form>
       </div>
@@ -650,28 +735,28 @@ export default function CashVouchers() {
       {/* On-Screen Print Preview Modal */}
       {showPreviewModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-md font-bold text-[#f0f6fc] flex items-center gap-2">
-                <Eye size={18} className="text-teal-400" />
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-md font-bold text-[var(--text-bright)] flex items-center gap-2">
+                <Eye size={18} className="text-[var(--color-primary)]" />
                 <span>{locale === 'ar' ? 'معاينة ترويسة وهندسة المطبوعات للسند' : 'Voucher Layout Print Preview'}</span>
               </h3>
               <button 
                 onClick={() => setShowPreviewModal(false)}
-                className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
             
-            <div className="p-6 overflow-y-auto flex-1 max-h-[70vh] bg-[#0d1117]/30">
+            <div className="p-6 overflow-y-auto flex-1 max-h-[70vh] bg-[var(--bg-base)]/30">
               {renderVoucherDocument(false)}
             </div>
 
-            <div className="p-4 border-t border-[#30363d] flex justify-end gap-3 bg-[#0d1117] no-print">
+            <div className="p-4 border-t border-[var(--border-base)] flex justify-end gap-3 bg-[var(--bg-base)] no-print">
               <button
                 onClick={() => setShowPreviewModal(false)}
-                className="px-4 py-2 rounded-lg border border-[#30363d] text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-[var(--border-base)] text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
               >
                 {locale === 'ar' ? 'إغلاق المعاينة' : 'Close Preview'}
               </button>
@@ -681,7 +766,7 @@ export default function CashVouchers() {
                   logPrintAction('Print');
                   setTimeout(() => window.print(), 100);
                 }}
-                className="px-6 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer flex items-center gap-1"
+                className="px-6 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-sm font-semibold transition-all cursor-pointer flex items-center gap-1"
               >
                 <Printer size={16} />
                 <span>{locale === 'ar' ? 'طباعة المستند' : 'Print Document'}</span>

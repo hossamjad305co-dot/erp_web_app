@@ -26,10 +26,20 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
   const [linkedVoucher, setLinkedVoucher] = useState<any>(null);
   const [loadingVoucher, setLoadingVoucher] = useState(false);
   const [showVoucherModal, setShowVoucherModal] = useState(false);
+  const [relatedReturns, setRelatedReturns] = useState<any[]>([]);
+  const [relatedJvs, setRelatedJvs] = useState<any[]>([]);
+  const [relatedMovements, setRelatedMovements] = useState<any[]>([]);
+  const [relatedPrints, setRelatedPrints] = useState<any[]>([]);
+
+  const [selectedReturn, setSelectedReturn] = useState<any>(null);
+  const [showReturnModal, setShowReturnModal] = useState(false);
+  const [selectedJv, setSelectedJv] = useState<any>(null);
+  const [showJvModal, setShowJvModal] = useState(false);
 
   useEffect(() => {
     fetchInvoiceDetails();
     fetchSettings();
+    fetchRelations();
   }, [invoiceNo, type]);
 
   useEffect(() => {
@@ -50,6 +60,68 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
       if (res.ok) {
         const data = await res.json();
         setSettings(data.settings || {});
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const fetchRelations = async () => {
+    try {
+      // 1. Fetch Returns
+      const returnsRes = await fetch(`/api/invoices/returns?type=${type}`);
+      if (returnsRes.ok) {
+        const returnsData = await returnsRes.json();
+        const matches = (returnsData.returns || []).filter((r: any) => r.original_invoice_no === invoiceNo);
+        setRelatedReturns(matches);
+      }
+
+      // 2. Fetch Journal Entries
+      const jvsRes = await fetch(`/api/vouchers/jv?search=${invoiceNo}`);
+      if (jvsRes.ok) {
+        const jvsData = await jvsRes.json();
+        const matches = (jvsData.journalEntries || []).filter((j: any) => j.ref_no === invoiceNo);
+        setRelatedJvs(matches);
+      }
+
+      // 3. Fetch Inventory Movements
+      const movsRes = await fetch(`/api/products/movements?refNo=${invoiceNo}`);
+      if (movsRes.ok) {
+        const movsData = await movsRes.json();
+        setRelatedMovements(movsData.movements || []);
+      }
+
+      // 4. Fetch Print Logs
+      const printsRes = await fetch(`/api/print-log?docNo=${invoiceNo}`);
+      if (printsRes.ok) {
+        const printsData = await printsRes.json();
+        setRelatedPrints(printsData.printLogs || []);
+      }
+    } catch (err) {
+      console.error('Error fetching invoice relationship records:', err);
+    }
+  };
+
+  const viewReturnDetails = async (returnNo: string) => {
+    try {
+      const res = await fetch(`/api/invoices/returns?returnNo=${returnNo}&type=${type}`);
+      if (res.ok) {
+        const data = await res.json();
+        setSelectedReturn(data);
+        setShowReturnModal(true);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const viewJvDetails = async (jvId: number) => {
+    try {
+      const res = await fetch(`/api/vouchers/jv?id=${jvId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setSelectedJv(data.journalEntry);
+        setShowJvModal(true);
       }
     } catch (err) {
       console.error(err);
@@ -221,6 +293,178 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
                   <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">{locale === 'ar' ? 'حالة السداد' : 'Payment Status'}</span>
                   <div className="pt-0.5">
                     {getStatusBadge(invoice.payment_status || 'Unpaid')}
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Progress Bar */}
+              <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-2">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-semibold text-[var(--text-muted)]">{locale === 'ar' ? 'نسبة سداد الفاتورة' : 'Invoice Payment Progress'}</span>
+                  <span className="font-bold text-[var(--color-primary)]">
+                    {invoice.grand_total > 0 ? ((invoice.paid_amount / invoice.grand_total) * 100).toFixed(0) : 0}%
+                  </span>
+                </div>
+                <div className="w-full bg-[var(--bg-surface)] h-2 rounded-full overflow-hidden border border-[var(--border-base)]">
+                  <div 
+                    className="bg-[var(--color-primary)] h-full rounded-full transition-all duration-500" 
+                    style={{ width: `${invoice.grand_total > 0 ? Math.min(100, (invoice.paid_amount / invoice.grand_total) * 100) : 0}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[10px] text-[var(--text-muted)] font-mono">
+                  <span>{locale === 'ar' ? 'المدفوع:' : 'Paid:'} {invoice.paid_amount.toFixed(2)}</span>
+                  <span>{locale === 'ar' ? 'المتبقي:' : 'Remaining:'} {invoice.remaining_amount.toFixed(2)}</span>
+                </div>
+              </div>
+
+              {/* Enterprise Relationships & Timeline section */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[var(--border-base)]">
+                {/* Relationships Column */}
+                <div className="space-y-4">
+                  <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider border-b border-[var(--border-base)] pb-1">
+                    {locale === 'ar' ? 'مستندات المحاسبة والمخزون المرتبطة' : 'Linked Vouchers, JVs & Stock'}
+                  </h4>
+
+                  <div className="space-y-2">
+                    {/* Payments */}
+                    <div className="p-3 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] flex items-center justify-between text-xs">
+                      <div>
+                        <span className="text-[10px] text-[var(--text-muted)] block">{locale === 'ar' ? 'سند القبض / الصرف المرتبط' : 'Payment Voucher'}</span>
+                        <span className="font-mono font-semibold text-[var(--text-bright)]">
+                          {type === 'Sales' ? (invoice.linked_receipt_voucher_id || (locale === 'ar' ? 'غير متوفر' : 'Not linked')) : (invoice.linked_payment_voucher_id || (locale === 'ar' ? 'غير متوفر' : 'Not linked'))}
+                        </span>
+                      </div>
+                      {(type === 'Sales' ? invoice.linked_receipt_voucher_id : invoice.linked_payment_voucher_id) && (
+                        <button
+                          onClick={fetchLinkedVoucher}
+                          className="px-2 py-1 bg-[var(--color-primary-light)] text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 border border-[var(--border-base)] rounded text-[11px] font-semibold cursor-pointer"
+                        >
+                          {locale === 'ar' ? 'عرض السند' : 'Open'}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Returns */}
+                    <div className="p-3 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] flex items-center justify-between text-xs">
+                      <div>
+                        <span className="text-[10px] text-[var(--text-muted)] block">{locale === 'ar' ? 'مستندات المرتجعات المرتبطة' : 'Linked Return Vouchers'}</span>
+                        <span className="font-mono font-semibold text-[var(--text-bright)]">
+                          {relatedReturns.length > 0 ? relatedReturns.map(r => r.return_no).join(', ') : (locale === 'ar' ? 'لا يوجد مرتجعات' : 'No returns')}
+                        </span>
+                      </div>
+                      {relatedReturns.length > 0 && (
+                        <div className="flex gap-1.5">
+                          {relatedReturns.map(r => (
+                            <button
+                              key={r.return_no}
+                              onClick={() => viewReturnDetails(r.return_no)}
+                              className="px-2 py-1 bg-[var(--color-primary-light)] text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 border border-[var(--border-base)] rounded text-[11px] font-semibold cursor-pointer"
+                            >
+                              {r.return_no}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Journal Entries */}
+                    <div className="p-3 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] flex items-center justify-between text-xs">
+                      <div>
+                        <span className="text-[10px] text-[var(--text-muted)] block">{locale === 'ar' ? 'القيود اليومية المحاسبية' : 'Journal Entries (JVs)'}</span>
+                        <span className="font-mono font-semibold text-[var(--text-bright)]">
+                          {relatedJvs.length > 0 ? relatedJvs.map(j => `JV-${j.journal_id}`).join(', ') : (locale === 'ar' ? 'لا يوجد قيود يومية' : 'No JVs')}
+                        </span>
+                      </div>
+                      {relatedJvs.length > 0 && (
+                        <div className="flex gap-1.5">
+                          {relatedJvs.map(j => (
+                            <button
+                              key={j.journal_id}
+                              onClick={() => viewJvDetails(j.journal_id)}
+                              className="px-2 py-1 bg-[var(--color-primary-light)] text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 border border-[var(--border-base)] rounded text-[11px] font-semibold cursor-pointer"
+                            >
+                              JV-{j.journal_id}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Inventory Movements */}
+                    <div className="p-3 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] space-y-2 text-xs">
+                      <span className="text-[10px] text-[var(--text-muted)] block">{locale === 'ar' ? 'حركات المخزون والمستودع' : 'Inventory Movements'}</span>
+                      {relatedMovements.length > 0 ? (
+                        <div className="max-h-[120px] overflow-y-auto space-y-1 font-mono text-[10px] border-t border-[var(--border-base)] pt-1.5">
+                          {relatedMovements.map(m => (
+                            <div key={m.id} className="flex justify-between py-0.5 border-b border-[var(--border-base)]/50">
+                              <span className="text-[var(--text-bright)] font-semibold truncate max-w-[150px]">{m.name_ar}</span>
+                              <span className={m.quantity > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                                {m.quantity > 0 ? '+' : ''}{m.quantity}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="font-semibold text-[var(--text-muted)] italic text-[11px]">
+                          {locale === 'ar' ? 'لا يوجد حركات مخزون مسجلة' : 'No inventory movements logged'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Timeline Column */}
+                <div className="space-y-4">
+                  <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider border-b border-[var(--border-base)] pb-1">
+                    {locale === 'ar' ? 'سلسلة العمليات والخط الزمني' : 'Document Timeline History'}
+                  </h4>
+
+                  <div className="relative border-l border-[var(--border-base)] pl-4 ml-2 space-y-4 py-2 text-xs text-start">
+                    {/* Invoice Created */}
+                    <div className="relative">
+                      <div className="absolute -left-[21px] mt-1 w-2.5 h-2.5 rounded-full bg-[var(--color-primary)] border-2 border-[var(--bg-base)]" />
+                      <div className="font-semibold text-[var(--text-bright)]">{locale === 'ar' ? 'إنشاء الفاتورة وتثبيتها' : 'Invoice Created'}</div>
+                      <div className="text-[10px] text-[var(--text-muted)] font-mono">{invoice.created_at || invoice.invoice_date}</div>
+                    </div>
+
+                    {/* Payment Received */}
+                    {invoice.paid_amount > 0 && (
+                      <div className="relative">
+                        <div className="absolute -left-[21px] mt-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[var(--bg-base)]" />
+                        <div className="font-semibold text-[var(--text-bright)]">{locale === 'ar' ? 'سداد وقبض دفعة مالية' : 'Payment Logged'}</div>
+                        <div className="text-[10px] text-[var(--text-muted)] font-mono">{invoice.payment_date || (locale === 'ar' ? 'تاريخ السداد المرفق' : 'Attached payment date')}</div>
+                      </div>
+                    )}
+
+                    {/* Returns */}
+                    {relatedReturns.map(r => (
+                      <div key={r.return_no} className="relative">
+                        <div className="absolute -left-[21px] mt-1 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-[var(--bg-base)]" />
+                        <div className="font-semibold text-[var(--text-bright)]">
+                          {locale === 'ar' ? `معالجة مرتجع ${r.return_no}` : `Return Processed ${r.return_no}`}
+                        </div>
+                        <div className="text-[10px] text-[var(--text-muted)] font-mono">{r.return_date}</div>
+                      </div>
+                    ))}
+
+                    {/* Cancelled */}
+                    {invoice.payment_status === 'Cancelled' && (
+                      <div className="relative">
+                        <div className="absolute -left-[21px] mt-1 w-2.5 h-2.5 rounded-full bg-rose-500 border-2 border-[var(--bg-base)]" />
+                        <div className="font-semibold text-rose-400">{locale === 'ar' ? 'إلغاء الفاتورة بالكامل' : 'Document Cancelled'}</div>
+                      </div>
+                    )}
+
+                    {/* Prints logs */}
+                    {relatedPrints.map(p => (
+                      <div key={p.id} className="relative">
+                        <div className="absolute -left-[21px] mt-1 w-2.5 h-2.5 rounded-full bg-blue-400 border-2 border-[var(--bg-base)]" />
+                        <div className="font-semibold text-[var(--text-bright)]">
+                          {locale === 'ar' ? `تمت الطباعة بواسطة ${p.operator}` : `Printed by ${p.operator}`}
+                        </div>
+                        <div className="text-[10px] text-[var(--text-muted)] font-mono">{p.created_at}</div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -479,6 +723,131 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
         </div>
       )}
 
+      {/* Sub-modal for Linked Return display */}
+      {showReturnModal && selectedReturn && (
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-2xl w-full shadow-2xl animate-scaleIn">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h4 className="font-bold text-[var(--text-bright)]">
+                {locale === 'ar' ? 'سند مرتجع مبيعات/مشتريات' : 'Return Voucher Details'}
+              </h4>
+              <button onClick={() => setShowReturnModal(false)} className="text-[var(--text-muted)] text-xl">&times;</button>
+            </div>
+
+            <div className="p-6 bg-white text-black font-sans text-start text-xs space-y-6 max-h-[70vh] overflow-y-auto">
+              <div className="flex justify-between border-b pb-4">
+                <div>
+                  <h2 className="text-lg font-bold">{settings['Company Name Arabic'] || 'مرتجع مالي'}</h2>
+                  <p>{settings['Company Address Arabic'] || ''}</p>
+                </div>
+                <div className="text-end">
+                  <h3 className="text-sm font-bold text-gray-800 font-mono">{selectedReturn.returnInvoice.return_no}</h3>
+                  <p>{selectedReturn.returnInvoice.return_date}</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="text-center font-bold text-sm py-1 border-y uppercase bg-gray-50">
+                  {locale === 'ar' ? 'تفاصيل بنود المرتجع' : 'Return Line Items'}
+                </div>
+
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gray-100 border-b">
+                      <th className="p-2">#</th>
+                      <th className="p-2">{locale === 'ar' ? 'الصنف' : 'Product'}</th>
+                      <th className="p-2 text-center">{locale === 'ar' ? 'الكمية المرجعة' : 'Return Qty'}</th>
+                      <th className="p-2 text-end">{locale === 'ar' ? 'السعر' : 'Price'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(selectedReturn.items || []).map((item: any, idx: number) => (
+                      <tr key={idx} className="border-b">
+                        <td className="p-2">{idx + 1}</td>
+                        <td className="p-2">{locale === 'ar' ? item.name_ar : item.name_en}</td>
+                        <td className="p-2 text-center font-mono">{item.quantity}</td>
+                        <td className="p-2 text-end font-mono">{(item.unit_price || 0).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <div className="text-end font-bold text-sm">
+                  {locale === 'ar' ? 'قيمة التعويض الكلي:' : 'Total Refund:'} {selectedReturn.returnInvoice.grand_total.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-[var(--border-base)] flex justify-end bg-[var(--bg-base)]">
+              <button
+                onClick={() => setShowReturnModal(false)}
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
+              >
+                {locale === 'ar' ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sub-modal for JV Details display */}
+      {showJvModal && selectedJv && (
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-2xl w-full shadow-2xl animate-scaleIn">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h4 className="font-bold text-[var(--text-bright)]">
+                {locale === 'ar' ? 'القيد المحاسبي المولد' : 'Accounting Journal Entry'}
+              </h4>
+              <button onClick={() => setShowJvModal(false)} className="text-[var(--text-muted)] text-xl">&times;</button>
+            </div>
+
+            <div className="p-6 bg-white text-black font-sans text-start text-xs space-y-6 max-h-[70vh] overflow-y-auto">
+              <div className="flex justify-between border-b pb-4">
+                <div>
+                  <h2 className="text-lg font-bold">{locale === 'ar' ? 'قيد محاسبي آلي' : 'Auto Journal Entry'}</h2>
+                  <p>{selectedJv.description}</p>
+                </div>
+                <div className="text-end font-mono">
+                  <h3 className="text-sm font-bold text-gray-800">JV-{selectedJv.journal_id}</h3>
+                  <p>{selectedJv.entry_date.split(' ')[0]}</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gray-100 border-b">
+                      <th className="p-2">{locale === 'ar' ? 'كود الحساب' : 'Account'}</th>
+                      <th className="p-2">{locale === 'ar' ? 'اسم الحساب' : 'Account Name'}</th>
+                      <th className="p-2 text-end">{locale === 'ar' ? 'مدين' : 'Debit'}</th>
+                      <th className="p-2 text-end">{locale === 'ar' ? 'دائن' : 'Credit'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(selectedJv.lines || []).map((line: any, idx: number) => (
+                      <tr key={idx} className="border-b font-mono">
+                        <td className="p-2">{line.account_code}</td>
+                        <td className="p-2 font-sans">{locale === 'ar' ? line.name_ar : line.name_en}</td>
+                        <td className="p-2 text-end text-emerald-600">{line.debit > 0 ? line.debit.toFixed(2) : '-'}</td>
+                        <td className="p-2 text-end text-rose-600">{line.credit > 0 ? line.credit.toFixed(2) : '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-[var(--border-base)] flex justify-end bg-[var(--bg-base)]">
+              <button
+                onClick={() => setShowJvModal(false)}
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
+              >
+                {locale === 'ar' ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
