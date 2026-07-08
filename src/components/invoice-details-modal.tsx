@@ -153,18 +153,18 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
       }}
       className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print"
     >
-      <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
 
         {/* Header */}
-        <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-          <h3 className="text-md font-bold text-[#f0f6fc] flex items-center gap-2">
-            <FileText size={18} className="text-teal-400" />
+        <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+          <h3 className="text-md font-bold text-[var(--text-bright)] flex items-center gap-2">
+            <FileText size={18} className="text-[var(--color-primary)]" />
             <span>{type === 'Sales' ? (locale === 'ar' ? 'تفاصيل فاتورة المبيعات' : 'Sales Invoice Details') : (locale === 'ar' ? 'تفاصيل فاتورة المشتريات' : 'Purchase Invoice Details')}</span>
-            <span className="font-mono text-sm text-[#8b949e]">({invoiceNo})</span>
+            <span className="font-mono text-sm text-[var(--text-muted)]">({invoiceNo})</span>
           </h3>
           <button
             onClick={onClose}
-            className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer focus:outline-none"
+            className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer focus:outline-none"
           >
             <X size={20} />
           </button>
@@ -173,52 +173,52 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-1 max-h-[75vh] space-y-6 text-start">
           {loading ? (
-            <div className="py-20 flex flex-col items-center justify-center gap-3 text-[#8b949e]">
-              <Loader2 size={32} className="animate-spin text-teal-400" />
+            <div className="py-20 flex flex-col items-center justify-center gap-3 text-[var(--text-muted)]">
+              <Loader2 size={32} className="animate-spin text-[var(--color-primary)]" />
               <span>{locale === 'ar' ? 'جاري تحميل التفاصيل...' : 'Loading invoice details...'}</span>
             </div>
           ) : error ? (
             <div className="p-6 text-center text-red-400 space-y-2">
               <ShieldAlert size={48} className="mx-auto text-red-500/80 mb-2" />
               <p className="font-semibold text-lg">{error}</p>
-              <button onClick={fetchInvoiceDetails} className="px-4 py-2 bg-[#30363d] hover:bg-[#21262d] rounded-lg text-xs text-[#f0f6fc] transition-all">
+              <button onClick={fetchInvoiceDetails} className="px-4 py-2 bg-[#30363d] hover:bg-[var(--bg-hover)] rounded-lg text-xs text-[var(--text-bright)] transition-all">
                 {locale === 'ar' ? 'إعادة المحاولة' : 'Retry'}
               </button>
             </div>
           ) : !invoice ? (
-            <div className="p-12 text-center text-[#8b949e]">
+            <div className="p-12 text-center text-[var(--text-muted)]">
               {locale === 'ar' ? 'لم يتم العثور على الفاتورة.' : 'Invoice not found.'}
             </div>
           ) : (
             <>
               {/* Document Overview Header Cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="p-4 bg-[#0d1117] rounded-xl border border-[#30363d] space-y-1">
-                  <span className="text-[10px] font-bold text-[#8b949e] uppercase block">{locale === 'ar' ? 'تاريخ الفاتورة' : 'Invoice Date'}</span>
-                  <div className="text-sm font-semibold text-[#f0f6fc] flex items-center gap-1.5">
-                    <Calendar size={14} className="text-[#8b949e]" />
+                <div className="p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] space-y-1">
+                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">{locale === 'ar' ? 'تاريخ الفاتورة' : 'Invoice Date'}</span>
+                  <div className="text-sm font-semibold text-[var(--text-bright)] flex items-center gap-1.5">
+                    <Calendar size={14} className="text-[var(--text-muted)]" />
                     <span>{invoice.invoice_date.split(' ')[0]}</span>
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#0d1117] rounded-xl border border-[#30363d] space-y-1">
-                  <span className="text-[10px] font-bold text-[#8b949e] uppercase block">{type === 'Sales' ? (locale === 'ar' ? 'العميل' : 'Customer') : (locale === 'ar' ? 'المورد' : 'Supplier')}</span>
-                  <div className="text-sm font-semibold text-[#f0f6fc] flex items-center gap-1.5">
-                    <User size={14} className="text-[#8b949e]" />
+                <div className="p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] space-y-1">
+                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">{type === 'Sales' ? (locale === 'ar' ? 'العميل' : 'Customer') : (locale === 'ar' ? 'المورد' : 'Supplier')}</span>
+                  <div className="text-sm font-semibold text-[var(--text-bright)] flex items-center gap-1.5">
+                    <User size={14} className="text-[var(--text-muted)]" />
                     <span className="truncate">{type === 'Sales' ? invoice.customer_name : invoice.supplier_name}</span>
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#0d1117] rounded-xl border border-[#30363d] space-y-1">
-                  <span className="text-[10px] font-bold text-[#8b949e] uppercase block">{locale === 'ar' ? 'طريقة الدفع' : 'Payment Type'}</span>
-                  <div className="text-sm font-semibold text-[#f0f6fc] flex items-center gap-1.5">
-                    <Wallet size={14} className="text-[#8b949e]" />
+                <div className="p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] space-y-1">
+                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">{locale === 'ar' ? 'طريقة الدفع' : 'Payment Type'}</span>
+                  <div className="text-sm font-semibold text-[var(--text-bright)] flex items-center gap-1.5">
+                    <Wallet size={14} className="text-[var(--text-muted)]" />
                     <span>{getPaymentTypeLabel(invoice.payment_type)}</span>
                   </div>
                 </div>
 
-                <div className="p-4 bg-[#0d1117] rounded-xl border border-[#30363d] space-y-1">
-                  <span className="text-[10px] font-bold text-[#8b949e] uppercase block">{locale === 'ar' ? 'حالة السداد' : 'Payment Status'}</span>
+                <div className="p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] space-y-1">
+                  <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase block">{locale === 'ar' ? 'حالة السداد' : 'Payment Status'}</span>
                   <div className="pt-0.5">
                     {getStatusBadge(invoice.payment_status || 'Unpaid')}
                   </div>
@@ -227,10 +227,10 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
 
               {/* Items Table */}
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-[#8b949e] uppercase">{locale === 'ar' ? 'بنود الفاتورة' : 'Invoice Items'}</h4>
-                <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+                <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase">{locale === 'ar' ? 'بنود الفاتورة' : 'Invoice Items'}</h4>
+                <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
                   <table className="w-full text-xs text-start">
-                    <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+                    <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                       <tr>
                         <th className="py-2 px-3 text-start w-12">#</th>
                         <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم الصنف' : 'Product Name'}</th>
@@ -240,17 +240,17 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
                         <th className="py-2 px-3 text-end w-32">{locale === 'ar' ? 'الإجمالي' : 'Subtotal'}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#21262d]">
+                    <tbody className="divide-y divide-[var(--border-base)]">
                       {items.map((item, idx) => (
-                        <tr key={idx} className="hover:bg-[#161b22]/30 transition-all font-mono">
-                          <td className="p-3 text-start text-[#8b949e]">{idx + 1}</td>
-                          <td className="p-3 text-start font-sans text-sm text-[#f0f6fc] font-medium">
+                        <tr key={idx} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono">
+                          <td className="p-3 text-start text-[var(--text-muted)]">{idx + 1}</td>
+                          <td className="p-3 text-start font-sans text-sm text-[var(--text-bright)] font-medium">
                             {locale === 'ar' ? item.name_ar : item.name_en}
                           </td>
-                          <td className="p-3 text-center text-[#f0f6fc]">{item.quantity}</td>
-                          <td className="p-3 text-center text-[#8b949e] font-sans">{item.unit_used}</td>
-                          <td className="p-3 text-end text-[#f0f6fc]">{item.unit_price.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</td>
-                          <td className="p-3 text-end font-bold text-[#f0f6fc]">{(item.quantity * item.unit_price).toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</td>
+                          <td className="p-3 text-center text-[var(--text-bright)]">{item.quantity}</td>
+                          <td className="p-3 text-center text-[var(--text-muted)] font-sans">{item.unit_used}</td>
+                          <td className="p-3 text-end text-[var(--text-bright)]">{item.unit_price.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</td>
+                          <td className="p-3 text-end font-bold text-[var(--text-bright)]">{(item.quantity * item.unit_price).toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -259,20 +259,20 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
               </div>
 
               {/* Summary and payment details */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[#30363d]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[var(--border-base)]">
 
                 {/* Related Voucher Links */}
                 <div className="space-y-4">
-                  <h4 className="text-xs font-bold text-[#8b949e] uppercase">{locale === 'ar' ? 'المستندات المحاسبية المرتبطة' : 'Linked Records'}</h4>
+                  <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase">{locale === 'ar' ? 'المستندات المحاسبية المرتبطة' : 'Linked Records'}</h4>
 
                   {/* Linked Voucher card */}
                   {(type === 'Sales' ? invoice.linked_receipt_voucher_id : invoice.linked_payment_voucher_id) ? (
-                    <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117] flex items-center justify-between">
+                    <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] flex items-center justify-between">
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-teal-400 uppercase block">
+                        <span className="text-[10px] font-bold text-[var(--color-primary)] uppercase block">
                           {type === 'Sales' ? (locale === 'ar' ? 'سند القبض التلقائي' : 'Auto Receipt Voucher') : (locale === 'ar' ? 'سند الصرف التلقائي' : 'Auto Payment Voucher')}
                         </span>
-                        <span className="font-mono text-sm font-semibold text-[#f0f6fc]">
+                        <span className="font-mono text-sm font-semibold text-[var(--text-bright)]">
                           {type === 'Sales' ? invoice.linked_receipt_voucher_id : invoice.linked_payment_voucher_id}
                         </span>
                       </div>
@@ -280,7 +280,7 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
                         <button
                           onClick={fetchLinkedVoucher}
                           disabled={loadingVoucher}
-                          className="px-3 py-1.5 rounded-lg border border-[#30363d] hover:bg-[#21262d] text-xs text-teal-400 font-semibold cursor-pointer transition-all flex items-center gap-1 disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg border border-[var(--border-base)] hover:bg-[var(--bg-hover)] text-xs text-[var(--color-primary)] font-semibold cursor-pointer transition-all flex items-center gap-1 disabled:opacity-50"
                         >
                           <Eye size={12} />
                           <span>{locale === 'ar' ? 'فتح السند' : 'Open Voucher'}</span>
@@ -288,26 +288,26 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
                       </div>
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl border border-dashed border-[#30363d] text-center text-xs text-[#8b949e] italic">
+                    <div className="p-4 rounded-xl border border-dashed border-[var(--border-base)] text-center text-xs text-[var(--text-muted)] italic">
                       {locale === 'ar' ? 'لا يوجد سند قبض أو صرف مرتبط (فاتورة غير مدفوعة)' : 'No payment vouchers linked (Unpaid invoice)'}
                     </div>
                   )}
 
                   {/* Payment Info Card */}
                   {invoice.paid_amount > 0 && (
-                    <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117]/50 space-y-2 text-xs">
+                    <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)]/50 space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-[#8b949e]">{locale === 'ar' ? 'حساب الدفع:' : 'Payment Account:'}</span>
-                        <span className="font-semibold text-[#f0f6fc]">{invoice.payment_account === '1001' ? (locale === 'ar' ? 'الصندوق / Cashbox' : 'Cashbox') : (invoice.payment_account === '1002' ? (locale === 'ar' ? 'البنك / Bank' : 'Bank') : invoice.payment_account)}</span>
+                        <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'حساب الدفع:' : 'Payment Account:'}</span>
+                        <span className="font-semibold text-[var(--text-bright)]">{invoice.payment_account === '1001' ? (locale === 'ar' ? 'الصندوق / Cashbox' : 'Cashbox') : (invoice.payment_account === '1002' ? (locale === 'ar' ? 'البنك / Bank' : 'Bank') : invoice.payment_account)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#8b949e]">{locale === 'ar' ? 'تاريخ الدفع:' : 'Payment Date:'}</span>
-                        <span className="font-semibold text-[#f0f6fc]">{invoice.payment_date ? invoice.payment_date.split(' ')[0] : '-'}</span>
+                        <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'تاريخ الدفع:' : 'Payment Date:'}</span>
+                        <span className="font-semibold text-[var(--text-bright)]">{invoice.payment_date ? invoice.payment_date.split(' ')[0] : '-'}</span>
                       </div>
                       {invoice.payment_notes && (
-                        <div className="border-t border-[#30363d] pt-2 mt-2">
-                          <span className="text-[#8b949e] block mb-1">{locale === 'ar' ? 'ملاحظات الدفع:' : 'Payment Notes:'}</span>
-                          <p className="text-[#f0f6fc] italic font-sans">{invoice.payment_notes}</p>
+                        <div className="border-t border-[var(--border-base)] pt-2 mt-2">
+                          <span className="text-[var(--text-muted)] block mb-1">{locale === 'ar' ? 'ملاحظات الدفع:' : 'Payment Notes:'}</span>
+                          <p className="text-[var(--text-bright)] italic font-sans">{invoice.payment_notes}</p>
                         </div>
                       )}
                     </div>
@@ -316,27 +316,27 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
 
                 {/* Pricing summary */}
                 <div className="space-y-2 font-mono text-end max-w-sm ml-auto w-full text-sm">
-                  <div className="flex justify-between text-[#8b949e]">
+                  <div className="flex justify-between text-[var(--text-muted)]">
                     <span>{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
                     <span>{invoice.subtotal.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</span>
                   </div>
                   {invoice.discount > 0 && (
-                    <div className="flex justify-between text-[#8b949e]">
+                    <div className="flex justify-between text-[var(--text-muted)]">
                       <span>{locale === 'ar' ? 'الخصم:' : 'Discount:'}</span>
                       <span>-{invoice.discount.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-[#8b949e]">
+                  <div className="flex justify-between text-[var(--text-muted)]">
                     <span>{locale === 'ar' ? `الضريبة (${(invoice.tax_rate*100).toFixed(0)}%):` : `VAT (${(invoice.tax_rate*100).toFixed(0)}%):`}</span>
                     <span>{invoice.tax.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</span>
                   </div>
 
-                  <div className="flex justify-between text-lg font-bold text-[#f0f6fc] border-t border-[#30363d] pt-2">
+                  <div className="flex justify-between text-lg font-bold text-[var(--text-bright)] border-t border-[var(--border-base)] pt-2">
                     <span>{locale === 'ar' ? 'الإجمالي النهائي:' : 'Grand Total:'}</span>
                     <span>{invoice.grand_total.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</span>
                   </div>
 
-                  <div className="flex justify-between text-emerald-400 font-semibold border-t border-dashed border-[#30363d] pt-2">
+                  <div className="flex justify-between text-emerald-400 font-semibold border-t border-dashed border-[var(--border-base)] pt-2">
                     <span>{locale === 'ar' ? 'المبلغ المدفوع:' : 'Paid Amount:'}</span>
                     <span>{invoice.paid_amount.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</span>
                   </div>
@@ -349,22 +349,22 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
               </div>
 
               {/* Rebrand Ownership & Development Print Footer */}
-              <div className="border-t border-dashed border-[#30363d] pt-4 mt-6 text-center text-xs space-y-1 font-sans text-[#8b949e]">
-                <p className="font-bold text-[#f0f6fc]">{locale === 'ar' ? 'نظام البركة المحاسبي' : 'Al-Barakah Accounting System'}</p>
+              <div className="border-t border-dashed border-[var(--border-base)] pt-4 mt-6 text-center text-xs space-y-1 font-sans text-[var(--text-muted)]">
+                <p className="font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'نظام البركة المحاسبي' : 'Al-Barakah Accounting System'}</p>
                 <p className="text-[10px]">{locale === 'ar' ? 'تم تطوير النظام بواسطة' : 'System developed by'}</p>
-                <p className="text-[10px] font-bold text-[#f0f6fc]">{locale === 'ar' ? 'شركة الرزاق الاستثمارية' : 'Al-Razzaq Investment Company'}</p>
+                <p className="text-[10px] font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'شركة الرزاق الاستثمارية' : 'Al-Razzaq Investment Company'}</p>
               </div>
             </>
           )}
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 border-t border-[#30363d] flex justify-between bg-[#0d1117] no-print">
+        <div className="p-4 border-t border-[var(--border-base)] flex justify-between bg-[var(--bg-base)] no-print">
           <div>
             {onEdit && invoice && (
               <button
                 onClick={() => onEdit(invoiceNo, type)}
-                className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-sm font-semibold transition-all cursor-pointer"
               >
                 {locale === 'ar' ? 'تعديل الفاتورة' : 'Edit Invoice'}
               </button>
@@ -373,14 +373,14 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
           <div className="flex gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-[#30363d] text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-[var(--border-base)] text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
             >
               {locale === 'ar' ? 'إغلاق' : 'Close'}
             </button>
             {invoice && (
               <button
                 onClick={() => window.print()}
-                className="px-4 py-2 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-sm text-[#f0f6fc] font-semibold transition-all cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-hover)] text-sm text-[var(--text-bright)] font-semibold transition-all cursor-pointer flex items-center gap-1.5"
               >
                 <Printer size={16} />
                 <span>{locale === 'ar' ? 'طباعة الفاتورة' : 'Print Invoice'}</span>
@@ -393,12 +393,12 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
       {/* Sub-modal for Linked Voucher details display */}
       {showVoucherModal && linkedVoucher && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full shadow-2xl animate-scaleIn">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h4 className="font-bold text-[#f0f6fc]">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-lg w-full shadow-2xl animate-scaleIn">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h4 className="font-bold text-[var(--text-bright)]">
                 {type === 'Sales' ? (locale === 'ar' ? 'سند القبض' : 'Receipt Voucher') : (locale === 'ar' ? 'سند الصرف' : 'Payment Voucher')}
               </h4>
-              <button onClick={() => setShowVoucherModal(false)} className="text-[#8b949e] text-xl">&times;</button>
+              <button onClick={() => setShowVoucherModal(false)} className="text-[var(--text-muted)] text-xl">&times;</button>
             </div>
 
             {/* Voucher Print Layout */}
@@ -460,16 +460,16 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
               )}
             </div>
 
-            <div className="p-4 border-t border-[#30363d] flex justify-end gap-3 bg-[#0d1117]">
+            <div className="p-4 border-t border-[var(--border-base)] flex justify-end gap-3 bg-[var(--bg-base)]">
               <button
                 onClick={() => setShowVoucherModal(false)}
-                className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer"
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
               >
                 {locale === 'ar' ? 'إغلاق' : 'Close'}
               </button>
               <button
                 onClick={handlePrintVoucher}
-                className="px-4 py-2 bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer flex items-center gap-1.5"
+                className="px-4 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-sm font-semibold transition-all cursor-pointer flex items-center gap-1.5"
               >
                 <Printer size={14} />
                 <span>{locale === 'ar' ? 'طباعة السند' : 'Print'}</span>

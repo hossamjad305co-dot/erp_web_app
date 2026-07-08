@@ -92,6 +92,11 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
   const [items, setItems] = useState<InvoiceItem[]>([
     { productId: 0, quantity: 1, unitPrice: 0, unitUsed: '', code: '', name: '' }
   ]);
+  const [partnerSearch, setPartnerSearch] = useState('');
+  const [productQuery, setProductQuery] = useState('');
+  const [selectedSearchIdx, setSelectedSearchIdx] = useState(0);
+  const [density, setDensity] = useState<'comfortable' | 'compact' | 'ultra-compact'>('comfortable');
+  const [submitted, setSubmitted] = useState(false);
   
   // Attachments State
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -414,6 +419,36 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     }
   };
 
+  const filteredPartners = partners.filter(p => 
+    p.name.toLowerCase().includes(partnerSearch.toLowerCase()) || 
+    p.code.toLowerCase().includes(partnerSearch.toLowerCase())
+  );
+
+  const filteredSearchProducts = productQuery.trim() === '' ? [] : products.filter(p => 
+    p.name_ar.toLowerCase().includes(productQuery.toLowerCase()) || 
+    p.name_en.toLowerCase().includes(productQuery.toLowerCase()) || 
+    p.code.toLowerCase().includes(productQuery.toLowerCase()) || 
+    (p.barcode && p.barcode.includes(productQuery))
+  ).slice(0, 10);
+
+  const addSearchedProduct = (prod: Product) => {
+    const newItem: InvoiceItem = {
+      productId: prod.id,
+      quantity: 1,
+      unitPrice: Number((invoiceType === 'Sales' ? prod.retail_price : prod.purchase_price / exchangeRate).toFixed(2)),
+      unitUsed: invoiceType === 'Sales' ? prod.sales_unit : prod.purchase_unit,
+      code: prod.code,
+      name: locale === 'ar' ? prod.name_ar : prod.name_en
+    };
+    
+    if (items.length === 1 && items[0].productId === 0) {
+      setItems([newItem]);
+    } else {
+      setItems([...items, newItem]);
+    }
+    setProductQuery('');
+  };
+
   // Computations
   const subtotal = items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
   const discountVal = Number(discount) || 0;
@@ -426,6 +461,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     if (loading) return;
     setError('');
     setSuccess('');
+    setSubmitted(true);
 
     const validItems = items.filter(i => i.productId !== 0);
     if (validItems.length === 0) {
@@ -770,7 +806,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
 
   if (loading && isEditMode && !invoiceLoaded) {
     return (
-      <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22]">
+      <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)]">
         <InvoiceSkeleton />
       </div>
     );
@@ -778,29 +814,29 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
 
   return (
     <>
-      <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start no-print">
+      <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start no-print">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#30363d] pb-4">
+        <div className="flex items-center justify-between border-b border-[var(--border-base)] pb-4">
           <div>
-            <h2 className="text-xl font-bold text-[#f0f6fc]">
+            <h2 className="text-xl font-bold text-[var(--text-bright)]">
               {isEditMode 
                 ? (invoiceType === 'Sales' ? (locale === 'ar' ? 'تعديل فاتورة مبيعات' : 'Edit Sales Invoice') : (locale === 'ar' ? 'تعديل فاتورة مشتريات' : 'Edit Purchase Invoice'))
                 : (invoiceType === 'Sales' ? t('salesInvoices') : t('purchaseInvoices'))
               }
             </h2>
-            <p className="text-xs text-[#8b949e] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1">
               {locale === 'ar' ? 'إصدار الفواتير وترحيل الحركات المخزنية والقيود تلقائياً' : 'Issue operational billing vouchers with automatic stock and ledger logs'}
             </p>
           </div>
 
           {/* Toggle Invoice Type (only enabled in new mode) */}
           {!isEditMode && (
-            <div className="flex rounded-lg border border-[#30363d] p-0.5 bg-[#0d1117]">
+            <div className="flex rounded-lg border border-[var(--border-base)] p-0.5 bg-[var(--bg-base)]">
               <button
                 type="button"
                 onClick={() => setInvoiceType('Sales')}
                 className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${
-                  invoiceType === 'Sales' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+                  invoiceType === 'Sales' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
                 }`}
               >
                 {locale === 'ar' ? 'فاتورة مبيعات' : 'Sales Invoice'}
@@ -809,7 +845,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 type="button"
                 onClick={() => setInvoiceType('Purchase')}
                 className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${
-                  invoiceType === 'Purchase' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+                  invoiceType === 'Purchase' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
                 }`}
               >
                 {locale === 'ar' ? 'فاتورة مشتريات' : 'Purchase Invoice'}
@@ -833,10 +869,11 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
         )}
 
         {/* Main Form fields */}
-        <form onSubmit={(e) => handlePostInvoice(e)} className="space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[#0d1117] p-4 rounded-xl border border-[#30363d]">
+        <form onSubmit={(e) => handlePostInvoice(e)} className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
+          <div className="lg:col-span-2 space-y-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[var(--bg-base)] p-4 rounded-xl border border-[var(--border-base)]">
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'رقم الفاتورة' : 'Invoice Number'} <span className="text-rose-500">*</span>
               </label>
               <input
@@ -845,12 +882,15 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 readOnly={isEditMode}
                 value={invoiceNo}
                 onChange={(e) => setInvoiceNo(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono disabled:opacity-70"
+                className={`w-full px-3 py-1.5 border rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono disabled:opacity-70 ${submitted && !invoiceNo ? 'border-red-500 focus:ring-1 focus:ring-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-surface)]'}`}
               />
+              {submitted && !invoiceNo && (
+                <span className="text-red-500 text-[10px] block mt-1">{locale === 'ar' ? 'يرجى إدخال رقم الفاتورة' : 'This field is required'}</span>
+              )}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'التاريخ' : 'Date'} <span className="text-rose-500">*</span>
               </label>
               <input
@@ -858,37 +898,49 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 required
                 value={invoiceDate}
                 onChange={(e) => setInvoiceDate(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {invoiceType === 'Sales' ? (locale === 'ar' ? 'العميل' : 'Customer') : (locale === 'ar' ? 'المورد' : 'Supplier')} <span className="text-rose-500">*</span>
               </label>
-              <select
-                required
-                value={partnerId}
-                onChange={(e) => setPartnerId(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
-              >
-                <option value="">{locale === 'ar' ? '-- اختر الحساب --' : '-- Choose Account --'}</option>
-                {partners.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} - {p.name}
-                  </option>
-                ))}
-              </select>
+              <div className="space-y-1.5">
+                <input 
+                  type="text" 
+                  placeholder={locale === 'ar' ? '🔍 ابحث باسم أو كود الشريك...' : '🔍 Search partner name or code...'}
+                  value={partnerSearch}
+                  onChange={(e) => setPartnerSearch(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] font-sans"
+                />
+                <select
+                  required
+                  value={partnerId}
+                  onChange={(e) => setPartnerId(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer"
+                >
+                  <option value="">{locale === 'ar' ? '-- اختر الحساب --' : '-- Choose Account --'}</option>
+                  {filteredPartners.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.code} - {p.name}
+                    </option>
+                  ))}
+                </select>
+                {submitted && !partnerId && (
+                  <span className="text-red-500 text-[10px] block mt-1">{locale === 'ar' ? 'يرجى اختيار الحساب المقابل للفاتورة' : 'This field is required'}</span>
+                )}
+              </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'طريقة الدفع' : 'Payment Type'}
               </label>
               <select
                 value={paymentType}
                 onChange={(e) => setPaymentType(e.target.value as any)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
               >
                 <option value="Cash">{locale === 'ar' ? 'نقداً / Cash' : 'Cash'}</option>
                 <option value="Credit">{locale === 'ar' ? 'آجل / Credit' : 'Credit'}</option>
@@ -899,15 +951,15 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
           </div>
 
           {/* Currency selection row */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[#0d1117] p-4 rounded-xl border border-[#30363d]">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[var(--bg-base)] p-4 rounded-xl border border-[var(--border-base)]">
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'عملة الفاتورة' : 'Invoice Currency'}
               </label>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer font-mono"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer font-mono"
               >
                 <option value="ILS">ILS / شيكل ₪</option>
                 <option value="USD">USD / دولار $</option>
@@ -915,7 +967,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'سعر الصرف للشيكل' : 'Exchange Rate'}
               </label>
               <input
@@ -925,19 +977,19 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 disabled={currency === 'ILS'}
                 value={exchangeRate}
                 onChange={(e) => setExchangeRate(Number(e.target.value) || 1.0)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed font-mono"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed font-mono"
               />
             </div>
             
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'الضريبة المضافة' : 'VAT Rate'}
               </label>
               <select
                 value={taxRate}
                 disabled={!checkPermission('Sales_Tax', 'edit')}
                 onChange={(e) => setTaxRate(Number(e.target.value))}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <option value="0.16">
                   {locale === 'ar' ? 'الضريبة القياسية 16%' : 'Palestine Standard 16%'}
@@ -956,7 +1008,85 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
             </div>
           </div>
 
-          {/* Barcode Scanner Section */}
+          {/* Quick Product Search Bar */}
+          <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] space-y-2 no-print">
+            <div className="flex justify-between items-center">
+              <label className="block text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider">
+                {locale === 'ar' ? 'إضافة سريعة للصنف (F2 للتركيز)' : 'Quick Item Add (F2 to Focus)'}
+              </label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDensity('comfortable')}
+                  className={`px-2 py-0.5 text-[10px] rounded border ${density === 'comfortable' ? 'bg-[var(--color-primary)] text-[var(--bg-base)] border-[var(--color-primary)] font-bold' : 'border-[var(--border-base)] text-[var(--text-muted)]'}`}
+                >
+                  {locale === 'ar' ? 'مريح' : 'Cozy'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDensity('compact')}
+                  className={`px-2 py-0.5 text-[10px] rounded border ${density === 'compact' ? 'bg-[var(--color-primary)] text-[var(--bg-base)] border-[var(--color-primary)] font-bold' : 'border-[var(--border-base)] text-[var(--text-muted)]'}`}
+                >
+                  {locale === 'ar' ? 'مدمج' : 'Compact'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDensity('ultra-compact')}
+                  className={`px-2 py-0.5 text-[10px] rounded border ${density === 'ultra-compact' ? 'bg-[var(--color-primary)] text-[var(--bg-base)] border-[var(--color-primary)] font-bold' : 'border-[var(--border-base)] text-[var(--text-muted)]'}`}
+                >
+                  {locale === 'ar' ? 'دقيق جداً' : 'Ultra-Compact'}
+                </button>
+              </div>
+            </div>
+            <div className="relative">
+              <input
+                id="quick-product-search"
+                type="text"
+                placeholder={locale === 'ar' ? 'ابحث بالاسم، الكود، أو الباركود ثم اضغط Enter للإضافة...' : 'Search product name, code, or barcode, then press Enter...'}
+                value={productQuery}
+                onChange={(e) => {
+                  setProductQuery(e.target.value);
+                  setSelectedSearchIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setSelectedSearchIdx(prev => Math.min(prev + 1, filteredSearchProducts.length - 1));
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setSelectedSearchIdx(prev => Math.max(prev - 1, 0));
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (filteredSearchProducts[selectedSearchIdx]) {
+                      addSearchedProduct(filteredSearchProducts[selectedSearchIdx]);
+                    }
+                  }
+                }}
+                className="w-full px-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+              />
+              {filteredSearchProducts.length > 0 && (
+                <div className="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-lg shadow-2xl z-50 divide-y divide-[var(--border-base)]">
+                  {filteredSearchProducts.map((p, idx) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => addSearchedProduct(p)}
+                      className={`w-full text-start px-4 py-2 text-xs flex justify-between items-center transition-all cursor-pointer ${
+                        idx === selectedSearchIdx ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)] font-bold' : 'text-[var(--text-base)] hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
+                      <div className="text-start">
+                        <span className="block font-bold">{p.code} - {locale === 'ar' ? p.name_ar : p.name_en}</span>
+                        <span className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? 'الكمية: ' : 'Stock: '}{p.current_stock} {p.sales_unit}</span>
+                      </div>
+                      <span className="font-mono text-[var(--color-primary)] font-semibold">{invoiceType === 'Sales' ? p.retail_price.toFixed(2) : p.purchase_price.toFixed(2)} ILS</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
           {!isEditMode && (
             <div className="no-print">
               <BarcodeScanner onScan={handleBarcodeScan} />
@@ -964,111 +1094,125 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
           )}
 
           {/* Itemised lines table */}
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
-            <table className="w-full text-sm">
-              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
-                <tr>
-                  <th className="py-2 px-3 text-start w-1/3">{locale === 'ar' ? 'البند / المنتج' : 'Product Item'}</th>
-                  <th className="py-2 px-3 text-start w-20">{locale === 'ar' ? 'الكمية' : 'Qty'}</th>
-                  <th className="py-2 px-3 text-start w-24">{locale === 'ar' ? 'الوحدة' : 'Unit'}</th>
-                  <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'سعر الوحدة' : 'Unit Price'}</th>
-                  <th className="py-2 px-3 text-start w-32">{locale === 'ar' ? 'المجموع' : 'Subtotal'}</th>
-                  <th className="py-2 px-3 text-center w-12">&nbsp;</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#21262d]">
-                {items.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-[#161b22]/30 transition-all">
-                    <td className="p-2">
-                      <select
-                        value={item.productId}
-                        required
-                        onChange={(e) => handleProductSelect(idx, Number(e.target.value))}
-                        className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
-                      >
-                        <option value="">{locale === 'ar' ? '-- اختر الصنف --' : '-- Select Product --'}</option>
-                        {products.map(p => (
-                          <option key={p.id} value={p.id}>
-                            {p.code} - {locale === 'ar' ? p.name_ar : p.name_en}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="p-2">
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0.1"
-                        required
-                        value={item.quantity}
-                        onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
-                        className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none text-right font-mono"
-                      />
-                    </td>
-                    <td className="p-2">
-                      {(() => {
-                        const prod = products.find(p => p.id === item.productId);
-                        if (prod && prod.conversion_factor && prod.conversion_factor > 1) {
-                          const secondaryUnit = invoiceType === 'Sales' ? prod.sales_unit : prod.purchase_unit;
-                          return (
-                            <select
-                              value={item.unitUsed}
-                              onChange={(e) => handleUnitChange(idx, e.target.value)}
-                              className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none cursor-pointer"
-                            >
-                              <option value={prod.base_unit}>{prod.base_unit}</option>
-                              {secondaryUnit !== prod.base_unit && (
-                                <option value={secondaryUnit}>{secondaryUnit}</option>
-                              )}
-                            </select>
-                          );
-                        }
-                        return (
-                          <input
-                            type="text"
-                            readOnly
-                            value={item.unitUsed}
-                            placeholder="UoM"
-                            className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#8b949e] focus:outline-none text-center bg-opacity-30"
-                          />
-                        );
-                      })()}
-                    </td>
-                    <td className="p-2">
-                      <input
-                        type="number"
-                        step="0.01"
-                        required
-                        value={item.unitPrice || ''}
-                        onChange={(e) => handleItemChange(idx, 'unitPrice', e.target.value)}
-                        placeholder="0.00"
-                        className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none text-right font-mono"
-                      />
-                    </td>
-                    <td className="p-2 font-mono text-right font-semibold text-[#f0f6fc] pr-4">
-                      {(item.quantity * item.unitPrice).toFixed(2)}
-                    </td>
-                    <td className="p-2 text-center">
-                      <button
-                        type="button"
-                        onClick={() => removeItemRow(idx)}
-                        disabled={items.length <= 1}
-                        className="text-red-500 hover:text-red-400 p-1 cursor-pointer disabled:opacity-30"
-                      >
-                        <Trash size={16} />
-                      </button>
-                    </td>
+          <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
+            <div className="max-h-[350px] overflow-y-auto relative">
+              <table className="w-full text-sm">
+                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)] sticky top-0 z-10 shadow-sm">
+                  <tr>
+                    <th className="py-2 px-3 text-start w-1/3">{locale === 'ar' ? 'البند / المنتج' : 'Product Item'}</th>
+                    <th className="py-2 px-3 text-start w-20">{locale === 'ar' ? 'الكمية' : 'Qty'}</th>
+                    <th className="py-2 px-3 text-start w-24">{locale === 'ar' ? 'الوحدة' : 'Unit'}</th>
+                    <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'سعر الوحدة' : 'Unit Price'}</th>
+                    <th className="py-2 px-3 text-start w-32">{locale === 'ar' ? 'المجموع' : 'Subtotal'}</th>
+                    <th className="py-2 px-3 text-center w-12">&nbsp;</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-base)] bg-[var(--bg-surface)]">
+                  {items.map((item, idx) => {
+                    const rowPadding = density === 'comfortable' ? 'p-2' : density === 'compact' ? 'p-1.5' : 'p-1';
+                    return (
+                      <tr key={idx} className="hover:bg-[var(--bg-hover)]/30 transition-all">
+                        <td className={rowPadding}>
+                          <select
+                            value={item.productId}
+                            required
+                            onChange={(e) => handleProductSelect(idx, Number(e.target.value))}
+                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer ${
+                              submitted && item.productId === 0 ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
+                            }`}
+                          >
+                            <option value="">{locale === 'ar' ? '-- اختر الصنف --' : '-- Select Product --'}</option>
+                            {products.map(p => (
+                              <option key={p.id} value={p.id}>
+                                {p.code} - {locale === 'ar' ? p.name_ar : p.name_en}
+                              </option>
+                            ))}
+                          </select>
+                          {submitted && item.productId === 0 && (
+                            <span className="text-red-500 text-[9px] block mt-0.5">{locale === 'ar' ? 'يرجى اختيار صنف' : 'Required'}</span>
+                          )}
+                        </td>
+                        <td className={rowPadding}>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.1"
+                            required
+                            value={item.quantity}
+                            onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
+                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono ${
+                              submitted && (Number(item.quantity) <= 0 || !item.quantity) ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
+                            }`}
+                          />
+                        </td>
+                        <td className={rowPadding}>
+                          {(() => {
+                            const prod = products.find(p => p.id === item.productId);
+                            if (prod && prod.conversion_factor && prod.conversion_factor > 1) {
+                              const secondaryUnit = invoiceType === 'Sales' ? prod.sales_unit : prod.purchase_unit;
+                              return (
+                                <select
+                                  value={item.unitUsed}
+                                  onChange={(e) => handleUnitChange(idx, e.target.value)}
+                                  className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                                >
+                                  <option value={prod.base_unit}>{prod.base_unit}</option>
+                                  {secondaryUnit !== prod.base_unit && (
+                                    <option value={secondaryUnit}>{secondaryUnit}</option>
+                                  )}
+                                </select>
+                              );
+                            }
+                            return (
+                              <input
+                                type="text"
+                                readOnly
+                                value={item.unitUsed}
+                                placeholder="UoM"
+                                className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-muted)] focus:outline-none text-center bg-opacity-30"
+                              />
+                            );
+                          })()}
+                        </td>
+                        <td className={rowPadding}>
+                          <input
+                            type="number"
+                            step="0.01"
+                            required
+                            value={item.unitPrice || ''}
+                            onChange={(e) => handleItemChange(idx, 'unitPrice', e.target.value)}
+                            placeholder="0.00"
+                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono ${
+                              submitted && (!item.unitPrice || Number(item.unitPrice) < 0) ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
+                            }`}
+                          />
+                        </td>
+                        <td className={`${rowPadding} font-mono text-right font-semibold text-[var(--text-bright)] pr-4`}>
+                          {(item.quantity * item.unitPrice).toFixed(2)}
+                        </td>
+                        <td className={`${rowPadding} text-center`}>
+                          <button
+                            type="button"
+                            onClick={() => removeItemRow(idx)}
+                            disabled={items.length <= 1}
+                            className="text-red-500 hover:text-red-400 p-1 cursor-pointer disabled:opacity-30"
+                          >
+                            <Trash size={16} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
             {/* Add item row */}
-            <div className="p-3 bg-[#161b22]/50 border-t border-[#30363d] text-start no-print">
+            <div className="p-3 bg-[var(--bg-surface)]/50 border-t border-[var(--border-base)] text-start no-print">
               <button
                 type="button"
                 onClick={addItemRow}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer font-semibold"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] transition-all cursor-pointer font-semibold"
               >
                 <Plus size={14} />
                 <span>{locale === 'ar' ? 'إضافة بند آخر' : 'Add Item Row'}</span>
@@ -1076,97 +1220,17 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
             </div>
           </div>
 
-          {/* Payment Section (Always visible, fields vary by Type) */}
-          <div className="p-5 rounded-xl border border-[#30363d] bg-[#0d1117] text-start space-y-4">
-            <h3 className="text-xs font-bold text-teal-400 uppercase tracking-wider border-b border-[#30363d] pb-2">
-              {locale === 'ar' ? 'تفاصيل السداد وحالة الدفع' : 'Payment & Settlement Details'}
-            </h3>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'المبلغ المدفوع' : 'Paid Amount'}
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  disabled={paymentType === 'Cash' || paymentType === 'Bank'}
-                  value={paidAmount}
-                  onChange={(e) => setPaidAmount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'المبلغ المتبقي' : 'Remaining Amount'}
-                </label>
-                <input
-                  type="text"
-                  readOnly
-                  value={remaining.toFixed(2)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#8b949e] focus:outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'حساب الدفع (صندوق/بنك)' : 'Payment Account'}
-                </label>
-                <select
-                  disabled={paymentType === 'Cash' || paymentType === 'Bank'}
-                  value={paymentAccount}
-                  onChange={(e) => setPaymentAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {accounts.map(acc => (
-                    <option key={acc.account_code} value={acc.account_code}>
-                      {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'تاريخ الدفع' : 'Payment Date'}
-                </label>
-                <input
-                  type="date"
-                  value={paymentDate}
-                  onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'ملاحظات الدفع' : 'Payment Notes'}
-                </label>
-                <input
-                  type="text"
-                  value={paymentNotes}
-                  onChange={(e) => setPaymentNotes(e.target.value)}
-                  placeholder={locale === 'ar' ? 'مثال: دفعة بموجب شيك رقم...' : 'e.g. Paid via check...'}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-sans"
-                />
-              </div>
-            </div>
-          </div>
-
           {/* Attachment Upload area */}
-          <div className="bg-[#0d1117] border border-[#30363d] p-4 rounded-xl flex items-center justify-between no-print">
+          <div className="bg-[var(--bg-base)] border border-[var(--border-base)] p-4 rounded-xl flex items-center justify-between no-print">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded bg-teal-500/10 text-teal-400">
+              <div className="p-2 rounded bg-[var(--color-primary-light)] text-[var(--color-primary)]">
                 <FileText size={20} />
               </div>
               <div className="text-start">
-                <h4 className="text-xs font-bold text-[#f0f6fc]">
+                <h4 className="text-xs font-bold text-[var(--text-bright)]">
                   {locale === 'ar' ? 'مستندات ومرفقات الفاتورة' : 'Voucher Receipt Attachments'}
                 </h4>
-                <p className="text-[10px] text-[#8b949e]">
+                <p className="text-[10px] text-[var(--text-muted)]">
                   {attachmentFile ? attachmentFile.name : (locale === 'ar' ? 'لم يتم إرفاق ملفات مستندات.' : 'No receipt PDFs or images attached.')}
                 </p>
               </div>
@@ -1181,38 +1245,110 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer font-semibold"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] transition-all cursor-pointer font-semibold"
               >
                 <Upload size={14} />
                 <span>{locale === 'ar' ? 'اختيار ملف مرفق' : 'Attach Document'}</span>
               </button>
             </div>
           </div>
+        </div> {/* End of Left Column */}
 
-          {/* Invoice Summary and submission */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 rounded-xl border border-[#30363d] bg-[#0d1117]">
-            <div className="text-start space-y-4">
+        {/* Right Sticky Column */}
+        <div className="lg:sticky lg:top-20 space-y-6 h-fit">
+          {/* Payment Section (Always visible, fields vary by Type) */}
+          <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-start space-y-4">
+            <h3 className="text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-[var(--border-base)] pb-2">
+              {locale === 'ar' ? 'تفاصيل السداد وحالة الدفع' : 'Payment & Settlement Details'}
+            </h3>
+            
+            <div className="grid grid-cols-1 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
-                  {locale === 'ar' ? 'ملاحظات الفاتورة العامة' : 'General Notes'}
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                  {locale === 'ar' ? 'المبلغ المدفوع' : 'Paid Amount'}
                 </label>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={3}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                <input
+                  type="number"
+                  step="0.01"
+                  disabled={paymentType === 'Cash' || paymentType === 'Bank'}
+                  value={paidAmount}
+                  onChange={(e) => setPaidAmount(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed font-mono"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                  {locale === 'ar' ? 'المبلغ المتبقي' : 'Remaining Amount'}
+                </label>
+                <input
+                  type="text"
+                  readOnly
+                  value={remaining.toFixed(2)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-muted)] focus:outline-none font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                  {locale === 'ar' ? 'حساب الدفع (صندوق/بنك)' : 'Payment Account'}
+                </label>
+                <select
+                  disabled={paymentType === 'Cash' || paymentType === 'Bank'}
+                  value={paymentAccount}
+                  onChange={(e) => setPaymentAccount(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {accounts.map(acc => (
+                    <option key={acc.account_code} value={acc.account_code}>
+                      {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            {/* Pricing Totals */}
-            <div className="space-y-2 text-end font-mono max-w-sm ml-auto w-full">
-              <div className="flex justify-between text-sm text-[#8b949e]">
+            <div className="grid grid-cols-1 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                  {locale === 'ar' ? 'تاريخ الدفع' : 'Payment Date'}
+                </label>
+                <input
+                  type="date"
+                  value={paymentDate}
+                  onChange={(e) => setPaymentDate(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                  {locale === 'ar' ? 'ملاحظات الدفع' : 'Payment Notes'}
+                </label>
+                <input
+                  type="text"
+                  value={paymentNotes}
+                  onChange={(e) => setPaymentNotes(e.target.value)}
+                  placeholder={locale === 'ar' ? 'مثال: دفعة بموجب شيك رقم...' : 'e.g. Paid via check...'}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-sans"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Pricing Totals Card */}
+          <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-4">
+            <h3 className="text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-[var(--border-base)] pb-2">
+              {locale === 'ar' ? 'ملخص الحساب والترحيل' : 'Pricing Summary & Post'}
+            </h3>
+            
+            <div className="space-y-3 font-mono text-xs">
+              <div className="flex justify-between text-[var(--text-muted)]">
                 <span>{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
                 <span>{subtotal.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
               </div>
 
-              <div className="flex justify-between text-sm text-[#8b949e] items-center">
+              <div className="flex justify-between text-[var(--text-muted)] items-center">
                 <span>{locale === 'ar' ? 'خصم مسموح:' : 'Allow Discount:'}</span>
                 <input
                   type="number"
@@ -1220,46 +1356,66 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                   value={discount}
                   disabled={!checkPermission('Sales_Discount', 'add')}
                   onChange={(e) => setDiscount(e.target.value)}
-                  className="w-24 px-1.5 py-0.5 border border-[#30363d] bg-[#161b22] rounded text-right text-sm text-[#f0f6fc] focus:outline-none font-mono disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-24 px-1.5 py-0.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-right text-sm text-[var(--text-bright)] focus:outline-none font-mono disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
 
-              <div className="flex justify-between text-sm text-[#8b949e]">
+              <div className="flex justify-between text-[var(--text-muted)]">
                 <span>{locale === 'ar' ? `ضريبة القيمة المضافة (${(taxRate*100).toFixed(0)}%):` : `VAT Amount (${(taxRate*100).toFixed(0)}%):`}</span>
                 <span>{taxAmount.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
               </div>
 
-              <div className="flex justify-between text-lg font-bold text-[#f0f6fc] border-t border-[#30363d] pt-2">
+              <div className="flex justify-between text-base font-bold text-[var(--text-bright)] border-t border-[var(--border-base)] pt-2">
                 <span>{locale === 'ar' ? 'الإجمالي النهائي:' : 'Grand Total:'}</span>
                 <span>{grandTotal.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
               </div>
 
               {currency !== 'ILS' && (
-                <div className="flex justify-between text-xs text-teal-400">
+                <div className="flex justify-between text-xs text-[var(--color-primary)]">
                   <span>{locale === 'ar' ? 'المجموع المعادل بالشيكل:' : 'ILS Converted Total:'}</span>
                   <span>{(grandTotal * exchangeRate).toFixed(2)} ₪</span>
                 </div>
               )}
-              
-              {/* Actions button */}
-              <div className="pt-4 flex justify-end gap-3 no-print">
-                {isEditMode && onCancelEdit && (
-                  <button
-                    type="button"
-                    onClick={onCancelEdit}
-                    className="px-4 py-2 rounded-lg border border-[#30363d] text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer font-semibold"
-                  >
-                    {locale === 'ar' ? 'إلغاء التعديل' : 'Cancel Edit'}
-                  </button>
+            </div>
+
+            <div className="space-y-2 text-start font-sans">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                {locale === 'ar' ? 'ملاحظات الفاتورة العامة' : 'General Notes'}
+              </label>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
+              />
+            </div>
+
+            {/* Actions button */}
+            <div className="pt-4 flex flex-col gap-2 no-print">
+              <button
+                id="post-invoice-btn"
+                type="submit"
+                disabled={loading || uploadingFile}
+                className="w-full py-2.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-sm font-bold transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <span className="spinner"></span>
+                    <span>{t('loading')}</span>
+                  </>
+                ) : (
+                  isEditMode ? (locale === 'ar' ? 'تحديث الفاتورة' : 'Update Invoice') : t('save')
                 )}
-                
+              </button>
+
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setShowPreviewModal(true)}
-                  className="px-4 py-2 rounded-lg border border-[#30363d] bg-teal-400/10 text-teal-400 hover:bg-teal-400/20 text-sm font-semibold transition-all cursor-pointer flex items-center gap-1"
+                  className="flex-1 py-2 rounded-lg border border-[var(--border-base)] bg-[var(--color-primary-light)] text-[var(--color-primary)] hover:bg-[var(--color-primary)]/20 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1"
                 >
-                  <Eye size={16} />
-                  <span>{locale === 'ar' ? 'معاينة المطبوع' : 'Print Preview'}</span>
+                  <Eye size={14} />
+                  <span>{locale === 'ar' ? 'معاينة' : 'Preview'}</span>
                 </button>
                 <button
                   type="button"
@@ -1267,29 +1423,26 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                     logPrintAction('Print');
                     window.print();
                   }}
-                  className="px-4 py-2 rounded-lg border border-[#30363d] text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer flex items-center gap-1 font-semibold"
+                  className="flex-1 py-2 rounded-lg border border-[var(--border-base)] text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer flex items-center justify-center gap-1 font-semibold"
                 >
-                  <FileText size={16} />
-                  <span>{locale === 'ar' ? 'طباعة الفاتورة' : 'Print Invoice'}</span>
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || uploadingFile}
-                  className="px-6 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-bold transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {loading ? (
-                    <>
-                      <span className="spinner"></span>
-                      <span>{t('loading')}</span>
-                    </>
-                  ) : (
-                    isEditMode ? (locale === 'ar' ? 'تحديث الفاتورة' : 'Update Invoice') : t('save')
-                  )}
+                  <FileText size={14} />
+                  <span>{locale === 'ar' ? 'طباعة' : 'Print'}</span>
                 </button>
               </div>
+
+              {isEditMode && onCancelEdit && (
+                <button
+                  type="button"
+                  onClick={onCancelEdit}
+                  className="w-full py-2 rounded-lg border border-[var(--border-base)] text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer font-semibold"
+                >
+                  {locale === 'ar' ? 'إلغاء التعديل' : 'Cancel Edit'}
+                </button>
+              )}
             </div>
           </div>
-        </form>
+        </div>
+              </form>
       </div>
 
       {/* Hidden Print View Container (only visible when printing) */}
@@ -1307,28 +1460,28 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
           }}
           className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print"
         >
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-md font-bold text-[#f0f6fc] flex items-center gap-2">
-                <Eye size={18} className="text-teal-400" />
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-md font-bold text-[var(--text-bright)] flex items-center gap-2">
+                <Eye size={18} className="text-[var(--color-primary)]" />
                 <span>{locale === 'ar' ? 'معاينة ترويسة وهندسة المطبوعات للفاتورة' : 'Invoice Layout Print Preview'}</span>
               </h3>
               <button 
                 onClick={() => setShowPreviewModal(false)}
-                className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer"
               >
                 <X size={20} />
               </button>
             </div>
             
-            <div className="p-6 overflow-y-auto flex-1 max-h-[70vh] bg-[#0d1117]/30">
+            <div className="p-6 overflow-y-auto flex-1 max-h-[70vh] bg-[var(--bg-base)]/30">
               {renderInvoiceDocument(false)}
             </div>
 
-            <div className="p-4 border-t border-[#30363d] flex justify-end gap-3 bg-[#0d1117] no-print">
+            <div className="p-4 border-t border-[var(--border-base)] flex justify-end gap-3 bg-[var(--bg-base)] no-print">
               <button
                 onClick={() => setShowPreviewModal(false)}
-                className="px-4 py-2 rounded-lg border border-[#30363d] text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer font-semibold"
+                className="px-4 py-2 rounded-lg border border-[var(--border-base)] text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer font-semibold"
               >
                 {locale === 'ar' ? 'إغلاق المعاينة' : 'Close Preview'}
               </button>
@@ -1338,7 +1491,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                   logPrintAction('Print');
                   setTimeout(() => window.print(), 100);
                 }}
-                className="px-6 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer flex items-center gap-1"
+                className="px-6 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-sm font-semibold transition-all cursor-pointer flex items-center gap-1"
               >
                 <Printer size={16} />
                 <span>{locale === 'ar' ? 'طباعة المستند' : 'Print Document'}</span>
@@ -1351,36 +1504,36 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
       {/* Warning Options Dialog for Linked Payment Records */}
       {showWarningModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4 no-print">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-md w-full shadow-2xl p-6 space-y-6 text-start">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-md w-full shadow-2xl p-6 space-y-6 text-start">
             <div className="flex items-center gap-3 text-amber-400">
               <ShieldAlert size={36} />
-              <h3 className="text-lg font-bold text-[#f0f6fc]">
+              <h3 className="text-lg font-bold text-[var(--text-bright)]">
                 {locale === 'ar' ? 'تعديل السداد والدفوعات المرتبطة' : 'Linked Vouchers Detected'}
               </h3>
             </div>
             
-            <p className="text-sm text-[#8b949e] leading-relaxed">
+            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
               {warningMessage}
             </p>
 
             <div className="flex flex-col gap-2 pt-2">
               <button
                 onClick={() => handleWarningResponse(1)}
-                className="w-full py-2.5 px-4 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-bold transition-all text-start"
+                className="w-full py-2.5 px-4 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-sm font-bold transition-all text-start"
               >
                 {locale === 'ar' ? '1. تحديث السند المرتبط تلقائياً (إلغاء القديم وتوليد جديد)' : '1. Update linked voucher (Reverses & replaces)'}
               </button>
               
               <button
                 onClick={() => handleWarningResponse(2)}
-                className="w-full py-2.5 px-4 rounded-lg bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 border border-[#30363d] text-sm font-bold transition-all text-start"
+                className="w-full py-2.5 px-4 rounded-lg bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] border border-[var(--border-base)] text-sm font-bold transition-all text-start"
               >
                 {locale === 'ar' ? '2. إنشاء سند تسوية إضافي لفرق الدفع' : '2. Create adjustment voucher (Keeps original, adds diff)'}
               </button>
               
               <button
                 onClick={() => setShowWarningModal(false)}
-                className="w-full py-2 px-4 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-[#8b949e] hover:text-[#f0f6fc] text-sm font-semibold transition-all"
+                className="w-full py-2 px-4 rounded-lg bg-[var(--bg-hover)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-bright)] text-sm font-semibold transition-all"
               >
                 {locale === 'ar' ? '3. إلغاء العملية بالكامل' : '3. Cancel'}
               </button>

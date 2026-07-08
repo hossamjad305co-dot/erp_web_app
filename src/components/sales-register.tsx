@@ -96,17 +96,27 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
   };
 
   const getStatusBadge = (status: string) => {
-    let bg = 'bg-gray-500/10 text-gray-400 border border-gray-500/20';
+    let bg = 'bg-[var(--bg-hover)] text-[var(--text-muted)] border border-[var(--border-base)]';
     let text = status;
-    if (status === 'Paid') {
-      bg = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+    const norm = status ? status.toLowerCase() : '';
+    if (norm === 'paid') {
+      bg = 'bg-[var(--color-success-light)] text-[var(--color-success)] border border-[var(--color-success)]/20';
       text = locale === 'ar' ? 'مدفوعة' : 'Paid';
-    } else if (status === 'Partial') {
-      bg = 'bg-amber-500/10 text-amber-400 border border-amber-500/20';
-      text = locale === 'ar' ? 'مدفوعة جزئياً' : 'Partial';
-    } else if (status === 'Unpaid') {
-      bg = 'bg-rose-500/10 text-rose-400 border border-rose-500/20';
+    } else if (norm === 'partial' || norm === 'partially paid') {
+      bg = 'bg-[var(--color-warning-light)] text-[var(--color-warning)] border border-[var(--color-warning)]/20';
+      text = locale === 'ar' ? 'مدفوعة جزئياً' : 'Partially Paid';
+    } else if (norm === 'unpaid') {
+      bg = 'bg-[var(--color-danger)]/10 text-[var(--color-danger)] border border-[var(--color-danger)]/20';
       text = locale === 'ar' ? 'غير مدفوعة' : 'Unpaid';
+    } else if (norm === 'draft') {
+      bg = 'bg-[var(--bg-hover)] text-[var(--text-muted)] border border-[var(--border-base)]';
+      text = locale === 'ar' ? 'مسودة' : 'Draft';
+    } else if (norm === 'cancelled' || norm === 'void') {
+      bg = 'bg-[var(--color-danger)]/10 text-[var(--color-danger)] border border-[var(--color-danger)]/20';
+      text = locale === 'ar' ? 'ملغاة' : 'Cancelled';
+    } else if (norm === 'returned' || norm === 'refunded') {
+      bg = 'bg-[var(--color-accent)]/10 text-[var(--color-accent)] border border-[var(--color-accent)]/20';
+      text = locale === 'ar' ? 'مرتجعة' : 'Returned';
     }
     return <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-sans ${bg}`}>{text}</span>;
   };
@@ -136,14 +146,14 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
   };
 
   return (
-    <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
+    <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
       {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[#30363d] pb-4 gap-4">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[var(--border-base)] pb-4 gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#f0f6fc]">
+          <h2 className="text-xl font-bold text-[var(--text-bright)]">
             {locale === 'ar' ? 'دفتر استعراض الفواتير والسجلات' : 'Invoices Register'}
           </h2>
-          <p className="text-xs text-[#8b949e] mt-1">
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             {locale === 'ar'
               ? 'متابعة تفاصيل فواتير المبيعات والمشتريات، وحالات السداد، والوصول الفوري لسندات الصرف والقبض المرتبطة'
               : 'Browse all Sales and Purchase Invoices, verify payment records, and open details'}
@@ -151,11 +161,11 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
         </div>
 
         {/* Tab Selector */}
-        <div className="flex rounded-lg border border-[#30363d] p-0.5 bg-[#0d1117]">
+        <div className="flex rounded-lg border border-[var(--border-base)] p-0.5 bg-[var(--bg-base)]">
           <button
             onClick={() => setRegisterType('Sales')}
             className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${
-              registerType === 'Sales' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e]'
+              registerType === 'Sales' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)]'
             }`}
           >
             {locale === 'ar' ? 'فواتير المبيعات' : 'Sales Invoices'}
@@ -163,7 +173,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
           <button
             onClick={() => setRegisterType('Purchase')}
             className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${
-              registerType === 'Purchase' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e]'
+              registerType === 'Purchase' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)]'
             }`}
           >
             {locale === 'ar' ? 'فواتير المشتريات' : 'Purchase Invoices'}
@@ -175,7 +185,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
       <div className="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
         {/* Search */}
         <div className="relative md:col-span-2">
-          <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#8b949e] pointer-events-none">
+          <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--text-muted)] pointer-events-none">
             <Search size={14} />
           </span>
           <input
@@ -187,7 +197,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
                 ? 'البحث برقم الفاتورة أو اسم الشريك...'
                 : 'Search by Invoice No or Partner...'
             }
-            className="w-full pl-9 pr-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none"
+            className="w-full pl-9 pr-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none"
           />
         </div>
 
@@ -196,7 +206,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none cursor-pointer"
+            className="w-full px-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none cursor-pointer"
           >
             <option value="">{locale === 'ar' ? 'كل حالات الدفع' : 'All Payment Status'}</option>
             <option value="Paid">{locale === 'ar' ? 'مدفوعة' : 'Paid'}</option>
@@ -210,7 +220,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none cursor-pointer"
+            className="w-full px-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none cursor-pointer"
           >
             <option value="">{locale === 'ar' ? 'كل طرق الدفع' : 'All Payment Types'}</option>
             <option value="Cash">{locale === 'ar' ? 'نقداً' : 'Cash'}</option>
@@ -226,7 +236,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none"
+            className="w-full px-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none"
           />
         </div>
 
@@ -236,15 +246,15 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none"
+            className="w-full px-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Invoices List Table */}
-      <div className="border border-[#30363d] rounded-lg overflow-x-auto bg-[#0d1117]">
+      <div className="border border-[var(--border-base)] rounded-lg overflow-x-auto bg-[var(--bg-base)]">
         <table className="w-full text-xs text-start">
-          <thead className="bg-[#161b22] text-[#8b949e]">
+          <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
             <tr>
               <th className="py-2.5 px-3 text-start w-28">{locale === 'ar' ? 'رقم الفاتورة' : 'Invoice No'}</th>
               <th className="py-2.5 px-3 text-start w-24">{locale === 'ar' ? 'التاريخ' : 'Date'}</th>
@@ -258,39 +268,39 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
               <th className="py-2.5 px-3 text-center w-16">{locale === 'ar' ? 'عرض' : 'Action'}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#21262d]">
+          <tbody className="divide-y divide-[var(--border-base)]">
             {loading ? (
               <TableSkeleton cols={10} rows={5} />
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={10} className="p-8 text-center text-[#8b949e] italic font-sans">
+                <td colSpan={10} className="p-8 text-center text-[var(--text-muted)] italic font-sans">
                   {locale === 'ar' ? 'لا يوجد فواتير مطابقة لخيارات البحث' : 'No invoices matched.'}
                 </td>
               </tr>
             ) : (
               filtered.map((inv) => (
-                <tr key={inv.invoice_no} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
-                  <td className="p-3 text-start font-bold text-teal-400">
+                <tr key={inv.invoice_no} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono text-xs">
+                  <td className="p-3 text-start font-bold text-[var(--color-primary)]">
                     <button
                       onClick={() => handleOpenDetails(inv.invoice_no)}
-                      className="hover:underline text-teal-400 font-bold focus:outline-none cursor-pointer"
+                      className="hover:underline text-[var(--color-primary)] font-bold focus:outline-none cursor-pointer"
                     >
                       {inv.invoice_no}
                     </button>
                   </td>
-                  <td className="p-3 text-start text-[#8b949e] whitespace-nowrap">
+                  <td className="p-3 text-start text-[var(--text-muted)] whitespace-nowrap">
                     {inv.invoice_date.split('T')[0].split(' ')[0]}
                   </td>
-                  <td className="p-3 text-start text-[#f0f6fc] font-sans font-medium">
+                  <td className="p-3 text-start text-[var(--text-bright)] font-sans font-medium">
                     {registerType === 'Sales' ? inv.customer_name : inv.supplier_name}
                   </td>
-                  <td className="p-3 text-start text-[#8b949e] font-sans">
+                  <td className="p-3 text-start text-[var(--text-muted)] font-sans">
                     {getPaymentTypeLabel(inv.payment_type)}
                   </td>
                   <td className="p-3 text-start">
                     {getStatusBadge(inv.payment_status || 'Unpaid')}
                   </td>
-                  <td className="p-3 text-end font-bold text-[#f0f6fc]">
+                  <td className="p-3 text-end font-bold text-[var(--text-bright)]">
                     {((inv.grand_total || 0) * (inv.exchange_rate || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
                   </td>
                   <td className="p-3 text-end text-emerald-400 font-semibold">
@@ -299,13 +309,13 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
                   <td className="p-3 text-end text-rose-400 font-semibold">
                     {((inv.remaining_amount || 0) * (inv.exchange_rate || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
                   </td>
-                  <td className="p-3 text-start text-[#8b949e] font-sans">
+                  <td className="p-3 text-start text-[var(--text-muted)] font-sans">
                     {inv.created_by}
                   </td>
                   <td className="p-3 text-center">
                     <button
                       onClick={() => handleOpenDetails(inv.invoice_no)}
-                      className="p-1 rounded bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 transition-all cursor-pointer"
+                      className="p-1 rounded bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] transition-all cursor-pointer"
                     >
                       <Eye size={14} />
                     </button>
@@ -318,7 +328,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
       </div>
 
       {/* Pagination Controls */}
-      <div className="flex items-center justify-between pt-4 border-t border-[#30363d] text-xs text-[#8b949e]">
+      <div className="flex items-center justify-between pt-4 border-t border-[var(--border-base)] text-xs text-[var(--text-muted)]">
         <div>
           {locale === 'ar' ? (
             <span>عرض {invoices.length} من {totalCount} فواتير</span>
@@ -330,7 +340,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
           <button
             disabled={page === 1 || loading}
             onClick={() => setPage(p => Math.max(1, p - 1))}
-            className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+            className="px-3 py-1.5 rounded border border-[var(--border-base)] hover:bg-[var(--bg-hover)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[var(--text-base)]"
           >
             {locale === 'ar' ? 'السابق' : 'Previous'}
           </button>
@@ -340,7 +350,7 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
           <button
             disabled={page >= Math.ceil(totalCount / pageSize) || loading}
             onClick={() => setPage(p => p + 1)}
-            className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+            className="px-3 py-1.5 rounded border border-[var(--border-base)] hover:bg-[var(--bg-hover)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[var(--text-base)]"
           >
             {locale === 'ar' ? 'التالي' : 'Next'}
           </button>
