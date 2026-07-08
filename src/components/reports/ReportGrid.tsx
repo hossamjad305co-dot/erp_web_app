@@ -42,6 +42,9 @@ interface ReportGridProps {
   loadingRowDetails?: Record<string, boolean>;
   onFetchRowDetails?: (rowKey: string) => void;
   reportId?: string;
+  customerId?: string | number;
+  supplierId?: string | number;
+  productId?: string | number;
 }
 
 const COLORS = ['#14b8a6', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
@@ -66,7 +69,10 @@ export default function ReportGrid({
   rowDetails = {},
   loadingRowDetails = {},
   onFetchRowDetails,
-  reportId
+  reportId,
+  customerId,
+  supplierId,
+  productId
 }: ReportGridProps) {
   const isAr = locale === 'ar';
   const [selectedRowIdx, setSelectedRowIdx] = React.useState<number>(-1);
@@ -1437,12 +1443,53 @@ export default function ReportGrid({
     </div>
   );
 
-  const renderEmptyState = () => (
-    <div className="flex flex-col items-center justify-center h-64 text-muted">
-      <span className="text-lg font-bold">{isAr ? 'لا توجد بيانات' : 'No Data Available'}</span>
-      <span className="text-xs mt-1">{isAr ? 'جرب تغيير خيارات التصفية' : 'Try modifying report filters'}</span>
-    </div>
-  );
+  const renderEmptyState = () => {
+    let msg = isAr ? 'لا توجد بيانات' : 'No Data Available';
+    let subMsg = isAr ? 'جرب تغيير خيارات التصفية' : 'Try modifying report filters';
+
+    const hasCustomer = !!customerId && String(customerId).trim() !== '' && String(customerId) !== '0';
+    const hasSupplier = !!supplierId && String(supplierId).trim() !== '' && String(supplierId) !== '0';
+    const hasProduct = !!productId && String(productId).trim() !== '' && String(productId) !== '0';
+
+    if (reportId === 'stock_card') {
+      if (!hasProduct) {
+        msg = isAr ? 'يرجى اختيار صنف لعرض كارت الحركة.' : 'Please select a product to view the stock card.';
+        subMsg = '';
+      } else {
+        msg = isAr ? 'لا توجد حركات لهذا الصنف ضمن الفترة المحددة.' : 'No movements found for this product within the selected period.';
+        subMsg = isAr ? 'تحقق من نطاق التاريخ أو المستودعات المحددة.' : 'Check date range or selected warehouses.';
+      }
+    } else if (reportId === 'customer_statement') {
+      if (!hasCustomer) {
+        msg = isAr ? 'يرجى اختيار عميل لعرض كشف الحساب.' : 'Please select a customer to view the account statement.';
+        subMsg = '';
+      } else {
+        msg = isAr ? 'لا توجد حركات لهذا العميل ضمن الفترة المحددة.' : 'No transactions found for this customer within the selected period.';
+        subMsg = '';
+      }
+    } else if (reportId === 'supplier_statement') {
+      if (!hasSupplier) {
+        msg = isAr ? 'يرجى اختيار مورد لعرض كشف الحساب.' : 'Please select a supplier to view the account statement.';
+        subMsg = '';
+      } else {
+        msg = isAr ? 'لا توجد حركات لهذا المورد ضمن الفترة المحددة.' : 'No transactions found for this supplier within the selected period.';
+        subMsg = '';
+      }
+    } else if (reportId === 'cashbox') {
+      msg = isAr ? 'لا توجد حركات نقدية ضمن الفترة المحددة.' : 'No cash transactions found within the selected period.';
+      subMsg = '';
+    } else if (reportId === 'general_ledger') {
+      msg = isAr ? 'لا توجد حركات أستاذ عام ضمن الفترة المحددة.' : 'No general ledger transactions found within the selected period.';
+      subMsg = '';
+    }
+
+    return (
+      <div className="flex flex-col items-center justify-center h-64 text-muted bg-[var(--bg-base)]">
+        <span className="text-sm font-bold text-[var(--text-muted)]">{msg}</span>
+        {subMsg && <span className="text-[10px] mt-1 text-[var(--text-muted)]/70">{subMsg}</span>}
+      </div>
+    );
+  };
 
   return (
     <div className="bg-surface border border-base rounded-xl overflow-hidden shadow-sm flex flex-col h-full">
