@@ -67,6 +67,9 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
   const [items, setItems] = useState<ReturnItem[]>([
     { productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '' }
   ]);
+  const [partnerSearch, setPartnerSearch] = useState('');
+  const [density, setDensity] = useState<'comfortable' | 'compact' | 'ultra-compact'>('comfortable');
+  const [submitted, setSubmitted] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [searchingInvoice, setSearchingInvoice] = useState(false);
@@ -273,6 +276,11 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
   };
 
   // Calculations
+  const filteredPartners = partners.filter(p => 
+    p.name.toLowerCase().includes(partnerSearch.toLowerCase()) || 
+    p.code.toLowerCase().includes(partnerSearch.toLowerCase())
+  );
+  
   const subtotalValue = items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
   const discountValue = Number(discount) || 0;
   const taxableAmount = Math.max(0, subtotalValue - discountValue);
@@ -357,15 +365,15 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
   };
 
   return (
-    <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start no-print">
+    <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start no-print">
       {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[#30363d] pb-4 gap-4">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[var(--border-base)] pb-4 gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#f0f6fc] flex items-center gap-2">
-            <RotateCcw className="text-teal-400" size={24} />
+          <h2 className="text-xl font-bold text-[var(--text-bright)] flex items-center gap-2">
+            <RotateCcw className="text-[var(--color-primary)]" size={24} />
             <span>{locale === 'ar' ? 'تسجيل مردودات البيع والشراء' : 'Returns Management (Sales/Purchase)'}</span>
           </h2>
-          <p className="text-xs text-[#8b949e] mt-1">
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             {locale === 'ar' 
               ? 'تسجيل عمليات إرجاع الأصناف مع التحقق من الكميات الأصلية للفاتورة، وتعديل حركات المستودعات والحسابات وصناديق المال تلقائياً'
               : 'Record product returns against original invoices, automatically updating stock levels and financial balances'}
@@ -373,18 +381,18 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
         </div>
 
         {/* Return Type Toggle */}
-        <div className="flex rounded-lg border border-[#30363d] p-0.5 bg-[#0d1117]">
+        <div className="flex rounded-lg border border-[var(--border-base)] p-0.5 bg-[var(--bg-base)]">
           <button
             type="button"
             onClick={() => { setType('Sales'); setOriginalInvoiceNo(''); setPartnerId(''); setItems([{ productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '' }]); }}
-            className={`px-3 py-1.5 text-xs rounded-md transition-all cursor-pointer font-semibold ${type === 'Sales' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e]'}`}
+            className={`px-3 py-1.5 text-xs rounded-md transition-all cursor-pointer font-semibold ${type === 'Sales' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)]'}`}
           >
             {locale === 'ar' ? 'مردودات مبيعات' : 'Sales Return'}
           </button>
           <button
             type="button"
             onClick={() => { setType('Purchase'); setOriginalInvoiceNo(''); setPartnerId(''); setItems([{ productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '' }]); }}
-            className={`px-3 py-1.5 text-xs rounded-md transition-all cursor-pointer font-semibold ${type === 'Purchase' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e]'}`}
+            className={`px-3 py-1.5 text-xs rounded-md transition-all cursor-pointer font-semibold ${type === 'Purchase' ? 'bg-[var(--color-primary)] text-[var(--bg-base)]' : 'text-[var(--text-muted)]'}`}
           >
             {locale === 'ar' ? 'مردودات مشتريات' : 'Purchase Return'}
           </button>
@@ -406,269 +414,336 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
       )}
 
       {/* Return Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Document meta settings */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {/* Link to Invoice Search */}
-          <div className="space-y-1 md:col-span-2">
-            <label className="block text-xs font-semibold text-[#8b949e]">{locale === 'ar' ? 'ربط بفاتورة أصلية (اختياري)' : 'Link to Original Invoice (Optional)'}</label>
-            <div className="relative">
-              <input
-                type="text"
-                value={originalInvoiceNo}
-                onChange={(e) => setOriginalInvoiceNo(e.target.value)}
-                placeholder={locale === 'ar' ? 'مثال: INV-100234' : 'e.g. INV-100234'}
-                className="w-full pl-3 pr-10 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => loadInvoiceDetails(originalInvoiceNo, type)}
-                disabled={searchingInvoice || !originalInvoiceNo}
-                className="absolute inset-y-0 right-0 px-3 flex items-center text-teal-400 hover:text-teal-300 disabled:opacity-40 cursor-pointer border-l border-[#30363d]"
-              >
-                {searchingInvoice ? <AlertCircle size={16} className="animate-spin" /> : <Search size={16} />}
-              </button>
-            </div>
-            <p className="text-[10px] text-[#8b949e] mt-1">
-              {locale === 'ar' ? 'يساعد ربط الفاتورة على التحقق التلقائي من كميات المواد لمنع تجاوز الكميات المبيعة/المشتراة' : 'Linking validates item quantities to prevent returning more than invoiced'}
-            </p>
-          </div>
-
-          {/* Partner Selector */}
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[#8b949e]">{type === 'Sales' ? (locale === 'ar' ? 'العميل' : 'Customer') : (locale === 'ar' ? 'المورد' : 'Supplier')}</label>
-            <select
-              value={partnerId}
-              onChange={(e) => setPartnerId(e.target.value)}
-              className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer"
-            >
-              <option value="">{locale === 'ar' ? 'اختر الشريك...' : 'Select Partner...'}</option>
-              {partners.map(p => (
-                <option key={p.id} value={p.id}>{p.code} - {p.name}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Return Date */}
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[#8b949e]">{locale === 'ar' ? 'تاريخ المرتجع' : 'Return Date'}</label>
-            <input
-              type="date"
-              value={returnDate}
-              onChange={(e) => setReturnDate(e.target.value)}
-              className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Refund & Finance Rules */}
-        <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117] grid grid-cols-1 md:grid-cols-4 gap-4">
-          {/* Refund Method */}
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[#8b949e]">{locale === 'ar' ? 'طريقة التعويض / Refund' : 'Refund Method'}</label>
-            <select
-              value={refundMethod}
-              onChange={(e) => {
-                setRefundMethod(e.target.value as any);
-                if (e.target.value === 'Store Credit') {
-                  setPaymentType('Credit');
-                } else {
-                  setPaymentType('Cash');
-                }
-              }}
-              className="w-full px-3 py-2 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer"
-            >
-              <option value="Cash">{locale === 'ar' ? 'نقدي (استرداد مالي)' : 'Cash Refund'}</option>
-              <option value="Store Credit">{locale === 'ar' ? 'رصيد دائن للحساب' : 'Store Credit (Account balance)'}</option>
-            </select>
-          </div>
-
-          {/* Refund Account (Cashbox/Bank) */}
-          {refundMethod === 'Cash' && (
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold text-[#8b949e]">{locale === 'ar' ? 'حساب الاسترداد المالي' : 'Refund Account'}</label>
-              <select
-                value={paymentAccount}
-                onChange={(e) => setPaymentAccount(e.target.value)}
-                className="w-full px-3 py-2 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none cursor-pointer"
-              >
-                {accounts.filter(a => a.account_code.startsWith('1001') || a.account_code.startsWith('1002')).map(a => (
-                  <option key={a.account_code} value={a.account_code}>
-                    {a.account_code} - {locale === 'ar' ? a.name_ar : a.name_en}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Reason */}
-          <div className="space-y-1 md:col-span-2">
-            <label className="block text-xs font-semibold text-[#8b949e]">{locale === 'ar' ? 'سبب الإرجاع' : 'Reason for Return'}</label>
-            <input
-              type="text"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={locale === 'ar' ? 'مثال: بضاعة تالفة، عدم مطابقة للمواصفات...' : 'e.g. Damaged stock, wrong specifications...'}
-              className="w-full px-3 py-2 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Return Items Panel */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <h3 className="text-sm font-bold text-[#8b949e] uppercase">{locale === 'ar' ? 'أصناف المرتجع' : 'Returned Items'}</h3>
-            {!originalInvoiceNo && (
-              <button
-                type="button"
-                onClick={addItemRow}
-                className="flex items-center gap-1.5 px-3 py-1 rounded bg-[#21262d] border border-[#30363d] hover:bg-[#30363d] text-teal-400 text-xs font-semibold transition-all cursor-pointer"
-              >
-                <Plus size={12} />
-                <span>{locale === 'ar' ? 'إضافة صنف' : 'Add Item'}</span>
-              </button>
-            )}
-          </div>
-
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
-            <table className="w-full text-xs text-start">
-              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
-                <tr>
-                  <th className="py-2 px-3 text-start w-10">#</th>
-                  <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم الصنف' : 'Item Name'}</th>
-                  <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'الكمية المرتجعة' : 'Return Qty'}</th>
-                  <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'الوحدة' : 'Unit'}</th>
-                  <th className="py-2 px-3 text-end w-32">{locale === 'ar' ? 'سعر المرتجع للوحدة' : 'Unit Price'}</th>
-                  <th className="py-2 px-3 text-end w-36">{locale === 'ar' ? 'الإجمالي' : 'Total'}</th>
-                  <th className="py-2 px-3 text-center w-12"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#21262d]">
-                {items.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-[#161b22]/30 transition-all font-mono">
-                    <td className="p-2 text-start text-[#8b949e]">{idx + 1}</td>
-                    <td className="p-2 text-start font-sans">
-                      {originalInvoiceNo ? (
-                        <div className="text-sm font-semibold text-[#f0f6fc] py-1.5">
-                          {item.name}
-                          {item.originalQty !== undefined && (
-                            <span className="block text-[10px] text-[#8b949e] mt-0.5">
-                              {locale === 'ar' 
-                                ? `الفاتورة الأصلية: ${item.originalQty} | المرتجع سابقاً: ${item.previouslyReturned}` 
-                                : `Original invoice: ${item.originalQty} | Returned previously: ${item.previouslyReturned}`}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <select
-                          value={item.productId || ''}
-                          onChange={(e) => handleItemProductChange(idx, Number(e.target.value))}
-                          className="w-full px-2 py-1.5 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] focus:outline-none cursor-pointer font-sans"
-                        >
-                          <option value="">{locale === 'ar' ? 'اختر منتج...' : 'Select item...'}</option>
-                          {products.map(p => (
-                            <option key={p.id} value={p.id}>{p.code} - {locale === 'ar' ? p.name_ar : p.name_en}</option>
-                          ))}
-                        </select>
-                      )}
-                    </td>
-                    <td className="p-2 text-center">
-                      <input
-                        type="number"
-                        min="0.01"
-                        step="any"
-                        value={item.quantity || ''}
-                        onChange={(e) => handleItemQtyChange(idx, Number(e.target.value))}
-                        className="w-20 px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-center text-xs text-[#f0f6fc] focus:outline-none"
-                      />
-                    </td>
-                    <td className="p-2 text-center text-[#8b949e] font-sans">
-                      {item.unitUsed || '-'}
-                    </td>
-                    <td className="p-2 text-end">
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        disabled={originalInvoiceNo !== ''} // Disabled if linked to invoice to preserve prices
-                        value={item.unitPrice || ''}
-                        onChange={(e) => handleItemPriceChange(idx, Number(e.target.value))}
-                        className="w-24 px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-end text-xs text-[#f0f6fc] focus:outline-none disabled:opacity-60"
-                      />
-                    </td>
-                    <td className="p-2 text-end text-sm font-bold text-[#f0f6fc]">
-                      {(item.quantity * item.unitPrice).toFixed(2)} {currency === 'ILS' ? '₪' : '$'}
-                    </td>
-                    <td className="p-2 text-center">
-                      {!originalInvoiceNo && (
-                        <button
-                          type="button"
-                          onClick={() => removeItemRow(idx)}
-                          className="text-[#8b949e] hover:text-rose-400 cursor-pointer"
-                        >
-                          <Trash size={14} />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Pricing Summary & Save */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[#30363d]">
-          {/* Notes */}
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[#8b949e]">{locale === 'ar' ? 'ملاحظات إضافية' : 'Additional Notes'}</label>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              placeholder={locale === 'ar' ? 'اكتب ملاحظات الفاتورة هنا...' : 'Write return invoice terms/notes...'}
-              className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-sans"
-            />
-          </div>
-
-          {/* Totals panel */}
-          <div className="space-y-2 font-mono text-end max-w-sm ml-auto w-full text-sm">
-            <div className="flex justify-between text-[#8b949e]">
-              <span>{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
-              <span>{subtotalValue.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
-            </div>
-            
-            {/* Discount */}
-            <div className="flex justify-between items-center text-[#8b949e] gap-4">
-              <span>{locale === 'ar' ? 'خصم إضافي:' : 'Extra Discount:'}</span>
-              <div className="flex items-center gap-1 justify-end">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start w-full">
+        <div className="lg:col-span-2 space-y-6">
+          {/* Document meta settings */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[var(--bg-base)] p-4 rounded-xl border border-[var(--border-base)]">
+            {/* Link to Invoice Search */}
+            <div className="space-y-1 md:col-span-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)]">{locale === 'ar' ? 'ربط بفاتورة أصلية (اختياري)' : 'Link to Original Invoice (Optional)'}</label>
+              <div className="relative">
                 <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  value={discount}
-                  onChange={(e) => setDiscount(e.target.value)}
-                  className="w-16 px-1.5 py-0.5 border border-[#30363d] bg-[#0d1117] rounded text-end text-xs text-[#f0f6fc] focus:outline-none"
+                  type="text"
+                  value={originalInvoiceNo}
+                  onChange={(e) => setOriginalInvoiceNo(e.target.value)}
+                  placeholder={locale === 'ar' ? 'مثال: INV-100234' : 'e.g. INV-100234'}
+                  className="w-full pl-3 pr-10 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 />
-                <span>{currency === 'ILS' ? '₪' : '$'}</span>
+                <button
+                  type="button"
+                  onClick={() => loadInvoiceDetails(originalInvoiceNo, type)}
+                  disabled={searchingInvoice || !originalInvoiceNo}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] disabled:opacity-40 cursor-pointer border-l border-[var(--border-base)]"
+                >
+                  {searchingInvoice ? <AlertCircle size={14} className="animate-spin" /> : <Search size={14} />}
+                </button>
               </div>
             </div>
 
-            <div className="flex justify-between text-[#8b949e]">
-              <span>{locale === 'ar' ? `الضريبة (${(taxRate*100).toFixed(0)}%):` : `VAT (${(taxRate*100).toFixed(0)}%):`}</span>
-              <span>{taxValue.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
+            {/* Partner Selector */}
+            <div className="space-y-1 md:col-span-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)]">{type === 'Sales' ? (locale === 'ar' ? 'العميل' : 'Customer') : (locale === 'ar' ? 'المورد' : 'Supplier')} <span className="text-rose-500">*</span></label>
+              <div className="space-y-1">
+                <input 
+                  type="text" 
+                  placeholder={locale === 'ar' ? '🔍 ابحث باسم الشريك...' : '🔍 Search partner...'}
+                  value={partnerSearch}
+                  onChange={(e) => setPartnerSearch(e.target.value)}
+                  className="w-full px-3 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none"
+                />
+                <select
+                  value={partnerId}
+                  required
+                  onChange={(e) => setPartnerId(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                >
+                  <option value="">{locale === 'ar' ? 'اختر الشريك...' : 'Select Partner...'}</option>
+                  {filteredPartners.map(p => (
+                    <option key={p.id} value={p.id}>{p.code} - {p.name}</option>
+                  ))}
+                </select>
+                {submitted && !partnerId && (
+                  <span className="text-red-500 text-[10px] block mt-1">{locale === 'ar' ? 'يرجى اختيار الشريك المقابل للفاتورة' : 'This field is required'}</span>
+                )}
+              </div>
             </div>
 
-            <div className="flex justify-between text-lg font-bold text-[#f0f6fc] border-t border-[#30363d] pt-2">
-              <span>{locale === 'ar' ? 'قيمة التعويض الكلي:' : 'Total Refund:'}</span>
-              <span>{grandTotalValue.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
+            {/* Return Date */}
+            <div className="space-y-1 md:col-span-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)]">{locale === 'ar' ? 'تاريخ المرتجع' : 'Return Date'}</label>
+              <input
+                type="date"
+                value={returnDate}
+                onChange={(e) => setReturnDate(e.target.value)}
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Return Items Panel */}
+          <div className="space-y-2">
+            <div className="flex justify-between items-center bg-[var(--bg-surface)] p-3 rounded-lg border border-[var(--border-base)]">
+              <h3 className="text-sm font-bold text-[var(--text-muted)] uppercase">{locale === 'ar' ? 'أصناف المرتجع' : 'Returned Items'}</h3>
+              <div className="flex gap-4 items-center">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDensity('comfortable')}
+                    className={`px-2 py-0.5 text-[10px] rounded border ${density === 'comfortable' ? 'bg-[var(--color-primary)] text-[var(--bg-base)] border-[var(--color-primary)] font-bold' : 'border-[var(--border-base)] text-[var(--text-muted)]'}`}
+                  >
+                    {locale === 'ar' ? 'مريح' : 'Cozy'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDensity('compact')}
+                    className={`px-2 py-0.5 text-[10px] rounded border ${density === 'compact' ? 'bg-[var(--color-primary)] text-[var(--bg-base)] border-[var(--color-primary)] font-bold' : 'border-[var(--border-base)] text-[var(--text-muted)]'}`}
+                  >
+                    {locale === 'ar' ? 'مدمج' : 'Compact'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDensity('ultra-compact')}
+                    className={`px-2 py-0.5 text-[10px] rounded border ${density === 'ultra-compact' ? 'bg-[var(--color-primary)] text-[var(--bg-base)] border-[var(--color-primary)] font-bold' : 'border-[var(--border-base)] text-[var(--text-muted)]'}`}
+                  >
+                    {locale === 'ar' ? 'دقيق جداً' : 'Ultra-Compact'}
+                  </button>
+                </div>
+                {!originalInvoiceNo && (
+                  <button
+                    type="button"
+                    onClick={addItemRow}
+                    className="flex items-center gap-1 px-2 py-1 bg-[var(--color-primary-light)] border border-[var(--border-base)] hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] text-[11px] font-semibold rounded transition-all cursor-pointer"
+                  >
+                    <Plus size={12} />
+                    <span>{locale === 'ar' ? 'إضافة صنف' : 'Add Item'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Table */}
+            <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
+              <div className="max-h-[350px] overflow-y-auto relative">
+                <table className="w-full text-xs text-start">
+                  <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)] sticky top-0 z-10 shadow-sm">
+                    <tr>
+                      <th className="py-2 px-3 text-start w-10">#</th>
+                      <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم الصنف' : 'Item Name'}</th>
+                      <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'الكمية المرتجعة' : 'Return Qty'}</th>
+                      <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'الوحدة' : 'Unit'}</th>
+                      <th className="py-2 px-3 text-end w-32">{locale === 'ar' ? 'سعر المرتجع للوحدة' : 'Unit Price'}</th>
+                      <th className="py-2 px-3 text-end w-36">{locale === 'ar' ? 'الإجمالي' : 'Total'}</th>
+                      <th className="py-2 px-3 text-center w-12"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-base)] bg-[var(--bg-surface)]">
+                    {items.map((item, idx) => {
+                      const rowPadding = density === 'comfortable' ? 'p-2' : density === 'compact' ? 'p-1.5' : 'p-1';
+                      return (
+                        <tr key={idx} className="hover:bg-[var(--bg-hover)]/30 transition-all font-mono">
+                          <td className={`${rowPadding} text-start text-[var(--text-muted)]`}>{idx + 1}</td>
+                          <td className={`${rowPadding} text-start font-sans`}>
+                            {originalInvoiceNo ? (
+                              <div className="text-sm font-semibold text-[var(--text-bright)] py-1.5">
+                                {item.name}
+                                {item.originalQty !== undefined && (
+                                  <span className="block text-[10px] text-[var(--text-muted)] mt-0.5">
+                                    {locale === 'ar' 
+                                      ? `الفاتورة الأصلية: ${item.originalQty} | المرتجع سابقاً: ${item.previouslyReturned}` 
+                                      : `Original invoice: ${item.originalQty} | Returned previously: ${item.previouslyReturned}`}
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <select
+                                value={item.productId || ''}
+                                required
+                                onChange={(e) => handleItemProductChange(idx, Number(e.target.value))}
+                                className={`w-full px-2 py-1.5 border rounded text-xs text-[var(--text-bright)] focus:outline-none cursor-pointer font-sans ${
+                                  submitted && !item.productId ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
+                                }`}
+                              >
+                                <option value="">{locale === 'ar' ? 'اختر منتج...' : 'Select item...'}</option>
+                                {products.map(p => (
+                                  <option key={p.id} value={p.id}>{p.code} - {locale === 'ar' ? p.name_ar : p.name_en}</option>
+                                ))}
+                              </select>
+                            )}
+                            {submitted && !item.productId && !originalInvoiceNo && (
+                              <span className="text-red-500 text-[9px] block mt-0.5">{locale === 'ar' ? 'مطلوب' : 'Required'}</span>
+                            )}
+                          </td>
+                          <td className={rowPadding}>
+                            <input
+                              type="number"
+                              min="0.01"
+                              step="any"
+                              required
+                              value={item.quantity || ''}
+                              onChange={(e) => handleItemQtyChange(idx, Number(e.target.value))}
+                              className={`w-20 px-2 py-1 border rounded text-center text-xs text-[var(--text-bright)] focus:outline-none ${
+                                submitted && (!item.quantity || Number(item.quantity) <= 0) ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
+                              }`}
+                            />
+                            {submitted && (!item.quantity || Number(item.quantity) <= 0) && (
+                              <span className="text-red-500 text-[9px] block mt-0.5">{locale === 'ar' ? 'غير صالح' : 'Invalid'}</span>
+                            )}
+                          </td>
+                          <td className={`${rowPadding} text-center text-[var(--text-muted)] font-sans`}>
+                            {item.unitUsed || '-'}
+                          </td>
+                          <td className={rowPadding}>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              required
+                              disabled={originalInvoiceNo !== ''} // Disabled if linked to invoice to preserve prices
+                              value={item.unitPrice || ''}
+                              onChange={(e) => handleItemPriceChange(idx, Number(e.target.value))}
+                              className="w-24 px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-end text-xs text-[var(--text-bright)] focus:outline-none disabled:opacity-60"
+                            />
+                          </td>
+                          <td className={`${rowPadding} text-end text-sm font-bold text-[var(--text-bright)]`}>
+                            {(item.quantity * item.unitPrice).toFixed(2)} {currency === 'ILS' ? '₪' : '$'}
+                          </td>
+                          <td className={`${rowPadding} text-center`}>
+                            {!originalInvoiceNo && (
+                              <button
+                                type="button"
+                                onClick={() => removeItemRow(idx)}
+                                className="text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
+                              >
+                                <Trash size={14} />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div> {/* End left column */}
+
+        {/* Right Sticky Column */}
+        <div className="lg:sticky lg:top-20 space-y-6 h-fit">
+          {/* Refund & Finance Rules */}
+          <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-start space-y-4">
+            <h3 className="text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-[var(--border-base)] pb-2">
+              {locale === 'ar' ? 'طريقة التعويض والمالية' : 'Refund Method & Finance'}
+            </h3>
+            
+            <div className="space-y-4">
+              {/* Refund Method */}
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)]">{locale === 'ar' ? 'طريقة التعويض / Refund' : 'Refund Method'}</label>
+                <select
+                  value={refundMethod}
+                  onChange={(e) => {
+                    setRefundMethod(e.target.value as any);
+                    if (e.target.value === 'Store Credit') {
+                      setPaymentType('Credit');
+                    } else {
+                      setPaymentType('Cash');
+                    }
+                  }}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                >
+                  <option value="Cash">{locale === 'ar' ? 'نقدي (استرداد مالي)' : 'Cash Refund'}</option>
+                  <option value="Store Credit">{locale === 'ar' ? 'رصيد دائن للحساب' : 'Store Credit (Account balance)'}</option>
+                </select>
+              </div>
+
+              {/* Refund Account (Cashbox/Bank) */}
+              {refundMethod === 'Cash' && (
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)]">{locale === 'ar' ? 'حساب الاسترداد المالي' : 'Refund Account'}</label>
+                  <select
+                    value={paymentAccount}
+                    onChange={(e) => setPaymentAccount(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                  >
+                    {accounts.filter(a => a.account_code.startsWith('1001') || a.account_code.startsWith('1002')).map(a => (
+                      <option key={a.account_code} value={a.account_code}>
+                        {a.account_code} - {locale === 'ar' ? a.name_ar : a.name_en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Reason */}
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)]">{locale === 'ar' ? 'سبب الإرجاع' : 'Reason for Return'}</label>
+                <input
+                  type="text"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder={locale === 'ar' ? 'مثال: بضاعة تالفة...' : 'e.g. Damaged stock...'}
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Pricing Summary Card */}
+          <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-4">
+            <h3 className="text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-[var(--border-base)] pb-2">
+              {locale === 'ar' ? 'ملخص الحساب والتعويض' : 'Summary & Refund'}
+            </h3>
+            
+            <div className="space-y-3 font-mono text-xs">
+              <div className="flex justify-between text-[var(--text-muted)]">
+                <span>{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
+                <span>{subtotalValue.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
+              </div>
+              
+              {/* Discount */}
+              <div className="flex justify-between items-center text-[var(--text-muted)] gap-4">
+                <span>{locale === 'ar' ? 'خصم إضافي:' : 'Extra Discount:'}</span>
+                <div className="flex items-center gap-1 justify-end font-sans">
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
+                    className="w-16 px-1.5 py-0.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-end text-xs text-[var(--text-bright)] focus:outline-none font-mono"
+                  />
+                  <span>{currency === 'ILS' ? '₪' : '$'}</span>
+                </div>
+              </div>
+
+              <div className="flex justify-between text-[var(--text-muted)]">
+                <span>{locale === 'ar' ? `الضريبة (${(taxRate*100).toFixed(0)}%):` : `VAT (${(taxRate*100).toFixed(0)}%):`}</span>
+                <span>{taxValue.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
+              </div>
+
+              <div className="flex justify-between text-lg font-bold text-[var(--text-bright)] border-t border-[var(--border-base)] pt-2">
+                <span>{locale === 'ar' ? 'قيمة التعويض الكلي:' : 'Total Refund:'}</span>
+                <span>{grandTotalValue.toFixed(2)} {currency === 'ILS' ? '₪' : '$'}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-start font-sans">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'ملاحظات إضافية' : 'Additional Notes'}</label>
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                placeholder={locale === 'ar' ? 'ملاحظات الفاتورة...' : 'Notes...'}
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-sans"
+              />
             </div>
 
             <div className="pt-4 flex justify-end gap-3 no-print">
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2 bg-teal-400 hover:bg-teal-300 disabled:opacity-50 text-[#0d1117] text-sm font-semibold rounded-lg cursor-pointer transition-all flex items-center gap-2"
+                className="w-full py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-50 text-[var(--bg-base)] text-sm font-semibold rounded-lg cursor-pointer transition-all flex items-center justify-center gap-2"
               >
                 {loading ? <AlertCircle size={16} className="animate-spin" /> : <RotateCcw size={16} />}
                 <span>{locale === 'ar' ? 'ترحيل مستند المرتجع' : 'Post Return Document'}</span>
