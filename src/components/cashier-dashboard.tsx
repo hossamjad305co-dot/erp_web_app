@@ -411,44 +411,44 @@ export default function CashierDashboard() {
   const remainingAmt = Math.max(0, grandTotal - (Number(paidAmount) || 0));
 
   return (
-    <div className="space-y-6 text-start" style={{ direction: 'rtl' }}>
+    <div className="space-y-6 text-start" style={{ direction: locale === 'ar' ? 'rtl' : 'ltr' }}>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg flex flex-col space-y-4">
-          <div className="flex items-center justify-between border-b border-[#30363d] pb-3">
-            <h2 className="text-lg font-bold text-[#f0f6fc] flex items-center gap-2">
-              <ShoppingBag className="text-teal-400" size={20} />
+        <div className="lg:col-span-2 p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg flex flex-col space-y-4">
+          <div className="flex items-center justify-between border-b border-[var(--border-base)] pb-3">
+            <h2 className="text-lg font-bold text-[var(--text-bright)] flex items-center gap-2">
+              <ShoppingBag className="text-[var(--color-primary)]" size={20} />
               <span>{locale === 'ar' ? 'سلة المبيعات الحالية' : 'Current Sales Cart'}</span>
             </h2>
             <div className="flex gap-2">
-              <span className="text-xs bg-[#21262d] text-[#8b949e] px-2 py-1 rounded">F9: باركود</span>
-              <span className="text-xs bg-[#21262d] text-[#8b949e] px-2 py-1 rounded">F8: دفع</span>
-              <span className="text-xs bg-[#21262d] text-[#8b949e] px-2 py-1 rounded">F4: تعليق</span>
+              <span className="text-xs bg-[var(--bg-hover)] text-[var(--text-muted)] px-2 py-1 rounded">F9: باركود</span>
+              <span className="text-xs bg-[var(--bg-hover)] text-[var(--text-muted)] px-2 py-1 rounded">F8: دفع</span>
+              <span className="text-xs bg-[var(--bg-hover)] text-[var(--text-muted)] px-2 py-1 rounded">F4: تعليق</span>
             </div>
           </div>
 
           <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
             <div className="relative flex-1">
-              <Barcode className="absolute right-3 top-2.5 text-[#8b949e]" size={18} />
+              <Barcode className="absolute right-3 top-2.5 text-[var(--text-muted)]" size={18} />
               <input
                 ref={barcodeRef}
                 type="text"
                 value={barcodeInput}
                 onChange={(e) => setBarcodeInput(e.target.value)}
                 placeholder={locale === 'ar' ? 'امسح الباركود أو اكتب رمز الصنف ثم اضغط Enter...' : 'Scan barcode or enter code...'}
-                className="w-full pr-10 pl-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono text-right"
+                className="w-full pr-10 pl-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] font-mono text-right"
               />
             </div>
             <button
               type="submit"
-              className="px-4 py-2 bg-teal-400 hover:bg-teal-300 text-[#0d1117] rounded-lg font-semibold text-sm transition-all"
+              className="px-4 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] rounded-lg font-semibold text-sm transition-all"
             >
               {locale === 'ar' ? 'إضافة' : 'Add'}
             </button>
           </form>
 
-          <div className="flex-1 border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] min-h-[300px]">
+          <div className="flex-1 border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)] min-h-[300px]">
             <table className="w-full text-sm">
-              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+              <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                 <tr>
                   <th className="py-2 px-3 text-right">{locale === 'ar' ? 'الصنف' : 'Item'}</th>
                   <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'الكمية' : 'Qty'}</th>
@@ -458,21 +458,21 @@ export default function CashierDashboard() {
                   <th className="py-2 px-2 text-center w-12">&nbsp;</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#21262d]">
+              <tbody className="divide-y divide-[var(--border-base)]">
                 {cart.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-[#8b949e] italic font-sans">
+                    <td colSpan={6} className="p-8 text-center text-[var(--text-muted)] italic font-sans">
                       {locale === 'ar' ? 'السلة فارغة. ابدأ بمسح الباركود أو البحث عن صنف' : 'Cart is empty. Scan products to start.'}
                     </td>
                   </tr>
                 ) : (
                   cart.map((item) => (
-                    <tr key={item.product.id} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                    <tr key={item.product.id} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono text-xs">
                       <td className="p-3 text-right">
-                        <span className="font-semibold text-[#f0f6fc] block font-sans text-start">
+                        <span className="font-semibold text-[var(--text-bright)] block font-sans text-start">
                           {locale === 'ar' ? item.product.name_ar : item.product.name_en}
                         </span>
-                        <span className="text-[10px] text-[#8b949e] block font-mono text-start">
+                        <span className="text-[10px] text-[var(--text-muted)] block font-mono text-start">
                           {item.product.code} {item.product.barcode ? `| ${item.product.barcode}` : ''}
                         </span>
                       </td>
@@ -481,7 +481,7 @@ export default function CashierDashboard() {
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.product.id, item.quantity - 1)}
-                            className="p-1 rounded bg-[#21262d] text-[#c9d1d9] hover:bg-[#30363d] cursor-pointer"
+                            className="p-1 rounded bg-[var(--bg-hover)] text-[var(--text-base)] hover:bg-[var(--bg-hover)] cursor-pointer"
                           >
                             <Minus size={12} />
                           </button>
@@ -489,12 +489,12 @@ export default function CashierDashboard() {
                             type="number"
                             value={item.quantity}
                             onChange={(e) => updateCartQty(item.product.id, Number(e.target.value) || 1)}
-                            className="w-12 text-center bg-[#0d1117] border border-[#30363d] rounded text-[#f0f6fc] font-bold py-0.5 text-xs focus:outline-none"
+                            className="w-12 text-center bg-[var(--bg-base)] border border-[var(--border-base)] rounded text-[var(--text-bright)] font-bold py-0.5 text-xs focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.product.id, item.quantity + 1)}
-                            className="p-1 rounded bg-[#21262d] text-[#c9d1d9] hover:bg-[#30363d] cursor-pointer"
+                            className="p-1 rounded bg-[var(--bg-hover)] text-[var(--text-base)] hover:bg-[var(--bg-hover)] cursor-pointer"
                           >
                             <Plus size={12} />
                           </button>
@@ -505,13 +505,13 @@ export default function CashierDashboard() {
                           <select
                             value={item.unitUsed || item.product.base_unit}
                             onChange={(e) => handleCartUnitChange(item.product.id, e.target.value)}
-                            className="px-1 py-0.5 border border-[#30363d] bg-[#0d1117] rounded text-xs text-[#f0f6fc] focus:outline-none cursor-pointer font-sans"
+                            className="px-1 py-0.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-xs text-[var(--text-bright)] focus:outline-none cursor-pointer font-sans"
                           >
                             <option value={item.product.base_unit}>{item.product.base_unit}</option>
                             <option value={item.product.sales_unit}>{item.product.sales_unit}</option>
                           </select>
                         ) : (
-                          <span className="text-xs text-[#8b949e] font-sans">{item.unitUsed || item.product.base_unit}</span>
+                          <span className="text-xs text-[var(--text-muted)] font-sans">{item.unitUsed || item.product.base_unit}</span>
                         )}
                       </td>
                       <td className="p-3 text-center">
@@ -520,10 +520,10 @@ export default function CashierDashboard() {
                           step="0.01"
                           value={item.unitPrice}
                           onChange={(e) => updateCartPrice(item.product.id, Number(e.target.value) || 0)}
-                          className="w-16 text-center bg-[#0d1117] border border-[#30363d] rounded text-[#f0f6fc] py-0.5 text-xs focus:outline-none"
+                          className="w-16 text-center bg-[var(--bg-base)] border border-[var(--border-base)] rounded text-[var(--text-bright)] py-0.5 text-xs focus:outline-none"
                         />
                       </td>
-                      <td className="p-3 text-left font-bold text-teal-400">
+                      <td className="p-3 text-left font-bold text-[var(--color-primary)]">
                         {(item.quantity * item.unitPrice).toFixed(2)}
                       </td>
                       <td className="p-3 text-center">
@@ -544,9 +544,9 @@ export default function CashierDashboard() {
         </div>
 
         <div className="space-y-6">
-          <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-4">
-            <h3 className="text-sm font-bold text-[#f0f6fc] flex items-center gap-1.5 border-b border-[#30363d] pb-2">
-              <Search size={16} className="text-teal-400" />
+          <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-4">
+            <h3 className="text-sm font-bold text-[var(--text-bright)] flex items-center gap-1.5 border-b border-[var(--border-base)] pb-2">
+              <Search size={16} className="text-[var(--color-primary)]" />
               <span>{locale === 'ar' ? 'البحث السريع عن الأصناف' : 'Quick Item Search'}</span>
             </h3>
             
@@ -556,22 +556,22 @@ export default function CashierDashboard() {
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder={locale === 'ar' ? 'ابحث بالاسم أو الباركود...' : 'Search by name or code...'}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 font-sans text-right"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] font-sans text-right"
               />
               {searchResults.length > 0 && (
-                <div className="absolute left-0 right-0 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl z-10 max-h-60 overflow-y-auto divide-y divide-[#21262d]">
+                <div className="absolute left-0 right-0 mt-1 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-xl z-10 max-h-60 overflow-y-auto divide-y divide-[var(--border-base)]">
                   {searchResults.map(p => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => addToCart(p)}
-                      className="w-full text-right p-2.5 hover:bg-[#21262d] transition-all flex justify-between items-center text-xs text-start"
+                      className="w-full text-right p-2.5 hover:bg-[var(--bg-hover)] transition-all flex justify-between items-center text-xs text-start"
                     >
                       <div className="text-right">
-                        <p className="font-bold text-[#f0f6fc] font-sans text-start">{locale === 'ar' ? p.name_ar : p.name_en}</p>
-                        <p className="text-[10px] text-[#8b949e] font-mono text-start">{p.code} | {p.barcode || '-'}</p>
+                        <p className="font-bold text-[var(--text-bright)] font-sans text-start">{locale === 'ar' ? p.name_ar : p.name_en}</p>
+                        <p className="text-[10px] text-[var(--text-muted)] font-mono text-start">{p.code} | {p.barcode || '-'}</p>
                       </div>
-                      <span className="font-bold text-teal-400 font-mono">{p.retail_price.toFixed(2)} ₪</span>
+                      <span className="font-bold text-[var(--color-primary)] font-mono">{p.retail_price.toFixed(2)} ₪</span>
                     </button>
                   ))}
                 </div>
@@ -579,20 +579,20 @@ export default function CashierDashboard() {
             </div>
           </div>
 
-          <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-4">
-            <h3 className="text-sm font-bold text-[#f0f6fc] flex items-center gap-1.5 border-b border-[#30363d] pb-2">
-              <User size={16} className="text-teal-400" />
+          <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-4">
+            <h3 className="text-sm font-bold text-[var(--text-bright)] flex items-center gap-1.5 border-b border-[var(--border-base)] pb-2">
+              <User size={16} className="text-[var(--color-primary)]" />
               <span>{locale === 'ar' ? 'بيانات الزبون وطريقة الدفع' : 'Customer & Checkout details'}</span>
             </h3>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'العميل / المشتري' : 'Select Customer'}
               </label>
               <select
                 value={selectedCustomerId}
                 onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               >
                 {customers.map(c => (
                   <option key={c.id} value={c.id}>
@@ -603,7 +603,7 @@ export default function CashierDashboard() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'طريقة الدفع' : 'Payment Method'}
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -614,8 +614,8 @@ export default function CashierDashboard() {
                     onClick={() => setPaymentMethod(method)}
                     className={`py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
                       paymentMethod === method
-                        ? 'border-teal-400 bg-teal-400/10 text-teal-400'
-                        : 'border-[#30363d] bg-[#0d1117] text-[#8b949e] hover:text-[#f0f6fc]'
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
+                        : 'border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-bright)]'
                     }`}
                   >
                     {method === 'Cash' ? (locale === 'ar' ? 'نقدي' : 'Cash') : method === 'Bank' ? (locale === 'ar' ? 'شيك/بنك' : 'Bank') : (locale === 'ar' ? 'مختلط' : 'Mixed')}
@@ -624,45 +624,45 @@ export default function CashierDashboard() {
               </div>
             </div>
 
-            <div className="p-3 bg-[#0d1117] rounded-lg border border-[#30363d] text-xs space-y-2 font-mono">
+            <div className="p-3 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] text-xs space-y-2 font-mono">
               <div className="flex justify-between">
-                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
-                <span className="font-bold text-[#f0f6fc]">{subtotal.toFixed(2)} ₪</span>
+                <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
+                <span className="font-bold text-[var(--text-bright)]">{subtotal.toFixed(2)} ₪</span>
               </div>
               <div className="flex justify-between items-center gap-4">
-                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'خصم إضافي:' : 'Extra Discount:'}</span>
+                <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? 'خصم إضافي:' : 'Extra Discount:'}</span>
                 <input
                   type="number"
                   value={discountTotal}
                   disabled={!checkPermission('Sales_Discount', 'add')}
                   onChange={(e) => setDiscountTotal(e.target.value)}
-                  className="w-16 text-left bg-[#161b22] border border-[#30363d] rounded text-[#f0f6fc] font-bold px-1.5 py-0.5 text-xs focus:outline-none disabled:opacity-50"
+                  className="w-16 text-left bg-[var(--bg-surface)] border border-[var(--border-base)] rounded text-[var(--text-bright)] font-bold px-1.5 py-0.5 text-xs focus:outline-none disabled:opacity-50"
                 />
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'تطبيق ضريبة القيمة المضافة:' : 'Apply VAT Tax:'}</span>
+                <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? 'تطبيق ضريبة القيمة المضافة:' : 'Apply VAT Tax:'}</span>
                 <input
                   type="checkbox"
                   checked={applyTax}
                   disabled={!checkPermission('Sales_Tax', 'edit')}
                   onChange={(e) => setApplyTax(e.target.checked)}
-                  className="rounded border-[#30363d] bg-[#161b22] focus:ring-teal-500 h-4 w-4 text-teal-400 cursor-pointer disabled:opacity-50"
+                  className="rounded border-[var(--border-base)] bg-[var(--bg-surface)] focus:ring-[var(--color-primary)] h-4 w-4 text-[var(--color-primary)] cursor-pointer disabled:opacity-50"
                 />
               </div>
               <div className="flex justify-between">
-                <span className="text-[#8b949e] font-sans">{locale === 'ar' ? `ضريبة القيمة المضافة (${(taxRate*100).toFixed(0)}%):` : `VAT (${(taxRate*100).toFixed(0)}%):`}</span>
-                <span className="font-bold text-[#f0f6fc]">{taxAmount.toFixed(2)} ₪</span>
+                <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? `ضريبة القيمة المضافة (${(taxRate*100).toFixed(0)}%):` : `VAT (${(taxRate*100).toFixed(0)}%):`}</span>
+                <span className="font-bold text-[var(--text-bright)]">{taxAmount.toFixed(2)} ₪</span>
               </div>
-              <div className="border-t border-[#30363d] my-1"></div>
+              <div className="border-t border-[var(--border-base)] my-1"></div>
               <div className="flex justify-between text-sm font-bold">
-                <span className="text-teal-400 font-sans">{locale === 'ar' ? 'المجموع النهائي:' : 'Net Total:'}</span>
-                <span className="text-teal-400">{grandTotal.toFixed(2)} ₪</span>
+                <span className="text-[var(--color-primary)] font-sans">{locale === 'ar' ? 'المجموع النهائي:' : 'Net Total:'}</span>
+                <span className="text-[var(--color-primary)]">{grandTotal.toFixed(2)} ₪</span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'المبلغ المقبوض' : 'Paid Amount'}
                 </label>
                 <input
@@ -672,11 +672,11 @@ export default function CashierDashboard() {
                   disabled={paymentMethod !== 'Mixed'}
                   value={paidAmount}
                   onChange={(e) => setPaidAmount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {remainingAmt > 0 
                     ? (locale === 'ar' ? 'المتبقي ذمم' : 'Remaining') 
                     : (locale === 'ar' ? 'المتبقي فكة' : 'Change')}
@@ -692,15 +692,15 @@ export default function CashierDashboard() {
             </div>
 
             {changeAmt > 0 && selectedCustomerId && selectedCustomerId !== '1' && (
-              <div className="flex items-center gap-2 p-2 bg-[#0d1117] border border-[#30363d] rounded-lg">
+              <div className="flex items-center gap-2 p-2 bg-[var(--bg-base)] border border-[var(--border-base)] rounded-lg">
                 <input
                   type="checkbox"
                   id="keepChange"
                   checked={keepChangeInBalance}
                   onChange={(e) => setKeepChangeInBalance(e.target.checked)}
-                  className="rounded border-[#30363d] bg-[#161b22] focus:ring-teal-500 h-4 w-4 text-teal-400 cursor-pointer"
+                  className="rounded border-[var(--border-base)] bg-[var(--bg-surface)] focus:ring-[var(--color-primary)] h-4 w-4 text-[var(--color-primary)] cursor-pointer"
                 />
-                <label htmlFor="keepChange" className="text-xs text-[#8b949e] font-sans cursor-pointer select-none">
+                <label htmlFor="keepChange" className="text-xs text-[var(--text-muted)] font-sans cursor-pointer select-none">
                   {locale === 'ar' ? 'حفظ المتبقي (الفكة) في رصيد حساب العميل' : 'Keep change in customer account balance'}
                 </label>
               </div>
@@ -711,7 +711,7 @@ export default function CashierDashboard() {
                 type="button"
                 onClick={handleCompleteSale}
                 disabled={loading}
-                className="col-span-2 py-2.5 bg-teal-400 hover:bg-teal-300 text-[#0d1117] rounded-lg font-bold text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                className="col-span-2 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] rounded-lg font-bold text-sm transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 <CreditCard size={16} />
                 <span>{loading ? t('loading') : (locale === 'ar' ? 'إتمام البيع والسداد (F8)' : 'Complete Sale (F8)')}</span>
@@ -738,21 +738,21 @@ export default function CashierDashboard() {
           </div>
 
           {heldSales.length > 0 && (
-            <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-3">
-              <h4 className="text-xs font-bold text-amber-400 border-b border-[#30363d] pb-2 uppercase tracking-wider">
+            <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-3">
+              <h4 className="text-xs font-bold text-amber-400 border-b border-[var(--border-base)] pb-2 uppercase tracking-wider">
                 {locale === 'ar' ? 'العمليات المعلقة حالياً' : 'Suspended Transactions'}
               </h4>
               <div className="space-y-2">
                 {heldSales.map(h => (
-                  <div key={h.id} className="flex justify-between items-center bg-[#0d1117] p-2 rounded border border-[#30363d] text-xs">
+                  <div key={h.id} className="flex justify-between items-center bg-[var(--bg-base)] p-2 rounded border border-[var(--border-base)] text-xs">
                     <div>
-                      <span className="font-bold text-[#f0f6fc] block text-start">{h.id}</span>
-                      <span className="text-[10px] text-[#8b949e] text-start block">{h.time} | {h.cart.length} {locale === 'ar' ? 'أصناف' : 'items'}</span>
+                      <span className="font-bold text-[var(--text-bright)] block text-start">{h.id}</span>
+                      <span className="text-[10px] text-[var(--text-muted)] text-start block">{h.time} | {h.cart.length} {locale === 'ar' ? 'أصناف' : 'items'}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => resumeHeldSale(h.id)}
-                      className="px-2 py-1 bg-teal-400/10 hover:bg-teal-400/20 text-teal-400 rounded font-semibold cursor-pointer flex items-center gap-1"
+                      className="px-2 py-1 bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] rounded font-semibold cursor-pointer flex items-center gap-1"
                     >
                       <Play size={10} />
                       <span>{locale === 'ar' ? 'استرجاع' : 'Resume'}</span>
@@ -767,14 +767,14 @@ export default function CashierDashboard() {
 
       {showPrintModal && lastInvoice && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-sm font-bold text-[#f0f6fc]">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-sm font-bold text-[var(--text-bright)]">
                 {locale === 'ar' ? 'طباعة إيصال الفاتورة' : 'Print Invoice Receipt'}
               </h3>
               <button 
                 onClick={() => { setShowPrintModal(false); setLastInvoice(null); barcodeRef.current?.focus(); }} 
-                className="text-[#8b949e] text-xl cursor-pointer"
+                className="text-[var(--text-muted)] text-xl cursor-pointer"
               >
                 &times;
               </button>
@@ -857,14 +857,14 @@ export default function CashierDashboard() {
               <div className="mt-4 flex gap-3 w-full">
                 <button
                   onClick={() => window.print()}
-                  className="flex-1 py-2 bg-teal-400 hover:bg-teal-300 text-[#0d1117] rounded-lg font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] rounded-lg font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Printer size={16} />
                   <span>{locale === 'ar' ? 'طباعة الآن' : 'Print Receipt'}</span>
                 </button>
                 <button
                   onClick={() => { setShowPrintModal(false); setLastInvoice(null); barcodeRef.current?.focus(); }}
-                  className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] hover:text-[#f0f6fc] cursor-pointer"
+                  className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] hover:text-[var(--text-bright)] cursor-pointer"
                 >
                   {locale === 'ar' ? 'إغلاق' : 'Close'}
                 </button>
