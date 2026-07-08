@@ -462,18 +462,24 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
     { key: 'INVENTORY', labelAr: 'المخزون والمنتجات', labelEn: 'Inventory Reports', icon: 'Layers' },
     { key: 'BANKING', labelAr: 'البنوك والنقدية', labelEn: 'Banking & Cashbox', icon: 'DollarSign' },
     { key: 'FIXED_ASSETS', labelAr: 'الأصول الثابتة والإهلاكات', labelEn: 'Fixed Assets', icon: 'Building2' },
-    { key: 'MANAGEMENT', labelAr: 'تقارير الإدارة والمصاريف', labelEn: 'Management Reports', icon: 'Info' }
+    { key: 'MANAGEMENT', labelAr: 'تقارير الإدارة والمصاريف', labelEn: 'Management Reports', icon: 'Info' },
+    { key: 'TAX', labelAr: 'الضرائب والضريبة المضافة', labelEn: 'Tax & VAT Reports', icon: 'Percent' }
   ];
 
     // Map of reports in each category
   const REPORT_METADATA: Record<string, { id: string; labelAr: string; labelEn: string; descAr: string; descEn: string; disabled?: boolean }[]> = {
     FINANCIAL: [
       { id: 'profit_loss', labelAr: 'قائمة الأرباح والخسائر', labelEn: 'Income Statement (P&L)', descAr: 'ملخص الإيرادات والمصروفات والأرباح التشغيلية خلال فترة زمنية محددة.', descEn: 'Summary of revenues, expenses, and net profit over a specified period.' },
-      { id: 'balance_sheet', labelAr: 'الميزانية العمومية الختامية', labelEn: 'Balance Sheet Statement', descAr: 'المركز المالي للشركة ويوضح الأصول والالتزامات وحقوق الملكية.', descEn: 'Company financial position showing assets, liabilities, and equity.' }
+      { id: 'balance_sheet', labelAr: 'الميزانية العمومية الختامية', labelEn: 'Balance Sheet Statement', descAr: 'المركز المالي للشركة ويوضح الأصول والالتزامات وحقوق الملكية.', descEn: 'Company financial position showing assets, liabilities, and equity.' },
+      { id: 'cash_flow', labelAr: 'قائمة التدفقات النقدية', labelEn: 'Cash Flow Statement', descAr: 'تقرير التدفقات النقدية من الأنشطة التشغيلية والاستثمارية والتمويلية.', descEn: 'Cash Flow Statement from operating, investing, and financing activities.' },
+      { id: 'comparative_balance_sheet', labelAr: 'الميزانية العمومية المقارنة', labelEn: 'Comparative Balance Sheet', descAr: 'مقارنة أرقام الميزانية العمومية للفترة الحالية بنفس الفترة للعام السابق.', descEn: 'Comparative balance sheet comparing current period with prior year same period.' },
+      { id: 'comparative_profit_loss', labelAr: 'قائمة الأرباح والخسائر المقارنة', labelEn: 'Comparative Profit & Loss', descAr: 'مقارنة الإيرادات والمصروفات للفترة الحالية بنفس الفترة للعام السابق.', descEn: 'Comparative income statement comparing current period with prior year same period.' }
     ],
     GL: [
       { id: 'general_ledger', labelAr: 'دفتر الأستاذ العام تفصيلي', labelEn: 'Detailed General Ledger', descAr: 'كشف تفصيلي بحركات الحسابات المالية وقيود اليومية المصاحبة لها.', descEn: 'Detailed transaction logs for ledger accounts and journal entries.' },
-      { id: 'trial_balance', labelAr: 'ميزان المراجعة بالأرصدة', labelEn: 'Trial Balance Sheet', descAr: 'ميزان مراجعة يلخص الأرصدة الافتتاحية والحركات والأرصدة الختامية لجميع الحسابات.', descEn: 'Trial balance summarizing opening balances, movements, and closing balances.' }
+      { id: 'trial_balance', labelAr: 'ميزان المراجعة بالأرصدة', labelEn: 'Trial Balance Sheet', descAr: 'ميزان مراجعة يلخص الأرصدة الافتتاحية والحركات والأرصدة الختامية لجميع الحسابات.', descEn: 'Trial balance summarizing opening balances, movements, and closing balances.' },
+      { id: 'journal_entries_report', labelAr: 'دفتر اليومية العامة', labelEn: 'General Journal Listing', descAr: 'تقرير تفصيلي لقيود اليومية العامة المستحقة والمرحلة والملغاة.', descEn: 'Detailed report of general journal entries and related account lines.' },
+      { id: 'comparative_trial_balance', labelAr: 'ميزان المراجعة المقارن', labelEn: 'Comparative Trial Balance', descAr: 'مقارنة حركات وأرصدة ميزان المراجعة للفترة الحالية بالعام السابق.', descEn: 'Comparative trial balance comparing account balances with prior year same period.' }
     ],
     AR: [
       { id: 'customer_debts', labelAr: 'تقرير مديونية العملاء الإجمالي', labelEn: 'Customer Debts Balances', descAr: 'أرصدة حسابات العملاء المستحقة وإجمالي المديونيات المعلقة.', descEn: 'Outstanding customer account balances and total unpaid debts.' },
@@ -507,6 +513,10 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
     ],
     MANAGEMENT: [
       { id: 'expenses', labelAr: 'تقرير المصاريف التشغيلية', labelEn: 'Operational Expenses Report', descAr: 'كشف بالمصروفات التشغيلية الموزعة حسب مراكز التكلفة والحسابات الرئيسية.', descEn: 'Operating expenses report broken down by account classification.' }
+    ],
+    TAX: [
+      { id: 'vat_summary', labelAr: 'خلاصة ضريبة القيمة المضافة', labelEn: 'VAT Summary Report', descAr: 'ملخص إجمالي لضريبة القيمة المضافة المدفوعة والمحصلة وصافي الضريبة.', descEn: 'VAT summary report showing input, output, and net tax payable.' },
+      { id: 'vat_detail', labelAr: 'كشف تفاصيل ضريبة القيمة المضافة', labelEn: 'VAT Detail Report', descAr: 'سجل تفصيلي للفواتير والمستندات الخاضعة للضريبة وقيمة الضريبة المسجلة.', descEn: 'Detailed log of tax-bearing sales and purchase invoices.' }
     ]
   };
 

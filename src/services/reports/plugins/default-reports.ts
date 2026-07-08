@@ -1584,4 +1584,636 @@ export const expensesPluginV1: ReportPlugin = {
 };
 
 // No-op to avoid breaking Next.js instrumentation hooks
+
+// 25. Cash Flow Statement Plugin v1
+export const cashFlowPluginV1: ReportPlugin = {
+  id: 'cash_flow',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'FINANCE',
+  nameAr: 'قائمة التدفقات النقدية',
+  nameEn: 'Cash Flow Statement',
+  descriptionAr: 'تصنيف تدفقات النقدية إلى أنشطة تشغيلية، استثمارية، وتمويلية',
+  descriptionEn: 'Cash flow statement classifying movements into operating, investing, and financing activities',
+  icon: 'Activity',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate'],
+  columns: [
+    { key: 'activity_type', labelAr: 'نوع النشاط', labelEn: 'Activity Type', type: 'text' },
+    { key: 'ref_no', labelAr: 'المرجع', labelEn: 'Reference', type: 'text' },
+    { key: 'date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+    { key: 'description', labelAr: 'البيان', labelEn: 'Description', type: 'text' },
+    { key: 'amount_in', labelAr: 'تدفقات داخلة (+)', labelEn: 'Inflow (+)', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'amount_out', labelAr: 'تدفقات خارجة (-)', labelEn: 'Outflow (-)', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'net_flow', labelAr: 'صافي التدفق', labelEn: 'Net Flow', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'date', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    if (filters.displayMode === 'summary') {
+      const sql = `
+        SELECT 
+          CASE 
+            WHEN party_type = 'Customer' OR party_type = 'Supplier' OR source_type = 'Expense' OR notes LIKE '%رواتب%' OR notes LIKE '%Payroll%' OR notes LIKE '%مصاريف%' OR notes LIKE '%بيع%' OR notes LIKE '%شراء%' THEN '1. أنشطة تشغيلية / Operating Activities'
+            WHEN notes LIKE '%أصول%' OR notes LIKE '%Asset%' OR notes LIKE '%شراء أصل%' OR notes LIKE '%إهلاك%' THEN '2. أنشطة استثمارية / Investing Activities'
+            ELSE '3. أنشطة تمويلية / Financing Activities'
+          END as activity_type,
+          'SUMMARY' as ref_no,
+          ${start} as date,
+          'Summary of Cash Flows' as description,
+          SUM(CASE WHEN transaction_type = 'Receipt' THEN amount * exchange_rate ELSE 0.0 END) as amount_in,
+          SUM(CASE WHEN transaction_type = 'Payment' THEN amount * exchange_rate ELSE 0.0 END) as amount_out,
+          SUM(CASE WHEN transaction_type = 'Receipt' THEN amount * exchange_rate ELSE -(amount * exchange_rate) END) as net_flow
+        FROM cashbox_transactions
+        WHERE company_id = ? AND transaction_date BETWEEN ? AND ? AND deleted_at IS NULL
+        GROUP BY activity_type
+      `;
+      return { sql, params: [companyId, start, end] };
+    }
+
+    const sql = `
+      SELECT 
+        CASE 
+          WHEN party_type = 'Customer' OR party_type = 'Supplier' OR source_type = 'Expense' OR notes LIKE '%رواتب%' OR notes LIKE '%Payroll%' OR notes LIKE '%مصاريف%' OR notes LIKE '%بيع%' OR notes LIKE '%شراء%' THEN '1. أنشطة تشغيلية / Operating Activities'
+          WHEN notes LIKE '%أصول%' OR notes LIKE '%Asset%' OR notes LIKE '%شراء أصل%' OR notes LIKE '%إهلاك%' THEN '2. أنشطة استثمارية / Investing Activities'
+          ELSE '3. أنشطة تمويلية / Financing Activities'
+        END as activity_type,
+        ref_no,
+        transaction_date as date,
+        notes as description,
+        CASE WHEN transaction_type = 'Receipt' THEN amount * exchange_rate ELSE 0.0 END as amount_in,
+        CASE WHEN transaction_type = 'Payment' THEN amount * exchange_rate ELSE 0.0 END as amount_out,
+        CASE WHEN transaction_type = 'Receipt' THEN amount * exchange_rate ELSE -(amount * exchange_rate) END as net_flow
+      FROM cashbox_transactions
+      WHERE company_id = ? AND transaction_date BETWEEN ? AND ? AND deleted_at IS NULL
+    `;
+    return { sql, params: [companyId, start, end] };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        ref_no as parent_key,
+        account_code as item_code,
+        notes as item_name,
+        1 as quantity,
+        'سند' as unit,
+        amount as unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        amount as total
+      FROM cashbox_transactions
+      WHERE ref_no IN (${placeholders}) AND company_id = ? AND deleted_at IS NULL
+    `;
+    return { sql, params: [...parentKeys, companyId] };
+  }
+};
+
+// 26. VAT Summary Report Plugin v1
+export const vatSummaryPluginV1: ReportPlugin = {
+  id: 'vat_summary',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'TAX',
+  nameAr: 'خلاصة ضريبة القيمة المضافة',
+  nameEn: 'VAT Summary Report',
+  descriptionAr: 'ملخص إجمالي لضريبة القيمة المضافة المحصلة والمدفوعة وصافي الالتزام الضريبي',
+  descriptionEn: 'Summary of output VAT, input VAT, and net payable/refundable tax',
+  icon: 'Percent',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate'],
+  columns: [
+    { key: 'category', labelAr: 'النوع', labelEn: 'Type', type: 'text' },
+    { key: 'subtotal', labelAr: 'المبلغ الخاضع للضريبة (شيكل)', labelEn: 'Taxable Amount (ILS)', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'tax_amount', labelAr: 'قيمة الضريبة (شيكل)', labelEn: 'VAT Amount (ILS)', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'category', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    const sql = `
+      WITH vat_data AS (
+        SELECT 
+          '1. مبيعات خاضعة للضريبة / Output VAT (Sales)' as category,
+          SUM(subtotal * exchange_rate) as subtotal,
+          SUM(tax * exchange_rate) as tax_amount
+        FROM sales_invoices
+        WHERE company_id = ? AND invoice_date BETWEEN ? AND ? AND deleted_at IS NULL
+        
+        UNION ALL
+        
+        SELECT 
+          '2. مرتجعات مبيعات / Output VAT (Sales Returns)' as category,
+          SUM(-subtotal * exchange_rate) as subtotal,
+          SUM(-tax * exchange_rate) as tax_amount
+        FROM sales_returns
+        WHERE company_id = ? AND return_date BETWEEN ? AND ? AND deleted_at IS NULL
+        
+        UNION ALL
+        
+        SELECT 
+          '3. مشتريات خاضعة للضريبة / Input VAT (Purchases)' as category,
+          SUM(subtotal * exchange_rate) as subtotal,
+          SUM(tax * exchange_rate) as tax_amount
+        FROM purchase_invoices
+        WHERE company_id = ? AND invoice_date BETWEEN ? AND ? AND deleted_at IS NULL
+        
+        UNION ALL
+        
+        SELECT 
+          '4. مرتجعات مشتريات / Input VAT (Purchase Returns)' as category,
+          SUM(-subtotal * exchange_rate) as subtotal,
+          SUM(-tax * exchange_rate) as tax_amount
+        FROM purchase_returns
+        WHERE company_id = ? AND return_date BETWEEN ? AND ? AND deleted_at IS NULL
+      )
+      SELECT category, COALESCE(subtotal, 0.0) as subtotal, COALESCE(tax_amount, 0.0) as tax_amount
+      FROM vat_data
+    `;
+    const params = [
+      companyId, start, end,
+      companyId, start, end,
+      companyId, start, end,
+      companyId, start, end
+    ];
+    return { sql, params };
+  }
+};
+
+// 27. VAT Detail Report Plugin v1
+export const vatDetailPluginV1: ReportPlugin = {
+  id: 'vat_detail',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'TAX',
+  nameAr: 'كشف تفاصيل ضريبة القيمة المضافة',
+  nameEn: 'VAT Detail Report',
+  descriptionAr: 'كشف تفصيلي بالفواتير والمستندات الخاضعة للضريبة وقيمة الضريبة المسجلة عليها',
+  descriptionEn: 'Detailed transaction ledger for all tax-bearing sales and purchases',
+  icon: 'FileText',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate'],
+  columns: [
+    { key: 'doc_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+    { key: 'doc_no', labelAr: 'رقم المستند', labelEn: 'Doc No', type: 'text' },
+    { key: 'doc_type', labelAr: 'نوع المستند', labelEn: 'Doc Type', type: 'text' },
+    { key: 'partner_name', labelAr: 'الطرف الآخر', labelEn: 'Partner', type: 'text' },
+    { key: 'tax_number', labelAr: 'الرقم الضريبي', labelEn: 'Tax Number', type: 'text' },
+    { key: 'subtotal', labelAr: 'المبلغ الخاضع', labelEn: 'Taxable Amount', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'tax_rate', labelAr: 'نسبة الضريبة', labelEn: 'Tax Rate', type: 'number' },
+    { key: 'tax_amount', labelAr: 'مبلغ الضريبة', labelEn: 'VAT Amount', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'grand_total', labelAr: 'الإجمالي النهائي', labelEn: 'Total Amount', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'doc_date', direction: 'DESC' },
+  buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    const sql = `
+      WITH detail AS (
+        SELECT 
+          s.invoice_date as doc_date,
+          s.invoice_no as doc_no,
+          'فاتورة مبيعات / Sales Invoice' as doc_type,
+          c.name as partner_name,
+          c.tax_number as tax_number,
+          (s.subtotal * s.exchange_rate) as subtotal,
+          s.tax_rate,
+          (s.tax * s.exchange_rate) as tax_amount,
+          (s.grand_total * s.exchange_rate) as grand_total
+        FROM sales_invoices s
+        LEFT JOIN customers c ON s.customer_id = c.id
+        WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL AND s.tax > 0
+        
+        UNION ALL
+        
+        SELECT 
+          r.return_date as doc_date,
+          r.return_no as doc_no,
+          'مرتجع مبيعات / Sales Return' as doc_type,
+          c.name as partner_name,
+          c.tax_number as tax_number,
+          (-r.subtotal * r.exchange_rate) as subtotal,
+          r.tax_rate,
+          (-r.tax * r.exchange_rate) as tax_amount,
+          (-r.grand_total * r.exchange_rate) as grand_total
+        FROM sales_returns r
+        LEFT JOIN customers c ON r.customer_id = c.id
+        WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL AND r.tax > 0
+        
+        UNION ALL
+        
+        SELECT 
+          p.invoice_date as doc_date,
+          p.invoice_no as doc_no,
+          'فاتورة مشتريات / Purchase Invoice' as doc_type,
+          s.name as partner_name,
+          s.tax_number as tax_number,
+          (p.subtotal * p.exchange_rate) as subtotal,
+          p.tax_rate,
+          (p.tax * p.exchange_rate) as tax_amount,
+          (p.grand_total * p.exchange_rate) as grand_total
+        FROM purchase_invoices p
+        LEFT JOIN suppliers s ON p.supplier_id = s.id
+        WHERE p.company_id = ? AND p.invoice_date BETWEEN ? AND ? AND p.deleted_at IS NULL AND p.tax > 0
+        
+        UNION ALL
+        
+        SELECT 
+          pr.return_date as doc_date,
+          pr.return_no as doc_no,
+          'مرتجع مشتريات / Purchase Return' as doc_type,
+          s.name as partner_name,
+          s.tax_number as tax_number,
+          (-pr.subtotal * pr.exchange_rate) as subtotal,
+          pr.tax_rate,
+          (-pr.tax * pr.exchange_rate) as tax_amount,
+          (-pr.grand_total * pr.exchange_rate) as grand_total
+        FROM purchase_returns pr
+        LEFT JOIN suppliers s ON pr.supplier_id = s.id
+        WHERE pr.company_id = ? AND pr.return_date BETWEEN ? AND ? AND pr.deleted_at IS NULL AND pr.tax > 0
+      )
+      SELECT * FROM detail
+    `;
+    const params = [
+      companyId, start, end,
+      companyId, start, end,
+      companyId, start, end,
+      companyId, start, end
+    ];
+    return { sql, params };
+  },
+  detailsColumns: transactionDetailsColumns,
+  buildDetailsSql(companyId: number, parentKeys: any[]) {
+    // VAT Detail rows represent invoice numbers, so click to expand will load invoice item lines!
+    const placeholders = parentKeys.map(() => '?').join(',');
+    const sql = `
+      SELECT 
+        invoice_no as parent_key,
+        product_id as item_code,
+        'تفاصيل صنف ضريبي' as item_name,
+        quantity,
+        unit_used as unit,
+        unit_price,
+        0.0 as discount,
+        0.0 as tax,
+        subtotal as total
+      FROM sales_invoice_items
+      WHERE invoice_no IN (${placeholders})
+    `;
+    return { sql, params: parentKeys };
+  }
+};
+
+// 28. General Journal Listing Plugin v1
+export const journalEntriesPluginV1: ReportPlugin = {
+  id: 'journal_entries_report',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'ACCOUNTING',
+  nameAr: 'دفتر اليومية العامة',
+  nameEn: 'General Journal Listing',
+  descriptionAr: 'عرض تفصيلي لقيود اليومية العامة وخطوط الأثر المحاسبي التابعة لها',
+  descriptionEn: 'Detailed chronological log of general journal entries and their accounting lines',
+  icon: 'BookOpen',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate'],
+  columns: [
+    { key: 'entry_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+    { key: 'journal_id', labelAr: 'رقم القيد', labelEn: 'JV ID', type: 'text' },
+    { key: 'ref_type', labelAr: 'النوع', labelEn: 'Ref Type', type: 'text' },
+    { key: 'ref_no', labelAr: 'المرجع', labelEn: 'Ref No', type: 'text' },
+    { key: 'description', labelAr: 'البيان العام', labelEn: 'Description', type: 'text' },
+    { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Acc Code', type: 'text' },
+    { key: 'account_name', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+    { key: 'debit', labelAr: 'مدين', labelEn: 'Debit', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'credit', labelAr: 'دائن', labelEn: 'Credit', type: 'number', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'entry_date', direction: 'DESC' },
+  buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    const sql = `
+      SELECT 
+        e.entry_date,
+        e.journal_id,
+        e.ref_type,
+        e.ref_no,
+        e.description,
+        l.account_code,
+        a.name_ar as account_name,
+        l.debit,
+        l.credit
+      FROM journal_entry_lines l
+      INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+      INNER JOIN accounts a ON l.account_code = a.account_code
+      WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+    `;
+    return { sql, params: [companyId, start, end] };
+  }
+};
+
+// 29. Comparative Trial Balance Plugin v1
+export const comparativeTrialBalancePluginV1: ReportPlugin = {
+  id: 'comparative_trial_balance',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'ACCOUNTING',
+  nameAr: 'ميزان المراجعة المقارن',
+  nameEn: 'Comparative Trial Balance',
+  descriptionAr: 'مقارنة أرصدة الحسابات مابين الفترة الحالية ونفس الفترة من العام السابق',
+  descriptionEn: 'Comparison of account balances between the current period and prior year same period',
+  icon: 'Scale',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate'],
+  columns: [
+    { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Acc Code', type: 'text' },
+    { key: 'name_ar', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+    { key: 'prior_debit', labelAr: 'مدين سابق', labelEn: 'Prior Debit', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'prior_credit', labelAr: 'دائن سابق', labelEn: 'Prior Credit', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'prior_balance', labelAr: 'رصيد سابق', labelEn: 'Prior Balance', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'current_debit', labelAr: 'مدين حالي', labelEn: 'Current Debit', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'current_credit', labelAr: 'دائن حالي', labelEn: 'Current Credit', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'current_balance', labelAr: 'رصيد حالي', labelEn: 'Current Balance', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'variance', labelAr: 'الانحراف', labelEn: 'Variance', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'account_code', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    // Calculate prior period dates by subtracting 1 year
+    let priorStart = '1970-01-01 00:00:00';
+    let priorEnd = '2099-12-31 23:59:59';
+
+    if (filters.startDate) {
+      const sDate = new Date(filters.startDate);
+      sDate.setFullYear(sDate.getFullYear() - 1);
+      priorStart = sDate.toISOString().split('T')[0] + ' 00:00:00';
+    }
+    if (filters.endDate) {
+      const eDate = new Date(filters.endDate);
+      eDate.setFullYear(eDate.getFullYear() - 1);
+      priorEnd = eDate.toISOString().split('T')[0] + ' 23:59:59';
+    }
+
+    const sql = `
+      WITH prior_period AS (
+        SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
+        FROM journal_entry_lines l
+        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+        WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+        GROUP BY l.account_code
+      ),
+      current_period AS (
+        SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
+        FROM journal_entry_lines l
+        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+        WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+        GROUP BY l.account_code
+      )
+      SELECT 
+        a.account_code,
+        a.name_ar,
+        a.name_en,
+        COALESCE(p.debit, 0.0) as prior_debit,
+        COALESCE(p.credit, 0.0) as prior_credit,
+        CASE 
+          WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0))
+          ELSE (a.opening_balance + COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0))
+        END as prior_balance,
+        COALESCE(c.debit, 0.0) as current_debit,
+        COALESCE(c.credit, 0.0) as current_credit,
+        CASE 
+          WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(c.debit, 0.0) - COALESCE(c.credit, 0.0))
+          ELSE (a.opening_balance + COALESCE(c.credit, 0.0) - COALESCE(c.debit, 0.0))
+        END as current_balance,
+        (
+          CASE 
+            WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(c.debit, 0.0) - COALESCE(c.credit, 0.0))
+            ELSE (a.opening_balance + COALESCE(c.credit, 0.0) - COALESCE(c.debit, 0.0))
+          END
+          -
+          CASE 
+            WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0))
+            ELSE (a.opening_balance + COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0))
+          END
+        ) as variance
+      FROM accounts a
+      LEFT JOIN prior_period p ON a.account_code = p.account_code
+      LEFT JOIN current_period c ON a.account_code = c.account_code
+      WHERE a.company_id = ? AND a.deleted_at IS NULL
+    `;
+    const params = [
+      companyId, priorStart, priorEnd,
+      companyId, start, end,
+      companyId
+    ];
+    return { sql, params };
+  }
+};
+
+// 30. Comparative Balance Sheet Plugin v1
+export const comparativeBalanceSheetPluginV1: ReportPlugin = {
+  id: 'comparative_balance_sheet',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'FINANCE',
+  nameAr: 'الميزانية العمومية المقارنة',
+  nameEn: 'Comparative Balance Sheet',
+  descriptionAr: 'مقارنة الأصول والالتزامات وحقوق الملكية للفترة الحالية مقارنة بالفترة السابقة',
+  descriptionEn: 'Comparative Balance Sheet comparing assets, liabilities, and equity with prior period',
+  icon: 'Scale',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate'],
+  columns: [
+    { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Acc Code', type: 'text' },
+    { key: 'name_ar', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+    { key: 'account_type', labelAr: 'التصنيف', labelEn: 'Type', type: 'text' },
+    { key: 'prior_balance', labelAr: 'الرصيد السابق', labelEn: 'Prior Balance', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'current_balance', labelAr: 'الرصيد الحالي', labelEn: 'Current Balance', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'variance', labelAr: 'التغير (قيمة)', labelEn: 'Change (Val)', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'variance_pct', labelAr: 'التغير (%)', labelEn: 'Change (%)', type: 'number' }
+  ],
+  defaultSort: { key: 'account_code', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    // Prior year-end is end date minus 1 year
+    let priorEnd = '2099-12-31 23:59:59';
+    if (filters.endDate) {
+      const eDate = new Date(filters.endDate);
+      eDate.setFullYear(eDate.getFullYear() - 1);
+      priorEnd = eDate.toISOString().split('T')[0] + ' 23:59:59';
+    }
+
+    const sql = `
+      WITH prior_balances AS (
+        SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
+        FROM journal_entry_lines l
+        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+        WHERE e.company_id = ? AND e.entry_date <= ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+        GROUP BY l.account_code
+      ),
+      current_balances AS (
+        SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
+        FROM journal_entry_lines l
+        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+        WHERE e.company_id = ? AND e.entry_date <= ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+        GROUP BY l.account_code
+      )
+      SELECT 
+        a.account_code,
+        a.name_ar,
+        a.name_en,
+        a.account_type,
+        CASE 
+          WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0))
+          ELSE (a.opening_balance + COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0))
+        END as prior_balance,
+        CASE 
+          WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(c.debit, 0.0) - COALESCE(c.credit, 0.0))
+          ELSE (a.opening_balance + COALESCE(c.credit, 0.0) - COALESCE(c.debit, 0.0))
+        END as current_balance,
+        (
+          CASE 
+            WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(c.debit, 0.0) - COALESCE(c.credit, 0.0))
+            ELSE (a.opening_balance + COALESCE(c.credit, 0.0) - COALESCE(c.debit, 0.0))
+          END
+          -
+          CASE 
+            WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0))
+            ELSE (a.opening_balance + COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0))
+          END
+        ) as variance,
+        CASE 
+          WHEN CASE WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0)) ELSE (a.opening_balance + COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0)) END = 0 THEN 0.0
+          ELSE (
+            (
+              CASE WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(c.debit, 0.0) - COALESCE(c.credit, 0.0)) ELSE (a.opening_balance + COALESCE(c.credit, 0.0) - COALESCE(c.debit, 0.0)) END
+              -
+              CASE WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0)) ELSE (a.opening_balance + COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0)) END
+            )
+            /
+            CASE WHEN a.nature = 'Debit' THEN (a.opening_balance + COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0)) ELSE (a.opening_balance + COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0)) END
+            * 100.0
+          )
+        END as variance_pct
+      FROM accounts a
+      LEFT JOIN prior_balances p ON a.account_code = p.account_code
+      LEFT JOIN current_balances c ON a.account_code = c.account_code
+      WHERE a.company_id = ? AND a.account_type IN ('Asset', 'Liability', 'Equity') AND a.deleted_at IS NULL
+    `;
+    return { sql, params: [companyId, priorEnd, companyId, end, companyId] };
+  }
+};
+
+// 31. Comparative Profit & Loss Plugin v1
+export const comparativeProfitLossPluginV1: ReportPlugin = {
+  id: 'comparative_profit_loss',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'FINANCE',
+  nameAr: 'قائمة الأرباح والخسائر المقارنة',
+  nameEn: 'Comparative Profit & Loss',
+  descriptionAr: 'مقارنة الإيرادات والمصروفات والأرباح للفترة الحالية مقارنة بالفترة السابقة',
+  descriptionEn: 'Comparative P&L statement comparing revenues and expenses with prior period',
+  icon: 'TrendingUp',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate'],
+  columns: [
+    { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Acc Code', type: 'text' },
+    { key: 'name_ar', labelAr: 'اسم الحساب', labelEn: 'Account Name', type: 'text' },
+    { key: 'account_type', labelAr: 'التصنيف', labelEn: 'Type', type: 'text' },
+    { key: 'prior_balance', labelAr: 'الفترة السابقة', labelEn: 'Prior Period', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'current_balance', labelAr: 'الفترة الحالية', labelEn: 'Current Period', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'variance', labelAr: 'التغير (قيمة)', labelEn: 'Change (Val)', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'variance_pct', labelAr: 'التغير (%)', labelEn: 'Change (%)', type: 'number' }
+  ],
+  defaultSort: { key: 'account_code', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+
+    // Calculate prior period dates by subtracting 1 year
+    let priorStart = '1970-01-01 00:00:00';
+    let priorEnd = '2099-12-31 23:59:59';
+
+    if (filters.startDate) {
+      const sDate = new Date(filters.startDate);
+      sDate.setFullYear(sDate.getFullYear() - 1);
+      priorStart = sDate.toISOString().split('T')[0] + ' 00:00:00';
+    }
+    if (filters.endDate) {
+      const eDate = new Date(filters.endDate);
+      eDate.setFullYear(eDate.getFullYear() - 1);
+      priorEnd = eDate.toISOString().split('T')[0] + ' 23:59:59';
+    }
+
+    const sql = `
+      WITH prior_period AS (
+        SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
+        FROM journal_entry_lines l
+        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+        WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+        GROUP BY l.account_code
+      ),
+      current_period AS (
+        SELECT l.account_code, SUM(l.debit) as debit, SUM(l.credit) as credit
+        FROM journal_entry_lines l
+        INNER JOIN journal_entries e ON l.journal_id = e.journal_id
+        WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL
+        GROUP BY l.account_code
+      )
+      SELECT 
+        a.account_code,
+        a.name_ar,
+        a.name_en,
+        a.account_type,
+        CASE 
+          WHEN a.nature = 'Debit' THEN (COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0))
+          ELSE (COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0))
+        END as prior_balance,
+        CASE 
+          WHEN a.nature = 'Debit' THEN (COALESCE(c.debit, 0.0) - COALESCE(c.credit, 0.0))
+          ELSE (COALESCE(c.credit, 0.0) - COALESCE(c.debit, 0.0))
+        END as current_balance,
+        (
+          CASE 
+            WHEN a.nature = 'Debit' THEN (COALESCE(c.debit, 0.0) - COALESCE(c.credit, 0.0))
+            ELSE (COALESCE(c.credit, 0.0) - COALESCE(c.debit, 0.0))
+          END
+          -
+          CASE 
+            WHEN a.nature = 'Debit' THEN (COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0))
+            ELSE (COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0))
+          END
+        ) as variance,
+        CASE 
+          WHEN CASE WHEN a.nature = 'Debit' THEN (COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0)) ELSE (COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0)) END = 0 THEN 0.0
+          ELSE (
+            (
+              CASE WHEN a.nature = 'Debit' THEN (COALESCE(c.debit, 0.0) - COALESCE(c.credit, 0.0)) ELSE (COALESCE(c.credit, 0.0) - COALESCE(c.debit, 0.0)) END
+              -
+              CASE WHEN a.nature = 'Debit' THEN (COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0)) ELSE (COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0)) END
+            )
+            /
+            CASE WHEN a.nature = 'Debit' THEN (COALESCE(p.debit, 0.0) - COALESCE(p.credit, 0.0)) ELSE (COALESCE(p.credit, 0.0) - COALESCE(p.debit, 0.0)) END
+            * 100.0
+          )
+        END as variance_pct
+      FROM accounts a
+      LEFT JOIN prior_period p ON a.account_code = p.account_code
+      LEFT JOIN current_period c ON a.account_code = c.account_code
+      WHERE a.company_id = ? AND a.account_type IN ('Revenue', 'Expense') AND a.deleted_at IS NULL
+    `;
+    return { sql, params: [companyId, priorStart, priorEnd, companyId, start, end, companyId] };
+  }
+};
+
 export function registerDefaultPlugins() {}

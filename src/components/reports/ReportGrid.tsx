@@ -196,7 +196,7 @@ export default function ReportGrid({
     const isCustomer = ['customer_statement', 'customer_debts', 'sales', 'sales_returns'].includes(reportId || '');
     const isSupplier = ['supplier_statement', 'supplier_debts', 'purchase', 'purchase_returns'].includes(reportId || '');
     const isInventory = ['inventory', 'low_stock', 'best_selling', 'profit_by_product', 'stock_card', 'waste'].includes(reportId || '');
-    const isGL = ['general_ledger', 'trial_balance', 'profit_loss', 'balance_sheet'].includes(reportId || '');
+    const isGL = ['general_ledger', 'trial_balance', 'profit_loss', 'balance_sheet', 'journal_entries_report', 'comparative_trial_balance', 'comparative_balance_sheet', 'comparative_profit_loss', 'cash_flow', 'vat_summary', 'vat_detail'].includes(reportId || '');
 
     // 1. Customer Dashboard
     if (isCustomer) {
@@ -430,6 +430,18 @@ export default function ReportGrid({
   // 2. NORMAL MODE (عادي)
   // ==========================================
   const renderNormalMode = () => {
+    const isLedgerStatement = [
+      'customer_statement',
+      'supplier_statement',
+      'general_ledger',
+      'cashbox',
+      'stock_card'
+    ].includes(reportId || '');
+
+    if (!isLedgerStatement) {
+      return renderTable(columns, rows);
+    }
+
     // Normal Mode: Must show ONLY the clean 7-column ledger: Date | Document No | Description | Reference | Debit | Credit | Running Balance
     const normalHeaders: Column[] = [
       { key: 'date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },

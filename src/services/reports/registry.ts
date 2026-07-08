@@ -21,7 +21,14 @@ import {
   salesReturnsPluginV1,
   purchaseReturnsPluginV1,
   cashboxPluginV1,
-  expensesPluginV1
+  expensesPluginV1,
+  cashFlowPluginV1,
+  vatSummaryPluginV1,
+  vatDetailPluginV1,
+  journalEntriesPluginV1,
+  comparativeTrialBalancePluginV1,
+  comparativeBalanceSheetPluginV1,
+  comparativeProfitLossPluginV1
 } from './plugins/default-reports';
 
 export class BIReportRegistry {
@@ -53,7 +60,14 @@ export class BIReportRegistry {
       salesReturnsPluginV1,
       purchaseReturnsPluginV1,
       cashboxPluginV1,
-      expensesPluginV1
+      expensesPluginV1,
+      cashFlowPluginV1,
+      vatSummaryPluginV1,
+      vatDetailPluginV1,
+      journalEntriesPluginV1,
+      comparativeTrialBalancePluginV1,
+      comparativeBalanceSheetPluginV1,
+      comparativeProfitLossPluginV1
     ];
     
     defaultPlugins.forEach((plugin) => {
@@ -84,14 +98,21 @@ export class BIReportRegistry {
       'purchase',
       'purchase_returns',
       'cashbox',
-      'expenses'
+      'expenses',
+      'cash_flow',
+      'vat_summary',
+      'vat_detail',
+      'journal_entries_report',
+      'comparative_trial_balance',
+      'comparative_balance_sheet',
+      'comparative_profit_loss'
     ];
 
     const missingIds = uiReportIds.filter(id => !this.plugins.has(id));
     if (missingIds.length > 0) {
       console.error(`[BIReportRegistry Self-Check] WARNING: Missing registered plugins for UI-used report IDs: ${missingIds.join(', ')}`);
     } else {
-      console.log(`[BIReportRegistry Self-Check] SUCCESS: All 21 UI-used report IDs are fully registered.`);
+      console.log(`[BIReportRegistry Self-Check] SUCCESS: All 28 UI-used report IDs are fully registered.`);
     }
   }
 
