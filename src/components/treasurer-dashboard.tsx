@@ -86,20 +86,26 @@ export default function TreasurerDashboard() {
   useEffect(() => {
     setErrorMsg('');
     setSuccessMsg('');
-    const randomNum = Math.floor(Math.random() * 900000 + 100000);
-    if (activeTab === 'receipt') {
-      setVoucherNo('REC-' + randomNum);
+    fetchNextVoucherNo();
+    if (activeTab === 'receipt' || activeTab === 'payment' || activeTab === 'expense') {
       setSelectedCashAccount('1001');
-    } else if (activeTab === 'payment') {
-      setVoucherNo('PAY-' + randomNum);
-      setSelectedCashAccount('1001');
-    } else if (activeTab === 'expense') {
-      setVoucherNo('EXP-' + randomNum);
-      setSelectedCashAccount('1001');
-    } else if (activeTab === 'transfer') {
-      setVoucherNo('TRANS-' + randomNum);
     }
   }, [activeTab]);
+
+  const fetchNextVoucherNo = async () => {
+    const typeMap: Record<string, string> = { receipt: 'REC', payment: 'PAY', expense: 'EXP', transfer: 'TRANS' };
+    const typeParam = typeMap[activeTab];
+    if (!typeParam) return;
+    try {
+      const res = await fetch(`/api/settings/next-number?type=${typeParam}`);
+      const data = await res.json();
+      if (!res.ok || !data.refNo) throw new Error(data.message || 'Failed to generate reference number');
+      setVoucherNo(data.refNo);
+    } catch (err: any) {
+      setVoucherNo('');
+      setErrorMsg(err.message || 'Failed to generate reference number');
+    }
+  };
 
   const fetchBalancesAndOverview = async () => {
     try {

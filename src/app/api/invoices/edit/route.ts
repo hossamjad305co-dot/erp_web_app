@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/services/db';
 import { InventoryEngine } from '@/services/inventory-engine';
 import { AccountingEngine } from '@/services/accounting-engine';
+import { getNextDocumentNumber } from '@/services/document-numbering';
 import { handleApiRoute } from '@/services/route-helper';
 import { hasApiPermission } from '@/services/api-guard';
 import { z } from 'zod';
@@ -92,6 +93,7 @@ export const POST = handleApiRoute(
     const origPaymentAccount = orig.payment_account;
     const origPaymentType = orig.payment_type;
     const origPaymentDate = orig.payment_date;
+    const origRate = Number(orig.exchange_rate || 1.0);
     const linkedVoucherId = type === 'Sales' ? orig.linked_receipt_voucher_id : orig.linked_payment_voucher_id;
 
     // Check if payment section is edited
@@ -184,15 +186,16 @@ export const POST = handleApiRoute(
 
         // D. Revert customer/supplier outstanding balance
         const origRemaining = origTotalAmt - origPaidAmt;
+        const origRemainingILS = origRemaining * origRate;
         if (type === 'Sales') {
           await db.execute(
             `UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
-            [origRemaining, customerId, user.companyId]
+            [origRemainingILS, customerId, user.companyId]
           );
         } else {
           await db.execute(
             `UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
-            [origRemaining, supplierId, user.companyId]
+            [origRemainingILS, supplierId, user.companyId]
           );
         }
 
@@ -202,32 +205,7 @@ export const POST = handleApiRoute(
         // Generate new voucher number if paidAmt > 0 (and option === 1 or we need a new payment voucher)
         let newVoucherNo: string | null = null;
         if (newPaidAmt > 0) {
-          const settingName = type === 'Sales' ? 'Prefix Receipt Voucher' : 'Prefix Payment Voucher';
-          const defaultPrefix = type === 'Sales' ? 'REC-' : 'PAY-';
-          const prefixSetting = await db.query<any>(
-            `SELECT value FROM settings WHERE name = ? AND company_id = ?`,
-            [settingName, user.companyId]
-          );
-          const prefix = prefixSetting.length > 0 ? prefixSetting[0].value : defaultPrefix;
-          
-          // Find max serial number for this prefix
-          const lastVouchers = await db.query<any>(
-            `SELECT ref_no FROM cashbox_transactions 
-             WHERE company_id = ? AND transaction_type = ? AND ref_no LIKE ? 
-             ORDER BY ref_no DESC LIMIT 1`,
-            [user.companyId, type === 'Sales' ? 'Receipt' : 'Payment', `${prefix}%`]
-          );
-
-          let nextNum = 1;
-          if (lastVouchers.length > 0) {
-            const lastRef = lastVouchers[0].ref_no;
-            const numPart = lastRef.substring(prefix.length);
-            const parsedNum = parseInt(numPart, 10);
-            if (!isNaN(parsedNum)) {
-              nextNum = parsedNum + 1;
-            }
-          }
-          newVoucherNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
+          newVoucherNo = await getNextDocumentNumber(db, user.companyId, type === 'Sales' ? 'REC' : 'PAY');
         }
 
         // Update header fields
@@ -305,7 +283,7 @@ export const POST = handleApiRoute(
               refNo: invoiceNo,
               quantity: item.quantity,
               unitUsed: item.unitUsed,
-              costPrice: item.costPrice,
+              costPrice: costPriceILS,
               salesPrice: item.unitPrice,
               notes: `Sold via Sales Invoice (Edited) / تعديل مبيعات فاتورة رقم ${invoiceNo}`,
               operator: user.username
@@ -345,7 +323,7 @@ export const POST = handleApiRoute(
               refNo: invoiceNo,
               quantity: item.quantity,
               unitUsed: item.unitUsed,
-              costPrice: item.unitPrice,
+              costPrice: baseCostILS,
               salesPrice: 0,
               notes: `Purchased via Purchase Invoice (Edited) / تعديل مشتريات فاتورة رقم ${invoiceNo}`,
               operator: user.username
@@ -469,10 +447,10 @@ export const POST = handleApiRoute(
 
           let partyName = '';
           if (type === 'Sales') {
-            const custRows = await db.query<any>(`SELECT name FROM customers WHERE id = ?`, [customerId]);
+            const custRows = await db.query<any>(`SELECT name FROM customers WHERE id = ? AND company_id = ?`, [customerId, user.companyId]);
             partyName = custRows.length > 0 ? custRows[0].name : '';
           } else {
-            const suppRows = await db.query<any>(`SELECT name FROM suppliers WHERE id = ?`, [supplierId]);
+            const suppRows = await db.query<any>(`SELECT name FROM suppliers WHERE id = ? AND company_id = ?`, [supplierId, user.companyId]);
             partyName = suppRows.length > 0 ? suppRows[0].name : '';
           }
 
@@ -519,12 +497,12 @@ export const POST = handleApiRoute(
         if (type === 'Sales') {
           await db.execute(
             `UPDATE customers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?`,
-            [newRemainingAmt, customerId, user.companyId]
+            [newRemainingAmt * rate, customerId, user.companyId]
           );
         } else {
           await db.execute(
             `UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?`,
-            [newRemainingAmt, supplierId, user.companyId]
+            [newRemainingAmt * rate, supplierId, user.companyId]
           );
         }
 
@@ -676,29 +654,7 @@ export const POST = handleApiRoute(
 
         if (paidDiff !== 0) {
           const adjVoucherType = type === 'Sales' ? 'Receipt' : 'Payment';
-          const prefixSetting = await db.query<any>(
-            `SELECT value FROM settings WHERE name = 'Prefix ${adjVoucherType} Voucher' AND company_id = ?`,
-            [user.companyId]
-          );
-          const prefix = prefixSetting.length > 0 ? prefixSetting[0].value : (type === 'Sales' ? 'REC-' : 'PAY-');
-
-          const lastVouchers = await db.query<any>(
-            `SELECT ref_no FROM cashbox_transactions 
-             WHERE company_id = ? AND transaction_type = ? AND ref_no LIKE ? 
-             ORDER BY ref_no DESC LIMIT 1`,
-            [user.companyId, adjVoucherType, `${prefix}%`]
-          );
-
-          let nextNum = 1;
-          if (lastVouchers.length > 0) {
-            const lastRef = lastVouchers[0].ref_no;
-            const numPart = lastRef.substring(prefix.length);
-            const parsedNum = parseInt(numPart, 10);
-            if (!isNaN(parsedNum)) {
-              nextNum = parsedNum + 1;
-            }
-          }
-          adjVoucherNo = `${prefix}ADJ${String(nextNum).padStart(4, '0')}`;
+          adjVoucherNo = await getNextDocumentNumber(db, user.companyId, type === 'Sales' ? 'RECADJ' : 'PAYADJ');
 
           const pAccount = paymentAccount || '1001';
           const paidDiffILS = paidDiff * rate;
@@ -729,10 +685,10 @@ export const POST = handleApiRoute(
 
           let partyName = '';
           if (type === 'Sales') {
-            const custRows = await db.query<any>(`SELECT name FROM customers WHERE id = ?`, [customerId]);
+            const custRows = await db.query<any>(`SELECT name FROM customers WHERE id = ? AND company_id = ?`, [customerId, user.companyId]);
             partyName = custRows.length > 0 ? custRows[0].name : '';
           } else {
-            const suppRows = await db.query<any>(`SELECT name FROM suppliers WHERE id = ?`, [supplierId]);
+            const suppRows = await db.query<any>(`SELECT name FROM suppliers WHERE id = ? AND company_id = ?`, [supplierId, user.companyId]);
             partyName = suppRows.length > 0 ? suppRows[0].name : '';
           }
 
@@ -816,7 +772,7 @@ export const POST = handleApiRoute(
         for (const item of items) {
           const itemSubtotal = Number(item.quantity) * Number(item.unitPrice);
           if (type === 'Sales') {
-            const prodRows = await db.query<any>(`SELECT purchase_price FROM products WHERE id = ?`, [item.productId]);
+            const prodRows = await db.query<any>(`SELECT purchase_price FROM products WHERE id = ? AND company_id = ?`, [item.productId, user.companyId]);
             const costPriceILS = prodRows.length > 0 ? prodRows[0].purchase_price : 0;
             const profit = (itemSubtotal * rate) - (Number(item.quantity) * costPriceILS);
             
@@ -835,7 +791,7 @@ export const POST = handleApiRoute(
         }
 
         // E. Update customer/supplier balance
-        const balanceAdj = grandTotalDiff - paidDiff;
+        const balanceAdj = (grandTotalDiff - paidDiff) * rate;
         if (type === 'Sales') {
           await db.execute(
             `UPDATE customers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?`,

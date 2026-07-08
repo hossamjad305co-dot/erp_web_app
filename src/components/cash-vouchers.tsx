@@ -48,12 +48,23 @@ export default function CashVouchers() {
   const [usdExchangeRate, setUsdExchangeRate] = useState(3.7);
 
   useEffect(() => {
-    // Generate random reference voucher number
-    const prefix = voucherType === 'Receipt' ? 'RV-' : voucherType === 'Payment' ? 'PV-' : 'EV-';
-    setRefNo(prefix + Math.floor(Math.random() * 900000 + 100000));
+    fetchNextRefNo();
     fetchFilterOptions();
     fetchSettingsAndUser();
   }, [voucherType]);
+
+  const fetchNextRefNo = async () => {
+    try {
+      const typeParam = voucherType === 'Receipt' ? 'REC' : voucherType === 'Payment' ? 'PAY' : 'EXP';
+      const res = await fetch(`/api/settings/next-number?type=${typeParam}`);
+      const data = await res.json();
+      if (!res.ok || !data.refNo) throw new Error(data.message || 'Failed to generate voucher number');
+      setRefNo(data.refNo);
+    } catch (err: any) {
+      setRefNo('');
+      setError(err.message || 'Failed to generate voucher number');
+    }
+  };
 
   useEffect(() => {
     setExchangeRate(currency === 'USD' ? usdExchangeRate : 1.0);
@@ -181,8 +192,7 @@ export default function CashVouchers() {
       setSuccess(locale === 'ar' ? 'تم حفظ وترحيل السند المحاسبي بنجاح ورقم القيد: ' + data.journalId : 'Voucher posted successfully! JV ID: ' + data.journalId);
       
       // Reset Form
-      const prefix = voucherType === 'Receipt' ? 'RV-' : voucherType === 'Payment' ? 'PV-' : 'EV-';
-      setRefNo(prefix + Math.floor(Math.random() * 900000 + 100000));
+      await fetchNextRefNo();
       setPartnerId('');
       setExpenseAccountCode('');
       setAmount('');

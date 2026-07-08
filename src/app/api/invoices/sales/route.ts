@@ -3,6 +3,7 @@ import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import { InventoryEngine } from '@/services/inventory-engine';
 import { AccountingEngine } from '@/services/accounting-engine';
+import { getNextDocumentNumber } from '@/services/document-numbering';
 
 export async function POST(req: NextRequest) {
   try {
@@ -133,34 +134,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Helper to generate the sequential Receipt Voucher Number
     let voucherNo: string | null = null;
-    if (paidAmt > 0) {
-      const prefixSetting = await db.query<any>(
-        `SELECT value FROM settings WHERE name = 'Prefix Receipt Voucher' AND company_id = ?`,
-        [user.companyId]
-      );
-      const prefix = prefixSetting.length > 0 ? prefixSetting[0].value : 'REC-';
-      
-      // Find max serial number for this prefix
-      const lastVouchers = await db.query<any>(
-        `SELECT ref_no FROM cashbox_transactions 
-         WHERE company_id = ? AND transaction_type = 'Receipt' AND ref_no LIKE ? 
-         ORDER BY ref_no DESC LIMIT 1`,
-        [user.companyId, `${prefix}%`]
-      );
-
-      let nextNum = 1;
-      if (lastVouchers.length > 0) {
-        const lastRef = lastVouchers[0].ref_no;
-        const numPart = lastRef.substring(prefix.length);
-        const parsedNum = parseInt(numPart, 10);
-        if (!isNaN(parsedNum)) {
-          nextNum = parsedNum + 1;
-        }
-      }
-      voucherNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
-    }
 
     // Start database transaction for complete integrity
     await db.beginTransaction();
@@ -169,6 +143,10 @@ export async function POST(req: NextRequest) {
     let voucherJournalId: string | null = null;
 
     try {
+      if (actualPaidAmountForInvoice > 0) {
+        voucherNo = await getNextDocumentNumber(db, user.companyId, 'REC');
+      }
+
       // 2. Write Invoice Header to DB
       await db.execute(
         `INSERT INTO sales_invoices (
@@ -369,11 +347,11 @@ export async function POST(req: NextRequest) {
         }, db);
       }
 
-      // 6. Update Customer Current Balance in customer profile
-      // Net change to customer balance is grandTotal - paidAmount = remainingAmount
+      // 6. Update Customer Current Balance in base currency (ILS)
+      const remainingAmountILS = remainingAmount * rate;
       await db.execute(
         `UPDATE customers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?`,
-        [remainingAmount, customerId, user.companyId]
+        [remainingAmountILS, customerId, user.companyId]
       );
 
       // Log invoice post action in audit logs

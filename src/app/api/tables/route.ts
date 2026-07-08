@@ -3,6 +3,7 @@ import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import { InventoryEngine } from '@/services/inventory-engine';
 import { AccountingEngine } from '@/services/accounting-engine';
+import { getNextDocumentNumber } from '@/services/document-numbering';
 
 // Helper to get settings
 async function getSetting(db: any, name: string, companyId: number): Promise<string> {
@@ -78,7 +79,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
     }
 
-    const { action } = await req.json();
+    const body = await req.json();
+    const { action } = body;
     const db = await getDb();
 
     // ACTION 1: Save Table Order Draft
@@ -88,8 +90,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: 'Access Denied / لا تملك الصلاحية' }, { status: 403 });
       }
 
-      const { tableNumber, waiterName, items, status, subtotal, discount, tax, grandTotal } = req.nextUrl ? await req.json() : await req.json(); // wait, we already parsed action, let's use parsed payload from req body
-      const body = await req.clone().json();
       const { tableNumber: tNum, waiterName: wName, items: oItems, status: oStatus, subtotal: sub, discount: disc, tax: tx, grandTotal: gTotal } = body;
 
       if (!tNum || !wName || !oItems || oItems.length === 0) {
@@ -110,8 +110,8 @@ export async function POST(req: NextRequest) {
           await db.execute(
             `UPDATE restaurant_orders 
              SET waiter_name = ?, status = ?, subtotal = ?, discount = ?, tax = ?, grand_total = ?, updated_at = CURRENT_TIMESTAMP
-             WHERE id = ?`,
-            [wName, oStatus || 'Occupied', Number(sub || 0), Number(disc || 0), Number(tx || 0), Number(gTotal || 0), orderId]
+             WHERE id = ? AND company_id = ?`,
+            [wName, oStatus || 'Occupied', Number(sub || 0), Number(disc || 0), Number(tx || 0), Number(gTotal || 0), orderId, user.companyId]
           );
           // Delete old items
           await db.execute(`DELETE FROM restaurant_order_items WHERE order_id = ?`, [orderId]);
@@ -149,7 +149,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: 'Access Denied: Pay permission required / لا تملك صلاحية الدفع للطلب' }, { status: 403 });
       }
 
-      const body = await req.clone().json();
       const { orderId, paymentMethod, receiptImagePath } = body;
 
       if (!orderId || !paymentMethod) {
@@ -179,26 +178,19 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: 'Order has no items. / الطلب لا يحتوي على أصناف' }, { status: 400 });
       }
 
-      // We will create a standard Sales Invoice in the database
-      const lastInvoices = await db.query<any>(
-        `SELECT invoice_no FROM sales_invoices 
-         WHERE company_id = ? AND invoice_no LIKE 'TBL-%' 
-         ORDER BY invoice_no DESC LIMIT 1`,
+      const invoiceDate = new Date().toISOString().split('T')[0];
+      const walkInRows = await db.query<any>(
+        `SELECT id FROM customers WHERE company_id = ? AND code = 'C1001' AND deleted_at IS NULL LIMIT 1`,
         [user.companyId]
       );
 
-      let nextInvoiceNum = 1;
-      if (lastInvoices.length > 0) {
-        const lastRef = lastInvoices[0].invoice_no;
-        const numPart = lastRef.substring(4);
-        const parsedNum = parseInt(numPart, 10);
-        if (!isNaN(parsedNum)) {
-          nextInvoiceNum = parsedNum + 1;
-        }
+      if (walkInRows.length === 0) {
+        return NextResponse.json(
+          { message: 'Default walk-in customer C1001 is missing for this company. / العميل النقدي الافتراضي C1001 غير موجود لهذه الشركة' },
+          { status: 400 }
+        );
       }
-      const invoiceNo = `TBL-${String(nextInvoiceNum).padStart(6, '0')}`;
-      const invoiceDate = new Date().toISOString().split('T')[0];
-      const customerId = 1; // Default C1001 walk-in customer is typically ID 1
+      const customerId = walkInRows[0].id;
 
       // Verify stock availability
       for (const item of orderItems) {
@@ -213,34 +205,12 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Helper to generate receipt voucher number
-      const prefixSetting = await db.query<any>(
-        `SELECT value FROM settings WHERE name = 'Prefix Receipt Voucher' AND company_id = ?`,
-        [user.companyId]
-      );
-      const prefix = prefixSetting.length > 0 ? prefixSetting[0].value : 'REC-';
-      
-      const lastVouchers = await db.query<any>(
-        `SELECT ref_no FROM cashbox_transactions 
-         WHERE company_id = ? AND transaction_type = 'Receipt' AND ref_no LIKE ? 
-         ORDER BY ref_no DESC LIMIT 1`,
-        [user.companyId, `${prefix}%`]
-      );
-
-      let nextNum = 1;
-      if (lastVouchers.length > 0) {
-        const lastRef = lastVouchers[0].ref_no;
-        const numPart = lastRef.substring(prefix.length);
-        const parsedNum = parseInt(numPart, 10);
-        if (!isNaN(parsedNum)) {
-          nextNum = parsedNum + 1;
-        }
-      }
-      const voucherNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
-
       // Start transaction to execute standard sales posting
       await db.beginTransaction();
       try {
+        const invoiceNo = await getNextDocumentNumber(db, user.companyId, 'TBL');
+        const voucherNo = await getNextDocumentNumber(db, user.companyId, 'REC');
+
         // 1. Post Sales Invoice header
         await db.execute(
           `INSERT INTO sales_invoices (
@@ -410,8 +380,8 @@ export async function POST(req: NextRequest) {
         await db.execute(
           `UPDATE restaurant_orders 
            SET status = 'Paid', payment_method = ?, receipt_image_path = ?, updated_at = CURRENT_TIMESTAMP
-           WHERE id = ?`,
-          [paymentMethod, receiptImagePath || null, order.id]
+           WHERE id = ? AND company_id = ?`,
+          [paymentMethod, receiptImagePath || null, order.id, user.companyId]
         );
 
         // Link attachment record if receipt path is provided

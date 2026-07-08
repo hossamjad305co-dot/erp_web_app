@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
       // 4. Update Customer Current Balance (Subtract amount from customer's outstanding balance)
       await db.execute(
         `UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
-        [amount, customerId, user.companyId]
+        [amountILS, customerId, user.companyId]
       );
 
       await db.commit();

@@ -343,7 +343,10 @@ export default function CashierDashboard() {
     try {
       const seqRes = await fetch('/api/settings/next-number?type=POS');
       const seqData = await seqRes.json();
-      const invoiceNo = seqData.invoiceNo || `POS-${Math.floor(Math.random() * 900000 + 100000)}`;
+      if (!seqRes.ok || !seqData.invoiceNo) {
+        throw new Error(seqData.message || 'Failed to generate POS invoice number');
+      }
+      const invoiceNo = seqData.invoiceNo;
 
       const payload: any = {
         invoiceNo,

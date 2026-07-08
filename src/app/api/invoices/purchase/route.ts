@@ -3,6 +3,7 @@ import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import { InventoryEngine } from '@/services/inventory-engine';
 import { AccountingEngine } from '@/services/accounting-engine';
+import { getNextDocumentNumber } from '@/services/document-numbering';
 
 export async function POST(req: NextRequest) {
   try {
@@ -82,34 +83,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Generate sequential Payment Voucher Number if paid amount > 0
     let voucherNo: string | null = null;
-    if (paidAmt > 0) {
-      const prefixSetting = await db.query<any>(
-        `SELECT value FROM settings WHERE name = 'Prefix Payment Voucher' AND company_id = ?`,
-        [user.companyId]
-      );
-      const prefix = prefixSetting.length > 0 ? prefixSetting[0].value : 'PAY-';
-
-      // Find max serial number for this prefix
-      const lastVouchers = await db.query<any>(
-        `SELECT ref_no FROM cashbox_transactions 
-         WHERE company_id = ? AND transaction_type = 'Payment' AND ref_no LIKE ? 
-         ORDER BY ref_no DESC LIMIT 1`,
-        [user.companyId, `${prefix}%`]
-      );
-
-      let nextNum = 1;
-      if (lastVouchers.length > 0) {
-        const lastRef = lastVouchers[0].ref_no;
-        const numPart = lastRef.substring(prefix.length);
-        const parsedNum = parseInt(numPart, 10);
-        if (!isNaN(parsedNum)) {
-          nextNum = parsedNum + 1;
-        }
-      }
-      voucherNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
-    }
 
     // Start database transaction
     await db.beginTransaction();
@@ -118,6 +92,10 @@ export async function POST(req: NextRequest) {
     let voucherJournalId: string | null = null;
 
     try {
+      if (paidAmt > 0) {
+        voucherNo = await getNextDocumentNumber(db, user.companyId, 'PAY');
+      }
+
       // 1. Write Purchase Invoice Header
       await db.execute(
         `INSERT INTO purchase_invoices (
@@ -153,6 +131,7 @@ export async function POST(req: NextRequest) {
       // 2. Write items, update products cost price, and increment inventory stock
       for (const item of items) {
         const itemSubtotal = Number(item.quantity) * Number(item.unitPrice);
+        let movementCostILS = Number(item.unitPrice) * rate;
         
         await db.execute(
           `INSERT INTO purchase_invoice_items (invoice_no, product_id, quantity, unit_price, unit_used, subtotal) 
@@ -180,6 +159,7 @@ export async function POST(req: NextRequest) {
           const isCarton = item.unitUsed !== prod.base_unit;
           const cartonPriceILS = isCarton ? (Number(item.unitPrice) * rate) : (Number(item.unitPrice) * rate * factor);
           const baseCostILS = isCarton ? ((Number(item.unitPrice) * rate) / factor) : (Number(item.unitPrice) * rate);
+          movementCostILS = baseCostILS;
           
           await db.execute(
             `UPDATE products SET purchase_price = ?, purchase_carton_price = ? WHERE id = ? AND company_id = ?`,
@@ -195,7 +175,7 @@ export async function POST(req: NextRequest) {
           refNo: invoiceNo,
           quantity: item.quantity,
           unitUsed: item.unitUsed,
-          costPrice: item.unitPrice,
+          costPrice: movementCostILS,
           salesPrice: 0,
           notes: `Purchased via Purchase Invoice / مشتريات بموجب فاتورة رقم ${invoiceNo}`,
           operator: user.username
@@ -313,11 +293,11 @@ export async function POST(req: NextRequest) {
         }, db);
       }
 
-      // 5. Update Supplier Current Balance in supplier profile
-      // Net change to supplier outstanding balance is grandTotal - paidAmount = remainingAmount
+      // 5. Update Supplier Current Balance in base currency (ILS)
+      const remainingAmountILS = remainingAmount * rate;
       await db.execute(
         `UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?`,
-        [remainingAmount, supplierId, user.companyId]
+        [remainingAmountILS, supplierId, user.companyId]
       );
 
       // Log invoice post action in audit logs

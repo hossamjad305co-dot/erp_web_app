@@ -26,13 +26,13 @@ export class AccountingEngine {
     const timestamp = new Date().getFullYear();
     await db.query(
       `SELECT pg_advisory_xact_lock(hashtext(?));`,
-      [`journal_entries:${companyId}:${timestamp}`]
+      [`journal_entries:${timestamp}`]
     );
     const rows = await db.query<any>(
-      `SELECT journal_id FROM journal_entries 
-       WHERE company_id = ? AND journal_id LIKE 'JV-${timestamp}-%' 
+      `SELECT journal_id FROM journal_entries
+       WHERE journal_id LIKE 'JV-${timestamp}-%'
        ORDER BY journal_id DESC LIMIT 1`,
-      [companyId]
+      []
     );
 
     let nextNum = 10001;
@@ -53,7 +53,7 @@ export class AccountingEngine {
     // 1. Verify debits and credits balance
     let totalDebit = 0;
     let totalCredit = 0;
-    
+
     for (const line of input.lines) {
       totalDebit += line.debit;
       totalCredit += line.credit;
@@ -78,7 +78,7 @@ export class AccountingEngine {
 
       // 2. Insert Journal Entry Header
       await db.execute(
-        `INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) 
+        `INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator)
          VALUES (?, ?, ?, ?, ?, ?, ?);`,
         [journalId, input.companyId, input.entryDate, input.refType, input.refNo, input.description, input.operator]
       );
@@ -96,7 +96,7 @@ export class AccountingEngine {
         }
 
         const account = accounts[0];
-        
+
         // Calculate balance adjustment based on account nature (Debit vs Credit)
         let adjustment = 0;
         if (account.nature.toLowerCase() === 'debit') {
@@ -113,7 +113,7 @@ export class AccountingEngine {
 
         // Insert Journal Line details
         await db.execute(
-          `INSERT INTO journal_entry_lines (journal_id, account_code, debit, credit, notes) 
+          `INSERT INTO journal_entry_lines (journal_id, account_code, debit, credit, notes)
            VALUES (?, ?, ?, ?, ?);`,
           [journalId, line.accountCode, line.debit, line.credit, line.notes || '']
         );

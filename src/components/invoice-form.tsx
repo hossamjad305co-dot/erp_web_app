@@ -156,18 +156,18 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     } else {
       const typeParam = invoiceType === 'Sales' ? 'SAL' : 'PUR';
       fetch(`/api/settings/next-number?type=${typeParam}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.invoiceNo) {
-            setInvoiceNo(data.invoiceNo);
-          } else {
-            const prefix = invoiceType === 'Sales' ? 'SAL-' : 'PUR-';
-            setInvoiceNo(prefix + Math.floor(Math.random() * 900000 + 100000));
+        .then(async res => {
+          const data = await res.json();
+          if (!res.ok || !data.invoiceNo) {
+            throw new Error(data.message || 'Failed to generate invoice number');
           }
+          setInvoiceNo(data.invoiceNo);
         })
-        .catch(() => {
-          const prefix = invoiceType === 'Sales' ? 'SAL-' : 'PUR-';
-          setInvoiceNo(prefix + Math.floor(Math.random() * 900000 + 100000));
+        .catch((err) => {
+          setInvoiceNo('');
+          const msg = err.message || (locale === 'ar' ? 'فشل توليد رقم الفاتورة' : 'Failed to generate invoice number');
+          setError(msg);
+          showToast(msg, 'error');
         });
     }
   }, [editInvoiceNo, isEditMode, invoiceType]);
@@ -522,8 +522,10 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
         }, 1500);
       } else {
         // Reset Form
-        const prefix = invoiceType === 'Sales' ? 'INV-' : 'PINV-';
-        setInvoiceNo(prefix + Math.floor(Math.random() * 900000 + 100000));
+        const typeParam = invoiceType === 'Sales' ? 'SAL' : 'PUR';
+        const seqRes = await fetch(`/api/settings/next-number?type=${typeParam}`);
+        const seqData = await seqRes.json();
+        setInvoiceNo(seqRes.ok && seqData.invoiceNo ? seqData.invoiceNo : '');
         setPartnerId('');
         setDiscount('0');
         setPaidAmount('0');
