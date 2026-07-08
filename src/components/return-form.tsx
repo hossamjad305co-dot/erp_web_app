@@ -29,6 +29,7 @@ interface ReturnItem {
   name: string;
   originalQty?: number;
   previouslyReturned?: number;
+  warehouseId?: number;
 }
 
 interface Account {
@@ -67,6 +68,30 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
   const [items, setItems] = useState<ReturnItem[]>([
     { productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '' }
   ]);
+  const [warehouses, setWarehouses] = useState<any[]>([]);
+  const [defaultWarehouseId, setDefaultWarehouseId] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    const fetchWarehouses = async () => {
+      try {
+        const res = await fetch('/api/warehouses?activeOnly=true');
+        if (res.ok) {
+          const data = await res.json();
+          const list = data.warehouses || [];
+          setWarehouses(list);
+          const defaultWh = list.find((w: any) => w.is_default === 1) || list[0];
+          if (defaultWh) {
+            setDefaultWarehouseId(defaultWh.id);
+            // Pre-fill initial row with default warehouse
+            setItems(prev => prev.map(item => item.warehouseId ? item : { ...item, warehouseId: defaultWh.id }));
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch warehouses', err);
+      }
+    };
+    fetchWarehouses();
+  }, []);
   const [partnerSearch, setPartnerSearch] = useState('');
   const [density, setDensity] = useState<'comfortable' | 'compact' | 'ultra-compact'>('comfortable');
   const [submitted, setSubmitted] = useState(false);
@@ -199,12 +224,13 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
           code: item.code || '',
           name: locale === 'ar' ? item.name_ar : item.name_en,
           originalQty: item.quantity,
-          previouslyReturned: previouslyReturnedMap[item.product_id] || 0
+          previouslyReturned: previouslyReturnedMap[item.product_id] || 0,
+          warehouseId: item.warehouse_id
         })).filter((item: any) => item.quantity > 0); // Only keep items that have returnable quantities
 
         if (mappedItems.length === 0) {
           setError(locale === 'ar' ? 'هذه الفاتورة تم إرجاعها بالكامل مسبقاً.' : 'This invoice has already been fully returned.');
-          setItems([{ productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '' }]);
+          setItems([{ productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '', warehouseId: defaultWarehouseId }]);
         } else {
           setItems(mappedItems);
         }
@@ -229,7 +255,8 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
       code: selected.code,
       name: locale === 'ar' ? selected.name_ar : selected.name_en,
       originalQty: undefined,
-      previouslyReturned: undefined
+      previouslyReturned: undefined,
+      warehouseId: defaultWarehouseId
     };
     setItems(newItems);
   };
@@ -263,13 +290,19 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
     setItems(newItems);
   };
 
+  const handleItemWarehouseChange = (index: number, whId: number) => {
+    const newItems = [...items];
+    newItems[index].warehouseId = whId;
+    setItems(newItems);
+  };
+
   const addItemRow = () => {
-    setItems([...items, { productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '' }]);
+    setItems([...items, { productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '', warehouseId: defaultWarehouseId }]);
   };
 
   const removeItemRow = (index: number) => {
     if (items.length === 1) {
-      setItems([{ productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '' }]);
+      setItems([{ productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '', warehouseId: defaultWarehouseId }]);
     } else {
       setItems(items.filter((_, idx) => idx !== index));
     }
@@ -328,7 +361,8 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
         productId: item.productId,
         quantity: Number(item.quantity),
         unitPrice: Number(item.unitPrice),
-        unitUsed: item.unitUsed
+        unitUsed: item.unitUsed,
+        warehouseId: item.warehouseId
       }))
     };
 
@@ -352,7 +386,7 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
           setDiscount('0');
           setReason('');
           setNotes('');
-          setItems([{ productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '' }]);
+          setItems([{ productId: 0, quantity: 0, unitPrice: 0, unitUsed: '', code: '', name: '', warehouseId: defaultWarehouseId }]);
         }
       } else {
         setError(data.message || 'Error creating return document');
@@ -529,6 +563,7 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
                     <tr>
                       <th className="py-2 px-3 text-start w-10">#</th>
                       <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم الصنف' : 'Item Name'}</th>
+                      <th className="py-2 px-3 text-start w-32">{locale === 'ar' ? 'المستودع' : 'Warehouse'}</th>
                       <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'الكمية المرتجعة' : 'Return Qty'}</th>
                       <th className="py-2 px-3 text-center w-24">{locale === 'ar' ? 'الوحدة' : 'Unit'}</th>
                       <th className="py-2 px-3 text-end w-32">{locale === 'ar' ? 'سعر المرتجع للوحدة' : 'Unit Price'}</th>
@@ -572,6 +607,20 @@ export default function ReturnForm({ prefilledInvoiceNo, prefilledInvoiceType, o
                             {submitted && !item.productId && !originalInvoiceNo && (
                               <span className="text-red-500 text-[9px] block mt-0.5">{locale === 'ar' ? 'مطلوب' : 'Required'}</span>
                             )}
+                          </td>
+                          <td className={rowPadding}>
+                            <select
+                              value={item.warehouseId || ''}
+                              required
+                              onChange={(e) => handleItemWarehouseChange(idx, Number(e.target.value))}
+                              className="w-full px-2 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-xs text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                            >
+                              {warehouses.map(w => (
+                                <option key={w.id} value={w.id}>
+                                  {locale === 'ar' ? w.warehouse_name_ar : w.warehouse_name_en}
+                                </option>
+                              ))}
+                            </select>
                           </td>
                           <td className={rowPadding}>
                             <input

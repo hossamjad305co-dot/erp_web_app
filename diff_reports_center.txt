@@ -1,0 +1,357 @@
+diff --git a/src/components/reports-center.tsx b/src/components/reports-center.tsx
+index f261547..0ec30d9 100644
+--- a/src/components/reports-center.tsx
++++ b/src/components/reports-center.tsx
+@@ -8,8 +8,29 @@ import {
+   ArrowRightLeft, FileDown, X, RefreshCw, Eye, Pin, PinOff,
+   FolderOpen, Settings, Info, Sliders, ChevronDown, ChevronRight,
+   TrendingUp, Layers, HelpCircle, Activity, Sparkles, Database, Plus, Trash,
+-  BookOpen, Building2, Clock, Calendar, Check
++  BookOpen, Building2, Clock, Calendar, Check, Menu
+ } from 'lucide-react';
++
++const currencies = ['ILS', 'USD', 'JOD', 'EUR'];
++const warehouses = [
++  { id: '1', nameAr: 'المستودع الرئيسي', nameEn: 'Main Warehouse' },
++  { id: '2', nameAr: 'مستودع الشمال', nameEn: 'North Warehouse' },
++  { id: '3', nameAr: 'مستودع الجنوب', nameEn: 'South Warehouse' }
++];
++const branches = [
++  { id: '1', nameAr: 'الفرع الرئيسي', nameEn: 'Main Branch' },
++  { id: '2', nameAr: 'فرع غزة', nameEn: 'Gaza Branch' },
++  { id: '3', nameAr: 'فرع رام الله', nameEn: 'Ramallah Branch' }
++];
++const costCenters = [
++  { id: '1', nameAr: 'قسم المبيعات', nameEn: 'Sales Dept' },
++  { id: '2', nameAr: 'قسم الموارد البشرية', nameEn: 'HR Dept' },
++  { id: '3', nameAr: 'قسم تكنولوجيا المعلومات', nameEn: 'IT Dept' }
++];
++const projects = [
++  { id: '1', nameAr: 'مشروع تطوير النظام', nameEn: 'ERP Expansion' },
++  { id: '2', nameAr: 'مشروع بوابة الويب', nameEn: 'Web Portal' }
++];
+ import { BIReportRegistry } from '@/services/reports/registry';
+ import { BIReportEngine } from '@/services/reports/engine';
+ import { BIExportPrintEngine } from './reports/ExportPrintEngine';
+@@ -93,7 +114,12 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+       customerId,
+       supplierId,
+       productId,
+-      advancedConditions
++      advancedConditions,
++      warehouse,
++      branch,
++      currency,
++      costCenter,
++      project
+     };
+     const updated = { ...filterPresets, [newPresetName.trim()]: preset };
+     setFilterPresets(updated);
+@@ -112,6 +138,11 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+     setSupplierId(preset.supplierId || '');
+     setProductId(preset.productId || '');
+     setAdvancedConditions(preset.advancedConditions || []);
++    setWarehouse(preset.warehouse || '');
++    setBranch(preset.branch || '');
++    setCurrency(preset.currency || '');
++    setCostCenter(preset.costCenter || '');
++    setProject(preset.project || '');
+     setSelectedPresetKey(key);
+   };
+ 
+@@ -123,9 +154,52 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+     setSupplierId('');
+     setProductId('');
+     setAdvancedConditions([]);
++    setWarehouse('');
++    setBranch('');
++    setCurrency('');
++    setCostCenter('');
++    setProject('');
+     setSelectedPresetKey('');
+   };
+ 
++  const isFilterSupported = (filterName: 'startDate' | 'endDate' | 'account' | 'customer' | 'supplier' | 'product' | 'warehouse' | 'branch' | 'currency' | 'costCenter' | 'project') => {
++    if (filterName === 'startDate' || filterName === 'endDate') return true;
++    
++    switch (selectedReportId) {
++      case 'general_ledger':
++        return filterName === 'account' || filterName === 'currency';
++      case 'trial_balance':
++        return filterName === 'account';
++      case 'customer_statement':
++        return filterName === 'customer' || filterName === 'currency';
++      case 'customer_debts':
++        return filterName === 'customer';
++      case 'supplier_statement':
++        return filterName === 'supplier' || filterName === 'currency';
++      case 'supplier_debts':
++        return filterName === 'supplier';
++      case 'sales':
++      case 'sales_returns':
++        return filterName === 'customer' || filterName === 'product' || filterName === 'warehouse' || filterName === 'branch' || filterName === 'currency';
++      case 'purchase':
++      case 'purchase_returns':
++        return filterName === 'supplier' || filterName === 'product' || filterName === 'warehouse' || filterName === 'branch' || filterName === 'currency';
++      case 'inventory':
++      case 'low_stock':
++      case 'best_selling':
++      case 'profit_by_product':
++      case 'stock_card':
++      case 'waste':
++        return filterName === 'product' || filterName === 'warehouse';
++      case 'cashbox':
++        return filterName === 'currency';
++      case 'expenses':
++        return filterName === 'costCenter' || filterName === 'project' || filterName === 'currency';
++      default:
++        return false;
++    }
++  };
++
+   const handleDateShortcut = (preset: 'today' | 'yesterday' | 'this_week' | 'this_month' | 'last_month' | 'this_year') => {
+     const today = new Date();
+     let start = new Date();
+@@ -194,6 +268,11 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+           customerId: customerId ? Number(customerId) : undefined,
+           supplierId: supplierId ? Number(supplierId) : undefined,
+           productId: productId ? Number(productId) : undefined,
++          currency: currency || undefined,
++          warehouse: warehouse || undefined,
++          branch: branch || undefined,
++          costCenter: costCenter || undefined,
++          project: project || undefined,
+           fetchDetailsForKeys: [rowKey]
+         })
+       });
+@@ -234,6 +313,11 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+           customerId: customerId ? Number(customerId) : undefined,
+           supplierId: supplierId ? Number(supplierId) : undefined,
+           productId: productId ? Number(productId) : undefined,
++          currency: currency || undefined,
++          warehouse: warehouse || undefined,
++          branch: branch || undefined,
++          costCenter: costCenter || undefined,
++          project: project || undefined,
+           fetchDetailsForKeys: rowKeys
+         })
+       });
+@@ -298,6 +382,9 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+     );
+   };
+ 
++  // Sidebar state
++  const [showSidebar, setShowSidebar] = useState(true);
++
+   // Filter parameters
+   const [startDate, setStartDate] = useState(
+     new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0]
+@@ -307,6 +394,11 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+   const [customerId, setCustomerId] = useState('');
+   const [supplierId, setSupplierId] = useState('');
+   const [productId, setProductId] = useState('');
++  const [warehouse, setWarehouse] = useState('');
++  const [branch, setBranch] = useState('');
++  const [currency, setCurrency] = useState('');
++  const [costCenter, setCostCenter] = useState('');
++  const [project, setProject] = useState('');
+   
+   // Advanced Filter Builder conditions
+   const [advancedConditions, setAdvancedConditions] = useState<any[]>([]);
+@@ -333,7 +425,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+   const [error, setError] = useState('');
+ 
+   useEffect(() => {
+-    if ((displayMode === 'detailed_simple' || displayMode === 'detailed_full') && reportData && reportData.rows && reportData.rows.length > 0) {
++    if (displayMode === 'detailed_full' && reportData && reportData.rows && reportData.rows.length > 0) {
+       ensureAllDetailsLoaded();
+     }
+   }, [displayMode, reportData]);
+@@ -533,6 +625,11 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+           customerId: customerId ? Number(customerId) : undefined,
+           supplierId: supplierId ? Number(supplierId) : undefined,
+           productId: productId ? Number(productId) : undefined,
++          currency: currency || undefined,
++          warehouse: warehouse || undefined,
++          branch: branch || undefined,
++          costCenter: costCenter || undefined,
++          project: project || undefined,
+           page,
+           pageSize,
+           sortBy: sortBy || undefined,
+@@ -545,7 +642,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+       const data = await res.json();
+       if (res.ok) {
+         setReportData(data);
+-        if ((displayMode === 'detailed_simple' || displayMode === 'detailed_full') && data.rows && data.rows.length > 0) {
++        if (displayMode === 'detailed_full' && data.rows && data.rows.length > 0) {
+           const rowKeys = data.rows.map((row: any) => 
+             row.invoice_no || row.journal_id || row.ref_no || row.account_code || row.return_no || row.voucher_no
+           ).filter(Boolean);
+@@ -659,7 +756,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+   return (
+     <div className="flex h-screen bg-[#0d1117] text-[#c9d1d9] overflow-hidden font-sans">
+       {/* Category Sidebar Navigation */}
+-      <div className="w-80 border-r border-[#30363d] bg-[#161b22] flex flex-col no-print shrink-0 select-none">
++      <div className={`${showSidebar ? 'w-80 border-r' : 'w-0 border-r-0'} border-[#30363d] bg-[#161b22] flex flex-col no-print shrink-0 select-none transition-all duration-300 overflow-hidden`}>
+         <div className="p-4 border-b border-[#30363d] space-y-3">
+           <div className="flex items-center gap-2 text-primary">
+             <Database size={20} className="animate-logo-rebrand" />
+@@ -907,6 +1004,13 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+         {/* Top Navbar */}
+         <div className="h-14 border-b border-[#30363d] bg-[#161b22] px-6 flex items-center justify-between no-print select-none">
+           <div className="flex items-center gap-3">
++            <button
++              onClick={() => setShowSidebar(!showSidebar)}
++              className="p-1.5 hover:bg-[#21262d] rounded-lg text-muted hover:text-bright focus:outline-none transition-all cursor-pointer flex items-center justify-center"
++              title={locale === 'ar' ? 'عرض/إخفاء القائمة' : 'Toggle Sidebar'}
++            >
++              <Menu size={18} />
++            </button>
+             {activeTab === 'report' && selectedReportMeta ? (
+               <span className="text-sm font-extrabold text-primary">
+                 {locale === 'ar' ? `تقرير: ${selectedReportMeta.labelAr}` : `Report: ${selectedReportMeta.labelEn}`}
+@@ -1043,10 +1147,10 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+                     />
+                   </div>
+ 
+-                  {/* Dynamic selection filters */}
+-                  {selectedReportId === 'general_ledger' && (
++                  {/* Account Filter */}
++                  {isFilterSupported('account') && (
+                     <div>
+-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'الحساب المالي' : 'Account'}</label>
++                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'الحساب المحاسبي' : 'Account'}</label>
+                       <select
+                         value={accountCode}
+                         onChange={(e) => setAccountCode(e.target.value)}
+@@ -1058,7 +1162,8 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+                     </div>
+                   )}
+ 
+-                  {selectedReportId === 'customer_statement' && (
++                  {/* Customer Filter */}
++                  {isFilterSupported('customer') && (
+                     <div>
+                       <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'العميل' : 'Customer'}</label>
+                       <select
+@@ -1066,13 +1171,14 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+                         onChange={(e) => setCustomerId(e.target.value)}
+                         className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
+                       >
+-                        <option value="">Choose Customer</option>
++                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                         {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                       </select>
+                     </div>
+                   )}
+ 
+-                  {selectedReportId === 'supplier_statement' && (
++                  {/* Supplier Filter */}
++                  {isFilterSupported('supplier') && (
+                     <div>
+                       <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'المورد' : 'Supplier'}</label>
+                       <select
+@@ -1080,11 +1186,101 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+                         onChange={(e) => setSupplierId(e.target.value)}
+                         className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
+                       >
+-                        <option value="">Choose Supplier</option>
++                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                         {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                       </select>
+                     </div>
+                   )}
++
++                  {/* Product Filter */}
++                  {isFilterSupported('product') && (
++                    <div>
++                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'المنتج' : 'Product'}</label>
++                      <select
++                        value={productId}
++                        onChange={(e) => setProductId(e.target.value)}
++                        className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
++                      >
++                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
++                        {productsList.map(p => <option key={p.id} value={p.id}>{locale === 'ar' ? p.name_ar : p.name_en}</option>)}
++                      </select>
++                    </div>
++                  )}
++
++                  {/* Warehouse Filter */}
++                  {isFilterSupported('warehouse') && (
++                    <div>
++                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'المستودع' : 'Warehouse'}</label>
++                      <select
++                        value={warehouse}
++                        onChange={(e) => setWarehouse(e.target.value)}
++                        className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
++                      >
++                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
++                        {warehouses.map(w => <option key={w.id} value={w.id}>{locale === 'ar' ? w.nameAr : w.nameEn}</option>)}
++                      </select>
++                    </div>
++                  )}
++
++                  {/* Branch Filter */}
++                  {isFilterSupported('branch') && (
++                    <div>
++                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'الفرع' : 'Branch'}</label>
++                      <select
++                        value={branch}
++                        onChange={(e) => setBranch(e.target.value)}
++                        className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
++                      >
++                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
++                        {branches.map(b => <option key={b.id} value={b.id}>{locale === 'ar' ? b.nameAr : b.nameEn}</option>)}
++                      </select>
++                    </div>
++                  )}
++
++                  {/* Currency Filter */}
++                  {isFilterSupported('currency') && (
++                    <div>
++                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'العملة' : 'Currency'}</label>
++                      <select
++                        value={currency}
++                        onChange={(e) => setCurrency(e.target.value)}
++                        className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
++                      >
++                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
++                        {currencies.map(c => <option key={c} value={c}>{c}</option>)}
++                      </select>
++                    </div>
++                  )}
++
++                  {/* Cost Center Filter */}
++                  {isFilterSupported('costCenter') && (
++                    <div>
++                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'مركز التكلفة' : 'Cost Center'}</label>
++                      <select
++                        value={costCenter}
++                        onChange={(e) => setCostCenter(e.target.value)}
++                        className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
++                      >
++                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
++                        {costCenters.map(cc => <option key={cc.id} value={cc.id}>{locale === 'ar' ? cc.nameAr : cc.nameEn}</option>)}
++                      </select>
++                    </div>
++                  )}
++
++                  {/* Project Filter */}
++                  {isFilterSupported('project') && (
++                    <div>
++                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'المشروع' : 'Project'}</label>
++                      <select
++                        value={project}
++                        onChange={(e) => setProject(e.target.value)}
++                        className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
++                      >
++                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
++                        {projects.map(p => <option key={p.id} value={p.id}>{locale === 'ar' ? p.nameAr : p.nameEn}</option>)}
++                      </select>
++                    </div>
++                  )}
+                 </div>
+ 
+                 {/* Show/Hide Layout options */}

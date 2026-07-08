@@ -122,6 +122,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
   const [taxRate, setTaxRate] = useState('0.16');
   const [autoBackup, setAutoBackup] = useState('Yes');
   const [usdRate, setUsdRate] = useState('3.7');
+  const [allowNegativeStock, setAllowNegativeStock] = useState('No');
 
   // Accounts configuration
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -666,6 +667,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         setTaxRate(data.settings['Tax Rate'] || '0.16');
         setAutoBackup(data.settings['Auto-Backup on Close'] || 'Yes');
         setUsdRate(data.usdExchangeRate ? String(data.usdExchangeRate) : '3.7');
+        setAllowNegativeStock(data.settings['Allow Negative Stock'] || 'No');
         
         // Mappings
         setSalariesExpenseAccount(data.settings['Salaries Expense Account'] || '5102');
@@ -983,6 +985,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
           taxRate,
           autoBackup,
           usdExchangeRate: Number(usdRate),
+          'Allow Negative Stock': allowNegativeStock,
           'Tax Default Behavior': taxDefaultBehavior,
           'Table Count': tableCount,
           'Receipt Upload Required': receiptUploadRequired,
@@ -1270,6 +1273,20 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               >
                 <option value="Yes">{locale === 'ar' ? 'تفعيل / Yes' : 'Yes'}</option>
                 <option value="No">{locale === 'ar' ? 'تعطيل / No' : 'No'}</option>
+              </select>
+            </div>
+
+            <div className="col-span-2">
+              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                {locale === 'ar' ? 'السماح بالبيع بالسالب (دون توفر مخزون)' : 'Allow Negative Stock Sales'}
+              </label>
+              <select
+                value={allowNegativeStock}
+                onChange={(e) => setAllowNegativeStock(e.target.value)}
+                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+              >
+                <option value="Yes">{locale === 'ar' ? 'نعم (مسموح مع تحذير) / Yes' : 'Yes (Permitted with warning)'}</option>
+                <option value="No">{locale === 'ar' ? 'لا (ممنوع) / No' : 'No (Blocked)'}</option>
               </select>
             </div>
 

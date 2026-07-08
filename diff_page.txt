@@ -1,0 +1,869 @@
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index 401b5af..1e96a6f 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -100,7 +100,7 @@ interface UserProfile {
+ function DashboardPageContent() {
+   const router = useRouter();
+   const { locale, setLocale, t } = useTranslation();
+-  const { refreshTheme } = useTheme();
++  const { theme, setTheme, refreshTheme } = useTheme();
+   const { showToast } = useToast();
+   const { registerLoadingTask, startTransition, isLoading, variant } = useLoading();
+   const initialLoadRef = useRef<(() => void) | null>(null);
+@@ -119,6 +119,180 @@ function DashboardPageContent() {
+   const mobileRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
+ 
++  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
++  const [pinnedTabs, setPinnedTabs] = useState<string[]>(['dashboard']);
++  const [recentTabs, setRecentTabs] = useState<string[]>([]);
++  const [globalSearchVal, setGlobalSearchVal] = useState('');
++  const [showGlobalSearchDropdown, setShowGlobalSearchDropdown] = useState(false);
++  const [showUserProfileDropdown, setShowUserProfileDropdown] = useState(false);
++  const [showQuickActionsDropdown, setShowQuickActionsDropdown] = useState(false);
++
++  // Load persisted states
++  useEffect(() => {
++    if (typeof window !== 'undefined') {
++      const savedCollapsed = localStorage.getItem('alrazzaq-sidebar-collapsed');
++      if (savedCollapsed) setSidebarCollapsed(savedCollapsed === 'true');
++      
++      const savedPinned = localStorage.getItem('alrazzaq-pinned-tabs');
++      if (savedPinned) {
++        try {
++          setPinnedTabs(JSON.parse(savedPinned));
++        } catch(e) {}
++      }
++
++      const savedRecent = localStorage.getItem('alrazzaq-recent-tabs');
++      if (savedRecent) {
++        try {
++          setRecentTabs(JSON.parse(savedRecent));
++        } catch(e) {}
++      }
++    }
++  }, []);
++
++  const toggleSidebarCollapse = () => {
++    const nextCollapsed = !sidebarCollapsed;
++    setSidebarCollapsed(nextCollapsed);
++    localStorage.setItem('alrazzaq-sidebar-collapsed', String(nextCollapsed));
++  };
++
++  const togglePinTab = (e: React.MouseEvent, tab: string) => {
++    e.stopPropagation();
++    e.preventDefault();
++    let nextPinned = [...pinnedTabs];
++    if (nextPinned.includes(tab)) {
++      if (tab === 'dashboard') return;
++      nextPinned = nextPinned.filter(t => t !== tab);
++    } else {
++      nextPinned.push(tab);
++    }
++    setPinnedTabs(nextPinned);
++    localStorage.setItem('alrazzaq-pinned-tabs', JSON.stringify(nextPinned));
++  };
++
++  const addRecentTab = (tab: string) => {
++    if (tab === 'dashboard') return;
++    let nextRecent = [tab, ...recentTabs.filter(t => t !== tab)];
++    if (nextRecent.length > 4) nextRecent = nextRecent.slice(0, 4);
++    setRecentTabs(nextRecent);
++    localStorage.setItem('alrazzaq-recent-tabs', JSON.stringify(nextRecent));
++  };
++
++  // Click outside to close dropdowns
++  useEffect(() => {
++    const handleOutsideClick = (e: MouseEvent) => {
++      const target = e.target as HTMLElement;
++      if (!target.closest('.relative')) {
++        setShowNotificationDropdown(false);
++        setShowUserProfileDropdown(false);
++        setShowQuickActionsDropdown(false);
++        setShowGlobalSearchDropdown(false);
++      }
++    };
++    document.addEventListener('click', handleOutsideClick);
++    return () => document.removeEventListener('click', handleOutsideClick);
++  }, []);
++
++  // Ctrl + K keyboard shortcut to focus search input
++  useEffect(() => {
++    const handleKeyDown = (e: KeyboardEvent) => {
++      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
++        e.preventDefault();
++        const searchInput = document.querySelector('input[type="text"][placeholder*="Ctrl + K"]') as HTMLInputElement;
++        if (searchInput) searchInput.focus();
++      }
++    };
++    window.addEventListener('keydown', handleKeyDown);
++    return () => window.removeEventListener('keydown', handleKeyDown);
++  }, []);
++
++  const getSearchSuggestions = () => {
++    if (!globalSearchVal.trim()) return [];
++    const query = globalSearchVal.toLowerCase().trim();
++    const suggestions: any[] = [];
++
++    const modules = [
++      { id: 'dashboard', type: 'module', nameAr: 'لوحة التحكم', nameEn: 'Dashboard' },
++      { id: 'accounts', type: 'module', nameAr: 'دليل الحسابات', nameEn: 'Chart of Accounts' },
++      { id: 'opening-balances', type: 'module', nameAr: 'الأرصدة الافتتاحية', nameEn: 'Opening Balances' },
++      { id: 'journals', type: 'module', nameAr: 'سندات القيد اليومية', nameEn: 'Journal Entries' },
++      { id: 'reports', type: 'module', nameAr: 'التقارير المالية', nameEn: 'Financial Reports' },
++      { id: 'assets', type: 'module', nameAr: 'الأصول الثابتة', nameEn: 'Fixed Assets' },
++      { id: 'vouchers', type: 'module', nameAr: 'سندات القبض والصرف', nameEn: 'Receipt & Payment Vouchers' },
++      { id: 'cashier', type: 'module', nameAr: 'واجهة الكاشير', nameEn: 'Cashier Interface' },
++      { id: 'products', type: 'module', nameAr: 'إدارة الأصناف والمستودع', nameEn: 'Products Directory' },
++      { id: 'partners', type: 'module', nameAr: 'دليل الشركاء والعملاء', nameEn: 'Partners & Customers Directory' },
++      { id: 'settings', type: 'module', nameAr: 'إعدادات النظام والنسخ الاحتياطي', nameEn: 'System Settings' }
++    ];
++
++    modules.forEach(m => {
++      if (m.nameAr.toLowerCase().includes(query) || m.nameEn.toLowerCase().includes(query)) {
++        suggestions.push({
++          type: 'module',
++          id: m.id,
++          title: locale === 'ar' ? m.nameAr : m.nameEn,
++          subtitle: locale === 'ar' ? 'قسم في النظام' : 'System Module'
++        });
++      }
++    });
++
++    itemsList.forEach(p => {
++      const name = locale === 'ar' ? p.name_ar : p.name_en;
++      if (p.code.toLowerCase().includes(query) || name.toLowerCase().includes(query)) {
++        suggestions.push({
++          type: 'product',
++          id: p.id,
++          title: name,
++          subtitle: `${locale === 'ar' ? 'صنف مخزني' : 'Product'} - ${p.code} (₪${p.retail_price.toFixed(2)})`
++        });
++      }
++    });
++
++    partnersList.forEach(pt => {
++      if (pt.code.toLowerCase().includes(query) || pt.name.toLowerCase().includes(query)) {
++        suggestions.push({
++          type: 'partner',
++          id: pt.id,
++          title: pt.name,
++          subtitle: `${locale === 'ar' ? 'شريك' : 'Partner'} - ${pt.code} (${pt.type === 'customer' ? (locale === 'ar' ? 'عميل' : 'Customer') : (locale === 'ar' ? 'مورد' : 'Supplier')})`
++        });
++      }
++    });
++
++    return suggestions.slice(0, 8);
++  };
++
++  const handleSelectSuggestion = (sug: any) => {
++    setGlobalSearchVal('');
++    setShowGlobalSearchDropdown(false);
++    if (sug.type === 'module') {
++      const handleLinkClickInner = (tab: string) => {
++        startTransition(() => {
++          setActiveTab(tab);
++        });
++        addRecentTab(tab);
++      };
++      handleLinkClickInner(sug.id);
++    } else if (sug.type === 'product') {
++      const handleLinkClickInner = (tab: string) => {
++        startTransition(() => {
++          setActiveTab(tab);
++        });
++        addRecentTab(tab);
++      };
++      handleLinkClickInner('products');
++      setSearchQuery(sug.title);
++    } else if (sug.type === 'partner') {
++      const handleLinkClickInner = (tab: string) => {
++        startTransition(() => {
++          setActiveTab(tab);
++        });
++        addRecentTab(tab);
++      };
++      handleLinkClickInner('partners');
++      setSearchQuery(sug.title);
++    }
++  };
++
+   const [loadingProducts, setLoadingProducts] = useState(false);
+   const [loadingPartners, setLoadingPartners] = useState(false);
+   const [hasLoadedProducts, setHasLoadedProducts] = useState(false);
+@@ -954,6 +1128,13 @@ function DashboardPageContent() {
+     }
+   };
+ 
++  const handleLinkClick = (tab: string) => {
++    startTransition(() => {
++      setActiveTab(tab);
++    });
++    addRecentTab(tab);
++  };
++
+   if (loading) {
+     return null;
+   }
+@@ -961,10 +1142,8 @@ function DashboardPageContent() {
+   if (!user) return null;
+ 
+   const renderNavLinks = (onItemClick?: () => void) => {
+-    const handleLinkClick = (tab: string) => {
+-      startTransition(() => {
+-        setActiveTab(tab);
+-      });
++    const handleLinkClickInner = (tab: string) => {
++      handleLinkClick(tab);
+       if (onItemClick) onItemClick();
+     };
+ 
+@@ -1007,7 +1186,34 @@ function DashboardPageContent() {
+     const neighborBefore = hoveredIndex > 0 ? visibleTabs[hoveredIndex - 1] : null;
+     const neighborAfter = hoveredIndex >= 0 && hoveredIndex < visibleTabs.length - 1 ? visibleTabs[hoveredIndex + 1] : null;
+ 
+-    const renderNavLink = (tab: string, icon: React.ReactNode, label: string) => {
++    const getTabInfo = (tab: string) => {
++      switch (tab) {
++        case 'dashboard': return { icon: <LayoutDashboard size={18} />, label: t('dashboard') };
++        case 'accounts': return { icon: <FolderTree size={18} />, label: t('chartOfAccounts') };
++        case 'opening-balances': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances' };
++        case 'journals': return { icon: <BookOpen size={18} />, label: t('journalEntries') };
++        case 'reports': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics' };
++        case 'assets': return { icon: <Building2 size={18} />, label: locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets' };
++        case 'vouchers': return { icon: <Wallet size={18} />, label: locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)' };
++        case 'cashier': return { icon: <CreditCard size={18} />, label: locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface' };
++        case 'tables': return { icon: <UtensilsCrossed size={18} className="text-amber-400" />, label: locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables' };
++        case 'manufacturing': return { icon: <Layers size={18} className="text-teal-400" />, label: locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)' };
++        case 'treasurer': return { icon: <Wallet size={18} />, label: locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox' };
++        case 'products': return { icon: <Package size={18} />, label: t('products') };
++        case 'waste': return { icon: <Trash2 size={18} />, label: locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs' };
++        case 'partners': return { icon: <Users size={18} />, label: locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory' };
++        case 'sales_register': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'سجل المبيعات' : 'Sales Register' };
++        case 'purchase_register': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register' };
++        case 'invoices': return { icon: <Receipt size={18} />, label: locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry' };
++        case 'employees': return { icon: <Users size={18} />, label: locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances' };
++        case 'attendance-payroll': return { icon: <Calendar size={18} />, label: locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll' };
++        case 'payroll': return { icon: <CreditCard size={18} />, label: locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs' };
++        case 'settings': return { icon: <Settings size={18} />, label: t('settings') };
++        default: return null;
++      }
++    };
++
++    const renderNavLink = (tab: string, icon: React.ReactNode, label: string, showPinIcon = true) => {
+       const isActive = activeTab === tab;
+       const refs = onItemClick ? mobileRefs : desktopRefs;
+       
+@@ -1024,105 +1230,170 @@ function DashboardPageContent() {
+         else if (isDimmed) motionClass = 'dock-dimmed';
+       }
+ 
++      const isPinned = pinnedTabs.includes(tab);
++
+       return (
+         <a
+           href={`/?tab=${tab}`}
+           ref={(el) => { refs.current[tab] = el; }}
+           onMouseEnter={() => !onItemClick && setHoveredTab(tab)}
+           onMouseLeave={() => !onItemClick && setHoveredTab(null)}
++          title={sidebarCollapsed && !onItemClick ? label : undefined}
+           onClick={(e) => {
+             if (e.metaKey || e.ctrlKey || e.shiftKey || (e.button && e.button === 1)) {
+               return;
+             }
+             e.preventDefault();
+-            handleLinkClick(tab);
++            handleLinkClickInner(tab);
+           }}
+-          className={`sidebar-link magnetic-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all cursor-pointer text-start z-10 ${motionClass} ${
+-            isActive ? 'text-[var(--color-primary)] font-semibold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
++          className={`group sidebar-link magnetic-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all cursor-pointer text-start z-10 font-sans focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] ${motionClass} ${
++            isActive ? 'text-[var(--color-primary)] font-bold bg-[var(--color-primary-light)] border-l-2 border-[var(--color-primary)]' : 'text-[#8b949e] hover:text-[#f0f6fc] hover:bg-[#21262d]/40'
+           }`}
+         >
+-          {icon}
+-          <span>{label}</span>
++          <div className="flex items-center gap-3 truncate">
++            {icon}
++            {(!sidebarCollapsed || onItemClick) && <span className="truncate">{label}</span>}
++          </div>
++          
++          {/* Small Favorite/Pin Icon */}
++          {(!sidebarCollapsed || onItemClick) && showPinIcon && (
++            <button
++              type="button"
++              onClick={(e) => togglePinTab(e, tab)}
++              className={`p-1 rounded hover:bg-[#30363d] text-xs transition-all focus:outline-none ${
++                isPinned ? 'text-teal-400 opacity-100' : 'text-gray-600 opacity-0 group-hover:opacity-100 hover:text-teal-400'
++              }`}
++              style={{ opacity: isPinned ? 1 : undefined }}
++              title={isPinned ? (locale === 'ar' ? 'إزالة من المفضلة' : 'Unpin tab') : (locale === 'ar' ? 'إضافة للمفضلة' : 'Pin tab')}
++            >
++              <svg className="w-3.5 h-3.5" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
++                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.907c.961 0 1.36 1.24.588 1.81l-3.97 2.883a1 1 0 00-.364 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.971-2.883a1 1 0 00-1.18 0l-3.97 2.883c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.364-1.118L2.98 10.1c-.773-.57-.375-1.81.588-1.81h4.908a1 1 0 00.95-.69l1.519-4.674z" />
++              </svg>
++            </button>
++          )}
+         </a>
+       );
+     };
+ 
+     return (
+-      <div className="sidebar-links-container relative">
+-        {/* Sliding active highlight overlay */}
+-        <div 
+-          className="active-indicator-glide"
+-          style={onItemClick ? mobileIndicatorStyle : desktopIndicatorStyle}
+-        />
+-
+-        {/* General Tab */}
+-        {renderNavLink('dashboard', <LayoutDashboard size={18} />, t('dashboard'))}
+-
+-        {/* Accountant tab grouping */}
+-        {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && (
+-          <div className="pt-4 space-y-1">
+-            <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
+-              {locale === 'ar' ? 'المحاسبة والتقارير' : 'Finance & Ledger'}
+-            </span>
+-            {renderNavLink('accounts', <FolderTree size={18} />, t('chartOfAccounts'))}
+-            {renderNavLink('opening-balances', <FileSpreadsheet size={18} />, locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances')}
+-            {renderNavLink('journals', <BookOpen size={18} />, t('journalEntries'))}
+-            {renderNavLink('reports', <FileSpreadsheet size={18} />, locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics')}
+-            {renderNavLink('assets', <Building2 size={18} />, locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets')}
+-            {renderNavLink('vouchers', <Wallet size={18} />, locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)')}
++      <div className="sidebar-links-container relative space-y-5">
++        
++        {/* Pinned Links Section */}
++        {pinnedTabs.length > 0 && visibleTabs.some(t => pinnedTabs.includes(t)) && (
++          <div className="space-y-1">
++            {(!sidebarCollapsed || onItemClick) && (
++              <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
++                {locale === 'ar' ? 'المفضلة' : 'Pinned'}
++              </span>
++            )}
++            {pinnedTabs.map(tab => {
++              if (!visibleTabs.includes(tab)) return null;
++              const info = getTabInfo(tab);
++              if (!info) return null;
++              return renderNavLink(tab, info.icon, info.label, true);
++            })}
+           </div>
+         )}
+ 
+-        {/* Operational tab grouping */}
+-        {(user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Waiter') && (
+-          <div className="pt-4 space-y-1">
+-            <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
+-              {locale === 'ar' ? 'العمليات والمدخلات' : 'Operations Directory'}
++        {/* Recent Links Section */}
++        {recentTabs.length > 0 && !sidebarCollapsed && (
++          <div className="space-y-1">
++            <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
++              {locale === 'ar' ? 'الأخيرة' : 'Recent'}
+             </span>
+-            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && 
+-              renderNavLink('cashier', <CreditCard size={18} />, locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface')
+-            }
+-            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && 
+-              renderNavLink('tables', <UtensilsCrossed size={18} className="text-amber-400" />, locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables')
+-            }
+-            {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && 
+-              renderNavLink('manufacturing', <Layers size={18} className="text-teal-400" />, locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)')
+-            }
+-            {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && 
+-              renderNavLink('treasurer', <Wallet size={18} />, locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox')
+-            }
+-            {renderNavLink('products', <Package size={18} />, t('products'))}
+-            {(user.role === 'Administrator' || user.role === 'Warehouse') && 
+-              renderNavLink('waste', <Trash2 size={18} />, locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs')
+-            }
+-            {renderNavLink('partners', <Users size={18} />, locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory')}
+-            {renderNavLink('sales_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المبيعات' : 'Sales Register')}
+-            {renderNavLink('purchase_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register')}
+-            {renderNavLink('invoices', <Receipt size={18} />, locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry')}
++            {recentTabs.map(tab => {
++              if (!visibleTabs.includes(tab)) return null;
++              const info = getTabInfo(tab);
++              if (!info) return null;
++              return renderNavLink(tab, info.icon, info.label, false);
++            })}
+           </div>
+         )}
+ 
+-        {/* Human Resources tab grouping */}
+-        {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') && (
+-          <div className="pt-4 space-y-1">
+-            <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
+-              {locale === 'ar' ? 'الموارد البشرية والرواتب' : 'Human Resources'}
+-            </span>
+-            {renderNavLink('employees', <Users size={18} />, locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances')}
+-            {renderNavLink('attendance-payroll', <Calendar size={18} />, locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll')}
+-            {renderNavLink('payroll', <CreditCard size={18} />, locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs')}
+-          </div>
+-        )}
++        {/* Divider */}
++        {!sidebarCollapsed && <div className="border-t border-[var(--border-base)] opacity-30 my-2" />}
++
++        {/* Main Navigation Tab Groups */}
++        <div className="space-y-4">
++          
++          {/* General Tab */}
++          {renderNavLink('dashboard', <LayoutDashboard size={18} />, t('dashboard'))}
++
++          {/* Finance & Ledger Tab Group */}
++          {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && (
++            <div className="space-y-1">
++              {(!sidebarCollapsed || onItemClick) && (
++                <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
++                  {locale === 'ar' ? 'المحاسبة والتقارير' : 'Finance & Ledger'}
++                </span>
++              )}
++              {renderNavLink('accounts', <FolderTree size={18} />, t('chartOfAccounts'))}
++              {renderNavLink('opening-balances', <FileSpreadsheet size={18} />, locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances')}
++              {renderNavLink('journals', <BookOpen size={18} />, t('journalEntries'))}
++              {renderNavLink('reports', <FileSpreadsheet size={18} />, locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics')}
++              {renderNavLink('assets', <Building2 size={18} />, locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets')}
++              {renderNavLink('vouchers', <Wallet size={18} />, locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)')}
++            </div>
++          )}
+ 
+-        {/* System Settings & Backups */}
+-        {user.role === 'Administrator' && (
+-          <div className="pt-4 space-y-1">
+-            <span className="block text-[10px] font-bold text-[#484f58] uppercase tracking-wider px-3 mb-1 text-start">
+-              {locale === 'ar' ? 'إدارة النظام' : 'System Administration'}
+-            </span>
+-            {renderNavLink('settings', <Settings size={18} />, t('settings'))}
+-          </div>
+-        )}
++          {/* Operational Tab Group */}
++          {(user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Waiter') && (
++            <div className="space-y-1">
++              {(!sidebarCollapsed || onItemClick) && (
++                <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
++                  {locale === 'ar' ? 'العمليات والمدخلات' : 'Operations Directory'}
++                </span>
++              )}
++              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && 
++                renderNavLink('cashier', <CreditCard size={18} />, locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface')
++              }
++              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && 
++                renderNavLink('tables', <UtensilsCrossed size={18} className="text-amber-400" />, locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables')
++              }
++              {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && 
++                renderNavLink('manufacturing', <Layers size={18} className="text-teal-400" />, locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)')
++              }
++              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && 
++                renderNavLink('treasurer', <Wallet size={18} />, locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox')
++              }
++              {renderNavLink('products', <Package size={18} />, t('products'))}
++              {(user.role === 'Administrator' || user.role === 'Warehouse') && 
++                renderNavLink('waste', <Trash2 size={18} />, locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs')
++              }
++              {renderNavLink('partners', <Users size={18} />, locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory')}
++              {renderNavLink('sales_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المبيعات' : 'Sales Register')}
++              {renderNavLink('purchase_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register')}
++              {renderNavLink('invoices', <Receipt size={18} />, locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry')}
++            </div>
++          )}
++
++          {/* Human Resources Tab Group */}
++          {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') && (
++            <div className="space-y-1">
++              {(!sidebarCollapsed || onItemClick) && (
++                <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
++                  {locale === 'ar' ? 'الموارد البشرية والرواتب' : 'Human Resources'}
++                </span>
++              )}
++              {renderNavLink('employees', <Users size={18} />, locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances')}
++              {renderNavLink('attendance-payroll', <Calendar size={18} />, locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll')}
++              {renderNavLink('payroll', <CreditCard size={18} />, locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs')}
++            </div>
++          )}
++
++          {/* System Settings & Backups */}
++          {user.role === 'Administrator' && (
++            <div className="space-y-1">
++              {(!sidebarCollapsed || onItemClick) && (
++                <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
++                  {locale === 'ar' ? 'إدارة النظام' : 'System Administration'}
++                </span>
++              )}
++              {renderNavLink('settings', <Settings size={18} />, t('settings'))}
++            </div>
++          )}
++
++        </div>
+       </div>
+     );
+   };
+@@ -1213,64 +1484,238 @@ function DashboardPageContent() {
+       )}
+ 
+       {/* Desktop Sidebar Navigation */}
+-      <aside className="hidden md:flex w-64 bg-[#161b22] border-r border-[#30363d] flex-col no-print shrink-0">
+-        <div className="p-6 border-b border-[#30363d] flex items-center gap-3 bg-[#0d1117]">
+-          <AlrazzaqLogo className="w-8 h-8" />
+-          <div className="text-start">
+-            <h1 className="text-sm font-bold text-[#f0f6fc]">نظام البركة ERP</h1>
+-            <p className="text-[10px] text-teal-400 font-bold">{user.companyName}</p>
+-          </div>
++      <aside className={`hidden md:flex flex-col no-print shrink-0 bg-[#161b22] border-r border-[#30363d] transition-all duration-300 ${sidebarCollapsed ? 'w-16' : 'w-64'}`}>
++        <div className="p-6 border-b border-[#30363d] flex items-center gap-3 bg-[#0d1117] h-16 shrink-0 overflow-hidden">
++          <AlrazzaqLogo className="w-8 h-8 shrink-0" />
++          {!sidebarCollapsed && (
++            <div className="text-start truncate">
++              <h1 className="text-sm font-bold text-[#f0f6fc] truncate">{locale === 'ar' ? 'نظام البركة ERP' : 'Al-Barakah ERP'}</h1>
++              <p className="text-[9px] text-teal-400 font-bold truncate">{user.companyName}</p>
++            </div>
++          )}
+         </div>
+ 
+         {/* Sidebar Nav links */}
+-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
++        <nav className="flex-1 p-4 space-y-1 overflow-y-auto scrollbar-thin">
+           {renderNavLinks()}
+         </nav>
+ 
+         {/* User Footer Profile */}
+-        <div className="p-4 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+-          <div className="text-start">
+-            <p className="text-xs font-semibold text-[#f0f6fc]">{user.fullname}</p>
+-            <p className="text-[10px] text-[#8b949e]">{user.role}</p>
++        <div className="p-3.5 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117] h-14 shrink-0 overflow-hidden">
++          <div className="text-start truncate">
++            {!sidebarCollapsed && (
++              <>
++                <p className="text-xs font-semibold text-[#f0f6fc] truncate">{user.fullname}</p>
++                <p className="text-[9px] text-[#8b949e] truncate">{user.role}</p>
++              </>
++            )}
++            {sidebarCollapsed && (
++              <div className="w-6 h-6 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] flex items-center justify-center font-bold text-[10px]">
++                {user.fullname ? user.fullname[0].toUpperCase() : 'U'}
++              </div>
++            )}
+           </div>
+-          <button
+-            onClick={handleLogout}
+-            className="p-1.5 rounded-lg border border-[#30363d] hover:bg-red-500/10 hover:text-red-400 text-[#8b949e] transition-all cursor-pointer"
+-            title={t('logout')}
+-          >
+-            <LogOut size={16} />
+-          </button>
++          {!sidebarCollapsed && (
++            <button
++              onClick={handleLogout}
++              className="p-1.5 rounded-lg border border-[#30363d] hover:bg-red-500/10 hover:text-red-400 text-[#8b949e] transition-all cursor-pointer focus:outline-none"
++              title={t('logout')}
++            >
++              <LogOut size={14} />
++            </button>
++          )}
+         </div>
+ 
+         {/* Copyright Footer */}
+-        <div className="px-4 py-3 text-center text-[10px] text-[#8b949e] border-t border-[#30363d] bg-[#0d1117]/50 select-none space-y-0.5">
+-          <p>{locale === 'ar' ? '© جميع الحقوق محفوظة' : '© All Rights Reserved'}</p>
+-          <p className="font-bold text-[#f0f6fc]">{locale === 'ar' ? 'نظام البركة المحاسبي' : 'Al-Barakah Accounting System'}</p>
+-          <p className="text-[9px] text-[#484f58]">{locale === 'ar' ? 'تطوير: شركة الرزاق الاستثمارية' : 'Developed by: Al-Razzaq Investment Company'}</p>
+-        </div>
++        {!sidebarCollapsed && (
++          <div className="px-4 py-3.5 text-center text-[9px] text-[#8b949e] border-t border-[#30363d] bg-[#0d1117]/50 select-none space-y-0.5 shrink-0 overflow-hidden">
++            <p>{locale === 'ar' ? '© جميع الحقوق محفوظة' : '© All Rights Reserved'}</p>
++            <p className="font-bold text-[#f0f6fc]">{locale === 'ar' ? 'نظام البركة المحاسبي' : 'Al-Barakah Accounting System'}</p>
++            <p className="text-[8px] text-[#484f58]">{locale === 'ar' ? 'تطوير: شركة الرزاق الاستثمارية' : 'Developed by: Al-Razzaq Investment Company'}</p>
++          </div>
++        )}
+       </aside>
+ 
+       {/* Main Content Area */}
+       <main className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
+         {/* Top Header Bar */}
+-        <header className="h-16 border-b border-[#30363d] bg-[#161b22] px-6 flex items-center justify-between no-print shrink-0">
+-          <div className="text-sm font-bold text-teal-400 flex items-center gap-2">
+-            <span>{user.companyName}</span>
++        <header className="h-16 border-b border-[var(--border-base)] bg-[var(--bg-surface)] px-6 flex items-center justify-between no-print shrink-0 relative z-40">
++          
++          {/* Left section: Collapse toggle & Company Name */}
++          <div className="flex items-center gap-4">
++            <button
++              onClick={toggleSidebarCollapse}
++              className="hidden md:flex p-2 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-base)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer focus:outline-none"
++              title={sidebarCollapsed ? (locale === 'ar' ? 'توسيع القائمة' : 'Expand Sidebar') : (locale === 'ar' ? 'طي القائمة' : 'Collapse Sidebar')}
++            >
++              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
++                {sidebarCollapsed ? (
++                  locale === 'ar' ? (
++                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
++                  ) : (
++                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
++                  )
++                ) : (
++                  locale === 'ar' ? (
++                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
++                  ) : (
++                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
++                  )
++                )}
++              </svg>
++            </button>
++
++            <span className="text-sm font-bold text-[var(--color-primary)] bg-[var(--color-primary-light)] px-3 py-1 rounded-lg border border-[var(--color-primary)]/10 font-sans shadow-sm select-none">
++              {user.companyName}
++            </span>
+           </div>
+ 
+-          <div className="flex items-center gap-4">
++          {/* Middle section: Global Command Palette Search */}
++          <div className="flex-1 max-w-md mx-6 relative">
++            <div className="relative">
++              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
++                <Search size={16} />
++              </span>
++              <input
++                type="text"
++                value={globalSearchVal}
++                onChange={(e) => {
++                  setGlobalSearchVal(e.target.value);
++                  setShowGlobalSearchDropdown(true);
++                }}
++                onFocus={() => setShowGlobalSearchDropdown(true)}
++                placeholder={locale === 'ar' ? 'بحث عن الحسابات، الأصناف، العملاء... (Ctrl + K)' : 'Search accounts, products, partners... (Ctrl + K)'}
++                className="w-full pl-10 pr-4 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-xl text-xs placeholder-[var(--text-muted)] text-[var(--text-base)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] transition-all shadow-sm font-sans"
++              />
++              {globalSearchVal && (
++                <button
++                  onClick={() => { setGlobalSearchVal(''); setShowGlobalSearchDropdown(false); }}
++                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--text-muted)] hover:text-[var(--text-base)]"
++                >
++                  <X size={14} />
++                </button>
++              )}
++            </div>
++
++            {/* Global Search Suggestions Dropdown */}
++            {showGlobalSearchDropdown && globalSearchVal.trim() && (
++              <div className={`absolute ${locale === 'ar' ? 'right-0' : 'left-0'} mt-2 w-full rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-2xl z-55 text-xs overflow-hidden`}>
++                <div className="p-2 border-b border-[var(--border-base)] bg-[var(--bg-base)] text-[10px] text-[var(--text-muted)] font-bold uppercase tracking-wider text-start">
++                  {locale === 'ar' ? 'نتائج البحث السريع' : 'Instant Search Results'}
++                </div>
++                <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border-base)]">
++                  {getSearchSuggestions().length === 0 ? (
++                    <div className="p-6 text-center text-[var(--text-muted)] italic">
++                      {locale === 'ar' ? 'لم يتم العثور على نتائج' : 'No records matching search query'}
++                    </div>
++                  ) : (
++                    getSearchSuggestions().map((sug, i) => (
++                      <button
++                        key={i}
++                        type="button"
++                        onClick={() => handleSelectSuggestion(sug)}
++                        className="w-full p-3 hover:bg-[var(--bg-hover)] text-[var(--text-base)] transition-all flex flex-col gap-0.5 cursor-pointer border-none text-xs bg-transparent text-start font-sans"
++                      >
++                        <span className="font-bold text-[var(--text-bright)]">{sug.title}</span>
++                        <span className="text-[10px] text-[var(--text-muted)]">{sug.subtitle}</span>
++                      </button>
++                    ))
++                  )}
++                </div>
++              </div>
++            )}
++          </div>
++
++          {/* Right section: Quick Actions, Theme toggle, Language, Profile */}
++          <div className="flex items-center gap-3">
++            
++            {/* Quick Actions Dropdown */}
++            <div className="relative">
++              <button
++                type="button"
++                onClick={() => setShowQuickActionsDropdown(!showQuickActionsDropdown)}
++                className="flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-base)] transition-all cursor-pointer focus:outline-none"
++              >
++                <span>{locale === 'ar' ? 'إجراءات سريعة' : 'Quick Actions'}</span>
++                <span className="text-[10px]">▼</span>
++              </button>
++              
++              {showQuickActionsDropdown && (
++                <div className={`absolute ${locale === 'ar' ? 'left-0' : 'right-0'} mt-2 w-48 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-2xl z-50 text-xs overflow-hidden`}>
++                  <div className="py-1">
++                    <button
++                      type="button"
++                      onClick={() => { setShowQuickActionsDropdown(false); handleLinkClick('invoices'); setInvoiceInitialType('Sales'); }}
++                      className="w-full px-4 py-2 text-start text-[var(--text-base)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer bg-transparent border-none"
++                    >
++                      <Plus size={14} className="text-emerald-400" />
++                      <span>{locale === 'ar' ? 'فاتورة مبيعات جديدة' : 'New Sales Invoice'}</span>
++                    </button>
++                    <button
++                      type="button"
++                      onClick={() => { setShowQuickActionsDropdown(false); handleLinkClick('invoices'); setInvoiceInitialType('Purchase'); }}
++                      className="w-full px-4 py-2 text-start text-[var(--text-base)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer bg-transparent border-none"
++                    >
++                      <Plus size={14} className="text-blue-400" />
++                      <span>{locale === 'ar' ? 'فاتورة مشتريات جديدة' : 'New Purchase Invoice'}</span>
++                    </button>
++                    <button
++                      type="button"
++                      onClick={() => { setShowQuickActionsDropdown(false); handleLinkClick('vouchers'); }}
++                      className="w-full px-4 py-2 text-start text-[var(--text-base)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer bg-transparent border-none"
++                    >
++                      <Plus size={14} className="text-purple-400" />
++                      <span>{locale === 'ar' ? 'سند قبض أو صرف' : 'New Voucher'}</span>
++                    </button>
++                    <button
++                      type="button"
++                      onClick={() => { setShowQuickActionsDropdown(false); handleLinkClick('journals'); }}
++                      className="w-full px-4 py-2 text-start text-[var(--text-base)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer bg-transparent border-none"
++                    >
++                      <Plus size={14} className="text-amber-400" />
++                      <span>{locale === 'ar' ? 'قيد يومية جديد' : 'New Journal Entry'}</span>
++                    </button>
++                  </div>
++                </div>
++              )}
++            </div>
++
++            {/* Quick Theme Switch */}
++            <button
++              type="button"
++              onClick={() => {
++                const nextTheme = theme === 'Dark' ? 'Light' : 'Dark';
++                setTheme(nextTheme);
++              }}
++              className="p-2 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-base)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer focus:outline-none flex items-center justify-center"
++              title={locale === 'ar' ? 'تغيير مظهر الألوان' : 'Switch Color Theme'}
++            >
++              {theme === 'Dark' ? (
++                // Sun Icon (Light Mode switcher)
++                <svg className="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
++                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
++                </svg>
++              ) : (
++                // Moon Icon (Dark Mode switcher)
++                <svg className="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
++                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
++                </svg>
++              )}
++            </button>
++
+             {/* Notification Bell */}
+             <div className="relative">
+               <button
++                type="button"
+                 onClick={() => setShowNotificationDropdown(!showNotificationDropdown)}
+-                className="relative p-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] transition-all cursor-pointer flex items-center justify-center"
++                className="p-2 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-base)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer focus:outline-none flex items-center justify-center"
+               >
+                 <span className="relative">
+-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
++                  <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                   </svg>
+                   {notifications.filter(n => !n.is_read).length > 0 && (
+-                    <span className="absolute -top-1.5 -right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white leading-none">
++                    <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[8px] font-bold text-white leading-none shadow-sm animate-pulse">
+                       {notifications.filter(n => !n.is_read).length}
+                     </span>
+                   )}
+@@ -1278,16 +1723,16 @@ function DashboardPageContent() {
+               </button>
+ 
+               {showNotificationDropdown && (
+-                <div className={`absolute ${locale === 'ar' ? 'left-0' : 'right-0'} mt-2 w-80 rounded-xl border border-[#30363d] bg-[#161b22] shadow-2xl z-50 text-xs overflow-hidden`}>
+-                  <div className="p-3 border-b border-[#30363d] bg-[#0d1117] font-bold text-[#f0f6fc] flex justify-between items-center">
++                <div className={`absolute ${locale === 'ar' ? 'left-0' : 'right-0'} mt-2 w-80 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-2xl z-50 text-xs overflow-hidden`}>
++                  <div className="p-3 border-b border-[var(--border-base)] bg-[var(--bg-base)] font-bold text-[var(--text-bright)] flex justify-between items-center">
+                     <span>{locale === 'ar' ? 'مركز التنبيهات' : 'Notification Center'}</span>
+                     <span className="text-[10px] bg-teal-400/10 text-teal-400 px-2 py-0.5 rounded font-mono">
+                       {notifications.filter(n => !n.is_read).length} {locale === 'ar' ? 'معلقة' : 'active'}
+                     </span>
+                   </div>
+-                  <div className="max-h-72 overflow-y-auto divide-y divide-[#21262d]">
++                  <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border-base)]">
+                     {notifications.length === 0 ? (
+-                      <div className="p-6 text-center text-[#8b949e] italic">
++                      <div className="p-6 text-center text-[var(--text-muted)] italic">
+                         {locale === 'ar' ? 'لا يوجد تنبيهات معلقة حالياً' : 'No alerts active at this moment'}
+                       </div>
+                     ) : (
+@@ -1300,16 +1745,17 @@ function DashboardPageContent() {
+                         return (
+                           <button
+                             key={item.id}
++                            type="button"
+                             onClick={() => handleNotificationClick(item)}
+-                            className={`w-full p-3 hover:bg-[#21262d] text-[#c9d1d9] transition-all flex gap-2 cursor-pointer border-none text-xs bg-transparent text-start font-sans ${
++                            className={`w-full p-3 hover:bg-[var(--bg-hover)] text-[var(--text-base)] transition-all flex gap-2 cursor-pointer border-none text-xs bg-transparent text-start font-sans ${
+                               item.is_read ? 'opacity-50' : ''
+                             }`}
+                           >
+                             <span className={`h-2 w-2 rounded-full mt-1.5 flex-shrink-0 ${dotColor}`} />
+                             <div className="text-start flex-1">
+-                              <p className="font-bold text-[#f0f6fc]">{locale === 'ar' ? item.title_ar : item.title_en}</p>
+-                              <p className="text-[#8b949e] mt-0.5">{locale === 'ar' ? item.message_ar : item.message_en}</p>
+-                              <p className="text-[9px] text-[#484f58] mt-1 font-mono">{new Date(item.created_at).toLocaleTimeString()}</p>
++                              <p className="font-bold text-[var(--text-bright)]">{locale === 'ar' ? item.title_ar : item.title_en}</p>
++                              <p className="text-[var(--text-muted)] mt-0.5">{locale === 'ar' ? item.message_ar : item.message_en}</p>
++                              <p className="text-[9px] text-[var(--text-muted)] opacity-60 mt-1 font-mono">{new Date(item.created_at).toLocaleTimeString()}</p>
+                             </div>
+                           </button>
+                         );
+@@ -1322,12 +1768,54 @@ function DashboardPageContent() {
+ 
+             {/* Language Switch */}
+             <button
++              type="button"
+               onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+-              className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#30363d] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer"
++              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] hover:text-[var(--text-base)] transition-all cursor-pointer focus:outline-none"
+             >
+               <Globe size={14} />
+               <span>{locale === 'ar' ? 'English' : 'عربي'}</span>
+             </button>
++
++            {/* User Profile Dropdown Menu */}
++            <div className="relative">
++              <button
++                type="button"
++                onClick={() => setShowUserProfileDropdown(!showUserProfileDropdown)}
++                className="flex items-center gap-2 p-1 rounded-full border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 transition-all cursor-pointer focus:outline-none"
++              >
++                <div className="w-7 h-7 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] flex items-center justify-center font-bold text-xs">
++                  {user.fullname ? user.fullname[0].toUpperCase() : 'U'}
++                </div>
++              </button>
++              
++              {showUserProfileDropdown && (
++                <div className={`absolute ${locale === 'ar' ? 'left-0' : 'right-0'} mt-2 w-56 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-2xl z-50 text-xs overflow-hidden`}>
++                  <div className="p-3.5 border-b border-[var(--border-base)] bg-[var(--bg-base)] text-start space-y-1">
++                    <p className="font-bold text-[var(--text-bright)]">{user.fullname}</p>
++                    <p className="text-[10px] text-[var(--text-muted)]">{user.role}</p>
++                  </div>
++                  <div className="py-1">
++                    <button
++                      type="button"
++                      onClick={() => { setShowUserProfileDropdown(false); handleLinkClick('settings'); }}
++                      className="w-full px-4 py-2 text-start text-[var(--text-base)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer bg-transparent border-none"
++                    >
++                      <Settings size={14} />
++                      <span>{locale === 'ar' ? 'الملف الشخصي والإعدادات' : 'My Profile & Settings'}</span>
++                    </button>
++                    <button
++                      type="button"
++                      onClick={() => { setShowUserProfileDropdown(false); handleLogout(); }}
++                      className="w-full px-4 py-2 text-start text-red-400 hover:bg-red-500/10 flex items-center gap-2 cursor-pointer bg-transparent border-none"
++                    >
++                      <LogOut size={14} />
++                      <span>{locale === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}</span>
++                    </button>
++                  </div>
++                </div>
++              )}
++            </div>
++
+           </div>
+         </header>
+ 

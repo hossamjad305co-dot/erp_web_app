@@ -86,9 +86,14 @@ function maskConnectionString(url) {
 }
 
 async function main() {
+  let connStr = connectionString;
+  const hasSslParam = connStr.includes('sslmode') || connStr.includes('sslcert') || connStr.includes('sslkey') || connStr.includes('sslrootcert');
+  if (hasSslParam) {
+    connStr = connStr.replace(/([?&])(sslmode|sslcert|sslkey|sslrootcert)=[^&]*/g, '').replace(/\?&/g, '?').replace(/\?$/g, '');
+  }
   const client = new Client({
-    connectionString,
-    ssl: shouldUseSsl(connectionString) ? { rejectUnauthorized: false } : undefined
+    connectionString: connStr,
+    ssl: (shouldUseSsl(connectionString) || hasSslParam) ? { rejectUnauthorized: false } : undefined
   });
   const failures = [];
 
@@ -120,16 +125,17 @@ async function main() {
     }
 
     const settingsPkRes = await client.query(`
-      SELECT array_agg(kcu.column_name ORDER BY kcu.ordinal_position) AS columns
+      SELECT kcu.column_name
       FROM information_schema.table_constraints tc
       JOIN information_schema.key_column_usage kcu
         ON tc.constraint_name = kcu.constraint_name
        AND tc.table_schema = kcu.table_schema
       WHERE tc.table_schema = 'public'
         AND tc.table_name = 'settings'
-        AND tc.constraint_type = 'PRIMARY KEY';
+        AND tc.constraint_type = 'PRIMARY KEY'
+      ORDER BY kcu.ordinal_position;
     `);
-    const settingsPk = settingsPkRes.rows[0]?.columns || [];
+    const settingsPk = settingsPkRes.rows.map(r => r.column_name);
     if (JSON.stringify(settingsPk) === JSON.stringify(['company_id', 'name'])) {
       pass('settings primary key is (company_id, name)');
     } else {

@@ -1,0 +1,1159 @@
+{
+  "entries": [
+    {
+      "name": "Senior UI Designer",
+      "id": "senior-ui-designer",
+      "path": "skills/senior-ui-designer/SKILL.md"
+    },
+    {
+      "name": "Design System Architect",
+      "id": "design-system-architect",
+      "path": "skills/design-system-architect/SKILL.md"
+    },
+    {
+      "name": "Typography Expert",
+      "id": "typography-expert",
+      "path": "skills/typography-expert/SKILL.md"
+    },
+    {
+      "name": "Color System Expert",
+      "id": "color-system-expert",
+      "path": "skills/color-system-expert/SKILL.md"
+    },
+    {
+      "name": "Iconography Expert",
+      "id": "iconography-expert",
+      "path": "skills/iconography-expert/SKILL.md"
+    },
+    {
+      "name": "Design Token Expert",
+      "id": "design-token-expert",
+      "path": "skills/design-token-expert/SKILL.md"
+    },
+    {
+      "name": "Component Library Expert",
+      "id": "component-library-expert",
+      "path": "skills/component-library-expert/SKILL.md"
+    },
+    {
+      "name": "Apple Human Interface Guidelines Expert",
+      "id": "apple-human-interface-guidelines-expert",
+      "path": "skills/apple-human-interface-guidelines-expert/SKILL.md"
+    },
+    {
+      "name": "Material Design Expert",
+      "id": "material-design-expert",
+      "path": "skills/material-design-expert/SKILL.md"
+    },
+    {
+      "name": "Fluent Design Expert",
+      "id": "fluent-design-expert",
+      "path": "skills/fluent-design-expert/SKILL.md"
+    },
+    {
+      "name": "Vercel Design Expert",
+      "id": "vercel-design-expert",
+      "path": "skills/vercel-design-expert/SKILL.md"
+    },
+    {
+      "name": "Stripe Design Expert",
+      "id": "stripe-design-expert",
+      "path": "skills/stripe-design-expert/SKILL.md"
+    },
+    {
+      "name": "Linear Design Expert",
+      "id": "linear-design-expert",
+      "path": "skills/linear-design-expert/SKILL.md"
+    },
+    {
+      "name": "UI/UX Pro Max",
+      "id": "ui-ux-pro-max",
+      "path": "skills/ui-ux-pro-max/SKILL.md"
+    },
+    {
+      "name": "Senior UX Designer",
+      "id": "senior-ux-designer",
+      "path": "skills/senior-ux-designer/SKILL.md"
+    },
+    {
+      "name": "Dashboard UX Expert",
+      "id": "dashboard-ux-expert",
+      "path": "skills/dashboard-ux-expert/SKILL.md"
+    },
+    {
+      "name": "ERP UX Expert",
+      "id": "erp-ux-expert",
+      "path": "skills/erp-ux-expert/SKILL.md"
+    },
+    {
+      "name": "POS UX Expert",
+      "id": "pos-ux-expert",
+      "path": "skills/pos-ux-expert/SKILL.md"
+    },
+    {
+      "name": "Accessibility WCAG Expert",
+      "id": "accessibility-wcag-expert",
+      "path": "skills/accessibility-wcag-expert/SKILL.md"
+    },
+    {
+      "name": "Dark Mode Expert",
+      "id": "dark-mode-expert",
+      "path": "skills/dark-mode-expert/SKILL.md"
+    },
+    {
+      "name": "Responsive Design Expert",
+      "id": "responsive-design-expert",
+      "path": "skills/responsive-design-expert/SKILL.md"
+    },
+    {
+      "name": "Interaction Design Expert",
+      "id": "interaction-design-expert",
+      "path": "skills/interaction-design-expert/SKILL.md"
+    },
+    {
+      "name": "Wireframe Expert",
+      "id": "wireframe-expert",
+      "path": "skills/wireframe-expert/SKILL.md"
+    },
+    {
+      "name": "Prototype Expert",
+      "id": "prototype-expert",
+      "path": "skills/prototype-expert/SKILL.md"
+    },
+    {
+      "name": "Senior Motion Designer",
+      "id": "senior-motion-designer",
+      "path": "skills/senior-motion-designer/SKILL.md"
+    },
+    {
+      "name": "Material Motion Expert",
+      "id": "material-motion-expert",
+      "path": "skills/material-motion-expert/SKILL.md"
+    },
+    {
+      "name": "Motion Design Expert",
+      "id": "motion-design-expert",
+      "path": "skills/motion-design-expert/SKILL.md"
+    },
+    {
+      "name": "Framer Motion Expert",
+      "id": "framer-motion-expert",
+      "path": "skills/framer-motion-expert/SKILL.md"
+    },
+    {
+      "name": "GSAP Expert",
+      "id": "gsap-expert",
+      "path": "skills/gsap-expert/SKILL.md"
+    },
+    {
+      "name": "CSS Animation Expert",
+      "id": "css-animation-expert",
+      "path": "skills/css-animation-expert/SKILL.md"
+    },
+    {
+      "name": "SVG Animation Expert",
+      "id": "svg-animation-expert",
+      "path": "skills/svg-animation-expert/SKILL.md"
+    },
+    {
+      "name": "Lottie Expert",
+      "id": "lottie-expert",
+      "path": "skills/lottie-expert/SKILL.md"
+    },
+    {
+      "name": "Micro-interactions Expert",
+      "id": "micro-interactions-expert",
+      "path": "skills/micro-interactions-expert/SKILL.md"
+    },
+    {
+      "name": "Loading Animation Expert",
+      "id": "loading-animation-expert",
+      "path": "skills/loading-animation-expert/SKILL.md"
+    },
+    {
+      "name": "Page Transition Expert",
+      "id": "page-transition-expert",
+      "path": "skills/page-transition-expert/SKILL.md"
+    },
+    {
+      "name": "Skeleton UI Expert",
+      "id": "skeleton-ui-expert",
+      "path": "skills/skeleton-ui-expert/SKILL.md"
+    },
+    {
+      "name": "Gesture Animation Expert",
+      "id": "gesture-animation-expert",
+      "path": "skills/gesture-animation-expert/SKILL.md"
+    },
+    {
+      "name": "Scroll Animation Expert",
+      "id": "scroll-animation-expert",
+      "path": "skills/scroll-animation-expert/SKILL.md"
+    },
+    {
+      "name": "React Expert",
+      "id": "react-expert",
+      "path": "skills/react-expert/SKILL.md"
+    },
+    {
+      "name": "Next.js Expert",
+      "id": "nextjs-expert",
+      "path": "skills/nextjs-expert/SKILL.md"
+    },
+    {
+      "name": "TypeScript Expert",
+      "id": "typescript-expert",
+      "path": "skills/typescript-expert/SKILL.md"
+    },
+    {
+      "name": "JavaScript Expert",
+      "id": "javascript-expert",
+      "path": "skills/javascript-expert/SKILL.md"
+    },
+    {
+      "name": "Tailwind CSS Expert",
+      "id": "tailwind-css-expert",
+      "path": "skills/tailwind-css-expert/SKILL.md"
+    },
+    {
+      "name": "HTML Expert",
+      "id": "html-expert",
+      "path": "skills/html-expert/SKILL.md"
+    },
+    {
+      "name": "CSS Expert",
+      "id": "css-expert",
+      "path": "skills/css-expert/SKILL.md"
+    },
+    {
+      "name": "Shadcn UI Expert",
+      "id": "shadcn-ui-expert",
+      "path": "skills/shadcn-ui-expert/SKILL.md"
+    },
+    {
+      "name": "Radix UI Expert",
+      "id": "radix-ui-expert",
+      "path": "skills/radix-ui-expert/SKILL.md"
+    },
+    {
+      "name": "React Query Expert",
+      "id": "react-query-expert",
+      "path": "skills/react-query-expert/SKILL.md"
+    },
+    {
+      "name": "Redux Expert",
+      "id": "redux-expert",
+      "path": "skills/redux-expert/SKILL.md"
+    },
+    {
+      "name": "Zustand Expert",
+      "id": "zustand-expert",
+      "path": "skills/zustand-expert/SKILL.md"
+    },
+    {
+      "name": "React Hook Form Expert",
+      "id": "react-hook-form-expert",
+      "path": "skills/react-hook-form-expert/SKILL.md"
+    },
+    {
+      "name": "Zod Validation Expert",
+      "id": "zod-validation-expert",
+      "path": "skills/zod-validation-expert/SKILL.md"
+    },
+    {
+      "name": "Node.js Expert",
+      "id": "nodejs-expert",
+      "path": "skills/nodejs-expert/SKILL.md"
+    },
+    {
+      "name": "Express Expert",
+      "id": "express-expert",
+      "path": "skills/express-expert/SKILL.md"
+    },
+    {
+      "name": "REST API Expert",
+      "id": "rest-api-expert",
+      "path": "skills/rest-api-expert/SKILL.md"
+    },
+    {
+      "name": "GraphQL Expert",
+      "id": "graphql-expert",
+      "path": "skills/graphql-expert/SKILL.md"
+    },
+    {
+      "name": "Authentication Expert",
+      "id": "authentication-expert",
+      "path": "skills/authentication-expert/SKILL.md"
+    },
+    {
+      "name": "Authorization Expert",
+      "id": "authorization-expert",
+      "path": "skills/authorization-expert/SKILL.md"
+    },
+    {
+      "name": "JWT Expert",
+      "id": "jwt-expert",
+      "path": "skills/jwt-expert/SKILL.md"
+    },
+    {
+      "name": "RBAC Expert",
+      "id": "rbac-expert",
+      "path": "skills/rbac-expert/SKILL.md"
+    },
+    {
+      "name": "API Security Expert",
+      "id": "api-security-expert",
+      "path": "skills/api-security-expert/SKILL.md"
+    },
+    {
+      "name": "Session Management Expert",
+      "id": "session-management-expert",
+      "path": "skills/session-management-expert/SKILL.md"
+    },
+    {
+      "name": "Server Architecture Expert",
+      "id": "server-architecture-expert",
+      "path": "skills/server-architecture-expert/SKILL.md"
+    },
+    {
+      "name": "PostgreSQL Expert",
+      "id": "postgresql-expert",
+      "path": "skills/postgresql-expert/SKILL.md"
+    },
+    {
+      "name": "Supabase Expert",
+      "id": "supabase-expert",
+      "path": "skills/supabase-expert/SKILL.md"
+    },
+    {
+      "name": "SQLite Expert",
+      "id": "sqlite-expert",
+      "path": "skills/sqlite-expert/SKILL.md"
+    },
+    {
+      "name": "SQL Expert",
+      "id": "sql-expert",
+      "path": "skills/sql-expert/SKILL.md"
+    },
+    {
+      "name": "Database Architect",
+      "id": "database-architect",
+      "path": "skills/database-architect/SKILL.md"
+    },
+    {
+      "name": "Database Optimization Expert",
+      "id": "database-optimization-expert",
+      "path": "skills/database-optimization-expert/SKILL.md"
+    },
+    {
+      "name": "Migration Expert",
+      "id": "migration-expert",
+      "path": "skills/migration-expert/SKILL.md"
+    },
+    {
+      "name": "Index Optimization Expert",
+      "id": "index-optimization-expert",
+      "path": "skills/index-optimization-expert/SKILL.md"
+    },
+    {
+      "name": "Backup Expert",
+      "id": "backup-expert",
+      "path": "skills/backup-expert/SKILL.md"
+    },
+    {
+      "name": "Restore Expert",
+      "id": "restore-expert",
+      "path": "skills/restore-expert/SKILL.md"
+    },
+    {
+      "name": "Replication Expert",
+      "id": "replication-expert",
+      "path": "skills/replication-expert/SKILL.md"
+    },
+    {
+      "name": "Query Optimization Expert",
+      "id": "query-optimization-expert",
+      "path": "skills/query-optimization-expert/SKILL.md"
+    },
+    {
+      "name": "Database Security Expert",
+      "id": "database-security-expert",
+      "path": "skills/database-security-expert/SKILL.md"
+    },
+    {
+      "name": "OWASP Expert",
+      "id": "owasp-expert",
+      "path": "skills/owasp-expert/SKILL.md"
+    },
+    {
+      "name": "Cyber Security Expert",
+      "id": "cyber-security-expert",
+      "path": "skills/cyber-security-expert/SKILL.md"
+    },
+    {
+      "name": "Penetration Testing Expert",
+      "id": "penetration-testing-expert",
+      "path": "skills/penetration-testing-expert/SKILL.md"
+    },
+    {
+      "name": "Input Validation Expert",
+      "id": "input-validation-expert",
+      "path": "skills/input-validation-expert/SKILL.md"
+    },
+    {
+      "name": "Encryption Expert",
+      "id": "encryption-expert",
+      "path": "skills/encryption-expert/SKILL.md"
+    },
+    {
+      "name": "Audit Logging Expert",
+      "id": "audit-logging-expert",
+      "path": "skills/audit-logging-expert/SKILL.md"
+    },
+    {
+      "name": "Rate Limiting Expert",
+      "id": "rate-limiting-expert",
+      "path": "skills/rate-limiting-expert/SKILL.md"
+    },
+    {
+      "name": "CSP Expert",
+      "id": "csp-expert",
+      "path": "skills/csp-expert/SKILL.md"
+    },
+    {
+      "name": "CSRF Protection Expert",
+      "id": "csrf-protection-expert",
+      "path": "skills/csrf-protection-expert/SKILL.md"
+    },
+    {
+      "name": "XSS Prevention Expert",
+      "id": "xss-prevention-expert",
+      "path": "skills/xss-prevention-expert/SKILL.md"
+    },
+    {
+      "name": "SQL Injection Prevention Expert",
+      "id": "sql-injection-prevention-expert",
+      "path": "skills/sql-injection-prevention-expert/SKILL.md"
+    },
+    {
+      "name": "Authentication Security Expert",
+      "id": "authentication-security-expert",
+      "path": "skills/authentication-security-expert/SKILL.md"
+    },
+    {
+      "name": "Git Expert",
+      "id": "git-expert",
+      "path": "skills/git-expert/SKILL.md"
+    },
+    {
+      "name": "GitHub Expert",
+      "id": "github-expert",
+      "path": "skills/github-expert/SKILL.md"
+    },
+    {
+      "name": "GitHub Actions Expert",
+      "id": "github-actions-expert",
+      "path": "skills/github-actions-expert/SKILL.md"
+    },
+    {
+      "name": "Docker Expert",
+      "id": "docker-expert",
+      "path": "skills/docker-expert/SKILL.md"
+    },
+    {
+      "name": "Vercel Expert",
+      "id": "vercel-expert",
+      "path": "skills/vercel-expert/SKILL.md"
+    },
+    {
+      "name": "Linux Server Expert",
+      "id": "linux-server-expert",
+      "path": "skills/linux-server-expert/SKILL.md"
+    },
+    {
+      "name": "Nginx Expert",
+      "id": "nginx-expert",
+      "path": "skills/nginx-expert/SKILL.md"
+    },
+    {
+      "name": "CI/CD Expert",
+      "id": "ci-cd-expert",
+      "path": "skills/ci-cd-expert/SKILL.md"
+    },
+    {
+      "name": "Deployment Expert",
+      "id": "deployment-expert",
+      "path": "skills/deployment-expert/SKILL.md"
+    },
+    {
+      "name": "Cloud Infrastructure Expert",
+      "id": "cloud-infrastructure-expert",
+      "path": "skills/cloud-infrastructure-expert/SKILL.md"
+    },
+    {
+      "name": "Next.js Performance Expert",
+      "id": "nextjs-performance-expert",
+      "path": "skills/nextjs-performance-expert/SKILL.md"
+    },
+    {
+      "name": "React Performance Expert",
+      "id": "react-performance-expert",
+      "path": "skills/react-performance-expert/SKILL.md"
+    },
+    {
+      "name": "Bundle Optimization Expert",
+      "id": "bundle-optimization-expert",
+      "path": "skills/bundle-optimization-expert/SKILL.md"
+    },
+    {
+      "name": "Caching Expert",
+      "id": "caching-expert",
+      "path": "skills/caching-expert/SKILL.md"
+    },
+    {
+      "name": "Image Optimization Expert",
+      "id": "image-optimization-expert",
+      "path": "skills/image-optimization-expert/SKILL.md"
+    },
+    {
+      "name": "Memory Optimization Expert",
+      "id": "memory-optimization-expert",
+      "path": "skills/memory-optimization-expert/SKILL.md"
+    },
+    {
+      "name": "Code Splitting Expert",
+      "id": "code-splitting-expert",
+      "path": "skills/code-splitting-expert/SKILL.md"
+    },
+    {
+      "name": "Lazy Loading Expert",
+      "id": "lazy-loading-expert",
+      "path": "skills/lazy-loading-expert/SKILL.md"
+    },
+    {
+      "name": "Database Performance Expert",
+      "id": "database-performance-expert",
+      "path": "skills/database-performance-expert/SKILL.md"
+    },
+    {
+      "name": "QA Engineer",
+      "id": "qa-engineer",
+      "path": "skills/qa-engineer/SKILL.md"
+    },
+    {
+      "name": "Unit Testing Expert",
+      "id": "unit-testing-expert",
+      "path": "skills/unit-testing-expert/SKILL.md"
+    },
+    {
+      "name": "Integration Testing Expert",
+      "id": "integration-testing-expert",
+      "path": "skills/integration-testing-expert/SKILL.md"
+    },
+    {
+      "name": "Playwright Expert",
+      "id": "playwright-expert",
+      "path": "skills/playwright-expert/SKILL.md"
+    },
+    {
+      "name": "Jest Expert",
+      "id": "jest-expert",
+      "path": "skills/jest-expert/SKILL.md"
+    },
+    {
+      "name": "Regression Testing Expert",
+      "id": "regression-testing-expert",
+      "path": "skills/regression-testing-expert/SKILL.md"
+    },
+    {
+      "name": "Bug Hunter Expert",
+      "id": "bug-hunter-expert",
+      "path": "skills/bug-hunter-expert/SKILL.md"
+    },
+    {
+      "name": "ERP Architect",
+      "id": "erp-architect",
+      "path": "skills/erp-architect/SKILL.md"
+    },
+    {
+      "name": "ERP Functional Consultant",
+      "id": "erp-functional-consultant",
+      "path": "skills/erp-functional-consultant/SKILL.md"
+    },
+    {
+      "name": "ERP Technical Consultant",
+      "id": "erp-technical-consultant",
+      "path": "skills/erp-technical-consultant/SKILL.md"
+    },
+    {
+      "name": "ERP Auditor",
+      "id": "erp-auditor",
+      "path": "skills/erp-auditor/SKILL.md"
+    },
+    {
+      "name": "ERP Security Expert",
+      "id": "erp-security-expert",
+      "path": "skills/erp-security-expert/SKILL.md"
+    },
+    {
+      "name": "ERP Reporting Expert",
+      "id": "erp-reporting-expert",
+      "path": "skills/erp-reporting-expert/SKILL.md"
+    },
+    {
+      "name": "ERP Integration Expert",
+      "id": "erp-integration-expert",
+      "path": "skills/erp-integration-expert/SKILL.md"
+    },
+    {
+      "name": "ERP Migration Expert",
+      "id": "erp-migration-expert",
+      "path": "skills/erp-migration-expert/SKILL.md"
+    },
+    {
+      "name": "ERP Performance Expert",
+      "id": "erp-performance-expert",
+      "path": "skills/erp-performance-expert/SKILL.md"
+    },
+    {
+      "name": "ERP Customization Expert",
+      "id": "erp-customization-expert",
+      "path": "skills/erp-customization-expert/SKILL.md"
+    },
+    {
+      "name": "Senior Accountant",
+      "id": "senior-accountant",
+      "path": "skills/senior-accountant/SKILL.md"
+    },
+    {
+      "name": "Chief Financial Officer",
+      "id": "chief-financial-officer",
+      "path": "skills/chief-financial-officer/SKILL.md"
+    },
+    {
+      "name": "Financial Controller",
+      "id": "financial-controller",
+      "path": "skills/financial-controller/SKILL.md"
+    },
+    {
+      "name": "Certified Public Accountant",
+      "id": "certified-public-accountant",
+      "path": "skills/certified-public-accountant/SKILL.md"
+    },
+    {
+      "name": "General Ledger Expert",
+      "id": "general-ledger-expert",
+      "path": "skills/general-ledger-expert/SKILL.md"
+    },
+    {
+      "name": "Chart of Accounts Expert",
+      "id": "chart-of-accounts-expert",
+      "path": "skills/chart-of-accounts-expert/SKILL.md"
+    },
+    {
+      "name": "Journal Entry Expert",
+      "id": "journal-entry-expert",
+      "path": "skills/journal-entry-expert/SKILL.md"
+    },
+    {
+      "name": "Trial Balance Expert",
+      "id": "trial-balance-expert",
+      "path": "skills/trial-balance-expert/SKILL.md"
+    },
+    {
+      "name": "Cost Accounting Expert",
+      "id": "cost-accounting-expert",
+      "path": "skills/cost-accounting-expert/SKILL.md"
+    },
+    {
+      "name": "Managerial Accounting Expert",
+      "id": "managerial-accounting-expert",
+      "path": "skills/managerial-accounting-expert/SKILL.md"
+    },
+    {
+      "name": "Payroll Accounting Expert",
+      "id": "payroll-accounting-expert",
+      "path": "skills/payroll-accounting-expert/SKILL.md"
+    },
+    {
+      "name": "Tax Accounting Expert",
+      "id": "tax-accounting-expert",
+      "path": "skills/tax-accounting-expert/SKILL.md"
+    },
+    {
+      "name": "VAT Expert",
+      "id": "vat-expert",
+      "path": "skills/vat-expert/SKILL.md"
+    },
+    {
+      "name": "IFRS Expert",
+      "id": "ifrs-expert",
+      "path": "skills/ifrs-expert/SKILL.md"
+    },
+    {
+      "name": "GAAP Expert",
+      "id": "gaap-expert",
+      "path": "skills/gaap-expert/SKILL.md"
+    },
+    {
+      "name": "Budgeting Expert",
+      "id": "budgeting-expert",
+      "path": "skills/budgeting-expert/SKILL.md"
+    },
+    {
+      "name": "Forecasting Expert",
+      "id": "forecasting-expert",
+      "path": "skills/forecasting-expert/SKILL.md"
+    },
+    {
+      "name": "Fixed Assets Expert",
+      "id": "fixed-assets-expert",
+      "path": "skills/fixed-assets-expert/SKILL.md"
+    },
+    {
+      "name": "Depreciation Expert",
+      "id": "depreciation-expert",
+      "path": "skills/depreciation-expert/SKILL.md"
+    },
+    {
+      "name": "Multi-Currency Expert",
+      "id": "multi-currency-expert",
+      "path": "skills/multi-currency-expert/SKILL.md"
+    },
+    {
+      "name": "Fiscal Year Closing Expert",
+      "id": "fiscal-year-closing-expert",
+      "path": "skills/fiscal-year-closing-expert/SKILL.md"
+    },
+    {
+      "name": "Financial Statements Expert",
+      "id": "financial-statements-expert",
+      "path": "skills/financial-statements-expert/SKILL.md"
+    },
+    {
+      "name": "Cash Flow Expert",
+      "id": "cash-flow-expert",
+      "path": "skills/cash-flow-expert/SKILL.md"
+    },
+    {
+      "name": "Bank Reconciliation Expert",
+      "id": "bank-reconciliation-expert",
+      "path": "skills/bank-reconciliation-expert/SKILL.md"
+    },
+    {
+      "name": "Accounts Receivable Expert",
+      "id": "accounts-receivable-expert",
+      "path": "skills/accounts-receivable-expert/SKILL.md"
+    },
+    {
+      "name": "Accounts Payable Expert",
+      "id": "accounts-payable-expert",
+      "path": "skills/accounts-payable-expert/SKILL.md"
+    },
+    {
+      "name": "Inventory Management Expert",
+      "id": "inventory-management-expert",
+      "path": "skills/inventory-management-expert/SKILL.md"
+    },
+    {
+      "name": "FIFO Expert",
+      "id": "fifo-expert",
+      "path": "skills/fifo-expert/SKILL.md"
+    },
+    {
+      "name": "LIFO Expert",
+      "id": "lifo-expert",
+      "path": "skills/lifo-expert/SKILL.md"
+    },
+    {
+      "name": "FEFO Expert",
+      "id": "fefo-expert",
+      "path": "skills/fefo-expert/SKILL.md"
+    },
+    {
+      "name": "Weighted Average Expert",
+      "id": "weighted-average-expert",
+      "path": "skills/weighted-average-expert/SKILL.md"
+    },
+    {
+      "name": "Stock Valuation Expert",
+      "id": "stock-valuation-expert",
+      "path": "skills/stock-valuation-expert/SKILL.md"
+    },
+    {
+      "name": "Batch Tracking Expert",
+      "id": "batch-tracking-expert",
+      "path": "skills/batch-tracking-expert/SKILL.md"
+    },
+    {
+      "name": "Lot Tracking Expert",
+      "id": "lot-tracking-expert",
+      "path": "skills/lot-tracking-expert/SKILL.md"
+    },
+    {
+      "name": "Expiry Tracking Expert",
+      "id": "expiry-tracking-expert",
+      "path": "skills/expiry-tracking-expert/SKILL.md"
+    },
+    {
+      "name": "Warehouse Management Expert",
+      "id": "warehouse-management-expert",
+      "path": "skills/warehouse-management-expert/SKILL.md"
+    },
+    {
+      "name": "Warehouse Transfers Expert",
+      "id": "warehouse-transfers-expert",
+      "path": "skills/warehouse-transfers-expert/SKILL.md"
+    },
+    {
+      "name": "Stock Counting Expert",
+      "id": "stock-counting-expert",
+      "path": "skills/stock-counting-expert/SKILL.md"
+    },
+    {
+      "name": "Purchase Expert",
+      "id": "purchase-expert",
+      "path": "skills/purchase-expert/SKILL.md"
+    },
+    {
+      "name": "Purchase Order Expert",
+      "id": "purchase-order-expert",
+      "path": "skills/purchase-order-expert/SKILL.md"
+    },
+    {
+      "name": "Supplier Management Expert",
+      "id": "supplier-management-expert",
+      "path": "skills/supplier-management-expert/SKILL.md"
+    },
+    {
+      "name": "Receiving Expert",
+      "id": "receiving-expert",
+      "path": "skills/receiving-expert/SKILL.md"
+    },
+    {
+      "name": "Purchase Return Expert",
+      "id": "purchase-return-expert",
+      "path": "skills/purchase-return-expert/SKILL.md"
+    },
+    {
+      "name": "Sales Expert",
+      "id": "sales-expert",
+      "path": "skills/sales-expert/SKILL.md"
+    },
+    {
+      "name": "Quotation Expert",
+      "id": "quotation-expert",
+      "path": "skills/quotation-expert/SKILL.md"
+    },
+    {
+      "name": "Sales Order Expert",
+      "id": "sales-order-expert",
+      "path": "skills/sales-order-expert/SKILL.md"
+    },
+    {
+      "name": "Invoice Expert",
+      "id": "invoice-expert",
+      "path": "skills/invoice-expert/SKILL.md"
+    },
+    {
+      "name": "Sales Return Expert",
+      "id": "sales-return-expert",
+      "path": "skills/sales-return-expert/SKILL.md"
+    },
+    {
+      "name": "Customer Pricing Expert",
+      "id": "customer-pricing-expert",
+      "path": "skills/customer-pricing-expert/SKILL.md"
+    },
+    {
+      "name": "Discount Management Expert",
+      "id": "discount-management-expert",
+      "path": "skills/discount-management-expert/SKILL.md"
+    },
+    {
+      "name": "POS Expert",
+      "id": "pos-expert",
+      "path": "skills/pos-expert/SKILL.md"
+    },
+    {
+      "name": "Cash Register Expert",
+      "id": "cash-register-expert",
+      "path": "skills/cash-register-expert/SKILL.md"
+    },
+    {
+      "name": "Receipt Printing Expert",
+      "id": "receipt-printing-expert",
+      "path": "skills/receipt-printing-expert/SKILL.md"
+    },
+    {
+      "name": "Thermal Printer Expert",
+      "id": "thermal-printer-expert",
+      "path": "skills/thermal-printer-expert/SKILL.md"
+    },
+    {
+      "name": "Barcode Scanner Expert",
+      "id": "barcode-scanner-expert",
+      "path": "skills/barcode-scanner-expert/SKILL.md"
+    },
+    {
+      "name": "Cash Drawer Expert",
+      "id": "cash-drawer-expert",
+      "path": "skills/cash-drawer-expert/SKILL.md"
+    },
+    {
+      "name": "Offline POS Expert",
+      "id": "offline-pos-expert",
+      "path": "skills/offline-pos-expert/SKILL.md"
+    },
+    {
+      "name": "Customer Display Expert",
+      "id": "customer-display-expert",
+      "path": "skills/customer-display-expert/SKILL.md"
+    },
+    {
+      "name": "Refunds Expert",
+      "id": "refunds-expert",
+      "path": "skills/refunds-expert/SKILL.md"
+    },
+    {
+      "name": "Discounts Expert",
+      "id": "discounts-expert",
+      "path": "skills/discounts-expert/SKILL.md"
+    },
+    {
+      "name": "Promotions Expert",
+      "id": "promotions-expert",
+      "path": "skills/promotions-expert/SKILL.md"
+    },
+    {
+      "name": "HR Expert",
+      "id": "hr-expert",
+      "path": "skills/hr-expert/SKILL.md"
+    },
+    {
+      "name": "Employee Management Expert",
+      "id": "employee-management-expert",
+      "path": "skills/employee-management-expert/SKILL.md"
+    },
+    {
+      "name": "Attendance Expert",
+      "id": "attendance-expert",
+      "path": "skills/attendance-expert/SKILL.md"
+    },
+    {
+      "name": "Leave Management Expert",
+      "id": "leave-management-expert",
+      "path": "skills/leave-management-expert/SKILL.md"
+    },
+    {
+      "name": "Payroll Expert",
+      "id": "payroll-expert",
+      "path": "skills/payroll-expert/SKILL.md"
+    },
+    {
+      "name": "Recruitment Expert",
+      "id": "recruitment-expert",
+      "path": "skills/recruitment-expert/SKILL.md"
+    },
+    {
+      "name": "Performance Evaluation Expert",
+      "id": "performance-evaluation-expert",
+      "path": "skills/performance-evaluation-expert/SKILL.md"
+    },
+    {
+      "name": "Shift Scheduling Expert",
+      "id": "shift-scheduling-expert",
+      "path": "skills/shift-scheduling-expert/SKILL.md"
+    },
+    {
+      "name": "CRM Expert",
+      "id": "crm-expert",
+      "path": "skills/crm-expert/SKILL.md"
+    },
+    {
+      "name": "Lead Management Expert",
+      "id": "lead-management-expert",
+      "path": "skills/lead-management-expert/SKILL.md"
+    },
+    {
+      "name": "Customer Relationship Expert",
+      "id": "customer-relationship-expert",
+      "path": "skills/customer-relationship-expert/SKILL.md"
+    },
+    {
+      "name": "Sales Pipeline Expert",
+      "id": "sales-pipeline-expert",
+      "path": "skills/sales-pipeline-expert/SKILL.md"
+    },
+    {
+      "name": "Marketing Expert",
+      "id": "marketing-expert",
+      "path": "skills/marketing-expert/SKILL.md"
+    },
+    {
+      "name": "Follow-up Expert",
+      "id": "follow-up-expert",
+      "path": "skills/follow-up-expert/SKILL.md"
+    },
+    {
+      "name": "Dashboard Expert",
+      "id": "dashboard-expert",
+      "path": "skills/dashboard-expert/SKILL.md"
+    },
+    {
+      "name": "Business Intelligence Expert",
+      "id": "business-intelligence-expert",
+      "path": "skills/business-intelligence-expert/SKILL.md"
+    },
+    {
+      "name": "Power BI Expert",
+      "id": "power-bi-expert",
+      "path": "skills/power-bi-expert/SKILL.md"
+    },
+    {
+      "name": "KPI Expert",
+      "id": "kpi-expert",
+      "path": "skills/kpi-expert/SKILL.md"
+    },
+    {
+      "name": "Financial Reports Expert",
+      "id": "financial-reports-expert",
+      "path": "skills/financial-reports-expert/SKILL.md"
+    },
+    {
+      "name": "Inventory Reports Expert",
+      "id": "inventory-reports-expert",
+      "path": "skills/inventory-reports-expert/SKILL.md"
+    },
+    {
+      "name": "Sales Reports Expert",
+      "id": "sales-reports-expert",
+      "path": "skills/sales-reports-expert/SKILL.md"
+    },
+    {
+      "name": "Analytics Expert",
+      "id": "analytics-expert",
+      "path": "skills/analytics-expert/SKILL.md"
+    },
+    {
+      "name": "Invoice Printing Expert",
+      "id": "invoice-printing-expert",
+      "path": "skills/invoice-printing-expert/SKILL.md"
+    },
+    {
+      "name": "A4 Printing Expert",
+      "id": "a4-printing-expert",
+      "path": "skills/a4-printing-expert/SKILL.md"
+    },
+    {
+      "name": "Receipt Designer Expert",
+      "id": "receipt-designer-expert",
+      "path": "skills/receipt-designer-expert/SKILL.md"
+    },
+    {
+      "name": "Thermal Printing Expert",
+      "id": "thermal-printing-expert",
+      "path": "skills/thermal-printing-expert/SKILL.md"
+    },
+    {
+      "name": "PDF Generation Expert",
+      "id": "pdf-generation-expert",
+      "path": "skills/pdf-generation-expert/SKILL.md"
+    },
+    {
+      "name": "Print Layout Expert",
+      "id": "print-layout-expert",
+      "path": "skills/print-layout-expert/SKILL.md"
+    },
+    {
+      "name": "Prompt Engineering Expert",
+      "id": "prompt-engineering-expert",
+      "path": "skills/prompt-engineering-expert/SKILL.md"
+    },
+    {
+      "name": "OpenAI API Expert",
+      "id": "openai-api-expert",
+      "path": "skills/openai-api-expert/SKILL.md"
+    },
+    {
+      "name": "Gemini API Expert",
+      "id": "gemini-api-expert",
+      "path": "skills/gemini-api-expert/SKILL.md"
+    },
+    {
+      "name": "Claude API Expert",
+      "id": "claude-api-expert",
+      "path": "skills/claude-api-expert/SKILL.md"
+    },
+    {
+      "name": "OCR Expert",
+      "id": "ocr-expert",
+      "path": "skills/ocr-expert/SKILL.md"
+    },
+    {
+      "name": "Document AI Expert",
+      "id": "document-ai-expert",
+      "path": "skills/document-ai-expert/SKILL.md"
+    },
+    {
+      "name": "AI Integration Expert",
+      "id": "ai-integration-expert",
+      "path": "skills/ai-integration-expert/SKILL.md"
+    },
+    {
+      "name": "Business Analyst",
+      "id": "business-analyst",
+      "path": "skills/business-analyst/SKILL.md"
+    },
+    {
+      "name": "Business Process Expert",
+      "id": "business-process-expert",
+      "path": "skills/business-process-expert/SKILL.md"
+    },
+    {
+      "name": "Project Manager",
+      "id": "project-manager",
+      "path": "skills/project-manager/SKILL.md"
+    },
+    {
+      "name": "Product Manager",
+      "id": "product-manager",
+      "path": "skills/product-manager/SKILL.md"
+    },
+    {
+      "name": "Product Owner",
+      "id": "product-owner",
+      "path": "skills/product-owner/SKILL.md"
+    },
+    {
+      "name": "Scrum Master",
+      "id": "scrum-master",
+      "path": "skills/scrum-master/SKILL.md"
+    },
+    {
+      "name": "Agile Coach",
+      "id": "agile-coach",
+      "path": "skills/agile-coach/SKILL.md"
+    },
+    {
+      "name": "Risk Management Expert",
+      "id": "risk-management-expert",
+      "path": "skills/risk-management-expert/SKILL.md"
+    },
+    {
+      "name": "Quality Assurance Expert",
+      "id": "quality-assurance-expert",
+      "path": "skills/quality-assurance-expert/SKILL.md"
+    },
+    {
+      "name": "Compliance Auditor",
+      "id": "compliance-auditor",
+      "path": "skills/compliance-auditor/SKILL.md"
+    },
+    {
+      "name": "Enterprise ERP Architect",
+      "id": "enterprise-erp-architect",
+      "path": "skills/enterprise-erp-architect/SKILL.md"
+    }
+  ]
+}

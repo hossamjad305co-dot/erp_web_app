@@ -50,6 +50,7 @@ const TreasurerDashboard   = dynamic(() => import('@/components/treasurer-dashbo
 const ManufacturingManager = dynamic(() => import('@/components/manufacturing-manager'), { loading: TabSkeleton });
 const TablesManager        = dynamic(() => import('@/components/tables-manager'),        { loading: TabSkeleton });
 const AttendancePayroll    = dynamic(() => import('@/components/attendance-payroll'),    { loading: TabSkeleton });
+const WarehousesManager    = dynamic(() => import('@/components/warehouses-manager'),    { loading: TabSkeleton });
 
 
 // Rebranded Vector SVG logo for Alrazzaq Investment Company
@@ -1178,6 +1179,9 @@ function DashboardPageContent() {
       visibleTabs.push('employees', 'attendance-payroll', 'payroll');
     }
     
+    if (user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Warehouse') {
+      visibleTabs.push('warehouses');
+    }
     if (user.role === 'Administrator') {
       visibleTabs.push('settings');
     }
@@ -1208,6 +1212,7 @@ function DashboardPageContent() {
         case 'employees': return { icon: <Users size={18} />, label: locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances' };
         case 'attendance-payroll': return { icon: <Calendar size={18} />, label: locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll' };
         case 'payroll': return { icon: <CreditCard size={18} />, label: locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs' };
+        case 'warehouses': return { icon: <Building2 size={18} />, label: locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches' };
         case 'settings': return { icon: <Settings size={18} />, label: t('settings') };
         default: return null;
       }
@@ -1381,15 +1386,16 @@ function DashboardPageContent() {
             </div>
           )}
 
-          {/* System Settings & Backups */}
-          {user.role === 'Administrator' && (
+          {/* System Settings, Warehouses & Backups */}
+          {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Warehouse') && (
             <div className="space-y-1">
               {(!sidebarCollapsed || onItemClick) && (
                 <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
-                  {locale === 'ar' ? 'إدارة النظام' : 'System Administration'}
+                  {locale === 'ar' ? 'إدارة النظام والمستودعات' : 'System & Warehouses'}
                 </span>
               )}
-              {renderNavLink('settings', <Settings size={18} />, t('settings'))}
+              {renderNavLink('warehouses', <Building2 size={18} />, locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches')}
+              {user.role === 'Administrator' && renderNavLink('settings', <Settings size={18} />, t('settings'))}
             </div>
           )}
 
@@ -1840,6 +1846,7 @@ function DashboardPageContent() {
           {activeTab === 'reports' && <ReportsCenter prefilledAccountCode={ledgerAccountCode} clearPrefilled={() => setLedgerAccountCode('')} />}
           {activeTab === 'opening-balances' && <OpeningBalancesSetup />}
           {activeTab === 'settings' && <SettingsPanel />}
+          {activeTab === 'warehouses' && <WarehousesManager />}
           {activeTab === 'employees' && <EmployeesManager />}
           {activeTab === 'payroll' && <PayrollManager />}
           {activeTab === 'waste' && <WasteManager />}

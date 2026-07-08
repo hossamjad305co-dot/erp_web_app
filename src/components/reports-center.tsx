@@ -31,8 +31,6 @@ const projects = [
   { id: '1', nameAr: 'مشروع تطوير النظام', nameEn: 'ERP Expansion' },
   { id: '2', nameAr: 'مشروع بوابة الويب', nameEn: 'Web Portal' }
 ];
-import { BIReportRegistry } from '@/services/reports/registry';
-import { BIReportEngine } from '@/services/reports/engine';
 import { BIExportPrintEngine } from './reports/ExportPrintEngine';
 import ReportGrid from './reports/ReportGrid';
 import FilterBuilder from './reports/FilterBuilder';

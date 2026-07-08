@@ -1,0 +1,5695 @@
+[
+  {
+    "id": "senior-ui-designer",
+    "name": "Senior UI Designer",
+    "category": "UI",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "ui",
+      "design",
+      "layout"
+    ],
+    "triggers": [
+      "User requests work related to Senior UI Designer",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Senior UI Designer core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "design-system-architect",
+    "name": "Design System Architect",
+    "category": "UI",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "design-system",
+      "tokens",
+      "standards"
+    ],
+    "triggers": [
+      "User requests work related to Design System Architect",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Design System Architect core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "typography-expert",
+    "name": "Typography Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "typography",
+      "fonts",
+      "readability"
+    ],
+    "triggers": [
+      "User requests work related to Typography Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Typography Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "color-system-expert",
+    "name": "Color System Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "colors",
+      "contrast",
+      "branding"
+    ],
+    "triggers": [
+      "User requests work related to Color System Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Color System Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "iconography-expert",
+    "name": "Iconography Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "icons",
+      "svg",
+      "visuals"
+    ],
+    "triggers": [
+      "User requests work related to Iconography Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Iconography Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "design-token-expert",
+    "name": "Design Token Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "tokens",
+      "variables",
+      "json"
+    ],
+    "triggers": [
+      "User requests work related to Design Token Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Design Token Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "component-library-expert",
+    "name": "Component Library Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "components",
+      "ui-kit",
+      "reusability"
+    ],
+    "triggers": [
+      "User requests work related to Component Library Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Component Library Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "apple-human-interface-guidelines-expert",
+    "name": "Apple Human Interface Guidelines Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "apple",
+      "hig",
+      "ios",
+      "macos"
+    ],
+    "triggers": [
+      "User requests work related to Apple Human Interface Guidelines Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Apple Human Interface Guidelines Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "material-design-expert",
+    "name": "Material Design Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "material-ui",
+      "m3",
+      "google"
+    ],
+    "triggers": [
+      "User requests work related to Material Design Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Material Design Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "fluent-design-expert",
+    "name": "Fluent Design Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "fluent",
+      "microsoft",
+      "desktop"
+    ],
+    "triggers": [
+      "User requests work related to Fluent Design Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Fluent Design Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "vercel-design-expert",
+    "name": "Vercel Design Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "vercel",
+      "minimalism",
+      "modern"
+    ],
+    "triggers": [
+      "User requests work related to Vercel Design Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Vercel Design Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "stripe-design-expert",
+    "name": "Stripe Design Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "stripe",
+      "gradients",
+      "premium"
+    ],
+    "triggers": [
+      "User requests work related to Stripe Design Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Stripe Design Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "linear-design-expert",
+    "name": "Linear Design Expert",
+    "category": "UI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "tags": [
+      "linear",
+      "darkmode",
+      "keyboard-shortcuts"
+    ],
+    "triggers": [
+      "User requests work related to Linear Design Expert",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "Linear Design Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "ui-ux-pro-max",
+    "name": "UI/UX Pro Max",
+    "category": "UI",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "ui",
+      "ux",
+      "design",
+      "mobile",
+      "web"
+    ],
+    "triggers": [
+      "User requests work related to UI/UX Pro Max",
+      "Task targets category UI"
+    ],
+    "capabilities": [
+      {
+        "name": "UI/UX Pro Max core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "senior-ux-designer",
+    "name": "Senior UX Designer",
+    "category": "UX",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "ux",
+      "usability",
+      "flows"
+    ],
+    "triggers": [
+      "User requests work related to Senior UX Designer",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "Senior UX Designer core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "dashboard-ux-expert",
+    "name": "Dashboard UX Expert",
+    "category": "UX",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "tags": [
+      "dashboard",
+      "widgets",
+      "data-visualization"
+    ],
+    "triggers": [
+      "User requests work related to Dashboard UX Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "Dashboard UX Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-ux-expert",
+    "name": "ERP UX Expert",
+    "category": "UX",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "tags": [
+      "erp",
+      "forms",
+      "complex-flows"
+    ],
+    "triggers": [
+      "User requests work related to ERP UX Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP UX Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "pos-ux-expert",
+    "name": "POS UX Expert",
+    "category": "UX",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "tags": [
+      "pos",
+      "fast-input",
+      "touchscreen"
+    ],
+    "triggers": [
+      "User requests work related to POS UX Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "POS UX Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "accessibility-wcag-expert",
+    "name": "Accessibility WCAG Expert",
+    "category": "UX",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "tags": [
+      "accessibility",
+      "wcag",
+      "a11y"
+    ],
+    "triggers": [
+      "User requests work related to Accessibility WCAG Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "Accessibility WCAG Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "dark-mode-expert",
+    "name": "Dark Mode Expert",
+    "category": "UX",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-ui-designer"
+    ],
+    "tags": [
+      "dark-mode",
+      "themes",
+      "contrast"
+    ],
+    "triggers": [
+      "User requests work related to Dark Mode Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "Dark Mode Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "responsive-design-expert",
+    "name": "Responsive Design Expert",
+    "category": "UX",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-ui-designer"
+    ],
+    "tags": [
+      "responsive",
+      "mobile",
+      "media-queries"
+    ],
+    "triggers": [
+      "User requests work related to Responsive Design Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "Responsive Design Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "interaction-design-expert",
+    "name": "Interaction Design Expert",
+    "category": "UX",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "tags": [
+      "interactions",
+      "feedbacks",
+      "gestures"
+    ],
+    "triggers": [
+      "User requests work related to Interaction Design Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "Interaction Design Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "wireframe-expert",
+    "name": "Wireframe Expert",
+    "category": "UX",
+    "level": 3,
+    "priority": "Low",
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "tags": [
+      "wireframe",
+      "lo-fi",
+      "layouts"
+    ],
+    "triggers": [
+      "User requests work related to Wireframe Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "Wireframe Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "prototype-expert",
+    "name": "Prototype Expert",
+    "category": "UX",
+    "level": 3,
+    "priority": "Low",
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "tags": [
+      "prototype",
+      "hi-fi",
+      "flows"
+    ],
+    "triggers": [
+      "User requests work related to Prototype Expert",
+      "Task targets category UX"
+    ],
+    "capabilities": [
+      {
+        "name": "Prototype Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "senior-motion-designer",
+    "name": "Senior Motion Designer",
+    "category": "Motion",
+    "level": 1,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "motion",
+      "animation",
+      "transitions"
+    ],
+    "triggers": [
+      "User requests work related to Senior Motion Designer",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Senior Motion Designer core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "material-motion-expert",
+    "name": "Material Motion Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "motion",
+      "m3",
+      "easings"
+    ],
+    "triggers": [
+      "User requests work related to Material Motion Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Material Motion Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "motion-design-expert",
+    "name": "Motion Design Expert",
+    "category": "Motion",
+    "level": 1,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "motion",
+      "css-animations"
+    ],
+    "triggers": [
+      "User requests work related to Motion Design Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Motion Design Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "framer-motion-expert",
+    "name": "Framer Motion Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "framer-motion",
+      "react",
+      "animations"
+    ],
+    "triggers": [
+      "User requests work related to Framer Motion Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Framer Motion Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "gsap-expert",
+    "name": "GSAP Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "gsap",
+      "timelines",
+      "canvas"
+    ],
+    "triggers": [
+      "User requests work related to GSAP Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "GSAP Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "css-animation-expert",
+    "name": "CSS Animation Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "css-keyframes",
+      "transitions",
+      "transforms"
+    ],
+    "triggers": [
+      "User requests work related to CSS Animation Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "CSS Animation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "svg-animation-expert",
+    "name": "SVG Animation Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "svg",
+      "smil",
+      "vectors"
+    ],
+    "triggers": [
+      "User requests work related to SVG Animation Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "SVG Animation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "lottie-expert",
+    "name": "Lottie Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "lottie",
+      "json",
+      "body-movin"
+    ],
+    "triggers": [
+      "User requests work related to Lottie Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Lottie Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "micro-interactions-expert",
+    "name": "Micro-interactions Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "hover",
+      "active",
+      "feedback"
+    ],
+    "triggers": [
+      "User requests work related to Micro-interactions Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Micro-interactions Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "loading-animation-expert",
+    "name": "Loading Animation Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "loading",
+      "spinners",
+      "progress"
+    ],
+    "triggers": [
+      "User requests work related to Loading Animation Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Loading Animation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "page-transition-expert",
+    "name": "Page Transition Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "routing",
+      "page-fade",
+      "slide"
+    ],
+    "triggers": [
+      "User requests work related to Page Transition Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Page Transition Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "skeleton-ui-expert",
+    "name": "Skeleton UI Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "skeleton",
+      "placeholder",
+      "perceived-speed"
+    ],
+    "triggers": [
+      "User requests work related to Skeleton UI Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Skeleton UI Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "gesture-animation-expert",
+    "name": "Gesture Animation Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "swipes",
+      "drags",
+      "pinch"
+    ],
+    "triggers": [
+      "User requests work related to Gesture Animation Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Gesture Animation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "scroll-animation-expert",
+    "name": "Scroll Animation Expert",
+    "category": "Motion",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "tags": [
+      "parallax",
+      "scroll-trigger",
+      "scrolling"
+    ],
+    "triggers": [
+      "User requests work related to Scroll Animation Expert",
+      "Task targets category Motion"
+    ],
+    "capabilities": [
+      {
+        "name": "Scroll Animation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "react-expert",
+    "name": "React Expert",
+    "category": "Frontend",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "react",
+      "components",
+      "jsx"
+    ],
+    "triggers": [
+      "User requests work related to React Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "React Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "nextjs-expert",
+    "name": "Next.js Expert",
+    "category": "Frontend",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "react-expert"
+    ],
+    "tags": [
+      "nextjs",
+      "app-router",
+      "ssr"
+    ],
+    "triggers": [
+      "User requests work related to Next.js Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "Next.js Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "typescript-expert",
+    "name": "TypeScript Expert",
+    "category": "Frontend",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "typescript",
+      "typing",
+      "safety"
+    ],
+    "triggers": [
+      "User requests work related to TypeScript Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "TypeScript Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "javascript-expert",
+    "name": "JavaScript Expert",
+    "category": "Frontend",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "js",
+      "es6",
+      "vanilla"
+    ],
+    "triggers": [
+      "User requests work related to JavaScript Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "JavaScript Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "tailwind-css-expert",
+    "name": "Tailwind CSS Expert",
+    "category": "Frontend",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "tailwind",
+      "css",
+      "utility-first"
+    ],
+    "triggers": [
+      "User requests work related to Tailwind CSS Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "Tailwind CSS Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "html-expert",
+    "name": "HTML Expert",
+    "category": "Frontend",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "html5",
+      "semantic",
+      "dom"
+    ],
+    "triggers": [
+      "User requests work related to HTML Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "HTML Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "css-expert",
+    "name": "CSS Expert",
+    "category": "Frontend",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "css3",
+      "flexbox",
+      "grid"
+    ],
+    "triggers": [
+      "User requests work related to CSS Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "CSS Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "shadcn-ui-expert",
+    "name": "Shadcn UI Expert",
+    "category": "Frontend",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "tailwind-css-expert",
+      "radix-ui-expert"
+    ],
+    "tags": [
+      "shadcn",
+      "radix",
+      "components"
+    ],
+    "triggers": [
+      "User requests work related to Shadcn UI Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "Shadcn UI Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "radix-ui-expert",
+    "name": "Radix UI Expert",
+    "category": "Frontend",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "react-expert"
+    ],
+    "tags": [
+      "radix-primitives",
+      "accessibility",
+      "headless"
+    ],
+    "triggers": [
+      "User requests work related to Radix UI Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "Radix UI Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "react-query-expert",
+    "name": "React Query Expert",
+    "category": "Frontend",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "react-expert"
+    ],
+    "tags": [
+      "tanstack-query",
+      "data-fetching",
+      "caching"
+    ],
+    "triggers": [
+      "User requests work related to React Query Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "React Query Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "redux-expert",
+    "name": "Redux Expert",
+    "category": "Frontend",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "react-expert"
+    ],
+    "tags": [
+      "redux-toolkit",
+      "global-state",
+      "store"
+    ],
+    "triggers": [
+      "User requests work related to Redux Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "Redux Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "zustand-expert",
+    "name": "Zustand Expert",
+    "category": "Frontend",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "react-expert"
+    ],
+    "tags": [
+      "zustand",
+      "global-state",
+      "minimalist"
+    ],
+    "triggers": [
+      "User requests work related to Zustand Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "Zustand Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "react-hook-form-expert",
+    "name": "React Hook Form Expert",
+    "category": "Frontend",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "react-expert"
+    ],
+    "tags": [
+      "react-hook-form",
+      "validation",
+      "forms"
+    ],
+    "triggers": [
+      "User requests work related to React Hook Form Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "React Hook Form Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "zod-validation-expert",
+    "name": "Zod Validation Expert",
+    "category": "Frontend",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "typescript-expert"
+    ],
+    "tags": [
+      "zod",
+      "validation",
+      "schema"
+    ],
+    "triggers": [
+      "User requests work related to Zod Validation Expert",
+      "Task targets category Frontend"
+    ],
+    "capabilities": [
+      {
+        "name": "Zod Validation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "nodejs-expert",
+    "name": "Node.js Expert",
+    "category": "Backend",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "nodejs",
+      "v8",
+      "runtime"
+    ],
+    "triggers": [
+      "User requests work related to Node.js Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "Node.js Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "express-expert",
+    "name": "Express Expert",
+    "category": "Backend",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "nodejs-expert"
+    ],
+    "tags": [
+      "express",
+      "routing",
+      "middleware"
+    ],
+    "triggers": [
+      "User requests work related to Express Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "Express Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "rest-api-expert",
+    "name": "REST API Expert",
+    "category": "Backend",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "express-expert"
+    ],
+    "tags": [
+      "rest",
+      "api",
+      "http"
+    ],
+    "triggers": [
+      "User requests work related to REST API Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "REST API Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "graphql-expert",
+    "name": "GraphQL Expert",
+    "category": "Backend",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "nodejs-expert"
+    ],
+    "tags": [
+      "graphql",
+      "queries",
+      "mutations"
+    ],
+    "triggers": [
+      "User requests work related to GraphQL Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "GraphQL Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "authentication-expert",
+    "name": "Authentication Expert",
+    "category": "Backend",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "nodejs-expert"
+    ],
+    "tags": [
+      "auth",
+      "login",
+      "oauth"
+    ],
+    "triggers": [
+      "User requests work related to Authentication Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "Authentication Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "authorization-expert",
+    "name": "Authorization Expert",
+    "category": "Backend",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "authentication-expert"
+    ],
+    "tags": [
+      "authz",
+      "rbac",
+      "permissions"
+    ],
+    "triggers": [
+      "User requests work related to Authorization Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "Authorization Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "jwt-expert",
+    "name": "JWT Expert",
+    "category": "Backend",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "authentication-expert"
+    ],
+    "tags": [
+      "jwt",
+      "tokens",
+      "signing"
+    ],
+    "triggers": [
+      "User requests work related to JWT Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "JWT Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "rbac-expert",
+    "name": "RBAC Expert",
+    "category": "Backend",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "authorization-expert"
+    ],
+    "tags": [
+      "rbac",
+      "roles",
+      "permissions"
+    ],
+    "triggers": [
+      "User requests work related to RBAC Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "RBAC Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "api-security-expert",
+    "name": "API Security Expert",
+    "category": "Backend",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "rest-api-expert"
+    ],
+    "tags": [
+      "security",
+      "api-gateway",
+      "rate-limiting"
+    ],
+    "triggers": [
+      "User requests work related to API Security Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "API Security Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "session-management-expert",
+    "name": "Session Management Expert",
+    "category": "Backend",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "authentication-expert"
+    ],
+    "tags": [
+      "session",
+      "cookies",
+      "redis"
+    ],
+    "triggers": [
+      "User requests work related to Session Management Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "Session Management Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "server-architecture-expert",
+    "name": "Server Architecture Expert",
+    "category": "Backend",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "nodejs-expert"
+    ],
+    "tags": [
+      "microservices",
+      "serverless",
+      "clean-architecture"
+    ],
+    "triggers": [
+      "User requests work related to Server Architecture Expert",
+      "Task targets category Backend"
+    ],
+    "capabilities": [
+      {
+        "name": "Server Architecture Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "postgresql-expert",
+    "name": "PostgreSQL Expert",
+    "category": "Database",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "postgres",
+      "rdbms",
+      "sql"
+    ],
+    "triggers": [
+      "User requests work related to PostgreSQL Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "PostgreSQL Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "supabase-expert",
+    "name": "Supabase Expert",
+    "category": "Database",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "postgresql-expert"
+    ],
+    "tags": [
+      "supabase",
+      "baas",
+      "realtime"
+    ],
+    "triggers": [
+      "User requests work related to Supabase Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Supabase Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "sqlite-expert",
+    "name": "SQLite Expert",
+    "category": "Database",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "sqlite",
+      "local-db",
+      "embedded"
+    ],
+    "triggers": [
+      "User requests work related to SQLite Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "SQLite Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "sql-expert",
+    "name": "SQL Expert",
+    "category": "Database",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "sql",
+      "dml",
+      "ddl"
+    ],
+    "triggers": [
+      "User requests work related to SQL Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "SQL Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "database-architect",
+    "name": "Database Architect",
+    "category": "Database",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "postgresql-expert"
+    ],
+    "tags": [
+      "schema",
+      "modeling",
+      "normalization"
+    ],
+    "triggers": [
+      "User requests work related to Database Architect",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Database Architect core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "database-optimization-expert",
+    "name": "Database Optimization Expert",
+    "category": "Database",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "postgresql-expert"
+    ],
+    "tags": [
+      "performance",
+      "vacuum",
+      "tuning"
+    ],
+    "triggers": [
+      "User requests work related to Database Optimization Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Database Optimization Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "migration-expert",
+    "name": "Migration Expert",
+    "category": "Database",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "database-architect"
+    ],
+    "tags": [
+      "migrations",
+      "ddl-changes",
+      "rollback"
+    ],
+    "triggers": [
+      "User requests work related to Migration Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Migration Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "index-optimization-expert",
+    "name": "Index Optimization Expert",
+    "category": "Database",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "database-optimization-expert"
+    ],
+    "tags": [
+      "indexes",
+      "btree",
+      "gin"
+    ],
+    "triggers": [
+      "User requests work related to Index Optimization Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Index Optimization Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "backup-expert",
+    "name": "Backup Expert",
+    "category": "Database",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "database-architect"
+    ],
+    "tags": [
+      "backups",
+      "pg_dump",
+      "wal"
+    ],
+    "triggers": [
+      "User requests work related to Backup Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Backup Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "restore-expert",
+    "name": "Restore Expert",
+    "category": "Database",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "backup-expert"
+    ],
+    "tags": [
+      "restore",
+      "recovery",
+      "pitr"
+    ],
+    "triggers": [
+      "User requests work related to Restore Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Restore Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "replication-expert",
+    "name": "Replication Expert",
+    "category": "Database",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "database-architect"
+    ],
+    "tags": [
+      "replication",
+      "logical",
+      "physical"
+    ],
+    "triggers": [
+      "User requests work related to Replication Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Replication Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "query-optimization-expert",
+    "name": "Query Optimization Expert",
+    "category": "Database",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "database-optimization-expert"
+    ],
+    "tags": [
+      "explain-analyze",
+      "queries",
+      "execution-plan"
+    ],
+    "triggers": [
+      "User requests work related to Query Optimization Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Query Optimization Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "database-security-expert",
+    "name": "Database Security Expert",
+    "category": "Database",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "database-architect"
+    ],
+    "tags": [
+      "row-level-security",
+      "rls",
+      "privileges"
+    ],
+    "triggers": [
+      "User requests work related to Database Security Expert",
+      "Task targets category Database"
+    ],
+    "capabilities": [
+      {
+        "name": "Database Security Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "owasp-expert",
+    "name": "OWASP Expert",
+    "category": "Security",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "owasp",
+      "top-10",
+      "security-vulnerabilities"
+    ],
+    "triggers": [
+      "User requests work related to OWASP Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "OWASP Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "cyber-security-expert",
+    "name": "Cyber Security Expert",
+    "category": "Security",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "cybersec",
+      "hardening",
+      "threat-model"
+    ],
+    "triggers": [
+      "User requests work related to Cyber Security Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "Cyber Security Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "penetration-testing-expert",
+    "name": "Penetration Testing Expert",
+    "category": "Security",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "owasp-expert"
+    ],
+    "tags": [
+      "pentesting",
+      "exploit",
+      "audit"
+    ],
+    "triggers": [
+      "User requests work related to Penetration Testing Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "Penetration Testing Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "input-validation-expert",
+    "name": "Input Validation Expert",
+    "category": "Security",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "zod-validation-expert"
+    ],
+    "tags": [
+      "validation",
+      "sanitization",
+      "xss"
+    ],
+    "triggers": [
+      "User requests work related to Input Validation Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "Input Validation Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "encryption-expert",
+    "name": "Encryption Expert",
+    "category": "Security",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "cyber-security-expert"
+    ],
+    "tags": [
+      "aes",
+      "rsa",
+      "hashing"
+    ],
+    "triggers": [
+      "User requests work related to Encryption Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "Encryption Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "audit-logging-expert",
+    "name": "Audit Logging Expert",
+    "category": "Security",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "cyber-security-expert"
+    ],
+    "tags": [
+      "audit-trail",
+      "logging",
+      "compliance"
+    ],
+    "triggers": [
+      "User requests work related to Audit Logging Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "Audit Logging Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "rate-limiting-expert",
+    "name": "Rate Limiting Expert",
+    "category": "Security",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "api-security-expert"
+    ],
+    "tags": [
+      "throttling",
+      "ddos",
+      "redis"
+    ],
+    "triggers": [
+      "User requests work related to Rate Limiting Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "Rate Limiting Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "csp-expert",
+    "name": "CSP Expert",
+    "category": "Security",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "cyber-security-expert"
+    ],
+    "tags": [
+      "csp",
+      "headers",
+      "xss-prevention"
+    ],
+    "triggers": [
+      "User requests work related to CSP Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "CSP Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "csrf-protection-expert",
+    "name": "CSRF Protection Expert",
+    "category": "Security",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "owasp-expert"
+    ],
+    "tags": [
+      "csrf",
+      "tokens",
+      "same-site"
+    ],
+    "triggers": [
+      "User requests work related to CSRF Protection Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "CSRF Protection Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "xss-prevention-expert",
+    "name": "XSS Prevention Expert",
+    "category": "Security",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "owasp-expert"
+    ],
+    "tags": [
+      "xss",
+      "sanitization",
+      "dom-purify"
+    ],
+    "triggers": [
+      "User requests work related to XSS Prevention Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "XSS Prevention Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "sql-injection-prevention-expert",
+    "name": "SQL Injection Prevention Expert",
+    "category": "Security",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "owasp-expert"
+    ],
+    "tags": [
+      "sqli",
+      "prepared-statements",
+      "orm"
+    ],
+    "triggers": [
+      "User requests work related to SQL Injection Prevention Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "SQL Injection Prevention Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "authentication-security-expert",
+    "name": "Authentication Security Expert",
+    "category": "Security",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "authentication-expert"
+    ],
+    "tags": [
+      "mfa",
+      "passwords",
+      "bcrypt"
+    ],
+    "triggers": [
+      "User requests work related to Authentication Security Expert",
+      "Task targets category Security"
+    ],
+    "capabilities": [
+      {
+        "name": "Authentication Security Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "git-expert",
+    "name": "Git Expert",
+    "category": "DevOps",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "git",
+      "version-control",
+      "branching"
+    ],
+    "triggers": [
+      "User requests work related to Git Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "Git Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "github-expert",
+    "name": "GitHub Expert",
+    "category": "DevOps",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "git-expert"
+    ],
+    "tags": [
+      "github",
+      "pull-requests",
+      "code-reviews"
+    ],
+    "triggers": [
+      "User requests work related to GitHub Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "GitHub Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "github-actions-expert",
+    "name": "GitHub Actions Expert",
+    "category": "DevOps",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "github-expert"
+    ],
+    "tags": [
+      "ci-cd",
+      "automation",
+      "workflows"
+    ],
+    "triggers": [
+      "User requests work related to GitHub Actions Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "GitHub Actions Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "docker-expert",
+    "name": "Docker Expert",
+    "category": "DevOps",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "docker",
+      "containers",
+      "images"
+    ],
+    "triggers": [
+      "User requests work related to Docker Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "Docker Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "vercel-expert",
+    "name": "Vercel Expert",
+    "category": "DevOps",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "vercel",
+      "hosting",
+      "deployments"
+    ],
+    "triggers": [
+      "User requests work related to Vercel Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "Vercel Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "linux-server-expert",
+    "name": "Linux Server Expert",
+    "category": "DevOps",
+    "level": 1,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "linux",
+      "bash",
+      "ssh"
+    ],
+    "triggers": [
+      "User requests work related to Linux Server Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "Linux Server Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "nginx-expert",
+    "name": "Nginx Expert",
+    "category": "DevOps",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "linux-server-expert"
+    ],
+    "tags": [
+      "nginx",
+      "reverse-proxy",
+      "ssl"
+    ],
+    "triggers": [
+      "User requests work related to Nginx Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "Nginx Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "ci-cd-expert",
+    "name": "CI/CD Expert",
+    "category": "DevOps",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "github-actions-expert"
+    ],
+    "tags": [
+      "ci-cd",
+      "automation",
+      "deployment"
+    ],
+    "triggers": [
+      "User requests work related to CI/CD Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "CI/CD Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "deployment-expert",
+    "name": "Deployment Expert",
+    "category": "DevOps",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "vercel-expert"
+    ],
+    "tags": [
+      "deployment",
+      "production",
+      "rollback"
+    ],
+    "triggers": [
+      "User requests work related to Deployment Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "Deployment Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "cloud-infrastructure-expert",
+    "name": "Cloud Infrastructure Expert",
+    "category": "DevOps",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "aws",
+      "gcp",
+      "supabase-infra"
+    ],
+    "triggers": [
+      "User requests work related to Cloud Infrastructure Expert",
+      "Task targets category DevOps"
+    ],
+    "capabilities": [
+      {
+        "name": "Cloud Infrastructure Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "nextjs-performance-expert",
+    "name": "Next.js Performance Expert",
+    "category": "Performance",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "nextjs-expert"
+    ],
+    "tags": [
+      "nextjs",
+      "ssr-cache",
+      "isr"
+    ],
+    "triggers": [
+      "User requests work related to Next.js Performance Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "Next.js Performance Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "react-performance-expert",
+    "name": "React Performance Expert",
+    "category": "Performance",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "react-expert"
+    ],
+    "tags": [
+      "react-memo",
+      "re-renders",
+      "use-callback"
+    ],
+    "triggers": [
+      "User requests work related to React Performance Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "React Performance Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "bundle-optimization-expert",
+    "name": "Bundle Optimization Expert",
+    "category": "Performance",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "nextjs-performance-expert"
+    ],
+    "tags": [
+      "webpack",
+      "vite",
+      "bundle-analyzer"
+    ],
+    "triggers": [
+      "User requests work related to Bundle Optimization Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "Bundle Optimization Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "caching-expert",
+    "name": "Caching Expert",
+    "category": "Performance",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "redis",
+      "http-cache",
+      "cdn"
+    ],
+    "triggers": [
+      "User requests work related to Caching Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "Caching Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "image-optimization-expert",
+    "name": "Image Optimization Expert",
+    "category": "Performance",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "nextjs-performance-expert"
+    ],
+    "tags": [
+      "webp",
+      "next-image",
+      "cdn"
+    ],
+    "triggers": [
+      "User requests work related to Image Optimization Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "Image Optimization Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "memory-optimization-expert",
+    "name": "Memory Optimization Expert",
+    "category": "Performance",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "memory-leaks",
+      "gc",
+      "allocation"
+    ],
+    "triggers": [
+      "User requests work related to Memory Optimization Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "Memory Optimization Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "code-splitting-expert",
+    "name": "Code Splitting Expert",
+    "category": "Performance",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "react-performance-expert"
+    ],
+    "tags": [
+      "lazy-loading",
+      "dynamic-imports",
+      "chunks"
+    ],
+    "triggers": [
+      "User requests work related to Code Splitting Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "Code Splitting Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "lazy-loading-expert",
+    "name": "Lazy Loading Expert",
+    "category": "Performance",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "react-performance-expert"
+    ],
+    "tags": [
+      "suspense",
+      "intersection-observer",
+      "deferred"
+    ],
+    "triggers": [
+      "User requests work related to Lazy Loading Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "Lazy Loading Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "database-performance-expert",
+    "name": "Database Performance Expert",
+    "category": "Performance",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "database-optimization-expert"
+    ],
+    "tags": [
+      "postgres",
+      "explain-analyze",
+      "pool"
+    ],
+    "triggers": [
+      "User requests work related to Database Performance Expert",
+      "Task targets category Performance"
+    ],
+    "capabilities": [
+      {
+        "name": "Database Performance Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "qa-engineer",
+    "name": "QA Engineer",
+    "category": "Testing",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "qa",
+      "testing-strategy",
+      "assurance"
+    ],
+    "triggers": [
+      "User requests work related to QA Engineer",
+      "Task targets category Testing"
+    ],
+    "capabilities": [
+      {
+        "name": "QA Engineer core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "unit-testing-expert",
+    "name": "Unit Testing Expert",
+    "category": "Testing",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "jest",
+      "mocking",
+      "assertion"
+    ],
+    "triggers": [
+      "User requests work related to Unit Testing Expert",
+      "Task targets category Testing"
+    ],
+    "capabilities": [
+      {
+        "name": "Unit Testing Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "integration-testing-expert",
+    "name": "Integration Testing Expert",
+    "category": "Testing",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "unit-testing-expert"
+    ],
+    "tags": [
+      "integration",
+      "db-mock",
+      "api-test"
+    ],
+    "triggers": [
+      "User requests work related to Integration Testing Expert",
+      "Task targets category Testing"
+    ],
+    "capabilities": [
+      {
+        "name": "Integration Testing Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "playwright-expert",
+    "name": "Playwright Expert",
+    "category": "Testing",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "qa-engineer"
+    ],
+    "tags": [
+      "playwright",
+      "e2e",
+      "browser-test"
+    ],
+    "triggers": [
+      "User requests work related to Playwright Expert",
+      "Task targets category Testing"
+    ],
+    "capabilities": [
+      {
+        "name": "Playwright Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "jest-expert",
+    "name": "Jest Expert",
+    "category": "Testing",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "unit-testing-expert"
+    ],
+    "tags": [
+      "jest",
+      "ts-jest",
+      "runner"
+    ],
+    "triggers": [
+      "User requests work related to Jest Expert",
+      "Task targets category Testing"
+    ],
+    "capabilities": [
+      {
+        "name": "Jest Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "regression-testing-expert",
+    "name": "Regression Testing Expert",
+    "category": "Testing",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "qa-engineer"
+    ],
+    "tags": [
+      "regression",
+      "snapshots",
+      "ci-testing"
+    ],
+    "triggers": [
+      "User requests work related to Regression Testing Expert",
+      "Task targets category Testing"
+    ],
+    "capabilities": [
+      {
+        "name": "Regression Testing Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "bug-hunter-expert",
+    "name": "Bug Hunter Expert",
+    "category": "Testing",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "qa-engineer"
+    ],
+    "tags": [
+      "debugging",
+      "troubleshooting",
+      "diagnostics"
+    ],
+    "triggers": [
+      "User requests work related to Bug Hunter Expert",
+      "Task targets category Testing"
+    ],
+    "capabilities": [
+      {
+        "name": "Bug Hunter Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "erp-architect",
+    "name": "ERP Architect",
+    "category": "ERP",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "server-architecture-expert",
+      "database-architect"
+    ],
+    "tags": [
+      "erp",
+      "modular-design",
+      "multi-tenant"
+    ],
+    "triggers": [
+      "User requests work related to ERP Architect",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Architect core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-functional-consultant",
+    "name": "ERP Functional Consultant",
+    "category": "ERP",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "erp-architect"
+    ],
+    "tags": [
+      "functional-specs",
+      "workflows",
+      "business-rules"
+    ],
+    "triggers": [
+      "User requests work related to ERP Functional Consultant",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Functional Consultant core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-technical-consultant",
+    "name": "ERP Technical Consultant",
+    "category": "ERP",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "erp-architect"
+    ],
+    "tags": [
+      "erp-implementation",
+      "custom-modules",
+      "codebase"
+    ],
+    "triggers": [
+      "User requests work related to ERP Technical Consultant",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Technical Consultant core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-auditor",
+    "name": "ERP Auditor",
+    "category": "ERP",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "erp-functional-consultant"
+    ],
+    "tags": [
+      "audit",
+      "compliance",
+      "controls"
+    ],
+    "triggers": [
+      "User requests work related to ERP Auditor",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Auditor core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-security-expert",
+    "name": "ERP Security Expert",
+    "category": "ERP",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "erp-architect",
+      "cyber-security-expert"
+    ],
+    "tags": [
+      "erp-security",
+      "rbac",
+      "rls"
+    ],
+    "triggers": [
+      "User requests work related to ERP Security Expert",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Security Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-reporting-expert",
+    "name": "ERP Reporting Expert",
+    "category": "ERP",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "erp-architect"
+    ],
+    "tags": [
+      "bi",
+      "kpi",
+      "reporting-db"
+    ],
+    "triggers": [
+      "User requests work related to ERP Reporting Expert",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Reporting Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-integration-expert",
+    "name": "ERP Integration Expert",
+    "category": "ERP",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "erp-architect"
+    ],
+    "tags": [
+      "webhooks",
+      "oauth",
+      "etl"
+    ],
+    "triggers": [
+      "User requests work related to ERP Integration Expert",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Integration Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-migration-expert",
+    "name": "ERP Migration Expert",
+    "category": "ERP",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "erp-architect",
+      "migration-expert"
+    ],
+    "tags": [
+      "migration",
+      "data-loading",
+      "etl"
+    ],
+    "triggers": [
+      "User requests work related to ERP Migration Expert",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Migration Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-performance-expert",
+    "name": "ERP Performance Expert",
+    "category": "ERP",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "erp-architect",
+      "database-performance-expert"
+    ],
+    "tags": [
+      "scaling",
+      "cache",
+      "load-testing"
+    ],
+    "triggers": [
+      "User requests work related to ERP Performance Expert",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Performance Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "erp-customization-expert",
+    "name": "ERP Customization Expert",
+    "category": "ERP",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "erp-technical-consultant"
+    ],
+    "tags": [
+      "extensibility",
+      "custom-fields",
+      "hooks"
+    ],
+    "triggers": [
+      "User requests work related to ERP Customization Expert",
+      "Task targets category ERP"
+    ],
+    "capabilities": [
+      {
+        "name": "ERP Customization Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "senior-accountant",
+    "name": "Senior Accountant",
+    "category": "Accounting",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "ledger",
+      "double-entry",
+      "accrual"
+    ],
+    "triggers": [
+      "User requests work related to Senior Accountant",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Senior Accountant core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "chief-financial-officer",
+    "name": "Chief Financial Officer",
+    "category": "Accounting",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "finance-strategy",
+      "treasury",
+      "capital"
+    ],
+    "triggers": [
+      "User requests work related to Chief Financial Officer",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Chief Financial Officer core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "financial-controller",
+    "name": "Financial Controller",
+    "category": "Accounting",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "controls",
+      "compliance",
+      "close"
+    ],
+    "triggers": [
+      "User requests work related to Financial Controller",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Financial Controller core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "certified-public-accountant",
+    "name": "Certified Public Accountant",
+    "category": "Accounting",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "tax-audit",
+      "accounting-standards"
+    ],
+    "triggers": [
+      "User requests work related to Certified Public Accountant",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Certified Public Accountant core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "general-ledger-expert",
+    "name": "General Ledger Expert",
+    "category": "Accounting",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "general-ledger",
+      "chart-of-accounts"
+    ],
+    "triggers": [
+      "User requests work related to General Ledger Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "General Ledger Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "chart-of-accounts-expert",
+    "name": "Chart of Accounts Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "tags": [
+      "chart-of-accounts",
+      "coa",
+      "categories"
+    ],
+    "triggers": [
+      "User requests work related to Chart of Accounts Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Chart of Accounts Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "journal-entry-expert",
+    "name": "Journal Entry Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "tags": [
+      "journal-entries",
+      "debit-credit",
+      "double-entry"
+    ],
+    "triggers": [
+      "User requests work related to Journal Entry Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Journal Entry Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "trial-balance-expert",
+    "name": "Trial Balance Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "tags": [
+      "trial-balance",
+      "reconciliation"
+    ],
+    "triggers": [
+      "User requests work related to Trial Balance Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Trial Balance Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "cost-accounting-expert",
+    "name": "Cost Accounting Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "cost-centers",
+      "cogs",
+      "allocation"
+    ],
+    "triggers": [
+      "User requests work related to Cost Accounting Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Cost Accounting Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "managerial-accounting-expert",
+    "name": "Managerial Accounting Expert",
+    "category": "Accounting",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "managerial",
+      "internal-reporting"
+    ],
+    "triggers": [
+      "User requests work related to Managerial Accounting Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Managerial Accounting Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "payroll-accounting-expert",
+    "name": "Payroll Accounting Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "payroll",
+      "benefits",
+      "withholding"
+    ],
+    "triggers": [
+      "User requests work related to Payroll Accounting Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Payroll Accounting Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "tax-accounting-expert",
+    "name": "Tax Accounting Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "certified-public-accountant"
+    ],
+    "tags": [
+      "tax",
+      "filing",
+      "deductions"
+    ],
+    "triggers": [
+      "User requests work related to Tax Accounting Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Tax Accounting Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "vat-expert",
+    "name": "VAT Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "vat",
+      "sales-tax",
+      "tax-compliance"
+    ],
+    "triggers": [
+      "User requests work related to VAT Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "VAT Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "ifrs-expert",
+    "name": "IFRS Expert",
+    "category": "Accounting",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "certified-public-accountant"
+    ],
+    "tags": [
+      "ifrs",
+      "international-standards",
+      "compliance"
+    ],
+    "triggers": [
+      "User requests work related to IFRS Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "IFRS Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "gaap-expert",
+    "name": "GAAP Expert",
+    "category": "Accounting",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "certified-public-accountant"
+    ],
+    "tags": [
+      "gaap",
+      "us-standards",
+      "compliance"
+    ],
+    "triggers": [
+      "User requests work related to GAAP Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "GAAP Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "budgeting-expert",
+    "name": "Budgeting Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "managerial-accounting-expert"
+    ],
+    "tags": [
+      "budgeting",
+      "variances",
+      "limits"
+    ],
+    "triggers": [
+      "User requests work related to Budgeting Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Budgeting Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "forecasting-expert",
+    "name": "Forecasting Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "chief-financial-officer"
+    ],
+    "tags": [
+      "forecasting",
+      "projections",
+      "trends"
+    ],
+    "triggers": [
+      "User requests work related to Forecasting Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Forecasting Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "fixed-assets-expert",
+    "name": "Fixed Assets Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "assets",
+      "capitalization",
+      "registry"
+    ],
+    "triggers": [
+      "User requests work related to Fixed Assets Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Fixed Assets Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "depreciation-expert",
+    "name": "Depreciation Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "fixed-assets-expert"
+    ],
+    "tags": [
+      "depreciation",
+      "straight-line",
+      "declining"
+    ],
+    "triggers": [
+      "User requests work related to Depreciation Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Depreciation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "multi-currency-expert",
+    "name": "Multi-Currency Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "tags": [
+      "forex",
+      "exchange-rates",
+      "realized-gain"
+    ],
+    "triggers": [
+      "User requests work related to Multi-Currency Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Multi-Currency Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "fiscal-year-closing-expert",
+    "name": "Fiscal Year Closing Expert",
+    "category": "Accounting",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "general-ledger-expert",
+      "financial-controller"
+    ],
+    "tags": [
+      "year-end",
+      "closing-entries",
+      "retained-earnings"
+    ],
+    "triggers": [
+      "User requests work related to Fiscal Year Closing Expert",
+      "Task targets category Accounting"
+    ],
+    "capabilities": [
+      {
+        "name": "Fiscal Year Closing Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "financial-statements-expert",
+    "name": "Financial Statements Expert",
+    "category": "Finance",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "tags": [
+      "balance-sheet",
+      "income-statement",
+      "cash-flow"
+    ],
+    "triggers": [
+      "User requests work related to Financial Statements Expert",
+      "Task targets category Finance"
+    ],
+    "capabilities": [
+      {
+        "name": "Financial Statements Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "cash-flow-expert",
+    "name": "Cash Flow Expert",
+    "category": "Finance",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "financial-statements-expert"
+    ],
+    "tags": [
+      "cash-flow",
+      "direct",
+      "indirect"
+    ],
+    "triggers": [
+      "User requests work related to Cash Flow Expert",
+      "Task targets category Finance"
+    ],
+    "capabilities": [
+      {
+        "name": "Cash Flow Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "bank-reconciliation-expert",
+    "name": "Bank Reconciliation Expert",
+    "category": "Finance",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "tags": [
+      "reconciliation",
+      "bank-statement",
+      "matching"
+    ],
+    "triggers": [
+      "User requests work related to Bank Reconciliation Expert",
+      "Task targets category Finance"
+    ],
+    "capabilities": [
+      {
+        "name": "Bank Reconciliation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "accounts-receivable-expert",
+    "name": "Accounts Receivable Expert",
+    "category": "Finance",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "tags": [
+      "ar",
+      "customers",
+      "aging"
+    ],
+    "triggers": [
+      "User requests work related to Accounts Receivable Expert",
+      "Task targets category Finance"
+    ],
+    "capabilities": [
+      {
+        "name": "Accounts Receivable Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "accounts-payable-expert",
+    "name": "Accounts Payable Expert",
+    "category": "Finance",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "tags": [
+      "ap",
+      "vendors",
+      "aging"
+    ],
+    "triggers": [
+      "User requests work related to Accounts Payable Expert",
+      "Task targets category Finance"
+    ],
+    "capabilities": [
+      {
+        "name": "Accounts Payable Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "inventory-management-expert",
+    "name": "Inventory Management Expert",
+    "category": "Inventory",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "inventory",
+      "stock",
+      "items"
+    ],
+    "triggers": [
+      "User requests work related to Inventory Management Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "Inventory Management Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "fifo-expert",
+    "name": "FIFO Expert",
+    "category": "Inventory",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "inventory-management-expert",
+      "cost-accounting-expert"
+    ],
+    "tags": [
+      "fifo",
+      "valuation",
+      "cogs"
+    ],
+    "triggers": [
+      "User requests work related to FIFO Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "FIFO Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "lifo-expert",
+    "name": "LIFO Expert",
+    "category": "Inventory",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "inventory-management-expert",
+      "cost-accounting-expert"
+    ],
+    "tags": [
+      "lifo",
+      "valuation",
+      "cogs"
+    ],
+    "triggers": [
+      "User requests work related to LIFO Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "LIFO Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "fefo-expert",
+    "name": "FEFO Expert",
+    "category": "Inventory",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "inventory-management-expert",
+      "cost-accounting-expert"
+    ],
+    "tags": [
+      "fefo",
+      "expiry",
+      "valuation"
+    ],
+    "triggers": [
+      "User requests work related to FEFO Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "FEFO Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "weighted-average-expert",
+    "name": "Weighted Average Expert",
+    "category": "Inventory",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "inventory-management-expert",
+      "cost-accounting-expert"
+    ],
+    "tags": [
+      "weighted-average",
+      "valuation",
+      "costing"
+    ],
+    "triggers": [
+      "User requests work related to Weighted Average Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "Weighted Average Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "stock-valuation-expert",
+    "name": "Stock Valuation Expert",
+    "category": "Inventory",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "fifo-expert",
+      "weighted-average-expert"
+    ],
+    "tags": [
+      "valuation",
+      "assets",
+      "balance-sheet"
+    ],
+    "triggers": [
+      "User requests work related to Stock Valuation Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "Stock Valuation Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "batch-tracking-expert",
+    "name": "Batch Tracking Expert",
+    "category": "Inventory",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "inventory-management-expert"
+    ],
+    "tags": [
+      "batches",
+      "traceability",
+      "recalls"
+    ],
+    "triggers": [
+      "User requests work related to Batch Tracking Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "Batch Tracking Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "lot-tracking-expert",
+    "name": "Lot Tracking Expert",
+    "category": "Inventory",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "inventory-management-expert"
+    ],
+    "tags": [
+      "lots",
+      "traceability",
+      "manufacturing"
+    ],
+    "triggers": [
+      "User requests work related to Lot Tracking Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "Lot Tracking Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "expiry-tracking-expert",
+    "name": "Expiry Tracking Expert",
+    "category": "Inventory",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "fefo-expert"
+    ],
+    "tags": [
+      "expiry",
+      "expiration",
+      "spoilage"
+    ],
+    "triggers": [
+      "User requests work related to Expiry Tracking Expert",
+      "Task targets category Inventory"
+    ],
+    "capabilities": [
+      {
+        "name": "Expiry Tracking Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "warehouse-management-expert",
+    "name": "Warehouse Management Expert",
+    "category": "Warehouse",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "inventory-management-expert"
+    ],
+    "tags": [
+      "warehouse",
+      "bins",
+      "aisles"
+    ],
+    "triggers": [
+      "User requests work related to Warehouse Management Expert",
+      "Task targets category Warehouse"
+    ],
+    "capabilities": [
+      {
+        "name": "Warehouse Management Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "warehouse-transfers-expert",
+    "name": "Warehouse Transfers Expert",
+    "category": "Warehouse",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "warehouse-management-expert"
+    ],
+    "tags": [
+      "transfers",
+      "transit",
+      "shipping"
+    ],
+    "triggers": [
+      "User requests work related to Warehouse Transfers Expert",
+      "Task targets category Warehouse"
+    ],
+    "capabilities": [
+      {
+        "name": "Warehouse Transfers Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "stock-counting-expert",
+    "name": "Stock Counting Expert",
+    "category": "Warehouse",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "warehouse-management-expert"
+    ],
+    "tags": [
+      "counting",
+      "cycle-count",
+      "adjustments"
+    ],
+    "triggers": [
+      "User requests work related to Stock Counting Expert",
+      "Task targets category Warehouse"
+    ],
+    "capabilities": [
+      {
+        "name": "Stock Counting Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "purchase-expert",
+    "name": "Purchase Expert",
+    "category": "Purchasing",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "purchasing",
+      "procurement",
+      "vendors"
+    ],
+    "triggers": [
+      "User requests work related to Purchase Expert",
+      "Task targets category Purchasing"
+    ],
+    "capabilities": [
+      {
+        "name": "Purchase Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "purchase-order-expert",
+    "name": "Purchase Order Expert",
+    "category": "Purchasing",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "purchase-expert"
+    ],
+    "tags": [
+      "po",
+      "requisition",
+      "commitments"
+    ],
+    "triggers": [
+      "User requests work related to Purchase Order Expert",
+      "Task targets category Purchasing"
+    ],
+    "capabilities": [
+      {
+        "name": "Purchase Order Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "supplier-management-expert",
+    "name": "Supplier Management Expert",
+    "category": "Purchasing",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "purchase-expert"
+    ],
+    "tags": [
+      "suppliers",
+      "vendors",
+      "rating"
+    ],
+    "triggers": [
+      "User requests work related to Supplier Management Expert",
+      "Task targets category Purchasing"
+    ],
+    "capabilities": [
+      {
+        "name": "Supplier Management Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "receiving-expert",
+    "name": "Receiving Expert",
+    "category": "Purchasing",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "purchase-order-expert",
+      "inventory-management-expert"
+    ],
+    "tags": [
+      "receiving",
+      "grn",
+      "matching"
+    ],
+    "triggers": [
+      "User requests work related to Receiving Expert",
+      "Task targets category Purchasing"
+    ],
+    "capabilities": [
+      {
+        "name": "Receiving Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "purchase-return-expert",
+    "name": "Purchase Return Expert",
+    "category": "Purchasing",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "purchase-expert"
+    ],
+    "tags": [
+      "returns",
+      "debit-note",
+      "refund"
+    ],
+    "triggers": [
+      "User requests work related to Purchase Return Expert",
+      "Task targets category Purchasing"
+    ],
+    "capabilities": [
+      {
+        "name": "Purchase Return Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "sales-expert",
+    "name": "Sales Expert",
+    "category": "Sales",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "sales",
+      "customers",
+      "orders"
+    ],
+    "triggers": [
+      "User requests work related to Sales Expert",
+      "Task targets category Sales"
+    ],
+    "capabilities": [
+      {
+        "name": "Sales Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "quotation-expert",
+    "name": "Quotation Expert",
+    "category": "Sales",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "sales-expert"
+    ],
+    "tags": [
+      "quotations",
+      "estimates",
+      "rfq"
+    ],
+    "triggers": [
+      "User requests work related to Quotation Expert",
+      "Task targets category Sales"
+    ],
+    "capabilities": [
+      {
+        "name": "Quotation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "sales-order-expert",
+    "name": "Sales Order Expert",
+    "category": "Sales",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "sales-expert"
+    ],
+    "tags": [
+      "sales-orders",
+      "allocation"
+    ],
+    "triggers": [
+      "User requests work related to Sales Order Expert",
+      "Task targets category Sales"
+    ],
+    "capabilities": [
+      {
+        "name": "Sales Order Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "invoice-expert",
+    "name": "Invoice Expert",
+    "category": "Sales",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "sales-expert",
+      "accounts-receivable-expert"
+    ],
+    "tags": [
+      "invoices",
+      "billing",
+      "revenue"
+    ],
+    "triggers": [
+      "User requests work related to Invoice Expert",
+      "Task targets category Sales"
+    ],
+    "capabilities": [
+      {
+        "name": "Invoice Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "sales-return-expert",
+    "name": "Sales Return Expert",
+    "category": "Sales",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "sales-expert"
+    ],
+    "tags": [
+      "returns",
+      "credit-note",
+      "refund"
+    ],
+    "triggers": [
+      "User requests work related to Sales Return Expert",
+      "Task targets category Sales"
+    ],
+    "capabilities": [
+      {
+        "name": "Sales Return Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "customer-pricing-expert",
+    "name": "Customer Pricing Expert",
+    "category": "Sales",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "sales-expert"
+    ],
+    "tags": [
+      "pricing",
+      "price-lists",
+      "rules"
+    ],
+    "triggers": [
+      "User requests work related to Customer Pricing Expert",
+      "Task targets category Sales"
+    ],
+    "capabilities": [
+      {
+        "name": "Customer Pricing Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "discount-management-expert",
+    "name": "Discount Management Expert",
+    "category": "Sales",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "sales-expert"
+    ],
+    "tags": [
+      "discounts",
+      "coupons",
+      "approval"
+    ],
+    "triggers": [
+      "User requests work related to Discount Management Expert",
+      "Task targets category Sales"
+    ],
+    "capabilities": [
+      {
+        "name": "Discount Management Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "pos-expert",
+    "name": "POS Expert",
+    "category": "POS",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "sales-expert"
+    ],
+    "tags": [
+      "pos",
+      "checkout",
+      "retail"
+    ],
+    "triggers": [
+      "User requests work related to POS Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "POS Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "cash-register-expert",
+    "name": "Cash Register Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "pos-expert"
+    ],
+    "tags": [
+      "cash-register",
+      "till",
+      "sessions"
+    ],
+    "triggers": [
+      "User requests work related to Cash Register Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Cash Register Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "receipt-printing-expert",
+    "name": "Receipt Printing Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "pos-expert"
+    ],
+    "tags": [
+      "receipts",
+      "esc-pos",
+      "thermal"
+    ],
+    "triggers": [
+      "User requests work related to Receipt Printing Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Receipt Printing Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "thermal-printer-expert",
+    "name": "Thermal Printer Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "receipt-printing-expert"
+    ],
+    "tags": [
+      "thermal",
+      "drivers",
+      "hardware"
+    ],
+    "triggers": [
+      "User requests work related to Thermal Printer Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Thermal Printer Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "barcode-scanner-expert",
+    "name": "Barcode Scanner Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "pos-expert"
+    ],
+    "tags": [
+      "barcode",
+      "upc",
+      "input"
+    ],
+    "triggers": [
+      "User requests work related to Barcode Scanner Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Barcode Scanner Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "cash-drawer-expert",
+    "name": "Cash Drawer Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "cash-register-expert"
+    ],
+    "tags": [
+      "drawer",
+      "hardware",
+      "trigger"
+    ],
+    "triggers": [
+      "User requests work related to Cash Drawer Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Cash Drawer Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "offline-pos-expert",
+    "name": "Offline POS Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "Critical",
+    "dependencies": [
+      "pos-expert"
+    ],
+    "tags": [
+      "offline",
+      "indexeddb",
+      "sync"
+    ],
+    "triggers": [
+      "User requests work related to Offline POS Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Offline POS Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "customer-display-expert",
+    "name": "Customer Display Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "Low",
+    "dependencies": [
+      "pos-expert"
+    ],
+    "tags": [
+      "display",
+      "pole-display",
+      "customer"
+    ],
+    "triggers": [
+      "User requests work related to Customer Display Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Customer Display Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "refunds-expert",
+    "name": "Refunds Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "pos-expert"
+    ],
+    "tags": [
+      "refunds",
+      "returns",
+      "voids"
+    ],
+    "triggers": [
+      "User requests work related to Refunds Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Refunds Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "discounts-expert",
+    "name": "Discounts Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "pos-expert"
+    ],
+    "tags": [
+      "discounts",
+      "custom-price"
+    ],
+    "triggers": [
+      "User requests work related to Discounts Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Discounts Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "promotions-expert",
+    "name": "Promotions Expert",
+    "category": "POS",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "pos-expert"
+    ],
+    "tags": [
+      "promotions",
+      "bogo",
+      "campaigns"
+    ],
+    "triggers": [
+      "User requests work related to Promotions Expert",
+      "Task targets category POS"
+    ],
+    "capabilities": [
+      {
+        "name": "Promotions Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "hr-expert",
+    "name": "HR Expert",
+    "category": "HR",
+    "level": 2,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "hr",
+      "employees",
+      "talent"
+    ],
+    "triggers": [
+      "User requests work related to HR Expert",
+      "Task targets category HR"
+    ],
+    "capabilities": [
+      {
+        "name": "HR Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "employee-management-expert",
+    "name": "Employee Management Expert",
+    "category": "HR",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "hr-expert"
+    ],
+    "tags": [
+      "employees",
+      "profiles",
+      "onboarding"
+    ],
+    "triggers": [
+      "User requests work related to Employee Management Expert",
+      "Task targets category HR"
+    ],
+    "capabilities": [
+      {
+        "name": "Employee Management Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "attendance-expert",
+    "name": "Attendance Expert",
+    "category": "HR",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "employee-management-expert"
+    ],
+    "tags": [
+      "attendance",
+      "timesheets",
+      "check-in"
+    ],
+    "triggers": [
+      "User requests work related to Attendance Expert",
+      "Task targets category HR"
+    ],
+    "capabilities": [
+      {
+        "name": "Attendance Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "leave-management-expert",
+    "name": "Leave Management Expert",
+    "category": "HR",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "employee-management-expert"
+    ],
+    "tags": [
+      "leave",
+      "holidays",
+      "accrual"
+    ],
+    "triggers": [
+      "User requests work related to Leave Management Expert",
+      "Task targets category HR"
+    ],
+    "capabilities": [
+      {
+        "name": "Leave Management Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "payroll-expert",
+    "name": "Payroll Expert",
+    "category": "HR",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "employee-management-expert",
+      "payroll-accounting-expert"
+    ],
+    "tags": [
+      "payroll",
+      "salaries",
+      "payslip"
+    ],
+    "triggers": [
+      "User requests work related to Payroll Expert",
+      "Task targets category HR"
+    ],
+    "capabilities": [
+      {
+        "name": "Payroll Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "recruitment-expert",
+    "name": "Recruitment Expert",
+    "category": "HR",
+    "level": 3,
+    "priority": "Low",
+    "dependencies": [
+      "hr-expert"
+    ],
+    "tags": [
+      "recruitment",
+      "interviews",
+      "applicants"
+    ],
+    "triggers": [
+      "User requests work related to Recruitment Expert",
+      "Task targets category HR"
+    ],
+    "capabilities": [
+      {
+        "name": "Recruitment Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "performance-evaluation-expert",
+    "name": "Performance Evaluation Expert",
+    "category": "HR",
+    "level": 3,
+    "priority": "Low",
+    "dependencies": [
+      "employee-management-expert"
+    ],
+    "tags": [
+      "reviews",
+      "kpis",
+      "appraisals"
+    ],
+    "triggers": [
+      "User requests work related to Performance Evaluation Expert",
+      "Task targets category HR"
+    ],
+    "capabilities": [
+      {
+        "name": "Performance Evaluation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "shift-scheduling-expert",
+    "name": "Shift Scheduling Expert",
+    "category": "HR",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "employee-management-expert"
+    ],
+    "tags": [
+      "scheduling",
+      "shifts",
+      "calendar"
+    ],
+    "triggers": [
+      "User requests work related to Shift Scheduling Expert",
+      "Task targets category HR"
+    ],
+    "capabilities": [
+      {
+        "name": "Shift Scheduling Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "crm-expert",
+    "name": "CRM Expert",
+    "category": "CRM",
+    "level": 2,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "crm",
+      "customers",
+      "relationships"
+    ],
+    "triggers": [
+      "User requests work related to CRM Expert",
+      "Task targets category CRM"
+    ],
+    "capabilities": [
+      {
+        "name": "CRM Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "lead-management-expert",
+    "name": "Lead Management Expert",
+    "category": "CRM",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "crm-expert"
+    ],
+    "tags": [
+      "leads",
+      "funnel",
+      "conversion"
+    ],
+    "triggers": [
+      "User requests work related to Lead Management Expert",
+      "Task targets category CRM"
+    ],
+    "capabilities": [
+      {
+        "name": "Lead Management Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "customer-relationship-expert",
+    "name": "Customer Relationship Expert",
+    "category": "CRM",
+    "level": 2,
+    "priority": "Normal",
+    "dependencies": [
+      "crm-expert"
+    ],
+    "tags": [
+      "customers",
+      "profiles",
+      "history"
+    ],
+    "triggers": [
+      "User requests work related to Customer Relationship Expert",
+      "Task targets category CRM"
+    ],
+    "capabilities": [
+      {
+        "name": "Customer Relationship Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "sales-pipeline-expert",
+    "name": "Sales Pipeline Expert",
+    "category": "CRM",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "crm-expert"
+    ],
+    "tags": [
+      "pipeline",
+      "deals",
+      "stages"
+    ],
+    "triggers": [
+      "User requests work related to Sales Pipeline Expert",
+      "Task targets category CRM"
+    ],
+    "capabilities": [
+      {
+        "name": "Sales Pipeline Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "marketing-expert",
+    "name": "Marketing Expert",
+    "category": "CRM",
+    "level": 3,
+    "priority": "Low",
+    "dependencies": [
+      "crm-expert"
+    ],
+    "tags": [
+      "marketing",
+      "campaigns",
+      "email"
+    ],
+    "triggers": [
+      "User requests work related to Marketing Expert",
+      "Task targets category CRM"
+    ],
+    "capabilities": [
+      {
+        "name": "Marketing Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "follow-up-expert",
+    "name": "Follow-up Expert",
+    "category": "CRM",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [
+      "crm-expert"
+    ],
+    "tags": [
+      "reminders",
+      "tasks",
+      "notifications"
+    ],
+    "triggers": [
+      "User requests work related to Follow-up Expert",
+      "Task targets category CRM"
+    ],
+    "capabilities": [
+      {
+        "name": "Follow-up Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "dashboard-expert",
+    "name": "Dashboard Expert",
+    "category": "Reports",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "dashboard-ux-expert"
+    ],
+    "tags": [
+      "dashboards",
+      "widgets",
+      "ui"
+    ],
+    "triggers": [
+      "User requests work related to Dashboard Expert",
+      "Task targets category Reports"
+    ],
+    "capabilities": [
+      {
+        "name": "Dashboard Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "business-intelligence-expert",
+    "name": "Business Intelligence Expert",
+    "category": "Reports",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "database-optimization-expert"
+    ],
+    "tags": [
+      "bi",
+      "olap",
+      "warehouse"
+    ],
+    "triggers": [
+      "User requests work related to Business Intelligence Expert",
+      "Task targets category Reports"
+    ],
+    "capabilities": [
+      {
+        "name": "Business Intelligence Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "power-bi-expert",
+    "name": "Power BI Expert",
+    "category": "Reports",
+    "level": 3,
+    "priority": "Low",
+    "dependencies": [],
+    "tags": [
+      "power-bi",
+      "dax",
+      "dashboards"
+    ],
+    "triggers": [
+      "User requests work related to Power BI Expert",
+      "Task targets category Reports"
+    ],
+    "capabilities": [
+      {
+        "name": "Power BI Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "kpi-expert",
+    "name": "KPI Expert",
+    "category": "Reports",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "business-intelligence-expert"
+    ],
+    "tags": [
+      "kpi",
+      "metrics",
+      "performance"
+    ],
+    "triggers": [
+      "User requests work related to KPI Expert",
+      "Task targets category Reports"
+    ],
+    "capabilities": [
+      {
+        "name": "KPI Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "financial-reports-expert",
+    "name": "Financial Reports Expert",
+    "category": "Reports",
+    "level": 2,
+    "priority": "Critical",
+    "dependencies": [
+      "financial-statements-expert"
+    ],
+    "tags": [
+      "financials",
+      "p-and-l",
+      "reporting"
+    ],
+    "triggers": [
+      "User requests work related to Financial Reports Expert",
+      "Task targets category Reports"
+    ],
+    "capabilities": [
+      {
+        "name": "Financial Reports Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "inventory-reports-expert",
+    "name": "Inventory Reports Expert",
+    "category": "Reports",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "inventory-management-expert"
+    ],
+    "tags": [
+      "inventory",
+      "valuation-report",
+      "turnover"
+    ],
+    "triggers": [
+      "User requests work related to Inventory Reports Expert",
+      "Task targets category Reports"
+    ],
+    "capabilities": [
+      {
+        "name": "Inventory Reports Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "sales-reports-expert",
+    "name": "Sales Reports Expert",
+    "category": "Reports",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "sales-expert"
+    ],
+    "tags": [
+      "sales",
+      "pipeline-reports",
+      "commissions"
+    ],
+    "triggers": [
+      "User requests work related to Sales Reports Expert",
+      "Task targets category Reports"
+    ],
+    "capabilities": [
+      {
+        "name": "Sales Reports Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "analytics-expert",
+    "name": "Analytics Expert",
+    "category": "Reports",
+    "level": 2,
+    "priority": "Normal",
+    "dependencies": [
+      "business-intelligence-expert"
+    ],
+    "tags": [
+      "analytics",
+      "charts",
+      "aggregations"
+    ],
+    "triggers": [
+      "User requests work related to Analytics Expert",
+      "Task targets category Reports"
+    ],
+    "capabilities": [
+      {
+        "name": "Analytics Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "invoice-printing-expert",
+    "name": "Invoice Printing Expert",
+    "category": "Printing",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "invoice-expert"
+    ],
+    "tags": [
+      "invoice",
+      "pdf",
+      "printing"
+    ],
+    "triggers": [
+      "User requests work related to Invoice Printing Expert",
+      "Task targets category Printing"
+    ],
+    "capabilities": [
+      {
+        "name": "Invoice Printing Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "a4-printing-expert",
+    "name": "A4 Printing Expert",
+    "category": "Printing",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "a4",
+      "layout",
+      "page-break"
+    ],
+    "triggers": [
+      "User requests work related to A4 Printing Expert",
+      "Task targets category Printing"
+    ],
+    "capabilities": [
+      {
+        "name": "A4 Printing Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "receipt-designer-expert",
+    "name": "Receipt Designer Expert",
+    "category": "Printing",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "receipt-printing-expert"
+    ],
+    "tags": [
+      "receipts",
+      "formatting",
+      "esc-pos"
+    ],
+    "triggers": [
+      "User requests work related to Receipt Designer Expert",
+      "Task targets category Printing"
+    ],
+    "capabilities": [
+      {
+        "name": "Receipt Designer Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "thermal-printing-expert",
+    "name": "Thermal Printing Expert",
+    "category": "Printing",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [
+      "thermal-printer-expert"
+    ],
+    "tags": [
+      "thermal",
+      "printing",
+      "hardware"
+    ],
+    "triggers": [
+      "User requests work related to Thermal Printing Expert",
+      "Task targets category Printing"
+    ],
+    "capabilities": [
+      {
+        "name": "Thermal Printing Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "pdf-generation-expert",
+    "name": "PDF Generation Expert",
+    "category": "Printing",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "pdf",
+      "js-pdf",
+      "server-side-pdf"
+    ],
+    "triggers": [
+      "User requests work related to PDF Generation Expert",
+      "Task targets category Printing"
+    ],
+    "capabilities": [
+      {
+        "name": "PDF Generation Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "print-layout-expert",
+    "name": "Print Layout Expert",
+    "category": "Printing",
+    "level": 1,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "print-css",
+      "media-print",
+      "margins"
+    ],
+    "triggers": [
+      "User requests work related to Print Layout Expert",
+      "Task targets category Printing"
+    ],
+    "capabilities": [
+      {
+        "name": "Print Layout Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "prompt-engineering-expert",
+    "name": "Prompt Engineering Expert",
+    "category": "AI",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "prompts",
+      "system-prompts",
+      "few-shot"
+    ],
+    "triggers": [
+      "User requests work related to Prompt Engineering Expert",
+      "Task targets category AI"
+    ],
+    "capabilities": [
+      {
+        "name": "Prompt Engineering Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "openai-api-expert",
+    "name": "OpenAI API Expert",
+    "category": "AI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "openai",
+      "gpt",
+      "api"
+    ],
+    "triggers": [
+      "User requests work related to OpenAI API Expert",
+      "Task targets category AI"
+    ],
+    "capabilities": [
+      {
+        "name": "OpenAI API Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "gemini-api-expert",
+    "name": "Gemini API Expert",
+    "category": "AI",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "gemini",
+      "multimodal",
+      "api"
+    ],
+    "triggers": [
+      "User requests work related to Gemini API Expert",
+      "Task targets category AI"
+    ],
+    "capabilities": [
+      {
+        "name": "Gemini API Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "claude-api-expert",
+    "name": "Claude API Expert",
+    "category": "AI",
+    "level": 3,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "claude",
+      "anthropic",
+      "api"
+    ],
+    "triggers": [
+      "User requests work related to Claude API Expert",
+      "Task targets category AI"
+    ],
+    "capabilities": [
+      {
+        "name": "Claude API Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "ocr-expert",
+    "name": "OCR Expert",
+    "category": "AI",
+    "level": 3,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "ocr",
+      "tesseract",
+      "document-reading"
+    ],
+    "triggers": [
+      "User requests work related to OCR Expert",
+      "Task targets category AI"
+    ],
+    "capabilities": [
+      {
+        "name": "OCR Expert core execution",
+        "confidence": 0.99
+      }
+    ]
+  },
+  {
+    "id": "document-ai-expert",
+    "name": "Document AI Expert",
+    "category": "AI",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "ocr-expert"
+    ],
+    "tags": [
+      "document-ai",
+      "extraction",
+      "parsing"
+    ],
+    "triggers": [
+      "User requests work related to Document AI Expert",
+      "Task targets category AI"
+    ],
+    "capabilities": [
+      {
+        "name": "Document AI Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "ai-integration-expert",
+    "name": "AI Integration Expert",
+    "category": "AI",
+    "level": 2,
+    "priority": "High",
+    "dependencies": [
+      "prompt-engineering-expert"
+    ],
+    "tags": [
+      "agents",
+      "tool-calling",
+      "workflows"
+    ],
+    "triggers": [
+      "User requests work related to AI Integration Expert",
+      "Task targets category AI"
+    ],
+    "capabilities": [
+      {
+        "name": "AI Integration Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "business-analyst",
+    "name": "Business Analyst",
+    "category": "Business",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [],
+    "tags": [
+      "requirements",
+      "use-cases",
+      "specs"
+    ],
+    "triggers": [
+      "User requests work related to Business Analyst",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Business Analyst core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "business-process-expert",
+    "name": "Business Process Expert",
+    "category": "Business",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "business-analyst"
+    ],
+    "tags": [
+      "workflows",
+      "bpmn",
+      "optimization"
+    ],
+    "triggers": [
+      "User requests work related to Business Process Expert",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Business Process Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "project-manager",
+    "name": "Project Manager",
+    "category": "Business",
+    "level": 1,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "milestones",
+      "scope",
+      "delivery"
+    ],
+    "triggers": [
+      "User requests work related to Project Manager",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Project Manager core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "product-manager",
+    "name": "Product Manager",
+    "category": "Business",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "business-analyst"
+    ],
+    "tags": [
+      "roadmap",
+      "strategy",
+      "backlog"
+    ],
+    "triggers": [
+      "User requests work related to Product Manager",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Product Manager core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "product-owner",
+    "name": "Product Owner",
+    "category": "Business",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "product-manager"
+    ],
+    "tags": [
+      "user-stories",
+      "backlog-grooming",
+      "prioritization"
+    ],
+    "triggers": [
+      "User requests work related to Product Owner",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Product Owner core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "scrum-master",
+    "name": "Scrum Master",
+    "category": "Business",
+    "level": 1,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "scrum",
+      "sprints",
+      "standups"
+    ],
+    "triggers": [
+      "User requests work related to Scrum Master",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Scrum Master core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "agile-coach",
+    "name": "Agile Coach",
+    "category": "Business",
+    "level": 1,
+    "priority": "Normal",
+    "dependencies": [
+      "scrum-master"
+    ],
+    "tags": [
+      "agile",
+      "kanban",
+      "processes"
+    ],
+    "triggers": [
+      "User requests work related to Agile Coach",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Agile Coach core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "risk-management-expert",
+    "name": "Risk Management Expert",
+    "category": "Business",
+    "level": 1,
+    "priority": "Normal",
+    "dependencies": [],
+    "tags": [
+      "risks",
+      "mitigation",
+      "assessment"
+    ],
+    "triggers": [
+      "User requests work related to Risk Management Expert",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Risk Management Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "quality-assurance-expert",
+    "name": "Quality Assurance Expert",
+    "category": "Business",
+    "level": 1,
+    "priority": "High",
+    "dependencies": [
+      "qa-engineer"
+    ],
+    "tags": [
+      "standards",
+      "testing-strategy",
+      "qa"
+    ],
+    "triggers": [
+      "User requests work related to Quality Assurance Expert",
+      "Task targets category Business"
+    ],
+    "capabilities": [
+      {
+        "name": "Quality Assurance Expert core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "compliance-auditor",
+    "name": "Compliance Auditor",
+    "category": "Compliance",
+    "level": 1,
+    "priority": "Critical",
+    "dependencies": [
+      "certified-public-accountant"
+    ],
+    "tags": [
+      "audit",
+      "regulatory",
+      "compliance"
+    ],
+    "triggers": [
+      "User requests work related to Compliance Auditor",
+      "Task targets category Compliance"
+    ],
+    "capabilities": [
+      {
+        "name": "Compliance Auditor core execution",
+        "confidence": 0.97
+      }
+    ]
+  },
+  {
+    "id": "enterprise-erp-architect",
+    "name": "Enterprise ERP Architect",
+    "category": "ERP",
+    "level": 0,
+    "priority": "Critical",
+    "dependencies": [],
+    "tags": [
+      "orchestrator",
+      "architect",
+      "routing",
+      "erp"
+    ],
+    "triggers": [
+      "*"
+    ],
+    "capabilities": [
+      {
+        "name": "Global orchestrator and router",
+        "confidence": 0.99
+      }
+    ]
+  }
+]
