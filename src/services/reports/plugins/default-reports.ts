@@ -34,7 +34,7 @@ export const salesReportPluginV1: ReportPlugin = {
   descriptionEn: 'Detailed overview of issued sales invoices with filters for customer and date range',
   icon: 'TrendingUp',
   requiredPermissions: ['Reports'],
-  supportedFilters: ['startDate', 'endDate', 'customerId'],
+  supportedFilters: ['startDate', 'endDate', 'customerId', 'warehouse'],
   columns: [
     { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No', type: 'text' },
     { key: 'invoice_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
@@ -51,6 +51,8 @@ export const salesReportPluginV1: ReportPlugin = {
   buildSql(companyId: number, filters: any) {
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
+    const customerId = filters.customerId ? Number(filters.customerId) : null;
 
     if (filters.displayMode === 'summary') {
       let sql = `
@@ -68,29 +70,43 @@ export const salesReportPluginV1: ReportPlugin = {
           SUM(s.grand_total * s.exchange_rate) as grand_total_ils
         FROM sales_invoices s 
         LEFT JOIN customers c ON s.customer_id = c.id
-        WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
       `;
-      const params: any[] = [companyId, start, end];
-      if (filters.customerId) {
-        sql += ` AND s.customer_id = ?`;
-        params.push(Number(filters.customerId));
+      if (warehouseId) {
+        sql += ` INNER JOIN sales_invoice_items sii ON sii.invoice_no = s.invoice_no AND sii.warehouse_id = ? `;
       }
-      sql += ` GROUP BY c.id, c.name, s.currency`;
+      sql += ` WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL `;
+      
+      const params: any[] = [];
+      if (warehouseId) params.push(warehouseId);
+      params.push(companyId, start, end);
+      
+      if (customerId) {
+        sql += ` AND s.customer_id = ? `;
+        params.push(customerId);
+      }
+      sql += ` GROUP BY c.id, c.name, s.currency `;
       return { sql, params };
     }
 
     let sql = `
-      SELECT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, 
+      SELECT DISTINCT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, 
              s.currency, s.exchange_rate, s.grand_total, s.paid_amount, s.remaining_amount, 
              s.created_by, (s.grand_total * s.exchange_rate) as grand_total_ils
       FROM sales_invoices s 
       LEFT JOIN customers c ON s.customer_id = c.id
-      WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
     `;
-    const params: any[] = [companyId, start, end];
-    if (filters.customerId) {
-      sql += ` AND s.customer_id = ?`;
-      params.push(Number(filters.customerId));
+    if (warehouseId) {
+      sql += ` INNER JOIN sales_invoice_items sii ON sii.invoice_no = s.invoice_no AND sii.warehouse_id = ? `;
+    }
+    sql += ` WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL `;
+    
+    const params: any[] = [];
+    if (warehouseId) params.push(warehouseId);
+    params.push(companyId, start, end);
+    
+    if (customerId) {
+      sql += ` AND s.customer_id = ? `;
+      params.push(customerId);
     }
     return { sql, params };
   },
@@ -128,7 +144,7 @@ export const purchaseReportPluginV1: ReportPlugin = {
   descriptionEn: 'Detailed overview of incoming purchase invoices with filters for supplier and date range',
   icon: 'ShoppingBag',
   requiredPermissions: ['Reports'],
-  supportedFilters: ['startDate', 'endDate', 'supplierId'],
+  supportedFilters: ['startDate', 'endDate', 'supplierId', 'warehouse'],
   columns: [
     { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No', type: 'text' },
     { key: 'invoice_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
@@ -145,6 +161,8 @@ export const purchaseReportPluginV1: ReportPlugin = {
   buildSql(companyId: number, filters: any) {
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    const supplierId = filters.supplierId ? Number(filters.supplierId) : null;
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
 
     if (filters.displayMode === 'summary') {
       let sql = `
@@ -162,29 +180,43 @@ export const purchaseReportPluginV1: ReportPlugin = {
           SUM(p.grand_total * p.exchange_rate) as grand_total_ils
         FROM purchase_invoices p 
         LEFT JOIN suppliers s ON p.supplier_id = s.id
-        WHERE p.company_id = ? AND p.invoice_date BETWEEN ? AND ? AND p.deleted_at IS NULL
       `;
-      const params: any[] = [companyId, start, end];
-      if (filters.supplierId) {
-        sql += ` AND p.supplier_id = ?`;
-        params.push(Number(filters.supplierId));
+      if (warehouseId) {
+        sql += ` INNER JOIN purchase_invoice_items pii ON pii.invoice_no = p.invoice_no AND pii.warehouse_id = ? `;
       }
-      sql += ` GROUP BY s.id, s.name, p.currency`;
+      sql += ` WHERE p.company_id = ? AND p.invoice_date BETWEEN ? AND ? AND p.deleted_at IS NULL `;
+      
+      const params: any[] = [];
+      if (warehouseId) params.push(warehouseId);
+      params.push(companyId, start, end);
+      
+      if (supplierId) {
+        sql += ` AND p.supplier_id = ? `;
+        params.push(supplierId);
+      }
+      sql += ` GROUP BY s.id, s.name, p.currency `;
       return { sql, params };
     }
 
     let sql = `
-      SELECT p.invoice_no, p.invoice_date, s.name as supplier_name, p.payment_type, 
+      SELECT DISTINCT p.invoice_no, p.invoice_date, s.name as supplier_name, p.payment_type, 
              p.currency, p.exchange_rate, p.grand_total, p.paid_amount, p.remaining_amount, 
              p.created_by, (p.grand_total * p.exchange_rate) as grand_total_ils
       FROM purchase_invoices p 
       LEFT JOIN suppliers s ON p.supplier_id = s.id
-      WHERE p.company_id = ? AND p.invoice_date BETWEEN ? AND ? AND p.deleted_at IS NULL
     `;
-    const params: any[] = [companyId, start, end];
-    if (filters.supplierId) {
-      sql += ` AND p.supplier_id = ?`;
-      params.push(Number(filters.supplierId));
+    if (warehouseId) {
+      sql += ` INNER JOIN purchase_invoice_items pii ON pii.invoice_no = p.invoice_no AND pii.warehouse_id = ? `;
+    }
+    sql += ` WHERE p.company_id = ? AND p.invoice_date BETWEEN ? AND ? AND p.deleted_at IS NULL `;
+    
+    const params: any[] = [];
+    if (warehouseId) params.push(warehouseId);
+    params.push(companyId, start, end);
+    
+    if (supplierId) {
+      sql += ` AND p.supplier_id = ? `;
+      params.push(supplierId);
     }
     return { sql, params };
   },
@@ -222,7 +254,7 @@ export const inventoryReportPluginV1: ReportPlugin = {
   descriptionEn: 'Valuation of current stock value based on purchase and retail pricing metrics',
   icon: 'Layers',
   requiredPermissions: ['Products'],
-  supportedFilters: [],
+  supportedFilters: ['warehouse'],
   columns: [
     { key: 'code', labelAr: 'رمز المنتج', labelEn: 'Product Code', type: 'text' },
     { key: 'barcode', labelAr: 'الباركود', labelEn: 'Barcode', type: 'text' },
@@ -236,7 +268,23 @@ export const inventoryReportPluginV1: ReportPlugin = {
     { key: 'valuation_cost_ils', labelAr: 'قيمة المخزون (بالتكلفة)', labelEn: 'Valuation (Cost ILS)', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
   ],
   defaultSort: { key: 'code', direction: 'ASC' },
-  buildSql(companyId: number) {
+  buildSql(companyId: number, filters: any) {
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
+    if (warehouseId) {
+      const sql = `
+        SELECT p.code, p.barcode, p.name_ar, p.name_en, p.category, p.base_unit, 
+               COALESCE(pws.average_cost, p.purchase_price) as purchase_price, 
+               p.retail_price, 
+               COALESCE(pws.quantity_on_hand, 0) as current_stock,
+               (COALESCE(pws.average_cost, p.purchase_price) * COALESCE(pws.quantity_on_hand, 0)) as valuation_cost_ils,
+               (p.retail_price * COALESCE(pws.quantity_on_hand, 0)) as valuation_retail_ils
+        FROM products p
+        INNER JOIN product_warehouse_stock pws ON p.id = pws.product_id AND pws.warehouse_id = ?
+        WHERE p.company_id = ? AND p.deleted_at IS NULL
+      `;
+      return { sql, params: [warehouseId, companyId] };
+    }
+
     const sql = `
       SELECT code, barcode, name_ar, name_en, category, base_unit, 
              purchase_price, retail_price, current_stock,
@@ -1074,7 +1122,7 @@ export const stockCardPluginV1: ReportPlugin = {
   descriptionEn: 'Detailed ledger of warehouse in, out, and cumulative balance movements for a single product',
   icon: 'Layers',
   requiredPermissions: ['Products'],
-  supportedFilters: ['startDate', 'endDate', 'productId'],
+  supportedFilters: ['startDate', 'endDate', 'productId', 'warehouse'],
   columns: [
     { key: 'movement_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
     { key: 'movement_type', labelAr: 'نوع الحركة', labelEn: 'Movement Type', type: 'text' },
@@ -1090,10 +1138,11 @@ export const stockCardPluginV1: ReportPlugin = {
   defaultSort: { key: 'movement_date', direction: 'ASC' },
   buildSql(companyId: number, filters: any) {
     const productId = Number(filters.productId || 0);
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
     
-    const sql = `
+    let sql = `
       WITH movements_raw AS (
         SELECT 
           im.id,
@@ -1115,7 +1164,7 @@ export const stockCardPluginV1: ReportPlugin = {
             ELSE 0.0
           END as qty_in,
           CASE 
-            WHEN im.movement_type IN ('Sale', 'Purchase Return', 'Adjustment Out') THEN im.quantity
+            WHEN im.movement_type IN ('Sale', 'Purchase Return', 'Adjustment Out', 'Waste', 'Inventory Loss') THEN im.quantity
             ELSE 0.0
           END as qty_out
         FROM inventory_movements im
@@ -1124,6 +1173,13 @@ export const stockCardPluginV1: ReportPlugin = {
         LEFT JOIN purchase_invoices pi ON pi.invoice_no = im.ref_no AND pi.company_id = im.company_id AND pi.deleted_at IS NULL
         LEFT JOIN suppliers s ON pi.supplier_id = s.id
         WHERE im.product_id = ? AND im.company_id = ? AND im.deleted_at IS NULL
+    `;
+    const params: any[] = [productId, companyId];
+    if (warehouseId) {
+      sql += ` AND im.warehouse_id = ? `;
+      params.push(warehouseId);
+    }
+    sql += `
       )
       SELECT 
         id,
@@ -1143,7 +1199,7 @@ export const stockCardPluginV1: ReportPlugin = {
       FROM movements_raw
       WHERE movement_date BETWEEN ? AND ?
     `;
-    const params = [productId, companyId, start, end];
+    params.push(start, end);
     return { sql, params };
   }
 };
@@ -1160,7 +1216,7 @@ export const wastePluginV1: ReportPlugin = {
   descriptionEn: 'Recorded inventory waste, damaged items, reasons, and calculated loss amounts',
   icon: 'Layers',
   requiredPermissions: ['Products'],
-  supportedFilters: ['startDate', 'endDate'],
+  supportedFilters: ['startDate', 'endDate', 'warehouse', 'productId'],
   columns: [
     { key: 'id', labelAr: 'رقم الحركة', labelEn: 'ID', type: 'text' },
     { key: 'transaction_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
@@ -1175,18 +1231,31 @@ export const wastePluginV1: ReportPlugin = {
   ],
   defaultSort: { key: 'transaction_date', direction: 'DESC' },
   buildSql(companyId: number, filters: any) {
-    const sql = `
-      SELECT w.id, w.transaction_date, p.code as product_code, p.name_ar as product_name_ar, p.name_en as product_name_en,
-             w.quantity, w.unit, p.purchase_price as unit_cost, (w.quantity * p.purchase_price) as total_loss, w.reason, w.notes, w.approved_by
-      FROM waste_transactions w
-      LEFT JOIN products p ON w.product_id = p.id
-      WHERE w.company_id = ? AND w.transaction_date BETWEEN ? AND ? AND w.deleted_at IS NULL
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
+    const productId = filters.productId ? Number(filters.productId) : null;
+    
+    let sql = `
+      SELECT wt.id, wt.transaction_date, p.code as product_code, p.name_ar as product_name_ar, p.name_en as product_name_en,
+             wt.quantity, wt.unit, p.purchase_price as unit_cost, (wt.quantity * p.purchase_price) as total_loss, wt.reason, wt.notes, wt.approved_by,
+             wh.warehouse_code, wh.warehouse_name_ar as warehouse_name
+      FROM waste_transactions wt
+      LEFT JOIN products p ON wt.product_id = p.id
+      LEFT JOIN warehouses wh ON wt.warehouse_id = wh.id
+      WHERE wt.company_id = ? AND wt.transaction_date BETWEEN ? AND ? AND wt.deleted_at IS NULL
     `;
     const params = [
       companyId,
       filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00',
       filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59'
     ];
+    if (warehouseId) {
+      sql += ` AND wt.warehouse_id = ? `;
+      params.push(warehouseId);
+    }
+    if (productId) {
+      sql += ` AND wt.product_id = ? `;
+      params.push(productId);
+    }
     return { sql, params };
   }
 };
@@ -1266,7 +1335,7 @@ export const salesReturnsPluginV1: ReportPlugin = {
   descriptionEn: 'Detailed log of client sales return invoices, dates, and returned totals',
   icon: 'TrendingUp',
   requiredPermissions: ['Reports'],
-  supportedFilters: ['startDate', 'endDate'],
+  supportedFilters: ['startDate', 'endDate', 'warehouse'],
   columns: [
     { key: 'return_no', labelAr: 'رقم المردود', labelEn: 'Return No', type: 'text' },
     { key: 'return_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
@@ -1281,6 +1350,7 @@ export const salesReturnsPluginV1: ReportPlugin = {
   buildSql(companyId: number, filters: any) {
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
     
     if (filters.displayMode === 'summary') {
       let sql = `
@@ -1296,22 +1366,34 @@ export const salesReturnsPluginV1: ReportPlugin = {
           SUM(r.grand_total * r.exchange_rate) as grand_total_ils
         FROM sales_returns r
         LEFT JOIN customers c ON r.customer_id = c.id
-        WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL
       `;
-      const params = [companyId, start, end];
+      if (warehouseId) {
+        sql += ` INNER JOIN sales_return_items sri ON sri.return_no = r.return_no AND sri.warehouse_id = ? `;
+      }
+      sql += ` WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL `;
+      
+      const params: any[] = [];
+      if (warehouseId) params.push(warehouseId);
+      params.push(companyId, start, end);
       sql += ` GROUP BY c.id, c.name, r.currency`;
       return { sql, params };
     }
 
-    const sql = `
-      SELECT r.return_no, r.return_date, c.name as customer_name, r.payment_type, 
+    let sql = `
+      SELECT DISTINCT r.return_no, r.return_date, c.name as customer_name, r.payment_type, 
              r.currency, r.exchange_rate, r.grand_total, r.created_by,
              (r.grand_total * r.exchange_rate) as grand_total_ils
       FROM sales_returns r
       LEFT JOIN customers c ON r.customer_id = c.id
-      WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL
     `;
-    const params = [companyId, start, end];
+    if (warehouseId) {
+      sql += ` INNER JOIN sales_return_items sri ON sri.return_no = r.return_no AND sri.warehouse_id = ? `;
+    }
+    sql += ` WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL `;
+    
+    const params: any[] = [];
+    if (warehouseId) params.push(warehouseId);
+    params.push(companyId, start, end);
     return { sql, params };
   },
   detailsColumns: transactionDetailsColumns,
@@ -1348,7 +1430,7 @@ export const purchaseReturnsPluginV1: ReportPlugin = {
   descriptionEn: 'Detailed log of supplier purchase return invoices, dates, and returned totals',
   icon: 'ShoppingBag',
   requiredPermissions: ['Reports'],
-  supportedFilters: ['startDate', 'endDate'],
+  supportedFilters: ['startDate', 'endDate', 'warehouse'],
   columns: [
     { key: 'return_no', labelAr: 'رقم المردود', labelEn: 'Return No', type: 'text' },
     { key: 'return_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
@@ -1363,6 +1445,7 @@ export const purchaseReturnsPluginV1: ReportPlugin = {
   buildSql(companyId: number, filters: any) {
     const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
     const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
 
     if (filters.displayMode === 'summary') {
       let sql = `
@@ -1378,22 +1461,34 @@ export const purchaseReturnsPluginV1: ReportPlugin = {
           SUM(r.grand_total * r.exchange_rate) as grand_total_ils
         FROM purchase_returns r
         LEFT JOIN suppliers s ON r.supplier_id = s.id
-        WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL
       `;
-      const params = [companyId, start, end];
+      if (warehouseId) {
+        sql += ` INNER JOIN purchase_return_items pri ON pri.return_no = r.return_no AND pri.warehouse_id = ? `;
+      }
+      sql += ` WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL `;
+      
+      const params: any[] = [];
+      if (warehouseId) params.push(warehouseId);
+      params.push(companyId, start, end);
       sql += ` GROUP BY s.id, s.name, r.currency`;
       return { sql, params };
     }
 
-    const sql = `
-      SELECT r.return_no, r.return_date, s.name as supplier_name, r.payment_type, 
+    let sql = `
+      SELECT DISTINCT r.return_no, r.return_date, s.name as supplier_name, r.payment_type, 
              r.currency, r.exchange_rate, r.grand_total, r.created_by,
              (r.grand_total * r.exchange_rate) as grand_total_ils
       FROM purchase_returns r
       LEFT JOIN suppliers s ON r.supplier_id = s.id
-      WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL
     `;
-    const params = [companyId, start, end];
+    if (warehouseId) {
+      sql += ` INNER JOIN purchase_return_items pri ON pri.return_no = r.return_no AND pri.warehouse_id = ? `;
+    }
+    sql += ` WHERE r.company_id = ? AND r.return_date BETWEEN ? AND ? AND r.deleted_at IS NULL `;
+    
+    const params: any[] = [];
+    if (warehouseId) params.push(warehouseId);
+    params.push(companyId, start, end);
     return { sql, params };
   },
   detailsColumns: transactionDetailsColumns,
@@ -2213,6 +2308,153 @@ export const comparativeProfitLossPluginV1: ReportPlugin = {
       WHERE a.company_id = ? AND a.account_type IN ('Revenue', 'Expense') AND a.deleted_at IS NULL
     `;
     return { sql, params: [companyId, priorStart, priorEnd, companyId, start, end, companyId] };
+  }
+};
+
+// 29. Stock by Warehouse Report Plugin
+export const warehouseStockPluginV1: ReportPlugin = {
+  id: 'warehouse_stock',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'WAREHOUSE',
+  nameAr: 'تقرير رصيد المخزون حسب المستودع',
+  nameEn: 'Stock Level by Warehouse',
+  descriptionAr: 'رصيد ومخزون الأصناف في كل مستودع أو فرع بشكل منفصل مع متوسط التكلفة',
+  descriptionEn: 'Current inventory quantity and valuation per product segmented by warehouse',
+  icon: 'Layers',
+  requiredPermissions: ['Products'],
+  supportedFilters: ['warehouse', 'productId'],
+  columns: [
+    { key: 'product_code', labelAr: 'رمز المنتج', labelEn: 'Product Code', type: 'text' },
+    { key: 'name_ar', labelAr: 'اسم المنتج', labelEn: 'Product Name', type: 'text' },
+    { key: 'warehouse_code', labelAr: 'كود المستودع', labelEn: 'Warehouse Code', type: 'text' },
+    { key: 'warehouse_name', labelAr: 'اسم المستودع', labelEn: 'Warehouse Name', type: 'text' },
+    { key: 'quantity_on_hand', labelAr: 'الكمية المتوفرة', labelEn: 'Qty on Hand', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'average_cost', labelAr: 'متوسط التكلفة', labelEn: 'Average Cost', type: 'number' },
+    { key: 'inventory_value', labelAr: 'قيمة المخزون', labelEn: 'Stock Value', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'product_code', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
+    const productId = filters.productId ? Number(filters.productId) : null;
+
+    let sql = `
+      SELECT p.code as product_code, p.name_ar, p.name_en, w.warehouse_code, 
+             w.warehouse_name_ar as warehouse_name,
+             pws.quantity_on_hand, pws.average_cost, pws.inventory_value
+      FROM product_warehouse_stock pws
+      JOIN products p ON pws.product_id = p.id
+      JOIN warehouses w ON pws.warehouse_id = w.id
+      WHERE pws.company_id = ?
+    `;
+    const params: any[] = [companyId];
+    if (warehouseId) {
+      sql += ` AND pws.warehouse_id = ? `;
+      params.push(warehouseId);
+    }
+    if (productId) {
+      sql += ` AND pws.product_id = ? `;
+      params.push(productId);
+    }
+    return { sql, params };
+  }
+};
+
+// 30. Warehouse Movement Report Plugin
+export const warehouseMovementsPluginV1: ReportPlugin = {
+  id: 'warehouse_movements',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'WAREHOUSE',
+  nameAr: 'تقرير حركة مستودع تفصيلي',
+  nameEn: 'Warehouse Movements Log',
+  descriptionAr: 'سجل تفصيلي لكافة الحركات المخزنية الصادرة والواردة لمستودع معين',
+  descriptionEn: 'Detailed chronological log of stock movements (in/out) for a specific warehouse',
+  icon: 'Layers',
+  requiredPermissions: ['Products'],
+  supportedFilters: ['startDate', 'endDate', 'warehouse', 'productId'],
+  columns: [
+    { key: 'movement_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+    { key: 'movement_type', labelAr: 'نوع الحركة', labelEn: 'Type', type: 'text' },
+    { key: 'ref_no', labelAr: 'رقم السند', labelEn: 'Ref No', type: 'text' },
+    { key: 'product_code', labelAr: 'رمز المنتج', labelEn: 'Code', type: 'text' },
+    { key: 'product_name', labelAr: 'اسم المنتج', labelEn: 'Product', type: 'text' },
+    { key: 'warehouse_code', labelAr: 'المستودع', labelEn: 'Warehouse', type: 'text' },
+    { key: 'qty_in', labelAr: 'وارد (+)', labelEn: 'Qty In (+)', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'qty_out', labelAr: 'صادر (-)', labelEn: 'Qty Out (-)', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'created_by', labelAr: 'الموظف', labelEn: 'User', type: 'text' },
+    { key: 'notes', labelAr: 'ملاحظات', labelEn: 'Notes', type: 'text' }
+  ],
+  defaultSort: { key: 'movement_date', direction: 'DESC' },
+  buildSql(companyId: number, filters: any) {
+    const start = filters.startDate ? `${filters.startDate} 00:00:00` : '1970-01-01 00:00:00';
+    const end = filters.endDate ? `${filters.endDate} 23:59:59` : '2099-12-31 23:59:59';
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
+    const productId = filters.productId ? Number(filters.productId) : null;
+
+    let sql = `
+      SELECT im.movement_date, im.movement_type, im.ref_no, p.code as product_code, 
+             p.name_ar as product_name, w.warehouse_code, im.created_by, im.notes,
+             CASE WHEN im.movement_type IN ('Purchase', 'Sale Return', 'Adjustment In', 'Opening Stock') THEN im.quantity ELSE 0.0 END as qty_in,
+             CASE WHEN im.movement_type IN ('Sale', 'Purchase Return', 'Adjustment Out', 'Waste', 'Inventory Loss') THEN im.quantity ELSE 0.0 END as qty_out
+      FROM inventory_movements im
+      JOIN products p ON im.product_id = p.id
+      JOIN warehouses w ON im.warehouse_id = w.id
+      WHERE im.company_id = ? AND im.movement_date BETWEEN ? AND ? AND im.deleted_at IS NULL
+    `;
+    const params: any[] = [companyId, start, end];
+    if (warehouseId) {
+      sql += ` AND im.warehouse_id = ? `;
+      params.push(warehouseId);
+    }
+    if (productId) {
+      sql += ` AND im.product_id = ? `;
+      params.push(productId);
+    }
+    return { sql, params };
+  }
+};
+
+// 31. Inventory Valuation by Warehouse Report Plugin
+export const inventoryValuationWarehousePluginV1: ReportPlugin = {
+  id: 'inventory_valuation_warehouse',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'WAREHOUSE',
+  nameAr: 'تقييم المخزون حسب المستودع',
+  nameEn: 'Inventory Valuation by Warehouse',
+  descriptionAr: 'قيمة المخزون الحالي الإجمالية مفصلة لكل مستودع وفرع',
+  descriptionEn: 'Summary of total inventory value and total items per warehouse',
+  icon: 'Layers',
+  requiredPermissions: ['Products'],
+  supportedFilters: ['warehouse'],
+  columns: [
+    { key: 'warehouse_code', labelAr: 'كود المستودع', labelEn: 'Warehouse Code', type: 'text' },
+    { key: 'warehouse_name', labelAr: 'اسم المستودع', labelEn: 'Warehouse Name', type: 'text' },
+    { key: 'total_items', labelAr: 'عدد الأصناف المتوفرة', labelEn: 'Total Items', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'total_quantity', labelAr: 'إجمالي الكميات', labelEn: 'Total Qty', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'total_valuation_cost', labelAr: 'قيمة المخزون الإجمالية', labelEn: 'Total Value (Cost ILS)', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'warehouse_code', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    const warehouseId = filters.warehouse ? Number(filters.warehouse) : null;
+
+    let sql = `
+      SELECT w.warehouse_code, w.warehouse_name_ar as warehouse_name,
+             COUNT(pws.product_id) as total_items,
+             SUM(pws.quantity_on_hand) as total_quantity,
+             SUM(pws.inventory_value) as total_valuation_cost
+      FROM product_warehouse_stock pws
+      JOIN warehouses w ON pws.warehouse_id = w.id
+      WHERE pws.company_id = ?
+    `;
+    const params: any[] = [companyId];
+    if (warehouseId) {
+      sql += ` AND pws.warehouse_id = ? `;
+      params.push(warehouseId);
+    }
+    sql += ` GROUP BY w.id, w.warehouse_code, w.warehouse_name_ar `;
+    return { sql, params };
   }
 };
 
