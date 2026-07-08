@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
-import { 
-  X, FileText, Eye, Printer, Loader2, ArrowUpRight, ArrowDownLeft, 
-  ExternalLink, Calendar, User, Info, DollarSign, Wallet, ShieldAlert 
+import {
+  X, FileText, Eye, Printer, Loader2, ArrowUpRight, ArrowDownLeft,
+  ExternalLink, Calendar, User, Info, DollarSign, Wallet, ShieldAlert
 } from 'lucide-react';
 
 interface InvoiceDetailsModalProps {
@@ -60,8 +60,8 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
     setLoading(true);
     setError('');
     try {
-      const endpoint = type === 'Sales' 
-        ? `/api/invoices/sales?invoiceNo=${invoiceNo}` 
+      const endpoint = type === 'Sales'
+        ? `/api/invoices/sales?invoiceNo=${invoiceNo}`
         : `/api/invoices/purchase?invoiceNo=${invoiceNo}`;
       const res = await fetch(endpoint);
       if (!res.ok) {
@@ -94,16 +94,12 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
           setLinkedVoucher(found);
           setShowVoucherModal(true);
         } else {
-          // If not found in cash_book report, construct mock details based on invoice
           setLinkedVoucher({
+            missing: true,
             ref_no: voucherId,
-            transaction_date: invoice.payment_date || invoice.invoice_date,
-            amount: invoice.paid_amount,
-            currency: invoice.currency,
-            exchange_rate: invoice.exchange_rate,
-            notes: invoice.payment_notes || `Auto Voucher for Invoice ${invoiceNo}`,
-            account_code: invoice.payment_account || '1001',
-            party_name: type === 'Sales' ? invoice.customer_name : invoice.supplier_name
+            notes: locale === 'ar'
+              ? 'لم يتم العثور على السند المرتبط في دفتر النقد.'
+              : 'Linked voucher was not found in the cash book.'
           });
           setShowVoucherModal(true);
         }
@@ -149,7 +145,7 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
   };
 
   return (
-    <div 
+    <div
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -158,7 +154,7 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
       className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print"
     >
       <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-4xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
-        
+
         {/* Header */}
         <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
           <h3 className="text-md font-bold text-[#f0f6fc] flex items-center gap-2">
@@ -166,7 +162,7 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
             <span>{type === 'Sales' ? (locale === 'ar' ? 'تفاصيل فاتورة المبيعات' : 'Sales Invoice Details') : (locale === 'ar' ? 'تفاصيل فاتورة المشتريات' : 'Purchase Invoice Details')}</span>
             <span className="font-mono text-sm text-[#8b949e]">({invoiceNo})</span>
           </h3>
-          <button 
+          <button
             onClick={onClose}
             className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer focus:outline-none"
           >
@@ -264,11 +260,11 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
 
               {/* Summary and payment details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[#30363d]">
-                
+
                 {/* Related Voucher Links */}
                 <div className="space-y-4">
                   <h4 className="text-xs font-bold text-[#8b949e] uppercase">{locale === 'ar' ? 'المستندات المحاسبية المرتبطة' : 'Linked Records'}</h4>
-                  
+
                   {/* Linked Voucher card */}
                   {(type === 'Sales' ? invoice.linked_receipt_voucher_id : invoice.linked_payment_voucher_id) ? (
                     <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117] flex items-center justify-between">
@@ -334,7 +330,7 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
                     <span>{locale === 'ar' ? `الضريبة (${(invoice.tax_rate*100).toFixed(0)}%):` : `VAT (${(invoice.tax_rate*100).toFixed(0)}%):`}</span>
                     <span>{invoice.tax.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</span>
                   </div>
-                  
+
                   <div className="flex justify-between text-lg font-bold text-[#f0f6fc] border-t border-[#30363d] pt-2">
                     <span>{locale === 'ar' ? 'الإجمالي النهائي:' : 'Grand Total:'}</span>
                     <span>{invoice.grand_total.toFixed(2)} {invoice.currency === 'ILS' ? '₪' : '$'}</span>
@@ -404,45 +400,64 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
               </h4>
               <button onClick={() => setShowVoucherModal(false)} className="text-[#8b949e] text-xl">&times;</button>
             </div>
-            
+
             {/* Voucher Print Layout */}
             <div className="p-8 bg-white text-black font-sans text-start text-xs space-y-6">
-              <div className="flex justify-between border-b pb-4">
-                <div>
-                  <h2 className="text-lg font-bold">{settings['Company Name Arabic'] || 'سند مالي'}</h2>
-                  <p>{settings['Company Address Arabic'] || 'شركة المقر'}</p>
+              {linkedVoucher.missing ? (
+                <div className="space-y-4">
+                  <div className="flex justify-between border-b pb-4">
+                    <div>
+                      <h2 className="text-lg font-bold">{settings['Company Name Arabic'] || 'سند مالي'}</h2>
+                      <p>{settings['Company Address Arabic'] || 'شركة المقر'}</p>
+                    </div>
+                    <div className="text-end">
+                      <h3 className="text-sm font-bold text-gray-800 font-mono">{linkedVoucher.ref_no}</h3>
+                    </div>
+                  </div>
+                  <div className="p-4 border border-amber-300 bg-amber-50 text-amber-900 rounded">
+                    {linkedVoucher.notes}
+                  </div>
                 </div>
-                <div className="text-end">
-                  <h3 className="text-sm font-bold text-gray-800 font-mono">{linkedVoucher.ref_no}</h3>
-                  <p>{linkedVoucher.transaction_date.split(' ')[0]}</p>
-                </div>
-              </div>
+              ) : (
+                <>
+                  <div className="flex justify-between border-b pb-4">
+                    <div>
+                      <h2 className="text-lg font-bold">{settings['Company Name Arabic'] || 'سند مالي'}</h2>
+                      <p>{settings['Company Address Arabic'] || 'شركة المقر'}</p>
+                    </div>
+                    <div className="text-end">
+                      <h3 className="text-sm font-bold text-gray-800 font-mono">{linkedVoucher.ref_no}</h3>
+                      <p>{String(linkedVoucher.transaction_date || '').split(' ')[0]}</p>
+                    </div>
+                  </div>
 
-              <div className="space-y-4">
-                <div className="text-center font-bold text-base py-1 border-y uppercase bg-gray-50">
-                  {type === 'Sales' ? (locale === 'ar' ? 'سند قبض مالي' : 'Receipt Voucher') : (locale === 'ar' ? 'سند صرف مالي' : 'Payment Voucher')}
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <p><span className="font-semibold">{locale === 'ar' ? 'استلمنا من السيد/ة:' : 'Received From:'}</span> {linkedVoucher.party_name}</p>
-                  <p><span className="font-semibold">{locale === 'ar' ? 'الحساب المالي:' : 'Account Code:'}</span> {linkedVoucher.account_code}</p>
-                  <p><span className="font-semibold">{locale === 'ar' ? 'المبلغ الرقمي:' : 'Amount:'}</span> <span className="font-bold font-mono text-sm">{linkedVoucher.amount.toFixed(2)} {linkedVoucher.currency === 'ILS' ? '₪' : '$'}</span></p>
-                  <p><span className="font-semibold">{locale === 'ar' ? 'معادل العملة:' : 'Rate:'}</span> {linkedVoucher.exchange_rate} ₪</p>
-                </div>
+                  <div className="space-y-4">
+                    <div className="text-center font-bold text-base py-1 border-y uppercase bg-gray-50">
+                      {type === 'Sales' ? (locale === 'ar' ? 'سند قبض مالي' : 'Receipt Voucher') : (locale === 'ar' ? 'سند صرف مالي' : 'Payment Voucher')}
+                    </div>
 
-                <div className="p-3 bg-gray-50 border rounded italic font-serif">
-                  {linkedVoucher.notes}
-                </div>
-              </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <p><span className="font-semibold">{locale === 'ar' ? 'استلمنا من السيد/ة:' : 'Received From:'}</span> {linkedVoucher.party_name}</p>
+                      <p><span className="font-semibold">{locale === 'ar' ? 'الحساب المالي:' : 'Account Code:'}</span> {linkedVoucher.account_code}</p>
+                      <p><span className="font-semibold">{locale === 'ar' ? 'المبلغ الرقمي:' : 'Amount:'}</span> <span className="font-bold font-mono text-sm">{Number(linkedVoucher.amount || 0).toFixed(2)} {linkedVoucher.currency === 'ILS' ? '₪' : '$'}</span></p>
+                      <p><span className="font-semibold">{locale === 'ar' ? 'معادل العملة:' : 'Rate:'}</span> {linkedVoucher.exchange_rate} ₪</p>
+                    </div>
 
-              <div className="flex justify-between pt-12 text-[10px] border-t border-dashed">
-                <div className="text-center w-[40%] border-t pt-1 border-dashed">
-                  {locale === 'ar' ? 'توقيع المستلم' : 'Receiver Signature'}
-                </div>
-                <div className="text-center w-[40%] border-t pt-1 border-dashed">
-                  {locale === 'ar' ? 'أمين الصندوق' : 'Cashbox Keeper'}
-                </div>
-              </div>
+                    <div className="p-3 bg-gray-50 border rounded italic font-serif">
+                      {linkedVoucher.notes}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between pt-12 text-[10px] border-t border-dashed">
+                    <div className="text-center w-[40%] border-t pt-1 border-dashed">
+                      {locale === 'ar' ? 'توقيع المستلم' : 'Receiver Signature'}
+                    </div>
+                    <div className="text-center w-[40%] border-t pt-1 border-dashed">
+                      {locale === 'ar' ? 'أمين الصندوق' : 'Cashbox Keeper'}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="p-4 border-t border-[#30363d] flex justify-end gap-3 bg-[#0d1117]">

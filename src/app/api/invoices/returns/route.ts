@@ -3,6 +3,7 @@ import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import { InventoryEngine } from '@/services/inventory-engine';
 import { AccountingEngine } from '@/services/accounting-engine';
+import { getNextDocumentNumber } from '@/services/document-numbering';
 
 export async function POST(req: NextRequest) {
   try {
@@ -79,29 +80,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Generate Return Document Number
-    const prefix = type === 'Sales' ? 'RET-' : 'PRET-';
-    const returnTable = type === 'Sales' ? 'sales_returns' : 'purchase_returns';
-    const lastReturns = await db.query<any>(
-      `SELECT return_no FROM ${returnTable} 
-       WHERE company_id = ? AND return_no LIKE ? 
-       ORDER BY return_no DESC LIMIT 1`,
-      [user.companyId, `${prefix}%`]
-    );
-    let nextNum = 1;
-    if (lastReturns.length > 0) {
-      const lastNo = lastReturns[0].return_no;
-      const numPart = lastNo.substring(prefix.length);
-      const parsedNum = parseInt(numPart, 10);
-      if (!isNaN(parsedNum)) {
-        nextNum = parsedNum + 1;
-      }
-    }
-    const returnNo = `${prefix}${String(nextNum).padStart(6, '0')}`;
+    let returnNo = '';
 
     // Start transaction
     await db.beginTransaction();
     try {
+      returnNo = await getNextDocumentNumber(db, user.companyId, type === 'Sales' ? 'SRET' : 'PRET');
+
       // 3. Write Return Header
       if (type === 'Sales') {
         await db.execute(
@@ -215,7 +200,7 @@ export async function POST(req: NextRequest) {
           refNo: returnNo,
           quantity: item.quantity,
           unitUsed: item.unitUsed,
-          costPrice: item.unitPrice,
+          costPrice: costPriceILS,
           salesPrice: type === 'Sales' ? item.unitPrice : 0,
           notes: `Return Document / مردودات بموجب سند رقم ${returnNo}`,
           operator: user.username
@@ -319,13 +304,13 @@ export async function POST(req: NextRequest) {
           // Decrement customer outstanding balance
           await db.execute(
             `UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
-            [totalAmt, partnerId, user.companyId]
+            [grandTotalILS, partnerId, user.companyId]
           );
         } else {
           // Decrement supplier outstanding balance
           await db.execute(
             `UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?`,
-            [totalAmt, partnerId, user.companyId]
+            [grandTotalILS, partnerId, user.companyId]
           );
         }
       }

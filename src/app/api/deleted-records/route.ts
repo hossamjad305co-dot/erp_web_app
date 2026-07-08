@@ -18,13 +18,15 @@ export const GET = handleApiRoute(
     requireAuth: true,
     requireAdmin: true,
   },
-  async () => {
+  async (_req, { user }) => {
     const db = await getDb();
     const rows = await db.query<any>(
-      `SELECT *, 
-              (45 - CAST(EXTRACT(DAY FROM (CURRENT_TIMESTAMP - deleted_at)) AS INTEGER)) as days_remaining 
-       FROM deleted_records 
-       ORDER BY deleted_at DESC`
+      `SELECT *,
+              (45 - CAST(EXTRACT(DAY FROM (CURRENT_TIMESTAMP - deleted_at)) AS INTEGER)) as days_remaining
+       FROM deleted_records
+       WHERE company_id = ?
+       ORDER BY deleted_at DESC`,
+      [user.companyId]
     );
 
     return NextResponse.json({ deletedRecords: rows });
@@ -94,9 +96,9 @@ export const POST = handleApiRoute(
         else if (rec.record_type === 'sales_invoice') {
           await db.execute(`UPDATE sales_invoice_items SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE invoice_no = ?`, [user.username, rec.source_id]);
           // Re-apply customer balance
-          const invoice = await db.query<any>('SELECT customer_id, payment_type, remaining_amount FROM sales_invoices WHERE invoice_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
+          const invoice = await db.query<any>('SELECT customer_id, payment_type, remaining_amount, exchange_rate FROM sales_invoices WHERE invoice_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (invoice.length > 0 && invoice[0].payment_type === 'Credit') {
-            await db.execute('UPDATE customers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?', [invoice[0].remaining_amount, invoice[0].customer_id, user.companyId]);
+            await db.execute('UPDATE customers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?', [Number(invoice[0].remaining_amount || 0) * Number(invoice[0].exchange_rate || 1), invoice[0].customer_id, user.companyId]);
           }
           // Re-apply inventory movements
           const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
@@ -111,9 +113,9 @@ export const POST = handleApiRoute(
         else if (rec.record_type === 'purchase_invoice') {
           await db.execute(`UPDATE purchase_invoice_items SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE invoice_no = ?`, [user.username, rec.source_id]);
           // Re-apply supplier balance
-          const invoice = await db.query<any>('SELECT supplier_id, payment_type, remaining_amount FROM purchase_invoices WHERE invoice_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
+          const invoice = await db.query<any>('SELECT supplier_id, payment_type, remaining_amount, exchange_rate FROM purchase_invoices WHERE invoice_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (invoice.length > 0 && invoice[0].payment_type === 'Credit') {
-            await db.execute('UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?', [invoice[0].remaining_amount, invoice[0].supplier_id, user.companyId]);
+            await db.execute('UPDATE suppliers SET current_balance = current_balance + ? WHERE id = ? AND company_id = ?', [Number(invoice[0].remaining_amount || 0) * Number(invoice[0].exchange_rate || 1), invoice[0].supplier_id, user.companyId]);
           }
           // Re-apply inventory movements
           const movements = await db.query<any>('SELECT product_id, quantity FROM inventory_movements WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
@@ -123,15 +125,15 @@ export const POST = handleApiRoute(
           await db.execute('UPDATE inventory_movements SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL, restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE ref_no = ? AND company_id = ?', [user.username, rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'Receipt') {
-          const trans = await db.query<any>('SELECT party_id, amount FROM cashbox_transactions WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
+          const trans = await db.query<any>('SELECT party_id, amount, exchange_rate FROM cashbox_transactions WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (trans.length > 0 && trans[0].party_id) {
-            await db.execute('UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?', [trans[0].amount, trans[0].party_id, user.companyId]);
+            await db.execute('UPDATE customers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?', [Number(trans[0].amount || 0) * Number(trans[0].exchange_rate || 1), trans[0].party_id, user.companyId]);
           }
         }
         else if (rec.record_type === 'Payment') {
-          const trans = await db.query<any>('SELECT party_id, amount FROM cashbox_transactions WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
+          const trans = await db.query<any>('SELECT party_id, amount, exchange_rate FROM cashbox_transactions WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
           if (trans.length > 0 && trans[0].party_id) {
-            await db.execute('UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?', [trans[0].amount, trans[0].party_id, user.companyId]);
+            await db.execute('UPDATE suppliers SET current_balance = current_balance - ? WHERE id = ? AND company_id = ?', [Number(trans[0].amount || 0) * Number(trans[0].exchange_rate || 1), trans[0].party_id, user.companyId]);
           }
         }
         else if (rec.record_type === 'Waste') {
@@ -170,8 +172,8 @@ export const POST = handleApiRoute(
       const records = await db.query<any>(
         `SELECT *, 
                 (45 - CAST(EXTRACT(DAY FROM (CURRENT_TIMESTAMP - deleted_at)) AS INTEGER)) as days_remaining 
-         FROM deleted_records WHERE id = ?`,
-        [id]
+         FROM deleted_records WHERE id = ? AND company_id = ?`,
+        [id, user.companyId]
       );
       if (records.length === 0) {
         return NextResponse.json({ message: 'Record not found in Recycle Bin.' }, { status: 404 });
@@ -197,41 +199,41 @@ export const POST = handleApiRoute(
         // Permanently delete the actual rows in the original tables
         if (rec.record_type === 'journal_entry') {
           await db.execute('DELETE FROM journal_entry_lines WHERE journal_id = ?', [rec.source_id]);
-          await db.execute('DELETE FROM journal_entries WHERE journal_id = ?', [rec.source_id]);
+          await db.execute('DELETE FROM journal_entries WHERE journal_id = ? AND company_id = ?', [rec.source_id, user.companyId]);
         } 
         else if (rec.record_type === 'sales_invoice') {
           await db.execute('DELETE FROM sales_invoice_items WHERE invoice_no = ?', [rec.source_id]);
-          await db.execute('DELETE FROM sales_invoices WHERE invoice_no = ?', [rec.source_id]);
-          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ?', [rec.source_id]);
+          await db.execute('DELETE FROM sales_invoices WHERE invoice_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
+          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'purchase_invoice') {
           await db.execute('DELETE FROM purchase_invoice_items WHERE invoice_no = ?', [rec.source_id]);
-          await db.execute('DELETE FROM purchase_invoices WHERE invoice_no = ?', [rec.source_id]);
-          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ?', [rec.source_id]);
+          await db.execute('DELETE FROM purchase_invoices WHERE invoice_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
+          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'Receipt' || rec.record_type === 'Payment') {
-          await db.execute('DELETE FROM cashbox_transactions WHERE ref_no = ?', [rec.source_id]);
+          await db.execute('DELETE FROM cashbox_transactions WHERE ref_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'Expense') {
-          await db.execute('DELETE FROM expenses WHERE voucher_no = ?', [rec.source_id]);
+          await db.execute('DELETE FROM expenses WHERE voucher_no = ? AND company_id = ?', [rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'Waste') {
-          await db.execute('DELETE FROM waste_transactions WHERE id = ?', [rec.source_id]);
-          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ?', ['WST-' + rec.source_id]);
+          await db.execute('DELETE FROM waste_transactions WHERE id = ? AND company_id = ?', [rec.source_id, user.companyId]);
+          await db.execute('DELETE FROM inventory_movements WHERE ref_no = ? AND company_id = ?', ['WST-' + rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'payroll') {
           await db.execute('DELETE FROM payroll_items WHERE payroll_run_id = ?', [rec.source_id]);
-          await db.execute('DELETE FROM payroll_runs WHERE id = ?', [rec.source_id]);
+          await db.execute('DELETE FROM payroll_runs WHERE id = ? AND company_id = ?', [rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'Employee Advance') {
-          await db.execute('DELETE FROM employee_advances WHERE id = ?', [rec.source_id]);
+          await db.execute('DELETE FROM employee_advances WHERE id = ? AND company_id = ?', [rec.source_id, user.companyId]);
         }
         else if (rec.record_type === 'Fixed Asset') {
-          await db.execute('DELETE FROM fixed_assets WHERE code = ?', [rec.source_id]);
+          await db.execute('DELETE FROM fixed_assets WHERE code = ? AND company_id = ?', [rec.source_id, user.companyId]);
         }
 
         // Delete recycle bin record
-        await db.execute('DELETE FROM deleted_records WHERE id = ?', [id]);
+        await db.execute('DELETE FROM deleted_records WHERE id = ? AND company_id = ?', [id, user.companyId]);
 
         // Insert Audit Log
         await db.execute(

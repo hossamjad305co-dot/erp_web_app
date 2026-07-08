@@ -287,7 +287,7 @@ async function main() {
       WITH invoice_totals AS (
         SELECT company_id,
                customer_id,
-               COALESCE(SUM(remaining_amount), 0) AS invoice_balance
+               COALESCE(SUM(remaining_amount * exchange_rate), 0) AS invoice_balance
         FROM sales_invoices
         WHERE deleted_at IS NULL
         GROUP BY company_id, customer_id
@@ -295,7 +295,7 @@ async function main() {
       receipt_totals AS (
         SELECT company_id,
                party_id AS customer_id,
-               COALESCE(SUM(amount), 0) AS receipt_amount
+               COALESCE(SUM(amount * exchange_rate), 0) AS receipt_amount
         FROM cashbox_transactions
         WHERE deleted_at IS NULL
           AND transaction_type = 'Receipt'
@@ -305,7 +305,7 @@ async function main() {
       return_totals AS (
         SELECT company_id,
                customer_id,
-               COALESCE(SUM(grand_total), 0) AS return_amount
+               COALESCE(SUM(grand_total * exchange_rate), 0) AS return_amount
         FROM sales_returns
         WHERE deleted_at IS NULL
           AND refund_method = 'Store Credit'
@@ -349,7 +349,7 @@ async function main() {
       WITH invoice_totals AS (
         SELECT company_id,
                supplier_id,
-               COALESCE(SUM(remaining_amount), 0) AS invoice_balance
+               COALESCE(SUM(remaining_amount * exchange_rate), 0) AS invoice_balance
         FROM purchase_invoices
         WHERE deleted_at IS NULL
         GROUP BY company_id, supplier_id
@@ -357,7 +357,7 @@ async function main() {
       payment_totals AS (
         SELECT company_id,
                party_id AS supplier_id,
-               COALESCE(SUM(amount), 0) AS payment_amount
+               COALESCE(SUM(amount * exchange_rate), 0) AS payment_amount
         FROM cashbox_transactions
         WHERE deleted_at IS NULL
           AND transaction_type = 'Payment'
@@ -367,7 +367,7 @@ async function main() {
       return_totals AS (
         SELECT company_id,
                supplier_id,
-               COALESCE(SUM(grand_total), 0) AS return_amount
+               COALESCE(SUM(grand_total * exchange_rate), 0) AS return_amount
         FROM purchase_returns
         WHERE deleted_at IS NULL
           AND refund_method = 'Store Credit'
