@@ -7,7 +7,8 @@ import {
   Search, Printer, FileSpreadsheet, Play, Download, AlertCircle, 
   ArrowRightLeft, FileDown, X, RefreshCw, Eye, Pin, PinOff,
   FolderOpen, Settings, Info, Sliders, ChevronDown, ChevronRight,
-  TrendingUp, Layers, HelpCircle, Activity, Sparkles, Database, Plus, Trash
+  TrendingUp, Layers, HelpCircle, Activity, Sparkles, Database, Plus, Trash,
+  BookOpen, Building2, Clock, Calendar, Check
 } from 'lucide-react';
 import { BIReportRegistry } from '@/services/reports/registry';
 import { BIReportEngine } from '@/services/reports/engine';
@@ -40,6 +41,116 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   // Navigation & Sub-modules Tabs
   const [activeTab, setActiveTab] = useState<'dashboard' | 'report' | 'pivot' | 'custom' | 'insights' | 'health'>('dashboard');
   const [selectedReportId, setSelectedReportId] = useState('sales');
+
+  // Discovery, Presets & Density states
+  const [density, setDensity] = useState<'comfortable' | 'compact' | 'ultra_compact'>('comfortable');
+  const [recentReports, setRecentReports] = useState<string[]>([]);
+  const [frequentReports, setFrequentReports] = useState<Record<string, number>>({});
+  const [filterPresets, setFilterPresets] = useState<Record<string, any>>({});
+  const [newPresetName, setNewPresetName] = useState('');
+  const [selectedPresetKey, setSelectedPresetKey] = useState('');
+
+  // Load local storage states on mount
+  useEffect(() => {
+    try {
+      const savedDensity = localStorage.getItem('reports_density') as any;
+      if (savedDensity) setDensity(savedDensity);
+
+      const savedRecents = localStorage.getItem('reports_recent_opened');
+      if (savedRecents) setRecentReports(JSON.parse(savedRecents));
+
+      const savedFreq = localStorage.getItem('reports_frequent_counts');
+      if (savedFreq) setFrequentReports(JSON.parse(savedFreq));
+
+      const savedPresets = localStorage.getItem('reports_filter_presets');
+      if (savedPresets) setFilterPresets(JSON.parse(savedPresets));
+    } catch (e) {
+      console.error('Failed to load local storage configurations:', e);
+    }
+  }, []);
+
+  const trackReportOpen = (reportId: string) => {
+    setRecentReports(prev => {
+      const filtered = prev.filter(id => id !== reportId);
+      const updated = [reportId, ...filtered].slice(0, 4);
+      localStorage.setItem('reports_recent_opened', JSON.stringify(updated));
+      return updated;
+    });
+
+    setFrequentReports(prev => {
+      const updated = { ...prev, [reportId]: (prev[reportId] || 0) + 1 };
+      localStorage.setItem('reports_frequent_counts', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const handleSaveFilterPreset = () => {
+    if (!newPresetName.trim()) return;
+    const preset = {
+      startDate,
+      endDate,
+      accountCode,
+      customerId,
+      supplierId,
+      productId,
+      advancedConditions
+    };
+    const updated = { ...filterPresets, [newPresetName.trim()]: preset };
+    setFilterPresets(updated);
+    localStorage.setItem('reports_filter_presets', JSON.stringify(updated));
+    setSelectedPresetKey(newPresetName.trim());
+    setNewPresetName('');
+  };
+
+  const handleApplyFilterPreset = (key: string) => {
+    if (!key || !filterPresets[key]) return;
+    const preset = filterPresets[key];
+    setStartDate(preset.startDate || '');
+    setEndDate(preset.endDate || '');
+    setAccountCode(preset.accountCode || '');
+    setCustomerId(preset.customerId || '');
+    setSupplierId(preset.supplierId || '');
+    setProductId(preset.productId || '');
+    setAdvancedConditions(preset.advancedConditions || []);
+    setSelectedPresetKey(key);
+  };
+
+  const handleClearFilters = () => {
+    setStartDate(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0]);
+    setEndDate(new Date().toISOString().split('T')[0]);
+    setAccountCode('');
+    setCustomerId('');
+    setSupplierId('');
+    setProductId('');
+    setAdvancedConditions([]);
+    setSelectedPresetKey('');
+  };
+
+  const handleDateShortcut = (preset: 'today' | 'yesterday' | 'this_week' | 'this_month' | 'last_month' | 'this_year') => {
+    const today = new Date();
+    let start = new Date();
+    let end = new Date();
+
+    if (preset === 'today') {
+      // today
+    } else if (preset === 'yesterday') {
+      start.setDate(today.getDate() - 1);
+      end.setDate(today.getDate() - 1);
+    } else if (preset === 'this_week') {
+      const day = today.getDay();
+      start.setDate(today.getDate() - day);
+    } else if (preset === 'this_month') {
+      start = new Date(today.getFullYear(), today.getMonth(), 1);
+    } else if (preset === 'last_month') {
+      start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      end = new Date(today.getFullYear(), today.getMonth(), 0);
+    } else if (preset === 'this_year') {
+      start = new Date(today.getFullYear(), 0, 1);
+    }
+
+    setStartDate(start.toISOString().split('T')[0]);
+    setEndDate(end.toISOString().split('T')[0]);
+  };
   const [selectedVersion, setSelectedVersion] = useState('1.0.0');
 
   // Sidebar search & collapse
@@ -239,62 +350,71 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
 
   // Category Configuration
   const CATEGORIES = [
-    { key: 'ACCOUNTING', labelAr: 'المحاسبة والمالية', labelEn: 'Accounting & GL', icon: 'Scale' },
-    { key: 'WAREHOUSE', labelAr: 'المستودعات والمخازن', labelEn: 'Warehouse & Items', icon: 'Layers' },
-    { key: 'CUSTOMERS', labelAr: 'حسابات العملاء', labelEn: 'Customers Ledger', icon: 'Users' },
-    { key: 'SUPPLIERS', labelAr: 'حسابات الموردين', labelEn: 'Suppliers Ledger', icon: 'ShoppingBag' },
-    { key: 'SALES', labelAr: 'المبيعات الفورية', labelEn: 'Sales Ledger', icon: 'TrendingUp' },
-    { key: 'PURCHASES', labelAr: 'المشتريات والواردات', labelEn: 'Purchases Ledger', icon: 'ShoppingBag' },
-    { key: 'BANKS', labelAr: 'الصندوق والبنوك', labelEn: 'Banks & Cashbox', icon: 'DollarSign' }
+    { key: 'FINANCIAL', labelAr: 'القوائم المالية الختامية', labelEn: 'Financial Statements', icon: 'Scale' },
+    { key: 'GL', labelAr: 'دفتر الأستاذ العام', labelEn: 'General Ledger & Trial Balance', icon: 'BookOpen' },
+    { key: 'AR', labelAr: 'حسابات ومستحقات العملاء', labelEn: 'Accounts Receivable', icon: 'Users' },
+    { key: 'AP', labelAr: 'حسابات ومستحقات الموردين', labelEn: 'Accounts Payable', icon: 'Users' },
+    { key: 'SALES', labelAr: 'تقارير المبيعات', labelEn: 'Sales Reports', icon: 'TrendingUp' },
+    { key: 'PURCHASES', labelAr: 'تقارير المشتريات', labelEn: 'Purchases Reports', icon: 'ShoppingBag' },
+    { key: 'INVENTORY', labelAr: 'المخزون والمنتجات', labelEn: 'Inventory Reports', icon: 'Layers' },
+    { key: 'BANKING', labelAr: 'البنوك والنقدية', labelEn: 'Banking & Cashbox', icon: 'DollarSign' },
+    { key: 'FIXED_ASSETS', labelAr: 'الأصول الثابتة والإهلاكات', labelEn: 'Fixed Assets', icon: 'Building2' },
+    { key: 'MANAGEMENT', labelAr: 'تقارير الإدارة والمصاريف', labelEn: 'Management Reports', icon: 'Info' }
   ];
 
   // Map of reports in each category
-  const REPORT_METADATA: Record<string, { id: string; labelAr: string; labelEn: string }[]> = {
-    ACCOUNTING: [
-      { id: 'trial_balance', labelAr: 'ميزان المراجعة بالأرصدة', labelEn: 'Trial Balance Sheet' },
-      { id: 'general_ledger', labelAr: 'دفتر الأستاذ العام', labelEn: 'General Ledger Sheet' },
-      { id: 'profit_loss', labelAr: 'قائمة الأرباح والخسائر', labelEn: 'Income Statement (P&L)' },
-      { id: 'balance_sheet', labelAr: 'الميزانية العمومية الختامية', labelEn: 'Balance Sheet Statement' },
-      { id: 'fixed_assets', labelAr: 'تقرير الأصول الثابتة والاهلاكات', labelEn: 'Fixed Assets Ledger' }
+  const REPORT_METADATA: Record<string, { id: string; labelAr: string; labelEn: string; descAr: string; descEn: string }[]> = {
+    FINANCIAL: [
+      { id: 'profit_loss', labelAr: 'قائمة الأرباح والخسائر', labelEn: 'Income Statement (P&L)', descAr: 'ملخص الإيرادات والمصروفات والأرباح التشغيلية خلال فترة زمنية محددة.', descEn: 'Summary of revenues, expenses, and net profit over a specified period.' },
+      { id: 'balance_sheet', labelAr: 'الميزانية العمومية الختامية', labelEn: 'Balance Sheet Statement', descAr: 'المركز المالي للشركة ويوضح الأصول والالتزامات وحقوق الملكية.', descEn: 'Company financial position showing assets, liabilities, and equity.' }
     ],
-    WAREHOUSE: [
-      { id: 'inventory', labelAr: 'تقرير تقييم المخزون العام', labelEn: 'Inventory Valuation' },
-      { id: 'low_stock', labelAr: 'تقرير نواقص البضاعة', labelEn: 'Low Stock Level Alert' },
-      { id: 'best_selling', labelAr: 'الأصناف الأكثر مبيعاً', labelEn: 'Best Selling Items' },
-      { id: 'profit_by_product', labelAr: 'تقرير أرباح الأصناف المباعة', labelEn: 'Profit by Item' },
-      { id: 'stock_card', labelAr: 'كارت حركة الصنف التفصيلي', labelEn: 'Detailed Stock Card' },
-      { id: 'waste', labelAr: 'تقرير تالف ومفقودات المخزون', labelEn: 'Inventory Waste report' }
+    GL: [
+      { id: 'general_ledger', labelAr: 'دفتر الأستاذ العام تفصيلي', labelEn: 'Detailed General Ledger', descAr: 'كشف تفصيلي بحركات الحسابات المالية وقيود اليومية المصاحبة لها.', descEn: 'Detailed transaction logs for ledger accounts and journal entries.' },
+      { id: 'trial_balance', labelAr: 'ميزان المراجعة بالأرصدة', labelEn: 'Trial Balance Sheet', descAr: 'ميزان مراجعة يلخص الأرصدة الافتتاحية والحركات والأرصدة الختامية لجميع الحسابات.', descEn: 'Trial balance summarizing opening balances, movements, and closing balances.' }
     ],
-    CUSTOMERS: [
-      { id: 'customer_statement', labelAr: 'كشف حساب عميل تفصيلي', labelEn: 'Customer Account Statement' },
-      { id: 'customer_debts', labelAr: 'تقرير مديونية العملاء الإجمالي', labelEn: 'Customer Debts Balances' }
+    AR: [
+      { id: 'customer_debts', labelAr: 'تقرير مديونية العملاء الإجمالي', labelEn: 'Customer Debts Balances', descAr: 'أرصدة حسابات العملاء المستحقة وإجمالي المديونيات المعلقة.', descEn: 'Outstanding customer account balances and total unpaid debts.' },
+      { id: 'customer_statement', labelAr: 'كشف حساب عميل تفصيلي', labelEn: 'Customer Account Statement', descAr: 'كشف حركات تفصيلي لعميل محدد يوضح الفواتير والسندات والمدفوعات والمتبقي.', descEn: 'Detailed statement for a customer showing invoices, receipts, and balance.' }
     ],
-    SUPPLIERS: [
-      { id: 'supplier_statement', labelAr: 'كشف حساب مورد تفصيلي', labelEn: 'Supplier Account Statement' },
-      { id: 'supplier_debts', labelAr: 'تقرير مديونية الموردين الإجمالي', labelEn: 'Supplier Debts Balances' }
+    AP: [
+      { id: 'supplier_debts', labelAr: 'تقرير مديونية الموردين الإجمالي', labelEn: 'Supplier Debts Balances', descAr: 'أرصدة حسابات الموردين المستحقة والالتزامات المالية القائمة للشركة.', descEn: 'Outstanding supplier balances and company accounts payable obligations.' },
+      { id: 'supplier_statement', labelAr: 'كشف حساب مورد تفصيلي', labelEn: 'Supplier Account Statement', descAr: 'كشف حركات تفصيلي لمورد محدد يوضح الفواتير وسندات الصرف والخصومات.', descEn: 'Detailed statement for a supplier showing invoices, payments, and balance.' }
     ],
     SALES: [
-      { id: 'sales', labelAr: 'تقرير المبيعات التفصيلي', labelEn: 'Detailed Sales Invoices' },
-      { id: 'sales_returns', labelAr: 'تقرير مردودات المبيعات التفصيلي', labelEn: 'Sales Returns Sheet' }
+      { id: 'sales', labelAr: 'تقرير المبيعات التفصيلي', labelEn: 'Detailed Sales Invoices', descAr: 'تقرير تفصيلي بمبيعات الفترات يشمل الكميات والخصومات والضرائب وصافي المبيعات.', descEn: 'Detailed invoice sales report including quantities, discounts, and net totals.' },
+      { id: 'sales_returns', labelAr: 'تقرير مردودات المبيعات التفصيلي', labelEn: 'Sales Returns Sheet', descAr: 'سجل مرتجعات المبيعات والكميات المرجعة وأثرها المالي.', descEn: 'Log of sales returns, returned quantities, and their financial impact.' }
     ],
     PURCHASES: [
-      { id: 'purchase', labelAr: 'تقرير المشتريات التفصيلي', labelEn: 'Detailed Purchases' },
-      { id: 'purchase_returns', labelAr: 'تقرير مردودات المشتريات التفصيلي', labelEn: 'Purchase Returns Sheet' }
+      { id: 'purchase', labelAr: 'تقرير المشتريات التفصيلي', labelEn: 'Detailed Purchases', descAr: 'تقرير تفصيلي بمشتريات الفترات من فواتير الشراء والخصومات الممنوحة.', descEn: 'Detailed purchases report tracking items bought, tax, and costs.' },
+      { id: 'purchase_returns', labelAr: 'تقرير مردودات المشتريات التفصيلي', labelEn: 'Purchase Returns Sheet', descAr: 'سجل مرتجعات المشتريات للكميات المرجعة إلى الموردين وتسوية أرصدتهم.', descEn: 'Log of purchases returned to suppliers and balance adjustments.' }
     ],
-    BANKS: [
-      { id: 'cashbox', labelAr: 'تقرير حركة الصندوق والنقدية', labelEn: 'Cashbox Ledger Report' },
-      { id: 'expenses', labelAr: 'تقرير المصاريف التشغيلية', labelEn: 'Operational Expenses Report' }
+    INVENTORY: [
+      { id: 'inventory', labelAr: 'تقرير تقييم المخزون العام', labelEn: 'Inventory Valuation', descAr: 'تقييم قيمة المخزون الحالي بناءً على متوسط سعر التكلفة الفعلي للوحدة.', descEn: 'Valuation of on-hand inventory based on weighted average cost.' },
+      { id: 'low_stock', labelAr: 'تقرير نواقص البضاعة', labelEn: 'Low Stock Level Alert', descAr: 'قائمة بالأصناف التي انخفض رصيدها عن الحد الأدنى لإعادة الطلب.', descEn: 'List of items that fell below minimum reorder point.' },
+      { id: 'best_selling', labelAr: 'الأصناف الأكثر مبيعاً', labelEn: 'Best Selling Items', descAr: 'تحليل الأصناف الأكثر طلباً بناءً على كميات وقيم المبيعات المحققة.', descEn: 'Analysis of top-performing items based on volume and sales.' },
+      { id: 'profit_by_product', labelAr: 'تقرير أرباح الأصناف المباعة', labelEn: 'Profit by Item', descAr: 'حساب ربحية كل صنف مباع بناءً على مقارنة سعر البيع بسعر تكلفته.', descEn: 'Profitability analysis showing revenues vs. cost price per item.' },
+      { id: 'stock_card', labelAr: 'كارت حركة الصنف التفصيلي', labelEn: 'Detailed Stock Card', descAr: 'سجل حركات وارد وصادر صنف محدد وكميات التغيير وأثرها على رصيده.', descEn: 'Detailed ledger of inbound/outbound movements for a single item.' },
+      { id: 'waste', labelAr: 'تقرير تالف ومفقودات المخزون', labelEn: 'Inventory Waste report', descAr: 'سجل الأصناف التالفة أو المفقودة وتأثيرها المالي على حساب الخسائر.', descEn: 'Log of damaged or lost items and their impact on write-offs.' }
+    ],
+    BANKING: [
+      { id: 'cashbox', labelAr: 'تقرير حركة الصندوق والنقدية', labelEn: 'Cashbox Ledger Report', descAr: 'حركات المقبوضات والمدفوعات التشغيلية لصندوق النقدية وحسابات البنك.', descEn: 'Cash ledger showing receipts, payments, and running cash balances.' }
+    ],
+    FIXED_ASSETS: [
+      { id: 'fixed_assets', labelAr: 'تقرير الأصول الثابتة والاهلاكات', labelEn: 'Fixed Assets Ledger', descAr: 'الأصول الثابتة وقيمتها الدفترية ونسب الإهلاك الحالية للأصول المادية.', descEn: 'Fixed assets register tracking book value and depreciation schedules.' }
+    ],
+    MANAGEMENT: [
+      { id: 'expenses', labelAr: 'تقرير المصاريف التشغيلية', labelEn: 'Operational Expenses Report', descAr: 'كشف بالمصروفات التشغيلية الموزعة حسب مراكز التكلفة والحسابات الرئيسية.', descEn: 'Operating expenses report broken down by account classification.' }
     ]
   };
 
-  const getSelectedReportMeta = () => {
+  const getReportMetaById = (id: string) => {
     for (const cat of Object.keys(REPORT_METADATA)) {
-      const found = REPORT_METADATA[cat].find(r => r.id === selectedReportId);
+      const found = REPORT_METADATA[cat].find(r => r.id === id);
       if (found) return found;
     }
     return null;
   };
-  const selectedReportMeta = getSelectedReportMeta();
+  const selectedReportMeta = getReportMetaById(selectedReportId);
 
   useEffect(() => {
     fetchFilterOptions();
@@ -558,7 +678,6 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
           </div>
         </div>
 
-        {/* Sidebar Accordion List */}
         <div className="flex-1 overflow-y-auto p-3 space-y-2 text-start">
           {/* Dashboard Item */}
           <button
@@ -571,6 +690,123 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
             <Activity size={14} />
           </button>
 
+          {/* 1. Pinned & Favorites accordion folder */}
+          {favorites.length > 0 && (
+            <div className="space-y-0.5 border border-dashed border-teal-500/30 p-2 rounded-lg bg-teal-950/5">
+              <div className="flex items-center justify-between text-xs font-bold text-teal-400 mb-1 px-1">
+                <div className="flex items-center gap-1.5">
+                  <Pin size={12} className="fill-current text-teal-400" />
+                  <span>{locale === 'ar' ? 'التقارير المثبتة' : 'Pinned & Favorites'}</span>
+                </div>
+                <span className="text-[10px] bg-teal-950 border border-teal-800 text-teal-400 px-1.5 py-0.5 rounded">{favorites.length}</span>
+              </div>
+              {favorites.map(fav => {
+                const meta = getReportMetaById(fav.target_id);
+                if (!meta) return null;
+                const isActive = selectedReportId === fav.target_id && activeTab === 'report';
+                return (
+                  <div key={fav.id} className="flex justify-between items-center group">
+                    <button
+                      onClick={() => {
+                        setSelectedReportId(fav.target_id);
+                        setActiveTab('report');
+                        setReportData(null);
+                        trackReportOpen(fav.target_id);
+                      }}
+                      className={`flex-1 text-start text-xs p-1.5 rounded transition-all hover:bg-[#21262d] cursor-pointer truncate ${
+                        isActive ? 'text-teal-400 font-bold' : 'text-muted hover:text-bright'
+                      }`}
+                    >
+                      {locale === 'ar' ? meta.labelAr : meta.labelEn}
+                    </button>
+                    <button
+                      onClick={() => toggleFavorite(fav.target_id)}
+                      className="opacity-0 group-hover:opacity-100 text-muted hover:text-rose-400 transition-opacity cursor-pointer px-1"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 2. Recently Opened Reports */}
+          {recentReports.length > 0 && (
+            <div className="space-y-0.5 border border-dashed border-amber-500/20 p-2 rounded-lg bg-amber-950/5">
+              <div className="flex items-center justify-between text-xs font-bold text-amber-400 mb-1 px-1">
+                <div className="flex items-center gap-1.5">
+                  <Clock size={12} />
+                  <span>{locale === 'ar' ? 'المفتوحة مؤخراً' : 'Recently Opened'}</span>
+                </div>
+              </div>
+              {recentReports.map(id => {
+                const meta = getReportMetaById(id);
+                if (!meta) return null;
+                const isActive = selectedReportId === id && activeTab === 'report';
+                return (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      setSelectedReportId(id);
+                      setActiveTab('report');
+                      setReportData(null);
+                      trackReportOpen(id);
+                    }}
+                    className={`w-full text-start text-xs p-1.5 rounded transition-all hover:bg-[#21262d] cursor-pointer truncate ${
+                      isActive ? 'text-amber-400 font-bold' : 'text-muted hover:text-bright'
+                    }`}
+                  >
+                    {locale === 'ar' ? meta.labelAr : meta.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 3. Frequently Used Reports */}
+          {(() => {
+            const sortedFreq = Object.entries(frequentReports)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 3)
+              .map(entry => entry[0]);
+
+            if (sortedFreq.length === 0) return null;
+
+            return (
+              <div className="space-y-0.5 border border-dashed border-purple-500/20 p-2 rounded-lg bg-purple-950/5">
+                <div className="flex items-center justify-between text-xs font-bold text-purple-400 mb-1 px-1">
+                  <div className="flex items-center gap-1.5">
+                    <TrendingUp size={12} />
+                    <span>{locale === 'ar' ? 'الأكثر استخداماً' : 'Frequently Used'}</span>
+                  </div>
+                </div>
+                {sortedFreq.map(id => {
+                  const meta = getReportMetaById(id);
+                  if (!meta) return null;
+                  const isActive = selectedReportId === id && activeTab === 'report';
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => {
+                        setSelectedReportId(id);
+                        setActiveTab('report');
+                        setReportData(null);
+                        trackReportOpen(id);
+                      }}
+                      className={`w-full text-start text-xs p-1.5 rounded transition-all hover:bg-[#21262d] cursor-pointer truncate ${
+                        isActive ? 'text-purple-400 font-bold' : 'text-muted hover:text-bright'
+                      }`}
+                    >
+                      {locale === 'ar' ? meta.labelAr : meta.labelEn}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+
+          {/* 4. Categorized accordion folders */}
           {CATEGORIES.map(cat => {
             const filtered = getFilteredReports(cat.key);
             if (sidebarSearch.trim() && filtered.length === 0) return null;
@@ -605,6 +841,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                               setSelectedReportId(rep.id);
                               setActiveTab('report');
                               setReportData(null);
+                              trackReportOpen(rep.id);
                             }}
                             className={`flex-1 text-start text-xs p-1.5 rounded transition-all hover:bg-[#21262d] cursor-pointer truncate ${
                               isActive ? 'text-primary font-semibold' : 'text-muted hover:text-bright'
@@ -723,8 +960,68 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
 
           {activeTab === 'report' && (
             <div className="space-y-6">
-              {/* Dynamic Query Controls */}
-              <div className="bg-surface p-4 rounded-xl border border-base space-y-4 text-start">
+              {/* Dynamic Query Controls (Sticky Filter Panel) */}
+              <div className="bg-surface p-4 rounded-xl border border-base space-y-4 text-start sticky top-0 z-20 shadow-md">
+                {/* Live validation warning */}
+                {startDate && endDate && startDate > endDate && (
+                  <div className="p-2.5 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-lg text-xs flex items-center gap-2">
+                    <AlertCircle size={14} />
+                    <span>{locale === 'ar' ? 'تنبيه: تاريخ البداية لا يمكن أن يكون بعد تاريخ النهاية!' : 'Warning: Start Date cannot be after End Date!'}</span>
+                  </div>
+                )}
+
+                {/* Date Shortcuts & Presets Row */}
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-base pb-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-muted font-bold mr-1">{locale === 'ar' ? 'فترات سريعة:' : 'Quick Dates:'}</span>
+                    {(['today', 'yesterday', 'this_week', 'this_month', 'last_month', 'this_year'] as const).map(preset => (
+                      <button
+                        key={preset}
+                        onClick={() => handleDateShortcut(preset)}
+                        className="px-2.5 py-1 text-[11px] border border-base bg-[#0d1117] rounded hover:text-primary hover:border-primary transition-all cursor-pointer font-semibold"
+                      >
+                        {preset === 'today' ? (locale === 'ar' ? 'اليوم' : 'Today') :
+                         preset === 'yesterday' ? (locale === 'ar' ? 'أمس' : 'Yesterday') :
+                         preset === 'this_week' ? (locale === 'ar' ? 'هذا الأسبوع' : 'This Week') :
+                         preset === 'this_month' ? (locale === 'ar' ? 'هذا الشهر' : 'This Month') :
+                         preset === 'last_month' ? (locale === 'ar' ? 'الشهر الماضي' : 'Last Month') :
+                         (locale === 'ar' ? 'هذا العام' : 'This Year')}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Filter Presets Management */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted font-bold">{locale === 'ar' ? 'النماذج المحفوظة:' : 'Presets:'}</span>
+                    <select
+                      value={selectedPresetKey}
+                      onChange={(e) => handleApplyFilterPreset(e.target.value)}
+                      className="text-xs bg-[#0d1117] text-bright border border-base rounded-lg px-2 py-1 outline-none"
+                    >
+                      <option value="">{locale === 'ar' ? '-- اختر نموذج --' : '-- Select Preset --'}</option>
+                      {Object.keys(filterPresets).map(k => (
+                        <option key={k} value={k}>{k}</option>
+                      ))}
+                    </select>
+
+                    <div className="flex items-center gap-1.5 border-l border-base pl-2.5">
+                      <input
+                        type="text"
+                        placeholder={locale === 'ar' ? 'اسم النموذج الجديد...' : 'New preset name...'}
+                        value={newPresetName}
+                        onChange={(e) => setNewPresetName(e.target.value)}
+                        className="bg-[#0d1117] border border-base text-bright text-[11px] px-2 py-1 rounded focus:outline-none"
+                      />
+                      <button
+                        onClick={handleSaveFilterPreset}
+                        className="px-2 py-1 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded text-[11px] font-bold cursor-pointer"
+                      >
+                        {locale === 'ar' ? 'حفظ' : 'Save'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   {/* Parameter Fields */}
                   <div>
@@ -809,8 +1106,32 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                   />
                 )}
 
-                {/* Display selector & Print options */}
+                {/* Density Selector & Print options */}
                 <div className="flex flex-wrap gap-6 items-center border-t border-base pt-3 mt-1">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'حجم الجدول:' : 'Density Mode:'}</span>
+                    <div className="flex bg-[#0d1117] border border-base rounded-lg p-0.5">
+                      {(['comfortable', 'compact', 'ultra_compact'] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          onClick={() => {
+                            setDensity(mode);
+                            localStorage.setItem('reports_density', mode);
+                          }}
+                          className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                            density === mode 
+                              ? 'bg-primary text-[#0d1117]' 
+                              : 'text-muted hover:text-bright'
+                          }`}
+                        >
+                          {mode === 'comfortable' ? (locale === 'ar' ? 'مريح' : 'Cozy') :
+                           mode === 'compact' ? (locale === 'ar' ? 'مدمج' : 'Compact') :
+                           (locale === 'ar' ? 'دقيق جداً' : 'Ultra Compact')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'عرض التقرير:' : 'Report View:'}</span>
                     <div className="flex bg-[#0d1117] border border-base rounded-lg p-0.5">
@@ -818,7 +1139,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                         <button
                           key={mode}
                           onClick={() => handleDisplayModeChange(mode)}
-                          className={`px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer ${
                             displayMode === mode 
                               ? 'bg-primary text-[#0d1117]' 
                               : 'text-muted hover:text-bright'
@@ -833,8 +1154,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
-                    <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'خيارات الطباعة:' : 'Print Options:'}</span>
+                  <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-bright font-semibold">{locale === 'ar' ? 'حالة الختم:' : 'Stamp Status:'}</span>
                       <select
@@ -880,7 +1200,14 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                       className="flex items-center gap-1.5 bg-primary hover:bg-[#0d9488] text-[#0d1117] text-xs font-bold px-4 py-2 rounded-lg cursor-pointer"
                     >
                       <Play size={14} />
-                      <span>{locale === 'ar' ? 'تشغيل' : 'Run Report'}</span>
+                      <span>{locale === 'ar' ? 'تشغيل التقرير' : 'Run Report'}</span>
+                    </button>
+
+                    <button
+                      onClick={handleClearFilters}
+                      className="flex items-center gap-1.5 border border-base bg-surface text-bright text-xs px-3 py-2 rounded-lg cursor-pointer hover:bg-hover"
+                    >
+                      <span>{locale === 'ar' ? 'إعادة تعيين الفلاتر' : 'Clear Filters'}</span>
                     </button>
 
                     <button
@@ -913,7 +1240,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                 </div>
               </div>
 
-              {/* Data Grid Display */}
+              {/* Data Grid Display or Report Preview Summary Card */}
               {error && (
                 <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-400 rounded-xl text-xs flex items-center gap-2">
                   <AlertCircle size={16} />
@@ -921,37 +1248,87 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                 </div>
               )}
 
-              <div className="h-[450px]">
-                <ReportGrid
-                  columns={reportData?.headers || []}
-                  rows={reportData?.rows || []}
-                  totalRows={reportData?.totalRows || 0}
-                  loading={loading}
-                  page={page}
-                  pageSize={pageSize}
-                  sortBy={sortBy}
-                  sortDir={sortDir}
-                  locale={locale}
-                  onPageChange={(p) => { setPage(p); setTimeout(() => handleExecuteReport(), 50); }}
-                  onSort={(col) => {
-                    const dir = sortBy === col && sortDir === 'DESC' ? 'ASC' : 'DESC';
-                    setSortBy(col);
-                    setSortDir(dir);
-                    setTimeout(() => handleExecuteReport(), 50);
-                  }}
-                  onDrillDown={handleDrillDown}
-                  columnLayouts={columnLayouts}
-                  reportId={selectedReportId}
-                  displayMode={displayMode}
-                  detailsHeaders={reportData?.detailsHeaders || []}
-                  rowDetails={rowDetails}
-                  loadingRowDetails={loadingRowDetails}
-                  onFetchRowDetails={handleFetchRowDetails}
-                />
-              </div>
+              {reportData ? (
+                <div className="h-[450px]">
+                  <ReportGrid
+                    density={density}
+                    columns={reportData?.headers || []}
+                    rows={reportData?.rows || []}
+                    totalRows={reportData?.totalRows || 0}
+                    loading={loading}
+                    page={page}
+                    pageSize={pageSize}
+                    sortBy={sortBy}
+                    sortDir={sortDir}
+                    locale={locale}
+                    onPageChange={(p) => { setPage(p); setTimeout(() => handleExecuteReport(), 50); }}
+                    onSort={(col) => {
+                      const dir = sortBy === col && sortDir === 'DESC' ? 'ASC' : 'DESC';
+                      setSortBy(col);
+                      setSortDir(dir);
+                      setTimeout(() => handleExecuteReport(), 50);
+                    }}
+                    onDrillDown={handleDrillDown}
+                    columnLayouts={columnLayouts}
+                    reportId={selectedReportId}
+                    displayMode={displayMode}
+                    detailsHeaders={reportData?.detailsHeaders || []}
+                    rowDetails={rowDetails}
+                    loadingRowDetails={loadingRowDetails}
+                    onFetchRowDetails={handleFetchRowDetails}
+                  />
+                </div>
+              ) : (
+                /* Report Preview Card before running */
+                <div className="bg-surface border border-base rounded-xl p-8 max-w-2xl mx-auto text-start space-y-6 shadow-sm">
+                  <div className="flex items-start gap-4">
+                    <div className="p-3 bg-primary/10 rounded-xl text-primary">
+                      <FolderOpen size={28} />
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-base font-extrabold text-bright">
+                        {locale === 'ar' ? selectedReportMeta?.labelAr : selectedReportMeta?.labelEn}
+                      </h3>
+                      <p className="text-xs text-muted leading-relaxed">
+                        {locale === 'ar' ? selectedReportMeta?.descAr : selectedReportMeta?.descEn}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-base pt-4 space-y-3">
+                    <div className="text-xs font-bold text-bright">{locale === 'ar' ? 'مواصفات الاستعلام الحالية:' : 'Current Query Specifications:'}</div>
+                    
+                    <div className="grid grid-cols-2 gap-4 text-xs">
+                      <div className="p-3 bg-[#0d1117] border border-base rounded-lg space-y-1">
+                        <span className="text-muted text-[10px] uppercase font-bold">{locale === 'ar' ? 'فترة التقرير' : 'Report Period'}</span>
+                        <div className="font-mono text-bright font-semibold">{startDate} ➔ {endDate}</div>
+                      </div>
+
+                      <div className="p-3 bg-[#0d1117] border border-base rounded-lg space-y-1">
+                        <span className="text-muted text-[10px] uppercase font-bold">{locale === 'ar' ? 'سرعة التوليد المتوقعة' : 'Estimated Gen Time'}</span>
+                        <div className="font-mono text-emerald-400 font-semibold">&lt; 0.5s ({locale === 'ar' ? 'فوري' : 'Instant'})</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between items-center pt-4 border-t border-base">
+                    <div className="text-xs text-muted">
+                      {locale === 'ar' ? '* انقر على زر تشغيل لعرض نتائج التقرير.' : '* Click Run Report to execute the database query.'}
+                    </div>
+
+                    <button
+                      onClick={() => handleExecuteReport()}
+                      disabled={loading}
+                      className="flex items-center gap-2 bg-primary hover:bg-[#0d9488] text-[#0d1117] text-xs font-extrabold px-6 py-2.5 rounded-lg cursor-pointer transition-all shadow-sm"
+                    >
+                      <Play size={14} />
+                      <span>{locale === 'ar' ? 'عرض التقرير الآن' : 'Run & Generate'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
-
           {activeTab === 'pivot' && reportData && (
             <PivotBuilder
               columns={reportData.headers}

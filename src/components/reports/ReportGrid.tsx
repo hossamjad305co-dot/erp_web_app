@@ -20,6 +20,7 @@ interface Column {
 }
 
 interface ReportGridProps {
+  density?: 'comfortable' | 'compact' | 'ultra_compact';
   columns: Column[];
   rows: any[];
   totalRows: number;
@@ -46,6 +47,7 @@ interface ReportGridProps {
 const COLORS = ['#14b8a6', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
 export default function ReportGrid({
+  density = 'comfortable',
   columns,
   rows,
   totalRows,
@@ -67,6 +69,29 @@ export default function ReportGrid({
   reportId
 }: ReportGridProps) {
   const isAr = locale === 'ar';
+  const [selectedRowIdx, setSelectedRowIdx] = React.useState<number>(-1);
+
+  const handleKeyDown = (e: React.KeyboardEvent, dataRows: any[], headers: Column[]) => {
+    if (dataRows.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedRowIdx(prev => Math.min(dataRows.length - 1, prev + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedRowIdx(prev => Math.max(0, prev - 1));
+    } else if (e.key === 'Enter') {
+      if (selectedRowIdx >= 0 && selectedRowIdx < dataRows.length) {
+        e.preventDefault();
+        const row = dataRows[selectedRowIdx];
+        if (onDrillDown) {
+          const firstDrillKey = headers.find(col => col.key === 'invoice_no' || col.key === 'journal_id' || col.key === 'ref_no' || col.key === 'docNo')?.key;
+          if (firstDrillKey) {
+            onDrillDown(row, firstDrillKey === 'docNo' ? 'ref_no' : firstDrillKey);
+          }
+        }
+      }
+    }
+  };
   const totalPages = Math.ceil(totalRows / pageSize) || 1;
 
   const renderCellContent = (val: any, type: string) => {
