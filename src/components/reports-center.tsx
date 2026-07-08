@@ -1513,6 +1513,9 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                     rowDetails={rowDetails}
                     loadingRowDetails={loadingRowDetails}
                     onFetchRowDetails={handleFetchRowDetails}
+                    customerId={customerId}
+                    supplierId={supplierId}
+                    productId={productId}
                   />
                 </div>
               ) : (
