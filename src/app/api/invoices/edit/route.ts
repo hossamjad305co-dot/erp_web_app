@@ -32,7 +32,8 @@ const EditInvoiceSchema = z.object({
     quantity: z.number(),
     unitPrice: z.number(),
     unitUsed: z.string(),
-    costPrice: z.number().optional()
+    costPrice: z.number().optional(),
+    warehouseId: z.number().nullable().optional()
   })).min(1)
 });
 
@@ -135,18 +136,31 @@ export const POST = handleApiRoute(
 
             // Revert: add back for sales, subtract for purchases
             const revertAdj = type === 'Sales' ? baseQty : -baseQty;
+            
+            // Revert on products table
             await db.execute(
               `UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?`,
               [revertAdj, origItem.product_id, user.companyId]
             );
 
+            // Revert on product_warehouse_stock table
+            if (origItem.warehouse_id) {
+              await db.execute(
+                `UPDATE product_warehouse_stock 
+                 SET quantity_on_hand = quantity_on_hand + ? 
+                 WHERE product_id = ? AND warehouse_id = ? AND company_id = ?`,
+                [revertAdj, origItem.product_id, origItem.warehouse_id, user.companyId]
+              );
+            }
+
             // Log inventory movement for reversion
             await db.execute(
-              `INSERT INTO inventory_movements (company_id, product_id, movement_type, ref_no, movement_date, quantity, cost_price, sales_price, notes, created_by) 
-               VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?);`,
+              `INSERT INTO inventory_movements (company_id, product_id, warehouse_id, movement_type, ref_no, movement_date, quantity, cost_price, sales_price, notes, created_by) 
+               VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?);`,
               [
                 user.companyId,
                 origItem.product_id,
+                origItem.warehouse_id,
                 type === 'Sales' ? 'Sale Return' : 'Purchase Return',
                 invoiceNo,
                 baseQty,
@@ -241,6 +255,20 @@ export const POST = handleApiRoute(
           ]
         );
 
+        // Fetch negative stock settings
+        const negStockSetting = await db.query<any>(
+          `SELECT value FROM settings WHERE name = 'Allow Negative Stock' AND company_id = ?`,
+          [user.companyId]
+        );
+        const allowNegativeStock = negStockSetting.length > 0 && negStockSetting[0].value === 'Yes';
+        
+        // Fetch default warehouse for fallback
+        const defaultWh = await db.query<any>(
+          `SELECT id FROM warehouses WHERE company_id = ? AND is_default = 1 AND is_active = 1`,
+          [user.companyId]
+        );
+        const defaultWhId = defaultWh.length > 0 ? defaultWh[0].id : null;
+
         // F. Delete old items and insert new items
         await db.execute(`DELETE FROM ${itemTable} WHERE invoice_no = ?`, [invoiceNo]);
 
@@ -248,25 +276,52 @@ export const POST = handleApiRoute(
         for (const item of items) {
           const itemSubtotal = Number(item.quantity) * Number(item.unitPrice);
           
+          // Resolve warehouse ID
+          let resolvedWarehouseId = item.warehouseId ? Number(item.warehouseId) : defaultWhId;
+          if (!resolvedWarehouseId) {
+            const anyWh = await db.query<any>(
+              `SELECT id FROM warehouses WHERE company_id = ? AND is_active = 1 LIMIT 1`,
+              [user.companyId]
+            );
+            if (anyWh.length > 0) {
+              resolvedWarehouseId = anyWh[0].id;
+            } else {
+              throw new Error('No active warehouse found. Please define a warehouse first. / لا يوجد مستودع نشط.');
+            }
+          }
+
           if (type === 'Sales') {
             const prodRows = await db.query<any>(
-              `SELECT purchase_price, base_unit, conversion_factor, current_stock FROM products WHERE id = ? AND company_id = ?`,
+              `SELECT code, purchase_price, base_unit, conversion_factor, current_stock FROM products WHERE id = ? AND company_id = ?`,
               [item.productId, user.companyId]
             );
             const prod = prodRows[0];
             const factor = item.unitUsed === prod.base_unit ? 1.0 : (prod.conversion_factor || 1.0);
             const qtyBase = Number(item.quantity) * factor;
 
+            // Check stock availability in the selected warehouse
+            const pwsRows = await db.query<any>(
+              `SELECT quantity_on_hand FROM product_warehouse_stock 
+               WHERE company_id = ? AND product_id = ? AND warehouse_id = ?`,
+              [user.companyId, item.productId, resolvedWarehouseId]
+            );
+            const availableWhStock = pwsRows.length > 0 ? parseFloat(pwsRows[0].quantity_on_hand || 0) : 0;
+
+            if (availableWhStock < qtyBase && !allowNegativeStock) {
+              throw new Error(`Insufficient stock in selected warehouse for product ${prod.code}. Available: ${availableWhStock}, Requested: ${qtyBase}`);
+            }
+
             const costPriceILS = prod.purchase_price || 0;
             const itemCostILS = qtyBase * costPriceILS;
             totalCostILS += itemCostILS;
 
             await db.execute(
-              `INSERT INTO sales_invoice_items (invoice_no, product_id, quantity, unit_price, unit_used, subtotal, cost_price, profit) 
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+              `INSERT INTO sales_invoice_items (invoice_no, product_id, warehouse_id, quantity, unit_price, unit_used, subtotal, cost_price, profit) 
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
               [
                 invoiceNo,
                 item.productId,
+                resolvedWarehouseId,
                 item.quantity,
                 item.unitPrice,
                 item.unitUsed,
@@ -279,6 +334,7 @@ export const POST = handleApiRoute(
             await InventoryEngine.recordMovement({
               companyId: user.companyId,
               productId: item.productId,
+              warehouseId: resolvedWarehouseId,
               movementType: 'Sale',
               refNo: invoiceNo,
               quantity: item.quantity,
@@ -290,11 +346,12 @@ export const POST = handleApiRoute(
             }, db);
           } else {
             await db.execute(
-              `INSERT INTO purchase_invoice_items (invoice_no, product_id, quantity, unit_price, unit_used, subtotal) 
-               VALUES (?, ?, ?, ?, ?, ?);`,
+              `INSERT INTO purchase_invoice_items (invoice_no, product_id, warehouse_id, quantity, unit_price, unit_used, subtotal) 
+               VALUES (?, ?, ?, ?, ?, ?, ?);`,
               [
                 invoiceNo,
                 item.productId,
+                resolvedWarehouseId,
                 item.quantity,
                 item.unitPrice,
                 item.unitUsed,
@@ -302,7 +359,7 @@ export const POST = handleApiRoute(
               ]
             );
 
-            // Update product cost price; stock is updated by InventoryEngine below.
+            // Update product cost price
             const prodRows = await db.query<any>(
               `SELECT base_unit, conversion_factor FROM products WHERE id = ? AND company_id = ?`,
               [item.productId, user.companyId]
@@ -319,6 +376,7 @@ export const POST = handleApiRoute(
             await InventoryEngine.recordMovement({
               companyId: user.companyId,
               productId: item.productId,
+              warehouseId: resolvedWarehouseId,
               movementType: 'Purchase',
               refNo: invoiceNo,
               quantity: item.quantity,
@@ -540,9 +598,19 @@ export const POST = handleApiRoute(
               [item.productId, user.companyId]
             );
             if (prodRows.length > 0) {
+              let resolvedWhId = item.warehouseId || (origItem ? origItem.warehouse_id : null);
+              if (!resolvedWhId) {
+                const defaultWh = await db.query<any>(
+                  `SELECT id FROM warehouses WHERE company_id = ? AND is_default = 1 AND is_active = 1`,
+                  [user.companyId]
+                );
+                resolvedWhId = defaultWh.length > 0 ? defaultWh[0].id : null;
+              }
+
               await InventoryEngine.recordMovement({
                 companyId: user.companyId,
                 productId: item.productId,
+                warehouseId: resolvedWhId || undefined,
                 movementType: type === 'Sales' ? (qtyDiff > 0 ? 'Sale' : 'Sale Return') : (qtyDiff > 0 ? 'Purchase' : 'Purchase Return'),
                 refNo: invoiceNo,
                 quantity: Math.abs(qtyDiff),
@@ -571,6 +639,32 @@ export const POST = handleApiRoute(
               await db.execute(
                 `UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?`,
                 [revertAdj, origItem.product_id, user.companyId]
+              );
+
+              if (origItem.warehouse_id) {
+                await db.execute(
+                  `UPDATE product_warehouse_stock SET quantity_on_hand = quantity_on_hand + ? 
+                   WHERE product_id = ? AND warehouse_id = ? AND company_id = ?`,
+                  [revertAdj, origItem.product_id, origItem.warehouse_id, user.companyId]
+                );
+              }
+
+              // Log inventory movement for reversion
+              await db.execute(
+                `INSERT INTO inventory_movements (company_id, product_id, warehouse_id, movement_type, ref_no, movement_date, quantity, cost_price, sales_price, notes, created_by) 
+                 VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?);`,
+                [
+                  user.companyId,
+                  origItem.product_id,
+                  origItem.warehouse_id,
+                  type === 'Sales' ? 'Sale Return' : 'Purchase Return',
+                  invoiceNo,
+                  baseQty,
+                  origItem.cost_price || 0,
+                  origItem.unit_price || 0,
+                  `Invoice Edit Removed Item / حذف صنف من الفاتورة`,
+                  user.username
+                ]
               );
             }
           }

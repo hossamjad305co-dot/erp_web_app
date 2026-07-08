@@ -128,17 +128,39 @@ export async function POST(req: NextRequest) {
         ]
       );
 
+      // Fetch default warehouse for fallback
+      const defaultWh = await db.query<any>(
+        `SELECT id FROM warehouses WHERE company_id = ? AND is_default = 1 AND is_active = 1`,
+        [user.companyId]
+      );
+      const defaultWhId = defaultWh.length > 0 ? defaultWh[0].id : null;
+
       // 2. Write items, update products cost price, and increment inventory stock
       for (const item of items) {
         const itemSubtotal = Number(item.quantity) * Number(item.unitPrice);
         let movementCostILS = Number(item.unitPrice) * rate;
+
+        // Resolve warehouse ID
+        let resolvedWarehouseId = item.warehouseId ? Number(item.warehouseId) : defaultWhId;
+        if (!resolvedWarehouseId) {
+          const anyWh = await db.query<any>(
+            `SELECT id FROM warehouses WHERE company_id = ? AND is_active = 1 LIMIT 1`,
+            [user.companyId]
+          );
+          if (anyWh.length > 0) {
+            resolvedWarehouseId = anyWh[0].id;
+          } else {
+            throw new Error('No active warehouse found. Please define a warehouse first. / لا يوجد مستودع نشط.');
+          }
+        }
         
         await db.execute(
-          `INSERT INTO purchase_invoice_items (invoice_no, product_id, quantity, unit_price, unit_used, subtotal) 
-           VALUES (?, ?, ?, ?, ?, ?);`,
+          `INSERT INTO purchase_invoice_items (invoice_no, product_id, warehouse_id, quantity, unit_price, unit_used, subtotal) 
+           VALUES (?, ?, ?, ?, ?, ?, ?);`,
           [
             invoiceNo,
             item.productId,
+            resolvedWarehouseId,
             item.quantity,
             item.unitPrice,
             item.unitUsed,
@@ -171,6 +193,7 @@ export async function POST(req: NextRequest) {
         await InventoryEngine.recordMovement({
           companyId: user.companyId,
           productId: item.productId,
+          warehouseId: resolvedWarehouseId,
           movementType: 'Purchase',
           refNo: invoiceNo,
           quantity: item.quantity,

@@ -1,0 +1,126 @@
+{
+  "ui": [
+    "ui-ux-pro-max",
+    "design-system-architect",
+    "typography-expert",
+    "color-system-expert"
+  ],
+  "design": [
+    "ui-ux-pro-max",
+    "senior-ui-designer",
+    "senior-ux-designer"
+  ],
+  "invoice": [
+    "invoice-expert",
+    "accounts-receivable-expert",
+    "vat-expert",
+    "invoice-printing-expert"
+  ],
+  "billing": [
+    "invoice-expert",
+    "accounts-receivable-expert"
+  ],
+  "create invoice": [
+    "invoice-expert",
+    "accounts-receivable-expert",
+    "vat-expert",
+    "pdf-generation-expert"
+  ],
+  "journal": [
+    "journal-entry-expert",
+    "general-ledger-expert"
+  ],
+  "ledger": [
+    "general-ledger-expert",
+    "chart-of-accounts-expert"
+  ],
+  "reconciliation": [
+    "bank-reconciliation-expert",
+    "trial-balance-expert"
+  ],
+  "depreciation": [
+    "depreciation-expert",
+    "fixed-assets-expert"
+  ],
+  "cogs": [
+    "fifo-expert",
+    "stock-valuation-expert"
+  ],
+  "inventory": [
+    "inventory-management-expert",
+    "stock-valuation-expert",
+    "warehouse-management-expert"
+  ],
+  "stock transfer": [
+    "warehouse-transfers-expert",
+    "stock-counting-expert"
+  ],
+  "pos": [
+    "pos-expert",
+    "cash-register-expert",
+    "receipt-printing-expert",
+    "offline-pos-expert"
+  ],
+  "print receipt": [
+    "receipt-printing-expert",
+    "thermal-printer-expert",
+    "receipt-designer-expert"
+  ],
+  "optimize dashboard": [
+    "dashboard-ux-expert",
+    "react-performance-expert",
+    "framer-motion-expert",
+    "nextjs-performance-expert"
+  ],
+  "database problem": [
+    "postgresql-expert",
+    "database-optimization-expert",
+    "query-optimization-expert",
+    "database-security-expert"
+  ],
+  "caching": [
+    "caching-expert",
+    "nextjs-performance-expert"
+  ],
+  "authentication": [
+    "authentication-expert",
+    "jwt-expert",
+    "authentication-security-expert"
+  ],
+  "authorization": [
+    "authorization-expert",
+    "rbac-expert",
+    "database-security-expert"
+  ],
+  "security audit": [
+    "owasp-expert",
+    "cyber-security-expert",
+    "audit-logging-expert",
+    "compliance-auditor"
+  ],
+  "deploy": [
+    "vercel-expert",
+    "deployment-expert",
+    "ci-cd-expert"
+  ],
+  "github actions": [
+    "github-actions-expert",
+    "ci-cd-expert"
+  ],
+  "testing": [
+    "qa-engineer",
+    "unit-testing-expert",
+    "integration-testing-expert",
+    "playwright-expert"
+  ],
+  "ai integration": [
+    "gemini-api-expert",
+    "ai-integration-expert",
+    "prompt-engineering-expert"
+  ],
+  "compliance": [
+    "compliance-auditor",
+    "certified-public-accountant",
+    "erp-auditor"
+  ]
+}

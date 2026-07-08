@@ -142,6 +142,13 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // Fetch default warehouse for fallback
+      const defaultWh = await db.query<any>(
+        `SELECT id FROM warehouses WHERE company_id = ? AND is_default = 1 AND is_active = 1`,
+        [user.companyId]
+      );
+      const defaultWhId = defaultWh.length > 0 ? defaultWh[0].id : null;
+
       // 4. Write return items and adjust stock levels
       const returnItemTable = type === 'Sales' ? 'sales_return_items' : 'purchase_return_items';
       let totalCostILS = 0;
@@ -151,7 +158,7 @@ export async function POST(req: NextRequest) {
         
         // Fetch product cost price for sales returns profit calculation
         const prodRows = await db.query<any>(
-          `SELECT purchase_price, base_unit, conversion_factor FROM products WHERE id = ? AND company_id = ?`,
+          `SELECT code, purchase_price, base_unit, conversion_factor FROM products WHERE id = ? AND company_id = ?`,
           [item.productId, user.companyId]
         );
         const prod = prodRows[0];
@@ -161,13 +168,48 @@ export async function POST(req: NextRequest) {
         const itemCostILS = baseQty * costPriceILS;
         totalCostILS += itemCostILS;
 
+        // Resolve warehouse ID
+        let resolvedWarehouseId = item.warehouseId ? Number(item.warehouseId) : defaultWhId;
+        if (!resolvedWarehouseId) {
+          const anyWh = await db.query<any>(
+            `SELECT id FROM warehouses WHERE company_id = ? AND is_active = 1 LIMIT 1`,
+            [user.companyId]
+          );
+          if (anyWh.length > 0) {
+            resolvedWarehouseId = anyWh[0].id;
+          } else {
+            throw new Error('No active warehouse found. Please define a warehouse first. / لا يوجد مستودع نشط.');
+          }
+        }
+
+        // If purchase return, stock goes DOWN, so we must check if there is enough stock in the selected warehouse
+        if (type === 'Purchase') {
+          const negStockSetting = await db.query<any>(
+            `SELECT value FROM settings WHERE name = 'Allow Negative Stock' AND company_id = ?`,
+            [user.companyId]
+          );
+          const allowNegativeStock = negStockSetting.length > 0 && negStockSetting[0].value === 'Yes';
+          
+          const pwsRows = await db.query<any>(
+            `SELECT quantity_on_hand FROM product_warehouse_stock 
+             WHERE company_id = ? AND product_id = ? AND warehouse_id = ?`,
+            [user.companyId, item.productId, resolvedWarehouseId]
+          );
+          const availableWhStock = pwsRows.length > 0 ? parseFloat(pwsRows[0].quantity_on_hand || 0) : 0;
+          
+          if (availableWhStock < baseQty && !allowNegativeStock) {
+            throw new Error(`Insufficient stock in selected warehouse for purchase return of product ${prod.code}. Available: ${availableWhStock}, Requested: ${baseQty}`);
+          }
+        }
+
         if (type === 'Sales') {
           await db.execute(
-            `INSERT INTO sales_return_items (return_no, product_id, quantity, unit_price, unit_used, subtotal, cost_price, profit) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+            `INSERT INTO sales_return_items (return_no, product_id, warehouse_id, quantity, unit_price, unit_used, subtotal, cost_price, profit) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
             [
               returnNo,
               item.productId,
+              resolvedWarehouseId,
               item.quantity,
               item.unitPrice,
               item.unitUsed,
@@ -178,11 +220,12 @@ export async function POST(req: NextRequest) {
           );
         } else {
           await db.execute(
-            `INSERT INTO purchase_return_items (return_no, product_id, quantity, unit_price, unit_used, subtotal) 
-             VALUES (?, ?, ?, ?, ?, ?);`,
+            `INSERT INTO purchase_return_items (return_no, product_id, warehouse_id, quantity, unit_price, unit_used, subtotal) 
+             VALUES (?, ?, ?, ?, ?, ?, ?);`,
             [
               returnNo,
               item.productId,
+              resolvedWarehouseId,
               item.quantity,
               item.unitPrice,
               item.unitUsed,
@@ -196,6 +239,7 @@ export async function POST(req: NextRequest) {
         await InventoryEngine.recordMovement({
           companyId: user.companyId,
           productId: item.productId,
+          warehouseId: resolvedWarehouseId,
           movementType: type === 'Sales' ? 'Sale Return' : 'Purchase Return',
           refNo: returnNo,
           quantity: item.quantity,

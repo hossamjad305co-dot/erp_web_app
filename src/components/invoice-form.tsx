@@ -36,6 +36,7 @@ interface InvoiceItem {
   unitUsed: string;
   code: string;
   name: string;
+  warehouseId?: number;
 }
 
 interface Account {
@@ -92,6 +93,30 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
   const [items, setItems] = useState<InvoiceItem[]>([
     { productId: 0, quantity: 1, unitPrice: 0, unitUsed: '', code: '', name: '' }
   ]);
+  const [warehouses, setWarehouses] = useState<any[]>([]);
+  const [defaultWarehouseId, setDefaultWarehouseId] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    const fetchWarehouses = async () => {
+      try {
+        const res = await fetch('/api/warehouses?activeOnly=true');
+        if (res.ok) {
+          const data = await res.json();
+          const list = data.warehouses || [];
+          setWarehouses(list);
+          const defaultWh = list.find((w: any) => w.is_default === 1) || list[0];
+          if (defaultWh) {
+            setDefaultWarehouseId(defaultWh.id);
+            // Pre-fill initial row with default warehouse
+            setItems(prev => prev.map(item => item.warehouseId ? item : { ...item, warehouseId: defaultWh.id }));
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch warehouses', err);
+      }
+    };
+    fetchWarehouses();
+  }, []);
   const [partnerSearch, setPartnerSearch] = useState('');
   const [productQuery, setProductQuery] = useState('');
   const [selectedSearchIdx, setSelectedSearchIdx] = useState(0);
@@ -225,7 +250,8 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
         unitPrice: item.unit_price,
         unitUsed: item.unit_used,
         code: item.code,
-        name: locale === 'ar' ? item.name_ar : item.name_en
+        name: locale === 'ar' ? item.name_ar : item.name_en,
+        warehouseId: item.warehouse_id
       }));
       setItems(mappedItems);
       setInvoiceLoaded(true);
@@ -371,6 +397,9 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     updated[index].code = prod.code;
     updated[index].name = locale === 'ar' ? prod.name_ar : prod.name_en;
     updated[index].unitUsed = invoiceType === 'Sales' ? prod.sales_unit : prod.purchase_unit;
+    if (!updated[index].warehouseId) {
+      updated[index].warehouseId = defaultWarehouseId;
+    }
     
     const defaultPrice = invoiceType === 'Sales' ? prod.retail_price : prod.purchase_price;
     updated[index].unitPrice = Number((defaultPrice / exchangeRate).toFixed(2));
@@ -405,7 +434,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
   };
 
   const addItemRow = () => {
-    setItems([...items, { productId: 0, quantity: 1, unitPrice: 0, unitUsed: '', code: '', name: '' }]);
+    setItems([...items, { productId: 0, quantity: 1, unitPrice: 0, unitUsed: '', code: '', name: '', warehouseId: defaultWarehouseId }]);
   };
 
   const removeItemRow = (index: number) => {
@@ -501,7 +530,8 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
           productId: i.productId,
           quantity: Number(i.quantity),
           unitPrice: Number(i.unitPrice),
-          unitUsed: i.unitUsed
+          unitUsed: i.unitUsed,
+          warehouseId: i.warehouseId
         }))
       };
 
@@ -1100,6 +1130,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)] sticky top-0 z-10 shadow-sm">
                   <tr>
                     <th className="py-2 px-3 text-start w-1/3">{locale === 'ar' ? 'البند / المنتج' : 'Product Item'}</th>
+                    <th className="py-2 px-3 text-start w-32">{locale === 'ar' ? 'المستودع' : 'Warehouse'}</th>
                     <th className="py-2 px-3 text-start w-20">{locale === 'ar' ? 'الكمية' : 'Qty'}</th>
                     <th className="py-2 px-3 text-start w-24">{locale === 'ar' ? 'الوحدة' : 'Unit'}</th>
                     <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'سعر الوحدة' : 'Unit Price'}</th>
@@ -1131,6 +1162,20 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                           {submitted && item.productId === 0 && (
                             <span className="text-red-500 text-[9px] block mt-0.5">{locale === 'ar' ? 'يرجى اختيار صنف' : 'Required'}</span>
                           )}
+                        </td>
+                        <td className={rowPadding}>
+                          <select
+                            value={item.warehouseId || ''}
+                            required
+                            onChange={(e) => handleItemChange(idx, 'warehouseId', Number(e.target.value))}
+                            className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                          >
+                            {warehouses.map(w => (
+                              <option key={w.id} value={w.id}>
+                                {locale === 'ar' ? w.warehouse_name_ar : w.warehouse_name_en}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td className={rowPadding}>
                           <input

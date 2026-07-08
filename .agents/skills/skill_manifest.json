@@ -1,0 +1,15 @@
+{
+  "name": "Enterprise Skill Framework",
+  "version": "1.0.0",
+  "last_updated": "2026-07-03",
+  "author": "Enterprise Skill Framework Builder",
+  "skills_count": 231,
+  "categories_count": 25,
+  "environment_compatibility": {
+    "nextjs": "^16.0.0",
+    "react": "^19.0.0",
+    "tailwindcss": "^4.0.0",
+    "postgresql": ">=15.0",
+    "supabase": "latest"
+  }
+}

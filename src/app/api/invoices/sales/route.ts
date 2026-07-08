@@ -97,6 +97,20 @@ export async function POST(req: NextRequest) {
     let totalCostILS = 0;
     const itemsWithCosts = [];
     
+    // Fetch negative stock settings
+    const negStockSetting = await db.query<any>(
+      `SELECT value FROM settings WHERE name = 'Allow Negative Stock' AND company_id = ?`,
+      [user.companyId]
+    );
+    const allowNegativeStock = negStockSetting.length > 0 && negStockSetting[0].value === 'Yes';
+    
+    // Fetch default warehouse for fallback
+    const defaultWh = await db.query<any>(
+      `SELECT id FROM warehouses WHERE company_id = ? AND is_default = 1 AND is_active = 1`,
+      [user.companyId]
+    );
+    const defaultWhId = defaultWh.length > 0 ? defaultWh[0].id : null;
+
     for (const item of items) {
       const prodRows = await db.query<any>(
         `SELECT id, code, purchase_price, current_stock, base_unit, conversion_factor 
@@ -112,10 +126,31 @@ export async function POST(req: NextRequest) {
       const factor = item.unitUsed === prod.base_unit ? 1.0 : (prod.conversion_factor || 1.0);
       const qtyBase = Number(item.quantity) * factor;
 
-      // Check stock availability
-      if (prod.current_stock < qtyBase) {
+      // Resolve warehouse ID
+      let resolvedWarehouseId = item.warehouseId ? Number(item.warehouseId) : defaultWhId;
+      if (!resolvedWarehouseId) {
+        const anyWh = await db.query<any>(
+          `SELECT id FROM warehouses WHERE company_id = ? AND is_active = 1 LIMIT 1`,
+          [user.companyId]
+        );
+        if (anyWh.length > 0) {
+          resolvedWarehouseId = anyWh[0].id;
+        } else {
+          return NextResponse.json({ message: `No active warehouse found. Please define a warehouse first. / لا يوجد مستودع نشط.` }, { status: 400 });
+        }
+      }
+
+      // Check stock availability in the selected warehouse
+      const pwsRows = await db.query<any>(
+        `SELECT quantity_on_hand FROM product_warehouse_stock 
+         WHERE company_id = ? AND product_id = ? AND warehouse_id = ?`,
+        [user.companyId, item.productId, resolvedWarehouseId]
+      );
+      const availableWhStock = pwsRows.length > 0 ? parseFloat(pwsRows[0].quantity_on_hand || 0) : 0;
+
+      if (availableWhStock < qtyBase && !allowNegativeStock) {
         return NextResponse.json(
-          { message: `Insufficient stock for product ${prod.code}. Available: ${prod.current_stock}, Requested: ${qtyBase} / لا يوجد كمية كافية بالمخزن` },
+          { message: `Insufficient stock in selected warehouse for product ${prod.code}. Available: ${availableWhStock}, Requested: ${qtyBase} / لا يوجد كمية كافية بالمستودع المحدد للبيع` },
           { status: 400 }
         );
       }
@@ -128,6 +163,7 @@ export async function POST(req: NextRequest) {
       
       itemsWithCosts.push({
         ...item,
+        warehouseId: resolvedWarehouseId,
         costPrice: costPriceILS,
         subtotal: itemSubtotal,
         profit: (itemSubtotal * rate) - itemCostILS // Profit in ILS base
@@ -186,11 +222,12 @@ export async function POST(req: NextRequest) {
       // 3. Write items and execute stock deduction movements
       for (const item of itemsWithCosts) {
         await db.execute(
-          `INSERT INTO sales_invoice_items (invoice_no, product_id, quantity, unit_price, unit_used, subtotal, cost_price, profit) 
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+          `INSERT INTO sales_invoice_items (invoice_no, product_id, warehouse_id, quantity, unit_price, unit_used, subtotal, cost_price, profit) 
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           [
             invoiceNo,
             item.productId,
+            item.warehouseId,
             item.quantity,
             item.unitPrice,
             item.unitUsed,
@@ -204,6 +241,7 @@ export async function POST(req: NextRequest) {
         await InventoryEngine.recordMovement({
           companyId: user.companyId,
           productId: item.productId,
+          warehouseId: item.warehouseId,
           movementType: 'Sale',
           refNo: invoiceNo,
           quantity: item.quantity,

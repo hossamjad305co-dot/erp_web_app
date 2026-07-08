@@ -1,4 +1,5 @@
 // database/scripts/backup-restore.js
+require('dotenv').config();
 const { Client } = require('pg');
 const fs = require('fs');
 const path = require('path');
@@ -77,9 +78,23 @@ if (!fs.existsSync(backupsDir)) {
 }
 
 async function getClient() {
-  const client = new Client({ connectionString });
-  await client.connect();
-  return client;
+  let connStr = connectionString;
+  console.log('Connecting to:', connStr.replace(/:([^:@/?]+)@/, ':****@'));
+  const hasSslParam = connStr.includes('sslmode') || connStr.includes('sslcert') || connStr.includes('sslkey') || connStr.includes('sslrootcert');
+  if (hasSslParam) {
+    connStr = connStr.replace(/([?&])(sslmode|sslcert|sslkey|sslrootcert)=[^&]*/g, '').replace(/\?&/g, '?').replace(/\?$/g, '');
+  }
+  try {
+    const client = new Client({
+      connectionString: connStr,
+      ssl: (connStr.includes('supabase') || connStr.includes('pooler') || hasSslParam) ? { rejectUnauthorized: false } : undefined
+    });
+    await client.connect();
+    return client;
+  } catch (connectErr) {
+    console.error('Failed to connect to database in getClient():', connectErr);
+    throw connectErr;
+  }
 }
 
 // Backup database

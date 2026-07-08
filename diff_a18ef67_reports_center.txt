@@ -1,0 +1,54 @@
+diff --git a/src/components/reports-center.tsx b/src/components/reports-center.tsx
+index 94f4f76..e021925 100644
+--- a/src/components/reports-center.tsx
++++ b/src/components/reports-center.tsx
+@@ -50,6 +50,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+   const [displayMode, setDisplayMode] = useState<'summary' | 'normal' | 'detailed'>('normal');
+   const [showStampOption, setShowStampOption] = useState(false);
+   const [showSignatureOption, setShowSignatureOption] = useState(false);
++  const [printOrientation, setPrintOrientation] = useState<'auto' | 'portrait' | 'landscape'>('auto');
+   const [rowDetails, setRowDetails] = useState<Record<string, any[]>>({});
+   const [loadingRowDetails, setLoadingRowDetails] = useState<Record<string, boolean>>({});
+ 
+@@ -146,6 +147,10 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+     if (displayMode === 'detailed') {
+       details = await ensureAllDetailsLoaded();
+     }
++    const rangeText = locale === 'ar' 
++      ? `الفترة من: ${startDate} إلى: ${endDate}` 
++      : `Period From: ${startDate} To: ${endDate}`;
++
+     BIExportPrintEngine.printReport(
+       locale === 'ar' ? reportData.titleAr : reportData.titleEn,
+       reportData.headers,
+@@ -158,7 +163,9 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+       reportData.detailsHeaders || [],
+       showStampOption,
+       showSignatureOption,
+-      user ? user.username : ''
++      user ? user.username : '',
++      rangeText,
++      printOrientation
+     );
+   };
+ 
+@@ -806,6 +813,19 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }:
+                       />
+                       <span>{locale === 'ar' ? 'إظهار مكان التوقيع' : 'Show Signature Area'}</span>
+                     </label>
++
++                    <div className="flex items-center gap-2 border-l border-[#30363d] pl-4 ml-2">
++                      <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'اتجاه الصفحة:' : 'Orientation:'}</span>
++                      <select
++                        value={printOrientation}
++                        onChange={(e) => setPrintOrientation(e.target.value as any)}
++                        className="text-xs bg-[#0d1117] text-bright border border-base rounded-lg px-2.5 py-1 focus:ring-0 focus:border-primary cursor-pointer outline-none"
++                      >
++                        <option value="auto">{locale === 'ar' ? 'تلقائي' : 'Auto'}</option>
++                        <option value="portrait">{locale === 'ar' ? 'طولي' : 'Portrait'}</option>
++                        <option value="landscape">{locale === 'ar' ? 'عرضي' : 'Landscape'}</option>
++                      </select>
++                    </div>
+                   </div>
+                 </div>
+ 

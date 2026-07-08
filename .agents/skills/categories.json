@@ -1,0 +1,102 @@
+{
+  "UI": {
+    "level": 1,
+    "desc": "User Interface typography, color systems, layouts, design tokens, and components."
+  },
+  "UX": {
+    "level": 1,
+    "desc": "User Experience layouts, wireframing, usability, accessibility, and interaction design."
+  },
+  "Motion": {
+    "level": 1,
+    "desc": "Animations, micro-interactions, skeleton UIs, page transitions, Framer Motion, and GSAP."
+  },
+  "Frontend": {
+    "level": 1,
+    "desc": "Client-side technologies including React 19, Next.js 16, TypeScript, Tailwind CSS 4, and State Management."
+  },
+  "Backend": {
+    "level": 1,
+    "desc": "Server-side architectures, Node.js, Express, REST/GraphQL APIs, Authentication, JWT, and Session Management."
+  },
+  "Database": {
+    "level": 1,
+    "desc": "Data storage architectures, Supabase, PostgreSQL, SQLite, SQL execution, indexes, and backups."
+  },
+  "Security": {
+    "level": 1,
+    "desc": "Application security, OWASP Top 10, Zero Trust, CSRF, XSS prevention, encryption, and secure cookies."
+  },
+  "DevOps": {
+    "level": 1,
+    "desc": "CI/CD pipelines, Git, GitHub Actions, Docker, Vercel deployments, Nginx, and Linux systems."
+  },
+  "Performance": {
+    "level": 1,
+    "desc": "Optimization, caching, bundle reduction, image/memory management, lazy loading, and database tuning."
+  },
+  "Testing": {
+    "level": 1,
+    "desc": "Quality assurance, unit, integration, and regression testing using Playwright and Jest."
+  },
+  "ERP": {
+    "level": 2,
+    "desc": "Enterprise Resource Planning systems architecture, functional analysis, integrations, and migration."
+  },
+  "Accounting": {
+    "level": 2,
+    "desc": "Double-entry general ledger, Trial Balance, Journal Entries, Tax, VAT, IFRS, and GAAP compliance."
+  },
+  "Finance": {
+    "level": 2,
+    "desc": "Financial statements, cash flow tracking, multi-currency, and bank reconciliation."
+  },
+  "Inventory": {
+    "level": 2,
+    "desc": "Stock management, FIFO/LIFO/FEFO valuation, batch, lot, and expiry tracking."
+  },
+  "Warehouse": {
+    "level": 2,
+    "desc": "Warehouse operations, stock transfers, inventory counting, and location layouts."
+  },
+  "Purchasing": {
+    "level": 2,
+    "desc": "Procurement workflows, Supplier management, Purchase Orders, and receiving."
+  },
+  "Sales": {
+    "level": 2,
+    "desc": "Quotation processes, Sales Orders, Customer invoicing, and sales returns."
+  },
+  "POS": {
+    "level": 2,
+    "desc": "Point of Sale operations, receipt printing, cash registers, and offline transactions."
+  },
+  "HR": {
+    "level": 2,
+    "desc": "Human resources, employee profiles, shift scheduling, payroll processing, and attendance."
+  },
+  "CRM": {
+    "level": 2,
+    "desc": "Customer relationship management, lead tracking, sales pipelines, and follow-up routing."
+  },
+  "Reports": {
+    "level": 2,
+    "desc": "Analytics dashboards, business intelligence, KPI modeling, and financial reporting."
+  },
+  "Printing": {
+    "level": 2,
+    "desc": "Print layout systems, PDF generation, thermal receipt templates, and A4 layouts."
+  },
+  "AI": {
+    "level": 2,
+    "desc": "Artificial Intelligence APIs, Prompt engineering, OCR pipelines, and agentic workflows."
+  },
+  "Business": {
+    "level": 1,
+    "desc": "Business process modeling, project management, agile methodologies, and risk mitigation."
+  },
+  "Compliance": {
+    "level": 1,
+    "desc": "Financial, legal, and operational audit logging and standards enforcement."
+  }
+}

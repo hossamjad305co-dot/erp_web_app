@@ -443,7 +443,7 @@ export async function PUT(req: NextRequest) {
       await db.execute(
         `INSERT INTO product_warehouse_stock (company_id, product_id, warehouse_id, quantity_on_hand, average_cost, inventory_value)
          VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT (product_id, warehouse_id) DO UPDATE 
+         ON CONFLICT (company_id, product_id, warehouse_id) DO UPDATE 
          SET quantity_on_hand = product_warehouse_stock.quantity_on_hand + ?,
              inventory_value = (product_warehouse_stock.quantity_on_hand + ?) * product_warehouse_stock.average_cost`,
         [user.companyId, origProduct.id, existingTx.warehouse_id, origQtyInBase, origProduct.purchase_price, origQtyInBase * origProduct.purchase_price, origQtyInBase, origQtyInBase]

@@ -1,0 +1,1580 @@
+{
+  "senior-ui-designer": {
+    "dependencies": [],
+    "dependents": [
+      "dark-mode-expert",
+      "responsive-design-expert"
+    ]
+  },
+  "design-system-architect": {
+    "dependencies": [],
+    "dependents": [
+      "typography-expert",
+      "color-system-expert",
+      "iconography-expert",
+      "design-token-expert",
+      "component-library-expert",
+      "apple-human-interface-guidelines-expert",
+      "material-design-expert",
+      "fluent-design-expert",
+      "vercel-design-expert",
+      "stripe-design-expert",
+      "linear-design-expert"
+    ]
+  },
+  "typography-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "color-system-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "iconography-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "design-token-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "component-library-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "apple-human-interface-guidelines-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "material-design-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "fluent-design-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "vercel-design-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "stripe-design-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "linear-design-expert": {
+    "dependencies": [
+      "design-system-architect"
+    ],
+    "dependents": []
+  },
+  "ui-ux-pro-max": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "senior-ux-designer": {
+    "dependencies": [],
+    "dependents": [
+      "dashboard-ux-expert",
+      "erp-ux-expert",
+      "pos-ux-expert",
+      "accessibility-wcag-expert",
+      "interaction-design-expert",
+      "wireframe-expert",
+      "prototype-expert"
+    ]
+  },
+  "dashboard-ux-expert": {
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "dependents": [
+      "dashboard-expert"
+    ]
+  },
+  "erp-ux-expert": {
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "dependents": []
+  },
+  "pos-ux-expert": {
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "dependents": []
+  },
+  "accessibility-wcag-expert": {
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "dependents": []
+  },
+  "dark-mode-expert": {
+    "dependencies": [
+      "senior-ui-designer"
+    ],
+    "dependents": []
+  },
+  "responsive-design-expert": {
+    "dependencies": [
+      "senior-ui-designer"
+    ],
+    "dependents": []
+  },
+  "interaction-design-expert": {
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "dependents": []
+  },
+  "wireframe-expert": {
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "dependents": []
+  },
+  "prototype-expert": {
+    "dependencies": [
+      "senior-ux-designer"
+    ],
+    "dependents": []
+  },
+  "senior-motion-designer": {
+    "dependencies": [],
+    "dependents": [
+      "material-motion-expert",
+      "motion-design-expert",
+      "framer-motion-expert",
+      "gsap-expert",
+      "css-animation-expert",
+      "svg-animation-expert",
+      "lottie-expert",
+      "micro-interactions-expert",
+      "loading-animation-expert",
+      "page-transition-expert",
+      "skeleton-ui-expert",
+      "gesture-animation-expert",
+      "scroll-animation-expert"
+    ]
+  },
+  "material-motion-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "motion-design-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "framer-motion-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "gsap-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "css-animation-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "svg-animation-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "lottie-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "micro-interactions-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "loading-animation-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "page-transition-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "skeleton-ui-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "gesture-animation-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "scroll-animation-expert": {
+    "dependencies": [
+      "senior-motion-designer"
+    ],
+    "dependents": []
+  },
+  "react-expert": {
+    "dependencies": [],
+    "dependents": [
+      "nextjs-expert",
+      "radix-ui-expert",
+      "react-query-expert",
+      "redux-expert",
+      "zustand-expert",
+      "react-hook-form-expert",
+      "react-performance-expert"
+    ]
+  },
+  "nextjs-expert": {
+    "dependencies": [
+      "react-expert"
+    ],
+    "dependents": [
+      "nextjs-performance-expert"
+    ]
+  },
+  "typescript-expert": {
+    "dependencies": [],
+    "dependents": [
+      "zod-validation-expert"
+    ]
+  },
+  "javascript-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "tailwind-css-expert": {
+    "dependencies": [],
+    "dependents": [
+      "shadcn-ui-expert"
+    ]
+  },
+  "html-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "css-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "shadcn-ui-expert": {
+    "dependencies": [
+      "tailwind-css-expert",
+      "radix-ui-expert"
+    ],
+    "dependents": []
+  },
+  "radix-ui-expert": {
+    "dependencies": [
+      "react-expert"
+    ],
+    "dependents": [
+      "shadcn-ui-expert"
+    ]
+  },
+  "react-query-expert": {
+    "dependencies": [
+      "react-expert"
+    ],
+    "dependents": []
+  },
+  "redux-expert": {
+    "dependencies": [
+      "react-expert"
+    ],
+    "dependents": []
+  },
+  "zustand-expert": {
+    "dependencies": [
+      "react-expert"
+    ],
+    "dependents": []
+  },
+  "react-hook-form-expert": {
+    "dependencies": [
+      "react-expert"
+    ],
+    "dependents": []
+  },
+  "zod-validation-expert": {
+    "dependencies": [
+      "typescript-expert"
+    ],
+    "dependents": [
+      "input-validation-expert"
+    ]
+  },
+  "nodejs-expert": {
+    "dependencies": [],
+    "dependents": [
+      "express-expert",
+      "graphql-expert",
+      "authentication-expert",
+      "server-architecture-expert"
+    ]
+  },
+  "express-expert": {
+    "dependencies": [
+      "nodejs-expert"
+    ],
+    "dependents": [
+      "rest-api-expert"
+    ]
+  },
+  "rest-api-expert": {
+    "dependencies": [
+      "express-expert"
+    ],
+    "dependents": [
+      "api-security-expert"
+    ]
+  },
+  "graphql-expert": {
+    "dependencies": [
+      "nodejs-expert"
+    ],
+    "dependents": []
+  },
+  "authentication-expert": {
+    "dependencies": [
+      "nodejs-expert"
+    ],
+    "dependents": [
+      "authorization-expert",
+      "jwt-expert",
+      "session-management-expert",
+      "authentication-security-expert"
+    ]
+  },
+  "authorization-expert": {
+    "dependencies": [
+      "authentication-expert"
+    ],
+    "dependents": [
+      "rbac-expert"
+    ]
+  },
+  "jwt-expert": {
+    "dependencies": [
+      "authentication-expert"
+    ],
+    "dependents": []
+  },
+  "rbac-expert": {
+    "dependencies": [
+      "authorization-expert"
+    ],
+    "dependents": []
+  },
+  "api-security-expert": {
+    "dependencies": [
+      "rest-api-expert"
+    ],
+    "dependents": [
+      "rate-limiting-expert"
+    ]
+  },
+  "session-management-expert": {
+    "dependencies": [
+      "authentication-expert"
+    ],
+    "dependents": []
+  },
+  "server-architecture-expert": {
+    "dependencies": [
+      "nodejs-expert"
+    ],
+    "dependents": [
+      "erp-architect"
+    ]
+  },
+  "postgresql-expert": {
+    "dependencies": [],
+    "dependents": [
+      "supabase-expert",
+      "database-architect",
+      "database-optimization-expert"
+    ]
+  },
+  "supabase-expert": {
+    "dependencies": [
+      "postgresql-expert"
+    ],
+    "dependents": []
+  },
+  "sqlite-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "sql-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "database-architect": {
+    "dependencies": [
+      "postgresql-expert"
+    ],
+    "dependents": [
+      "migration-expert",
+      "backup-expert",
+      "replication-expert",
+      "database-security-expert",
+      "erp-architect"
+    ]
+  },
+  "database-optimization-expert": {
+    "dependencies": [
+      "postgresql-expert"
+    ],
+    "dependents": [
+      "index-optimization-expert",
+      "query-optimization-expert",
+      "database-performance-expert",
+      "business-intelligence-expert"
+    ]
+  },
+  "migration-expert": {
+    "dependencies": [
+      "database-architect"
+    ],
+    "dependents": [
+      "erp-migration-expert"
+    ]
+  },
+  "index-optimization-expert": {
+    "dependencies": [
+      "database-optimization-expert"
+    ],
+    "dependents": []
+  },
+  "backup-expert": {
+    "dependencies": [
+      "database-architect"
+    ],
+    "dependents": [
+      "restore-expert"
+    ]
+  },
+  "restore-expert": {
+    "dependencies": [
+      "backup-expert"
+    ],
+    "dependents": []
+  },
+  "replication-expert": {
+    "dependencies": [
+      "database-architect"
+    ],
+    "dependents": []
+  },
+  "query-optimization-expert": {
+    "dependencies": [
+      "database-optimization-expert"
+    ],
+    "dependents": []
+  },
+  "database-security-expert": {
+    "dependencies": [
+      "database-architect"
+    ],
+    "dependents": []
+  },
+  "owasp-expert": {
+    "dependencies": [],
+    "dependents": [
+      "penetration-testing-expert",
+      "csrf-protection-expert",
+      "xss-prevention-expert",
+      "sql-injection-prevention-expert"
+    ]
+  },
+  "cyber-security-expert": {
+    "dependencies": [],
+    "dependents": [
+      "encryption-expert",
+      "audit-logging-expert",
+      "csp-expert",
+      "erp-security-expert"
+    ]
+  },
+  "penetration-testing-expert": {
+    "dependencies": [
+      "owasp-expert"
+    ],
+    "dependents": []
+  },
+  "input-validation-expert": {
+    "dependencies": [
+      "zod-validation-expert"
+    ],
+    "dependents": []
+  },
+  "encryption-expert": {
+    "dependencies": [
+      "cyber-security-expert"
+    ],
+    "dependents": []
+  },
+  "audit-logging-expert": {
+    "dependencies": [
+      "cyber-security-expert"
+    ],
+    "dependents": []
+  },
+  "rate-limiting-expert": {
+    "dependencies": [
+      "api-security-expert"
+    ],
+    "dependents": []
+  },
+  "csp-expert": {
+    "dependencies": [
+      "cyber-security-expert"
+    ],
+    "dependents": []
+  },
+  "csrf-protection-expert": {
+    "dependencies": [
+      "owasp-expert"
+    ],
+    "dependents": []
+  },
+  "xss-prevention-expert": {
+    "dependencies": [
+      "owasp-expert"
+    ],
+    "dependents": []
+  },
+  "sql-injection-prevention-expert": {
+    "dependencies": [
+      "owasp-expert"
+    ],
+    "dependents": []
+  },
+  "authentication-security-expert": {
+    "dependencies": [
+      "authentication-expert"
+    ],
+    "dependents": []
+  },
+  "git-expert": {
+    "dependencies": [],
+    "dependents": [
+      "github-expert"
+    ]
+  },
+  "github-expert": {
+    "dependencies": [
+      "git-expert"
+    ],
+    "dependents": [
+      "github-actions-expert"
+    ]
+  },
+  "github-actions-expert": {
+    "dependencies": [
+      "github-expert"
+    ],
+    "dependents": [
+      "ci-cd-expert"
+    ]
+  },
+  "docker-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "vercel-expert": {
+    "dependencies": [],
+    "dependents": [
+      "deployment-expert"
+    ]
+  },
+  "linux-server-expert": {
+    "dependencies": [],
+    "dependents": [
+      "nginx-expert"
+    ]
+  },
+  "nginx-expert": {
+    "dependencies": [
+      "linux-server-expert"
+    ],
+    "dependents": []
+  },
+  "ci-cd-expert": {
+    "dependencies": [
+      "github-actions-expert"
+    ],
+    "dependents": []
+  },
+  "deployment-expert": {
+    "dependencies": [
+      "vercel-expert"
+    ],
+    "dependents": []
+  },
+  "cloud-infrastructure-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "nextjs-performance-expert": {
+    "dependencies": [
+      "nextjs-expert"
+    ],
+    "dependents": [
+      "bundle-optimization-expert",
+      "image-optimization-expert"
+    ]
+  },
+  "react-performance-expert": {
+    "dependencies": [
+      "react-expert"
+    ],
+    "dependents": [
+      "code-splitting-expert",
+      "lazy-loading-expert"
+    ]
+  },
+  "bundle-optimization-expert": {
+    "dependencies": [
+      "nextjs-performance-expert"
+    ],
+    "dependents": []
+  },
+  "caching-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "image-optimization-expert": {
+    "dependencies": [
+      "nextjs-performance-expert"
+    ],
+    "dependents": []
+  },
+  "memory-optimization-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "code-splitting-expert": {
+    "dependencies": [
+      "react-performance-expert"
+    ],
+    "dependents": []
+  },
+  "lazy-loading-expert": {
+    "dependencies": [
+      "react-performance-expert"
+    ],
+    "dependents": []
+  },
+  "database-performance-expert": {
+    "dependencies": [
+      "database-optimization-expert"
+    ],
+    "dependents": [
+      "erp-performance-expert"
+    ]
+  },
+  "qa-engineer": {
+    "dependencies": [],
+    "dependents": [
+      "playwright-expert",
+      "regression-testing-expert",
+      "bug-hunter-expert",
+      "quality-assurance-expert"
+    ]
+  },
+  "unit-testing-expert": {
+    "dependencies": [],
+    "dependents": [
+      "integration-testing-expert",
+      "jest-expert"
+    ]
+  },
+  "integration-testing-expert": {
+    "dependencies": [
+      "unit-testing-expert"
+    ],
+    "dependents": []
+  },
+  "playwright-expert": {
+    "dependencies": [
+      "qa-engineer"
+    ],
+    "dependents": []
+  },
+  "jest-expert": {
+    "dependencies": [
+      "unit-testing-expert"
+    ],
+    "dependents": []
+  },
+  "regression-testing-expert": {
+    "dependencies": [
+      "qa-engineer"
+    ],
+    "dependents": []
+  },
+  "bug-hunter-expert": {
+    "dependencies": [
+      "qa-engineer"
+    ],
+    "dependents": []
+  },
+  "erp-architect": {
+    "dependencies": [
+      "server-architecture-expert",
+      "database-architect"
+    ],
+    "dependents": [
+      "erp-functional-consultant",
+      "erp-technical-consultant",
+      "erp-security-expert",
+      "erp-reporting-expert",
+      "erp-integration-expert",
+      "erp-migration-expert",
+      "erp-performance-expert"
+    ]
+  },
+  "erp-functional-consultant": {
+    "dependencies": [
+      "erp-architect"
+    ],
+    "dependents": [
+      "erp-auditor"
+    ]
+  },
+  "erp-technical-consultant": {
+    "dependencies": [
+      "erp-architect"
+    ],
+    "dependents": [
+      "erp-customization-expert"
+    ]
+  },
+  "erp-auditor": {
+    "dependencies": [
+      "erp-functional-consultant"
+    ],
+    "dependents": []
+  },
+  "erp-security-expert": {
+    "dependencies": [
+      "erp-architect",
+      "cyber-security-expert"
+    ],
+    "dependents": []
+  },
+  "erp-reporting-expert": {
+    "dependencies": [
+      "erp-architect"
+    ],
+    "dependents": []
+  },
+  "erp-integration-expert": {
+    "dependencies": [
+      "erp-architect"
+    ],
+    "dependents": []
+  },
+  "erp-migration-expert": {
+    "dependencies": [
+      "erp-architect",
+      "migration-expert"
+    ],
+    "dependents": []
+  },
+  "erp-performance-expert": {
+    "dependencies": [
+      "erp-architect",
+      "database-performance-expert"
+    ],
+    "dependents": []
+  },
+  "erp-customization-expert": {
+    "dependencies": [
+      "erp-technical-consultant"
+    ],
+    "dependents": []
+  },
+  "senior-accountant": {
+    "dependencies": [],
+    "dependents": [
+      "chief-financial-officer",
+      "financial-controller",
+      "certified-public-accountant",
+      "general-ledger-expert",
+      "cost-accounting-expert",
+      "managerial-accounting-expert",
+      "payroll-accounting-expert",
+      "vat-expert",
+      "fixed-assets-expert",
+      "multi-currency-expert"
+    ]
+  },
+  "chief-financial-officer": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": [
+      "forecasting-expert"
+    ]
+  },
+  "financial-controller": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": [
+      "fiscal-year-closing-expert"
+    ]
+  },
+  "certified-public-accountant": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": [
+      "tax-accounting-expert",
+      "ifrs-expert",
+      "gaap-expert",
+      "compliance-auditor"
+    ]
+  },
+  "general-ledger-expert": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": [
+      "chart-of-accounts-expert",
+      "journal-entry-expert",
+      "trial-balance-expert",
+      "fiscal-year-closing-expert",
+      "financial-statements-expert",
+      "bank-reconciliation-expert",
+      "accounts-receivable-expert",
+      "accounts-payable-expert"
+    ]
+  },
+  "chart-of-accounts-expert": {
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "dependents": []
+  },
+  "journal-entry-expert": {
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "dependents": []
+  },
+  "trial-balance-expert": {
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "dependents": []
+  },
+  "cost-accounting-expert": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": [
+      "fifo-expert",
+      "lifo-expert",
+      "fefo-expert",
+      "weighted-average-expert"
+    ]
+  },
+  "managerial-accounting-expert": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": [
+      "budgeting-expert"
+    ]
+  },
+  "payroll-accounting-expert": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": [
+      "payroll-expert"
+    ]
+  },
+  "tax-accounting-expert": {
+    "dependencies": [
+      "certified-public-accountant"
+    ],
+    "dependents": []
+  },
+  "vat-expert": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": []
+  },
+  "ifrs-expert": {
+    "dependencies": [
+      "certified-public-accountant"
+    ],
+    "dependents": []
+  },
+  "gaap-expert": {
+    "dependencies": [
+      "certified-public-accountant"
+    ],
+    "dependents": []
+  },
+  "budgeting-expert": {
+    "dependencies": [
+      "managerial-accounting-expert"
+    ],
+    "dependents": []
+  },
+  "forecasting-expert": {
+    "dependencies": [
+      "chief-financial-officer"
+    ],
+    "dependents": []
+  },
+  "fixed-assets-expert": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": [
+      "depreciation-expert"
+    ]
+  },
+  "depreciation-expert": {
+    "dependencies": [
+      "fixed-assets-expert"
+    ],
+    "dependents": []
+  },
+  "multi-currency-expert": {
+    "dependencies": [
+      "senior-accountant"
+    ],
+    "dependents": []
+  },
+  "fiscal-year-closing-expert": {
+    "dependencies": [
+      "general-ledger-expert",
+      "financial-controller"
+    ],
+    "dependents": []
+  },
+  "financial-statements-expert": {
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "dependents": [
+      "cash-flow-expert",
+      "financial-reports-expert"
+    ]
+  },
+  "cash-flow-expert": {
+    "dependencies": [
+      "financial-statements-expert"
+    ],
+    "dependents": []
+  },
+  "bank-reconciliation-expert": {
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "dependents": []
+  },
+  "accounts-receivable-expert": {
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "dependents": [
+      "invoice-expert"
+    ]
+  },
+  "accounts-payable-expert": {
+    "dependencies": [
+      "general-ledger-expert"
+    ],
+    "dependents": []
+  },
+  "inventory-management-expert": {
+    "dependencies": [],
+    "dependents": [
+      "fifo-expert",
+      "lifo-expert",
+      "fefo-expert",
+      "weighted-average-expert",
+      "batch-tracking-expert",
+      "lot-tracking-expert",
+      "warehouse-management-expert",
+      "receiving-expert",
+      "inventory-reports-expert"
+    ]
+  },
+  "fifo-expert": {
+    "dependencies": [
+      "inventory-management-expert",
+      "cost-accounting-expert"
+    ],
+    "dependents": [
+      "stock-valuation-expert"
+    ]
+  },
+  "lifo-expert": {
+    "dependencies": [
+      "inventory-management-expert",
+      "cost-accounting-expert"
+    ],
+    "dependents": []
+  },
+  "fefo-expert": {
+    "dependencies": [
+      "inventory-management-expert",
+      "cost-accounting-expert"
+    ],
+    "dependents": [
+      "expiry-tracking-expert"
+    ]
+  },
+  "weighted-average-expert": {
+    "dependencies": [
+      "inventory-management-expert",
+      "cost-accounting-expert"
+    ],
+    "dependents": [
+      "stock-valuation-expert"
+    ]
+  },
+  "stock-valuation-expert": {
+    "dependencies": [
+      "fifo-expert",
+      "weighted-average-expert"
+    ],
+    "dependents": []
+  },
+  "batch-tracking-expert": {
+    "dependencies": [
+      "inventory-management-expert"
+    ],
+    "dependents": []
+  },
+  "lot-tracking-expert": {
+    "dependencies": [
+      "inventory-management-expert"
+    ],
+    "dependents": []
+  },
+  "expiry-tracking-expert": {
+    "dependencies": [
+      "fefo-expert"
+    ],
+    "dependents": []
+  },
+  "warehouse-management-expert": {
+    "dependencies": [
+      "inventory-management-expert"
+    ],
+    "dependents": [
+      "warehouse-transfers-expert",
+      "stock-counting-expert"
+    ]
+  },
+  "warehouse-transfers-expert": {
+    "dependencies": [
+      "warehouse-management-expert"
+    ],
+    "dependents": []
+  },
+  "stock-counting-expert": {
+    "dependencies": [
+      "warehouse-management-expert"
+    ],
+    "dependents": []
+  },
+  "purchase-expert": {
+    "dependencies": [],
+    "dependents": [
+      "purchase-order-expert",
+      "supplier-management-expert",
+      "purchase-return-expert"
+    ]
+  },
+  "purchase-order-expert": {
+    "dependencies": [
+      "purchase-expert"
+    ],
+    "dependents": [
+      "receiving-expert"
+    ]
+  },
+  "supplier-management-expert": {
+    "dependencies": [
+      "purchase-expert"
+    ],
+    "dependents": []
+  },
+  "receiving-expert": {
+    "dependencies": [
+      "purchase-order-expert",
+      "inventory-management-expert"
+    ],
+    "dependents": []
+  },
+  "purchase-return-expert": {
+    "dependencies": [
+      "purchase-expert"
+    ],
+    "dependents": []
+  },
+  "sales-expert": {
+    "dependencies": [],
+    "dependents": [
+      "quotation-expert",
+      "sales-order-expert",
+      "invoice-expert",
+      "sales-return-expert",
+      "customer-pricing-expert",
+      "discount-management-expert",
+      "pos-expert",
+      "sales-reports-expert"
+    ]
+  },
+  "quotation-expert": {
+    "dependencies": [
+      "sales-expert"
+    ],
+    "dependents": []
+  },
+  "sales-order-expert": {
+    "dependencies": [
+      "sales-expert"
+    ],
+    "dependents": []
+  },
+  "invoice-expert": {
+    "dependencies": [
+      "sales-expert",
+      "accounts-receivable-expert"
+    ],
+    "dependents": [
+      "invoice-printing-expert"
+    ]
+  },
+  "sales-return-expert": {
+    "dependencies": [
+      "sales-expert"
+    ],
+    "dependents": []
+  },
+  "customer-pricing-expert": {
+    "dependencies": [
+      "sales-expert"
+    ],
+    "dependents": []
+  },
+  "discount-management-expert": {
+    "dependencies": [
+      "sales-expert"
+    ],
+    "dependents": []
+  },
+  "pos-expert": {
+    "dependencies": [
+      "sales-expert"
+    ],
+    "dependents": [
+      "cash-register-expert",
+      "receipt-printing-expert",
+      "barcode-scanner-expert",
+      "offline-pos-expert",
+      "customer-display-expert",
+      "refunds-expert",
+      "discounts-expert",
+      "promotions-expert"
+    ]
+  },
+  "cash-register-expert": {
+    "dependencies": [
+      "pos-expert"
+    ],
+    "dependents": [
+      "cash-drawer-expert"
+    ]
+  },
+  "receipt-printing-expert": {
+    "dependencies": [
+      "pos-expert"
+    ],
+    "dependents": [
+      "thermal-printer-expert",
+      "receipt-designer-expert"
+    ]
+  },
+  "thermal-printer-expert": {
+    "dependencies": [
+      "receipt-printing-expert"
+    ],
+    "dependents": [
+      "thermal-printing-expert"
+    ]
+  },
+  "barcode-scanner-expert": {
+    "dependencies": [
+      "pos-expert"
+    ],
+    "dependents": []
+  },
+  "cash-drawer-expert": {
+    "dependencies": [
+      "cash-register-expert"
+    ],
+    "dependents": []
+  },
+  "offline-pos-expert": {
+    "dependencies": [
+      "pos-expert"
+    ],
+    "dependents": []
+  },
+  "customer-display-expert": {
+    "dependencies": [
+      "pos-expert"
+    ],
+    "dependents": []
+  },
+  "refunds-expert": {
+    "dependencies": [
+      "pos-expert"
+    ],
+    "dependents": []
+  },
+  "discounts-expert": {
+    "dependencies": [
+      "pos-expert"
+    ],
+    "dependents": []
+  },
+  "promotions-expert": {
+    "dependencies": [
+      "pos-expert"
+    ],
+    "dependents": []
+  },
+  "hr-expert": {
+    "dependencies": [],
+    "dependents": [
+      "employee-management-expert",
+      "recruitment-expert"
+    ]
+  },
+  "employee-management-expert": {
+    "dependencies": [
+      "hr-expert"
+    ],
+    "dependents": [
+      "attendance-expert",
+      "leave-management-expert",
+      "payroll-expert",
+      "performance-evaluation-expert",
+      "shift-scheduling-expert"
+    ]
+  },
+  "attendance-expert": {
+    "dependencies": [
+      "employee-management-expert"
+    ],
+    "dependents": []
+  },
+  "leave-management-expert": {
+    "dependencies": [
+      "employee-management-expert"
+    ],
+    "dependents": []
+  },
+  "payroll-expert": {
+    "dependencies": [
+      "employee-management-expert",
+      "payroll-accounting-expert"
+    ],
+    "dependents": []
+  },
+  "recruitment-expert": {
+    "dependencies": [
+      "hr-expert"
+    ],
+    "dependents": []
+  },
+  "performance-evaluation-expert": {
+    "dependencies": [
+      "employee-management-expert"
+    ],
+    "dependents": []
+  },
+  "shift-scheduling-expert": {
+    "dependencies": [
+      "employee-management-expert"
+    ],
+    "dependents": []
+  },
+  "crm-expert": {
+    "dependencies": [],
+    "dependents": [
+      "lead-management-expert",
+      "customer-relationship-expert",
+      "sales-pipeline-expert",
+      "marketing-expert",
+      "follow-up-expert"
+    ]
+  },
+  "lead-management-expert": {
+    "dependencies": [
+      "crm-expert"
+    ],
+    "dependents": []
+  },
+  "customer-relationship-expert": {
+    "dependencies": [
+      "crm-expert"
+    ],
+    "dependents": []
+  },
+  "sales-pipeline-expert": {
+    "dependencies": [
+      "crm-expert"
+    ],
+    "dependents": []
+  },
+  "marketing-expert": {
+    "dependencies": [
+      "crm-expert"
+    ],
+    "dependents": []
+  },
+  "follow-up-expert": {
+    "dependencies": [
+      "crm-expert"
+    ],
+    "dependents": []
+  },
+  "dashboard-expert": {
+    "dependencies": [
+      "dashboard-ux-expert"
+    ],
+    "dependents": []
+  },
+  "business-intelligence-expert": {
+    "dependencies": [
+      "database-optimization-expert"
+    ],
+    "dependents": [
+      "kpi-expert",
+      "analytics-expert"
+    ]
+  },
+  "power-bi-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "kpi-expert": {
+    "dependencies": [
+      "business-intelligence-expert"
+    ],
+    "dependents": []
+  },
+  "financial-reports-expert": {
+    "dependencies": [
+      "financial-statements-expert"
+    ],
+    "dependents": []
+  },
+  "inventory-reports-expert": {
+    "dependencies": [
+      "inventory-management-expert"
+    ],
+    "dependents": []
+  },
+  "sales-reports-expert": {
+    "dependencies": [
+      "sales-expert"
+    ],
+    "dependents": []
+  },
+  "analytics-expert": {
+    "dependencies": [
+      "business-intelligence-expert"
+    ],
+    "dependents": []
+  },
+  "invoice-printing-expert": {
+    "dependencies": [
+      "invoice-expert"
+    ],
+    "dependents": []
+  },
+  "a4-printing-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "receipt-designer-expert": {
+    "dependencies": [
+      "receipt-printing-expert"
+    ],
+    "dependents": []
+  },
+  "thermal-printing-expert": {
+    "dependencies": [
+      "thermal-printer-expert"
+    ],
+    "dependents": []
+  },
+  "pdf-generation-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "print-layout-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "prompt-engineering-expert": {
+    "dependencies": [],
+    "dependents": [
+      "ai-integration-expert"
+    ]
+  },
+  "openai-api-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "gemini-api-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "claude-api-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "ocr-expert": {
+    "dependencies": [],
+    "dependents": [
+      "document-ai-expert"
+    ]
+  },
+  "document-ai-expert": {
+    "dependencies": [
+      "ocr-expert"
+    ],
+    "dependents": []
+  },
+  "ai-integration-expert": {
+    "dependencies": [
+      "prompt-engineering-expert"
+    ],
+    "dependents": []
+  },
+  "business-analyst": {
+    "dependencies": [],
+    "dependents": [
+      "business-process-expert",
+      "product-manager"
+    ]
+  },
+  "business-process-expert": {
+    "dependencies": [
+      "business-analyst"
+    ],
+    "dependents": []
+  },
+  "project-manager": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "product-manager": {
+    "dependencies": [
+      "business-analyst"
+    ],
+    "dependents": [
+      "product-owner"
+    ]
+  },
+  "product-owner": {
+    "dependencies": [
+      "product-manager"
+    ],
+    "dependents": []
+  },
+  "scrum-master": {
+    "dependencies": [],
+    "dependents": [
+      "agile-coach"
+    ]
+  },
+  "agile-coach": {
+    "dependencies": [
+      "scrum-master"
+    ],
+    "dependents": []
+  },
+  "risk-management-expert": {
+    "dependencies": [],
+    "dependents": []
+  },
+  "quality-assurance-expert": {
+    "dependencies": [
+      "qa-engineer"
+    ],
+    "dependents": []
+  },
+  "compliance-auditor": {
+    "dependencies": [
+      "certified-public-accountant"
+    ],
+    "dependents": []
+  },
+  "enterprise-erp-architect": {
+    "dependencies": [],
+    "dependents": []
+  }
+}
