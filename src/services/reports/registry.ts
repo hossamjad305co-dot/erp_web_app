@@ -28,7 +28,10 @@ import {
   journalEntriesPluginV1,
   comparativeTrialBalancePluginV1,
   comparativeBalanceSheetPluginV1,
-  comparativeProfitLossPluginV1
+  comparativeProfitLossPluginV1,
+  warehouseStockPluginV1,
+  warehouseMovementsPluginV1,
+  inventoryValuationWarehousePluginV1
 } from './plugins/default-reports';
 
 export class BIReportRegistry {
@@ -67,7 +70,10 @@ export class BIReportRegistry {
       journalEntriesPluginV1,
       comparativeTrialBalancePluginV1,
       comparativeBalanceSheetPluginV1,
-      comparativeProfitLossPluginV1
+      comparativeProfitLossPluginV1,
+      warehouseStockPluginV1,
+      warehouseMovementsPluginV1,
+      inventoryValuationWarehousePluginV1
     ];
     
     defaultPlugins.forEach((plugin) => {
@@ -105,7 +111,10 @@ export class BIReportRegistry {
       'journal_entries_report',
       'comparative_trial_balance',
       'comparative_balance_sheet',
-      'comparative_profit_loss'
+      'comparative_profit_loss',
+      'warehouse_stock',
+      'warehouse_movements',
+      'inventory_valuation_warehouse'
     ];
 
     const missingIds = uiReportIds.filter(id => !this.plugins.has(id));

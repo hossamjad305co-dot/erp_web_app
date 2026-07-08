@@ -424,6 +424,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const [customers, setCustomers] = useState<Partner[]>([]);
   const [suppliers, setSuppliers] = useState<Partner[]>([]);
   const [productsList, setProductsList] = useState<any[]>([]);
+  const [warehousesList, setWarehousesList] = useState<any[]>([]);
 
   // Favorites & Layouts
   const [favorites, setFavorites] = useState<any[]>([]);
@@ -572,22 +573,25 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
   const fetchFilterOptions = async () => {
     const resolve = registerLoadingTask('reports-filters');
     try {
-      const [accRes, custRes, suppRes, prodRes] = await Promise.all([
+      const [accRes, custRes, suppRes, prodRes, whRes] = await Promise.all([
         fetch('/api/accounts'),
         fetch('/api/partners/customers'),
         fetch('/api/partners/suppliers'),
-        fetch('/api/products')
+        fetch('/api/products'),
+        fetch('/api/warehouses?activeOnly=true')
       ]);
 
       const accData = await accRes.json();
       const custData = await custRes.json();
       const suppData = await suppRes.json();
       const prodData = await prodRes.json();
+      const whData = await whRes.json();
 
       if (accRes.ok) setAccounts(accData.accounts || []);
       if (custRes.ok) setCustomers(custData.customers || []);
       if (suppRes.ok) setSuppliers(suppData.suppliers || []);
       if (prodRes.ok) setProductsList(prodData.products || []);
+      if (whRes.ok) setWarehousesList(whData.warehouses || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -1259,7 +1263,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
                         <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
-                        {warehouses.map(w => <option key={w.id} value={w.id}>{locale === 'ar' ? w.nameAr : w.nameEn}</option>)}
+                        {warehousesList.map(w => <option key={w.id} value={w.id}>{locale === 'ar' ? w.warehouse_name_ar : w.warehouse_name_en}</option>)}
                       </select>
                     </div>
                   )}

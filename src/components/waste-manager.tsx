@@ -13,6 +13,10 @@ interface WasteTransaction {
   product_code: string;
   product_name_ar: string;
   product_name_en: string;
+  warehouse_id: number | null;
+  warehouse_code: string | null;
+  warehouse_name_ar: string | null;
+  warehouse_name_en: string | null;
   batch_no: string | null;
   quantity: number;
   unit: string;
@@ -80,11 +84,14 @@ export default function WasteManager() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Selected Product detail for unit selection
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [user, setUser] = useState<any>(null);
+
+  const [warehouses, setWarehouses] = useState<any[]>([]);
+  const [warehouseFilter, setWarehouseFilter] = useState('');
+  const [warehouseId, setWarehouseId] = useState('');
 
   const categories = [
     { value: 'Expired', labelAr: 'منتهي الصلاحية / Expired', labelEn: 'Expired' },
@@ -98,11 +105,23 @@ export default function WasteManager() {
   ];
 
   useEffect(() => {
-    fetchTransactions();
     fetchProducts();
     fetchAlerts();
     fetchUser();
+    fetchWarehouses();
   }, []);
+
+  const fetchWarehouses = async () => {
+    try {
+      const res = await fetch('/api/warehouses?activeOnly=true');
+      if (res.ok) {
+        const data = await res.json();
+        setWarehouses(data.warehouses || []);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const fetchUser = async () => {
     try {
@@ -131,6 +150,7 @@ export default function WasteManager() {
       let url = `/api/waste?search=${encodeURIComponent(searchQuery)}&reason=${reasonFilter}`;
       if (startDate) url += `&startDate=${startDate}`;
       if (endDate) url += `&endDate=${endDate}`;
+      if (warehouseFilter) url += `&warehouseId=${warehouseFilter}`;
 
       const res = await fetch(url);
       const data = await res.json();
@@ -139,6 +159,10 @@ export default function WasteManager() {
       console.error(err);
     }
   };
+
+  useEffect(() => {
+    fetchTransactions();
+  }, [warehouseFilter]);
 
   const fetchProducts = async () => {
     try {
@@ -178,6 +202,7 @@ export default function WasteManager() {
     setReasonFilter('');
     setStartDate('');
     setEndDate('');
+    setWarehouseFilter('');
     setTimeout(() => {
       fetchTransactions();
     }, 50);
@@ -187,6 +212,12 @@ export default function WasteManager() {
     setEditingId(null);
     if (products.length > 0) {
       setSelectedProductId(String(products[0].id));
+    }
+    const defaultWh = warehouses.find(w => w.is_default) || warehouses[0];
+    if (defaultWh) {
+      setWarehouseId(String(defaultWh.id));
+    } else {
+      setWarehouseId('');
     }
     setBatchNo('');
     setExpiryDate('');
@@ -200,6 +231,7 @@ export default function WasteManager() {
   const handleEditWaste = (t: WasteTransaction) => {
     setEditingId(t.id);
     setSelectedProductId(String(t.product_id));
+    setWarehouseId(String(t.warehouse_id || ''));
     setBatchNo(t.batch_no || '');
     setExpiryDate('');
     setQuantity(String(t.quantity));
@@ -220,6 +252,7 @@ export default function WasteManager() {
       const method = editingId ? 'PUT' : 'POST';
       const payload: any = {
         productId: Number(selectedProductId),
+        warehouseId: Number(warehouseId),
         batchNo,
         expiryDate,
         quantity: Number(quantity),
@@ -382,7 +415,7 @@ export default function WasteManager() {
       {activeTab === 'logs' ? (
         <div className="space-y-4">
           {/* Filters Form */}
-          <form onSubmit={handleSearchFilter} className="grid grid-cols-5 gap-2 items-end">
+          <form onSubmit={handleSearchFilter} className="grid grid-cols-6 gap-2 items-end">
             <div className="col-span-2">
               <label className="block text-[10px] text-[#8b949e] mb-1">{locale === 'ar' ? 'بحث بالمنتج أو البيان' : 'Search Product / Note'}</label>
               <input
@@ -392,6 +425,19 @@ export default function WasteManager() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none"
               />
+            </div>
+            <div>
+              <label className="block text-[10px] text-[#8b949e] mb-1">{locale === 'ar' ? 'المستودع' : 'Warehouse'}</label>
+              <select
+                value={warehouseFilter}
+                onChange={(e) => setWarehouseFilter(e.target.value)}
+                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none"
+              >
+                <option value="">{locale === 'ar' ? 'جميع المستودعات' : 'All Warehouses'}</option>
+                {warehouses.map(w => (
+                  <option key={w.id} value={w.id}>{locale === 'ar' ? w.warehouse_name_ar : w.warehouse_name_en}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-[10px] text-[#8b949e] mb-1">{locale === 'ar' ? 'سبب الإتلاف' : 'Reason'}</label>
@@ -424,7 +470,7 @@ export default function WasteManager() {
                 className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none"
               />
             </div>
-            <div className="col-span-5 flex justify-end gap-2 mt-2">
+            <div className="col-span-6 flex justify-end gap-2 mt-2">
               <button
                 type="button"
                 onClick={handleResetFilters}
@@ -448,6 +494,7 @@ export default function WasteManager() {
                 <tr>
                   <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'التاريخ' : 'Date'}</th>
                   <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'الصنف' : 'Product'}</th>
+                  <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'المستودع' : 'Warehouse'}</th>
                   <th className="py-2.5 px-3 text-center">{locale === 'ar' ? 'الدفعة / الوجبة' : 'Batch No'}</th>
                   <th className="py-2.5 px-3 text-center">{locale === 'ar' ? 'الكمية' : 'Qty'}</th>
                   <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'نوع الإتلاف' : 'Reason'}</th>
@@ -460,7 +507,7 @@ export default function WasteManager() {
               <tbody className="divide-y divide-[#21262d]">
                 {transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-[#8b949e]">
+                    <td colSpan={10} className="py-8 text-center text-[#8b949e]">
                       {locale === 'ar' ? 'لا يوجد قيود تالف أو فواقد مطابقة للفلاتر حالياً' : 'No waste transactions found'}
                     </td>
                   </tr>
@@ -475,6 +522,12 @@ export default function WasteManager() {
                             {locale === 'ar' ? t.product_name_ar : t.product_name_en}
                           </span>
                           <span className="block text-[10px] text-[#8b949e] font-mono">{t.product_code}</span>
+                        </td>
+                        <td className="p-3">
+                          <span className="text-[#c9d1d9] font-medium">
+                            {locale === 'ar' ? t.warehouse_name_ar : t.warehouse_name_en}
+                          </span>
+                          <span className="block text-[9px] text-[#8b949e] font-mono">{t.warehouse_code}</span>
                         </td>
                         <td className="p-3 text-center font-mono text-[#8b949e]">{t.batch_no || '-'}</td>
                         <td className="p-3 text-center font-bold text-[#f0f6fc]">
@@ -683,6 +736,23 @@ export default function WasteManager() {
                   {products.map(p => (
                     <option key={p.id} value={p.id}>
                       {p.code} - {locale === 'ar' ? p.name_ar : p.name_en} (₪ {p.purchase_price} | {locale === 'ar' ? 'مخزون: ' : 'Stock: '} {p.current_stock})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'المستودع' : 'Warehouse'}</label>
+                <select
+                  required
+                  value={warehouseId}
+                  onChange={(e) => setWarehouseId(e.target.value)}
+                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                >
+                  <option value="" disabled>{locale === 'ar' ? '-- اختر المستودع --' : '-- Select Warehouse --'}</option>
+                  {warehouses.map(w => (
+                    <option key={w.id} value={w.id}>
+                      {locale === 'ar' ? w.warehouse_name_ar : w.warehouse_name_en}
                     </option>
                   ))}
                 </select>

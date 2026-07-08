@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import { AccountingEngine } from '@/services/accounting-engine';
+import { InventoryEngine } from '@/services/inventory-engine';
+
 
 // Helper to get settings
 async function getSetting(db: any, name: string, companyId: number): Promise<string> {
@@ -105,13 +107,22 @@ export async function GET(req: NextRequest) {
     }
 
     // 2. Default List of Waste Transactions
+    const warehouseId = searchParams.get('warehouseId');
+
     let sql = `
-      SELECT wt.*, p.name_ar as product_name_ar, p.name_en as product_name_en, p.code as product_code, p.purchase_price
+      SELECT wt.*, p.name_ar as product_name_ar, p.name_en as product_name_en, p.code as product_code, p.purchase_price,
+             w.warehouse_name_ar, w.warehouse_name_en, w.warehouse_code
       FROM waste_transactions wt
       INNER JOIN products p ON wt.product_id = p.id
+      LEFT JOIN warehouses w ON wt.warehouse_id = w.id
       WHERE wt.company_id = ?
     `;
     const params: any[] = [user.companyId];
+
+    if (warehouseId) {
+      sql += ` AND wt.warehouse_id = ?`;
+      params.push(Number(warehouseId));
+    }
 
     if (reason) {
       sql += ` AND wt.reason = ?`;
@@ -164,7 +175,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { productId, batchNo, quantity, unit, reason, transactionDate, notes } = body;
+    const { productId, warehouseId, batchNo, quantity, unit, reason, transactionDate, notes } = body;
 
     if (!productId || !quantity || quantity <= 0 || !reason || !transactionDate) {
       return NextResponse.json(
@@ -174,6 +185,28 @@ export async function POST(req: NextRequest) {
     }
 
     const db = await getDb();
+
+    // Resolve warehouse ID
+    let resolvedWarehouseId: number | undefined = warehouseId ? Number(warehouseId) : undefined;
+    if (!resolvedWarehouseId) {
+      const defaultWh = await db.query<any>(
+        `SELECT id FROM warehouses WHERE company_id = ? AND is_default = 1 AND is_active = 1`,
+        [user.companyId]
+      );
+      if (defaultWh.length > 0) {
+        resolvedWarehouseId = defaultWh[0].id;
+      } else {
+        const anyWh = await db.query<any>(
+          `SELECT id FROM warehouses WHERE company_id = ? AND is_active = 1 LIMIT 1`,
+          [user.companyId]
+        );
+        if (anyWh.length > 0) {
+          resolvedWarehouseId = anyWh[0].id;
+        } else {
+          return NextResponse.json({ message: 'No active warehouse found. Please define a warehouse first. / لا يوجد مستودع نشط.' }, { status: 400 });
+        }
+      }
+    }
 
     // Fetch Product Details
     const productRows = await db.query<any>(
@@ -185,7 +218,7 @@ export async function POST(req: NextRequest) {
     }
     const product = productRows[0];
 
-    // Calculate stock reduction quantity (handling unit conversion factor if selected unit is not base unit)
+    // Calculate stock reduction quantity
     let qtyInBase = Number(quantity);
     if (unit && unit !== product.base_unit) {
       if (unit === product.purchase_unit) {
@@ -198,11 +231,12 @@ export async function POST(req: NextRequest) {
       // 1. Insert Waste Transaction
       const result = await db.execute(
         `INSERT INTO waste_transactions (
-          company_id, product_id, batch_no, quantity, unit, reason, transaction_date, notes, approved_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+          company_id, product_id, warehouse_id, batch_no, quantity, unit, reason, transaction_date, notes, approved_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         [
           user.companyId,
           Number(productId),
+          resolvedWarehouseId || null,
           batchNo || null,
           Number(quantity),
           unit || product.base_unit,
@@ -214,40 +248,36 @@ export async function POST(req: NextRequest) {
       );
       const wasteId = result.lastID;
 
-      // 2. Reduce Stock in products table atomically
-      const stockUpdate = await db.execute(
-        `UPDATE products
-         SET current_stock = current_stock - ?
-         WHERE id = ? AND company_id = ? AND current_stock >= ?`,
-        [qtyInBase, product.id, user.companyId, qtyInBase]
-      );
-      if (stockUpdate.rowsAffected === 0) {
-        throw new Error('Insufficient stock for waste transaction.');
+      // 2. Reduce Stock and log movement via InventoryEngine
+      const mvtId = await InventoryEngine.recordMovement({
+        companyId: user.companyId,
+        productId: product.id,
+        warehouseId: resolvedWarehouseId,
+        movementType: 'Waste',
+        refNo: `WST-${wasteId}`,
+        quantity: Number(quantity),
+        unitUsed: unit || product.base_unit,
+        costPrice: product.purchase_price,
+        salesPrice: 0,
+        notes: `${reason}: ${notes || ''}`,
+        operator: user.username
+      }, db);
+
+      // Update the movement with batch and expiry date if provided
+      if (batchNo || body.expiryDate) {
+        await db.execute(
+          `UPDATE inventory_movements 
+           SET batch_no = ?, expiry_date = ? 
+           WHERE id = ?`,
+          [batchNo || null, body.expiryDate || null, mvtId]
+        );
       }
+
       const stockRows = await db.query<any>(
         `SELECT current_stock FROM products WHERE id = ? AND company_id = ?`,
         [product.id, user.companyId]
       );
       const newStock = stockRows.length > 0 ? stockRows[0].current_stock : 0;
-
-      // 3. Create Inventory Movement
-      await db.execute(
-        `INSERT INTO inventory_movements (
-          company_id, product_id, movement_type, ref_no, movement_date, quantity, cost_price, sales_price, notes, created_by, batch_no, expiry_date
-        ) VALUES (?, ?, 'Inventory Loss', ?, ?, ?, ?, 0, ?, ?, ?, ?);`,
-        [
-          user.companyId,
-          product.id,
-          `WST-${wasteId}`,
-          transactionDate,
-          -qtyInBase, // Negative value for stock reduction
-          product.purchase_price,
-          `${reason}: ${notes || ''}`,
-          user.username,
-          batchNo || null,
-          body.expiryDate || null
-        ]
-      );
 
       // 4. Create Accounting Journal Entry (JV)
       const totalCost = qtyInBase * product.purchase_price;
@@ -330,6 +360,28 @@ export async function PUT(req: NextRequest) {
 
     const db = await getDb();
 
+    // Resolve new warehouse ID
+    let resolvedNewWarehouseId: number | undefined = body.warehouseId ? Number(body.warehouseId) : undefined;
+    if (!resolvedNewWarehouseId) {
+      const defaultWh = await db.query<any>(
+        `SELECT id FROM warehouses WHERE company_id = ? AND is_default = 1 AND is_active = 1`,
+        [user.companyId]
+      );
+      if (defaultWh.length > 0) {
+        resolvedNewWarehouseId = defaultWh[0].id;
+      } else {
+        const anyWh = await db.query<any>(
+          `SELECT id FROM warehouses WHERE company_id = ? AND is_active = 1 LIMIT 1`,
+          [user.companyId]
+        );
+        if (anyWh.length > 0) {
+          resolvedNewWarehouseId = anyWh[0].id;
+        } else {
+          return NextResponse.json({ message: 'No active warehouse found. Please define a warehouse first. / لا يوجد مستودع نشط.' }, { status: 400 });
+        }
+      }
+    }
+
     // Fetch the existing transaction
     const existingTransactions = await db.query<any>(
       `SELECT * FROM waste_transactions WHERE id = ? AND company_id = ?`,
@@ -387,30 +439,30 @@ export async function PUT(req: NextRequest) {
         await AccountingEngine.reverseJournalEntry(user.companyId, jvs[0].journal_id, db);
       }
 
-      // Revert stock of the original product
+      // Revert stock of the original product in the original warehouse
+      await db.execute(
+        `INSERT INTO product_warehouse_stock (company_id, product_id, warehouse_id, quantity_on_hand, average_cost, inventory_value)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (product_id, warehouse_id) DO UPDATE 
+         SET quantity_on_hand = product_warehouse_stock.quantity_on_hand + ?,
+             inventory_value = (product_warehouse_stock.quantity_on_hand + ?) * product_warehouse_stock.average_cost`,
+        [user.companyId, origProduct.id, existingTx.warehouse_id, origQtyInBase, origProduct.purchase_price, origQtyInBase * origProduct.purchase_price, origQtyInBase, origQtyInBase]
+      );
+
+      // Revert stock of the original product globally
       await db.execute(
         `UPDATE products SET current_stock = current_stock + ? WHERE id = ? AND company_id = ?`,
         [origQtyInBase, origProduct.id, user.companyId]
       );
 
-      // Apply new stock reduction atomically
-      const stockUpdate = await db.execute(
-        `UPDATE products
-         SET current_stock = current_stock - ?
-         WHERE id = ? AND company_id = ? AND current_stock >= ?`,
-        [newQtyInBase, newProduct.id, user.companyId, newQtyInBase]
-      );
-      if (stockUpdate.rowsAffected === 0) {
-        throw new Error('Insufficient stock for updated waste transaction.');
-      }
-
       // Update Waste Transaction
       await db.execute(
         `UPDATE waste_transactions 
-         SET product_id = ?, batch_no = ?, quantity = ?, unit = ?, reason = ?, transaction_date = ?, notes = ?
+         SET product_id = ?, warehouse_id = ?, batch_no = ?, quantity = ?, unit = ?, reason = ?, transaction_date = ?, notes = ?
          WHERE id = ? AND company_id = ?`,
          [
            Number(productId),
+           resolvedNewWarehouseId,
            batchNo || null,
            Number(quantity),
            unit || newProduct.base_unit,
@@ -422,46 +474,34 @@ export async function PUT(req: NextRequest) {
          ]
       );
 
-      // Update/Insert Inventory Movement
-      const movements = await db.query<any>(
-        `SELECT id FROM inventory_movements WHERE ref_no = ? AND company_id = ?`,
+      // Revert/delete the old movement
+      await db.execute(
+        `DELETE FROM inventory_movements WHERE ref_no = ? AND company_id = ?`,
         [`WST-${id}`, user.companyId]
       );
 
-      if (movements.length > 0) {
+      // Record new movement using InventoryEngine (it will check negative stock and handle warehouse stock adjustments)
+      const mvtId = await InventoryEngine.recordMovement({
+        companyId: user.companyId,
+        productId: newProduct.id,
+        warehouseId: resolvedNewWarehouseId,
+        movementType: 'Waste',
+        refNo: `WST-${id}`,
+        quantity: Number(quantity),
+        unitUsed: unit || newProduct.base_unit,
+        costPrice: newProduct.purchase_price,
+        salesPrice: 0,
+        notes: `${reason}: ${notes || ''}`,
+        operator: user.username
+      }, db);
+
+      // Update the movement with batch and expiry date if provided
+      if (batchNo || body.expiryDate) {
         await db.execute(
-          `UPDATE inventory_movements
-           SET product_id = ?, quantity = ?, cost_price = ?, movement_date = ?, notes = ?, batch_no = ?, expiry_date = ?
-           WHERE ref_no = ? AND company_id = ?`,
-          [
-            newProduct.id,
-            -newQtyInBase,
-            newProduct.purchase_price,
-            transactionDate,
-            `${reason}: ${notes || ''}`,
-            batchNo || null,
-            body.expiryDate || null,
-            `WST-${id}`,
-            user.companyId
-          ]
-        );
-      } else {
-        await db.execute(
-          `INSERT INTO inventory_movements (
-            company_id, product_id, movement_type, ref_no, movement_date, quantity, cost_price, sales_price, notes, created_by, batch_no, expiry_date
-          ) VALUES (?, ?, 'Inventory Loss', ?, ?, ?, ?, 0, ?, ?, ?, ?);`,
-          [
-            user.companyId,
-            newProduct.id,
-            `WST-${id}`,
-            transactionDate,
-            -newQtyInBase,
-            newProduct.purchase_price,
-            `${reason}: ${notes || ''}`,
-            user.username,
-            batchNo || null,
-            body.expiryDate || null
-          ]
+          `UPDATE inventory_movements 
+           SET batch_no = ?, expiry_date = ? 
+           WHERE id = ?`,
+          [batchNo || null, body.expiryDate || null, mvtId]
         );
       }
 
