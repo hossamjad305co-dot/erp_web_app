@@ -298,7 +298,15 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
                     {getPaymentTypeLabel(inv.payment_type)}
                   </td>
                   <td className="p-3 text-start">
-                    {getStatusBadge(inv.payment_status || 'Unpaid')}
+                    <div className="space-y-1">
+                      <div>{getStatusBadge(inv.payment_status || 'Unpaid')}</div>
+                      <div className="w-16 bg-[var(--border-base)] h-1 rounded-full overflow-hidden" title={`${inv.grand_total > 0 ? ((inv.paid_amount / inv.grand_total) * 100).toFixed(0) : 0}%`}>
+                        <div 
+                          className="bg-[var(--color-primary)] h-full rounded-full" 
+                          style={{ width: `${inv.grand_total > 0 ? Math.min(100, (inv.paid_amount / inv.grand_total) * 100) : 0}%` }}
+                        />
+                      </div>
+                    </div>
                   </td>
                   <td className="p-3 text-end font-bold text-[var(--text-bright)]">
                     {((inv.grand_total || 0) * (inv.exchange_rate || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪

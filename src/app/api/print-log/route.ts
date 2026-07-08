@@ -49,7 +49,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
     }
 
-    if (user.role !== 'Administrator') {
+    const { searchParams } = new URL(req.url);
+    const docNo = searchParams.get('docNo');
+
+    if (!docNo && user.role !== 'Administrator') {
       return NextResponse.json(
         { message: 'Access Denied: Admin permissions required. / غير مصرح لغير مسؤولي النظام' },
         { status: 403 }
@@ -57,13 +60,24 @@ export async function GET(req: NextRequest) {
     }
 
     const db = await getDb();
-    const rows = await db.query<any>(
-      `SELECT id, document_type, document_number, operator, action_type, created_at
-       FROM print_logs
-       WHERE company_id = ?
-       ORDER BY id DESC LIMIT 200`,
-      [user.companyId]
-    );
+    let rows;
+    if (docNo) {
+      rows = await db.query<any>(
+        `SELECT id, document_type, document_number, operator, action_type, created_at
+         FROM print_logs
+         WHERE company_id = ? AND document_number = ?
+         ORDER BY id DESC`,
+        [user.companyId, docNo]
+      );
+    } else {
+      rows = await db.query<any>(
+        `SELECT id, document_type, document_number, operator, action_type, created_at
+         FROM print_logs
+         WHERE company_id = ?
+         ORDER BY id DESC LIMIT 200`,
+        [user.companyId]
+      );
+    }
 
     return NextResponse.json({ printLogs: rows });
   } catch (err) {
