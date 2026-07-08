@@ -60,6 +60,8 @@ export interface ReportQueryParams {
   endDate?: string;
   branchId?: number;
   warehouseId?: number;
+  warehouse?: string;
+  branch?: string;
   customerId?: number;
   supplierId?: number;
   productId?: number;
@@ -79,7 +81,7 @@ export interface ReportQueryParams {
   advancedFilters?: AdvancedFilterCondition[];
   formulaDefinitions?: { key: string; formula: string }[];
 
-  displayMode?: 'summary' | 'normal' | 'detailed';
+  displayMode?: 'summary' | 'normal' | 'detailed' | 'detailed_simple' | 'detailed_full';
   fetchDetailsForKeys?: any[];
 }
 

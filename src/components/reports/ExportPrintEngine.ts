@@ -1161,7 +1161,8 @@ export class BIExportPrintEngine {
                   <td style="width: 35%; text-align: ${isAr ? 'left' : 'right'}; vertical-align: top; font-size: 9px; line-height: 1.4;">
                     <div style="font-weight: bold; color: #000; margin-bottom: 4px;">${isAr ? 'نظام المحاسبة ERP' : 'ERP Accounting System'}</div>
                     <div><strong>${isAr ? 'إصدار النظام' : 'System Version'}:</strong> v2.4.0</div>
-                    <div><strong>${isAr ? 'الترخيص' : 'System License'}:</strong> ${isAr ? 'مرخص للاستخدام الرسمي' : 'Licensed for Official Use'}</div>
+                    <div><strong>${isAr ? 'الشركة الأم' : 'Parent Company'}:</strong> ${isAr ? 'حلول الجاذبية المتكاملة' : 'Integrated Gravity Solutions'}</div>
+                    <div><strong>${isAr ? 'جوال الشركة الأم' : 'Parent Mobile'}:</strong> 0598885167</div>
                     <div style="margin-top: 8px; border-top: 1px dashed #000; padding-top: 4px; font-size: 8.5px;">
                       <div><strong>${isAr ? 'المستخدم:' : 'User:'}</strong> ${username || 'Guest'}</div>
                       <div><strong>${isAr ? 'الاتجاه:' : 'Orientation:'}</strong> ${finalOrientation === 'landscape' ? (isAr ? 'عرضي' : 'Landscape') : (isAr ? 'طولي' : 'Portrait')}</div>

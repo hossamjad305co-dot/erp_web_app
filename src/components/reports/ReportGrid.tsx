@@ -70,6 +70,16 @@ export default function ReportGrid({
 }: ReportGridProps) {
   const isAr = locale === 'ar';
   const [selectedRowIdx, setSelectedRowIdx] = React.useState<number>(-1);
+  const [expandedRows, setExpandedRows] = React.useState<Record<string, boolean>>({});
+
+  const toggleRow = (rowKey: string) => {
+    const isExpanded = !!expandedRows[rowKey];
+    setExpandedRows(prev => ({ ...prev, [rowKey]: !isExpanded }));
+    if (!isExpanded && onFetchRowDetails && !rowDetails[rowKey]) {
+      onFetchRowDetails(rowKey);
+    }
+  };
+
 
   const handleKeyDown = (e: React.KeyboardEvent, dataRows: any[], headers: Column[]) => {
     if (dataRows.length === 0) return;
@@ -239,11 +249,11 @@ export default function ReportGrid({
               <div className="flex-1 w-full text-[10px] font-mono">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={dashboardStats.topChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#21262d" />
-                    <XAxis dataKey="name" stroke="#8b949e" tickFormatter={(v) => v.substring(0, 8)} />
-                    <YAxis stroke="#8b949e" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-base)" />
+                    <XAxis dataKey="name" stroke="var(--text-muted)" tickFormatter={(v) => v.substring(0, 8)} />
+                    <YAxis stroke="var(--text-muted)" />
                     <Tooltip contentStyle={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-base)', color: 'var(--text-bright)' }} />
-                    <Bar dataKey="value" fill="#14b8a6" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="value" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -353,7 +363,7 @@ export default function ReportGrid({
             </div>
             <div className="bg-surface border border-base p-4 rounded-xl shadow-sm">
               <span className="text-[10px] text-muted font-bold uppercase tracking-wider block">{isAr ? 'صافي أرباح الفترة تشغيلي' : 'Net Period Income'}</span>
-              <span className="text-xl font-bold font-mono text-[#14b8a6] mt-1 block">{emptyValue}</span>
+              <span className="text-xl font-bold font-mono text-primary mt-1 block">{emptyValue}</span>
               <span className="text-[9px] text-muted block mt-1">{unavailableLabel}</span>
             </div>
             <div className="bg-surface border border-base p-4 rounded-xl shadow-sm">
@@ -407,7 +417,7 @@ export default function ReportGrid({
     return (
       <div className="p-6 space-y-6 bg-[var(--bg-base)]">
         {renderExecutiveDashboard()}
-        <div className="p-4 bg-[#14b8a6]/5 border border-[#14b8a6]/20 rounded-xl text-center text-xs text-bright">
+        <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl text-center text-xs text-bright">
           {isAr
             ? 'تم استخلاص ملخص البيانات من صفوف التقرير الحالية فقط.'
             : 'Executive dashboard stats are compiled from the current report rows only.'}
@@ -504,7 +514,7 @@ export default function ReportGrid({
     return (
       <div className="flex-1 overflow-x-auto min-h-[350px]">
         <table className="w-full border-collapse border border-base">
-          <thead className="bg-[#0d1117] border-b border-base text-[#8b949e] select-none text-xs">
+          <thead className="bg-[var(--bg-base)] border-b border-base text-[var(--text-muted)] select-none text-xs">
             <tr>
               {headers.map((col) => (
                 <th
@@ -522,9 +532,9 @@ export default function ReportGrid({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#21262d] text-xs">
+          <tbody className="divide-y divide-[var(--border-base)] text-xs">
             {dataRows.map((row, idx) => (
-              <tr key={idx} className="hover:bg-[#161b22]/50 transition-all">
+              <tr key={idx} className="hover:bg-[var(--bg-surface)]/50 transition-all">
                 {headers.map((col) => {
                   const val = row[col.key];
                   const isNum = col.type === 'number' || col.type === 'currency';
@@ -540,7 +550,7 @@ export default function ReportGrid({
                         <button
                           type="button"
                           onClick={() => onDrillDown(row, col.key === 'docNo' ? 'ref_no' : col.key)}
-                          className="text-primary hover:underline hover:text-[#0d9488] font-bold focus:outline-none cursor-pointer"
+                          className="text-primary hover:underline hover:text-[var(--color-primary-hover)] font-bold focus:outline-none cursor-pointer"
                         >
                           {renderCellContent(val, col.type)}
                         </button>
@@ -568,8 +578,9 @@ export default function ReportGrid({
     return (
       <div className="flex-1 overflow-x-auto min-h-[350px] p-6 bg-[var(--bg-base)]">
         <table className="w-full border-collapse border border-base">
-          <thead className="bg-[#0d1117] border-b border-base text-[#8b949e] select-none text-xs">
+          <thead className="bg-[var(--bg-base)] border-b border-base text-[var(--text-muted)] select-none text-xs">
             <tr>
+              <th className="py-2.5 px-2 text-center w-10"></th>
               <th className="py-2.5 px-4 text-start font-bold">{isAr ? 'التاريخ' : 'Date'}</th>
               <th className="py-2.5 px-4 text-start font-bold">{isAr ? 'رقم المستند' : 'Document No'}</th>
               <th className="py-2.5 px-4 text-start font-bold">{isAr ? 'النوع' : 'Type'}</th>
@@ -582,6 +593,7 @@ export default function ReportGrid({
           <tbody className="divide-y divide-base text-xs">
             {rows.map((row, idx) => {
               const parentKey = getParentRowKey(row);
+              const isExpanded = !!expandedRows[parentKey];
               const details = rowDetails[parentKey];
 
               // Resolve header row values
@@ -655,7 +667,25 @@ export default function ReportGrid({
               return (
                 <React.Fragment key={idx}>
                   {/* Main Header Row */}
-                  <tr className="bg-[#161b22]/40 hover:bg-[#161b22]/70 font-semibold transition-colors">
+                  <tr className="bg-[var(--bg-surface)]/40 hover:bg-[var(--bg-surface)]/70 font-semibold transition-colors">
+                    <td className="py-2.5 px-2 text-center">
+                      {parentKey ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleRow(parentKey)}
+                          className="p-1 hover:bg-[var(--bg-hover)] rounded text-primary hover:text-bright focus:outline-none transition-all flex items-center justify-center cursor-pointer"
+                          title={isExpanded ? (isAr ? 'إغلاق التفاصيل' : 'Collapse Details') : (isAr ? 'عرض التفاصيل' : 'Expand Details')}
+                        >
+                          {isLoading ? (
+                            <span className="inline-block w-3 h-3 border border-primary border-t-transparent animate-spin rounded-full"></span>
+                          ) : isExpanded ? (
+                            <span>▼</span>
+                          ) : (
+                            <span>▶</span>
+                          )}
+                        </button>
+                      ) : '-'}
+                    </td>
                     <td className="py-2 px-4">{BIFormatter.formatDate(date, locale)}</td>
                     <td className="py-2 px-4 font-mono text-primary">{docNo}</td>
                     <td className="py-2 px-4">{docTypeLabel}</td>
@@ -667,10 +697,10 @@ export default function ReportGrid({
 
                   {/* Loading indicator */}
                   {isLoading && (
-                    <tr className="bg-[#0d1117]/20">
-                      <td colSpan={7} className="py-2 px-8">
-                        <div className="text-[10px] text-[#8b949e] animate-pulse flex items-center gap-1.5 font-sans font-semibold">
-                          <span className="inline-block w-2 h-2 rounded-full bg-[#14b8a6] animate-ping"></span>
+                    <tr className="bg-[var(--bg-base)]/20">
+                      <td colSpan={8} className="py-2 px-8">
+                        <div className="text-[10px] text-[var(--text-muted)] animate-pulse flex items-center gap-1.5 font-sans font-semibold">
+                          <span className="inline-block w-2 h-2 rounded-full bg-primary animate-ping"></span>
                           {isAr ? '⏳ جاري تحميل تفاصيل المستند...' : '⏳ Loading document details...'}
                         </div>
                       </td>
@@ -678,10 +708,11 @@ export default function ReportGrid({
                   )}
 
                   {/* Nested Details Row */}
-                  {!isLoading && hasDetails && (
-                    <tr className="bg-[#0d1117]/40">
-                      <td colSpan={7} className="py-2 px-6">
-                        <div className="border border-base rounded-lg p-3 bg-[#0d1117]/60 space-y-3">
+                  {!isLoading && isExpanded && hasDetails && (
+                    <tr className="bg-[var(--bg-base)]/40">
+                      <td colSpan={8} className="py-2 px-6">
+                        <div className="border border-base rounded-lg p-3 bg-[var(--bg-base)]/60 space-y-3">
+
                           {/* 1. Items Table */}
                           {itemRows.length > 0 && (
                             <div className="space-y-1">
@@ -689,7 +720,7 @@ export default function ReportGrid({
                                 {isAr ? '🛒 الأصناف والمبيعات المباشرة:' : '🛒 Line Items:'}
                               </span>
                               <table className="w-full text-[11px] border-collapse">
-                                <thead className="bg-[#161b22] text-[#8b949e] border-b border-base font-semibold">
+                                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-base font-semibold">
                                   <tr>
                                     <th className="py-1 px-2 text-start">{isAr ? 'كود الصنف' : 'Code'}</th>
                                     <th className="py-1 px-2 text-start">{isAr ? 'اسم الصنف' : 'Item Name'}</th>
@@ -700,9 +731,9 @@ export default function ReportGrid({
                                     <th className="py-1 px-2 text-right">{isAr ? 'الإجمالي' : 'Total'}</th>
                                   </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#21262d]">
+                                <tbody className="divide-y divide-[var(--border-base)]">
                                   {itemRows.map((it: any, itIdx: number) => (
-                                    <tr key={itIdx} className="hover:bg-[#161b22]/30">
+                                    <tr key={itIdx} className="hover:bg-[var(--bg-surface)]/30">
                                       <td className="py-1 px-2 font-mono text-muted">{it.item_code}</td>
                                       <td className="py-1 px-2 text-bright">{it.item_name}</td>
                                       <td className="py-1 px-2 text-center font-mono">{it.quantity}</td>
@@ -724,7 +755,7 @@ export default function ReportGrid({
                                 {isAr ? '💵 سندات الدفع والتحصيل المالي المرتبطة:' : '💵 Payments & Vouchers:'}
                               </span>
                               <table className="w-full text-[11px] border-collapse">
-                                <thead className="bg-[#161b22] text-[#8b949e] border-b border-base font-semibold">
+                                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-base font-semibold">
                                   <tr>
                                     <th className="py-1 px-2 text-start">{isAr ? 'رقم السند' : 'Voucher No'}</th>
                                     <th className="py-1 px-2 text-start">{isAr ? 'التاريخ' : 'Date'}</th>
@@ -732,9 +763,9 @@ export default function ReportGrid({
                                     <th className="py-1 px-2 text-right">{isAr ? 'المبلغ' : 'Amount'}</th>
                                   </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[#21262d]">
+                                <tbody className="divide-y divide-[var(--border-base)]">
                                   {paymentRows.map((pay: any, pIdx: number) => (
-                                    <tr key={pIdx} className="hover:bg-[#161b22]/30">
+                                    <tr key={pIdx} className="hover:bg-[var(--bg-surface)]/30">
                                       <td className="py-1 px-2 font-mono text-bright">{pay.ref_no || pay.invoice_no}</td>
                                       <td className="py-1 px-2 font-mono text-muted">{BIFormatter.formatDate(pay.transaction_date, locale)}</td>
                                       <td className="py-1 px-2 text-muted">{pay.notes || '-'}</td>
@@ -752,7 +783,7 @@ export default function ReportGrid({
                               <span className="text-[10px] font-bold text-muted uppercase tracking-wider block">
                                 {isAr ? '⚖️ خلاصة الأثر المحاسبي وقيد اليومية المزدوج:' : '⚖️ Double Entry Journal Summary:'}
                               </span>
-                              <div className="flex flex-wrap items-center gap-6 p-2 bg-[#161b22]/40 border border-base rounded-md text-[11px]">
+                              <div className="flex flex-wrap items-center gap-6 p-2 bg-[var(--bg-surface)]/40 border border-base rounded-md text-[11px]">
                                 <div>
                                   <span className="text-muted mr-1.5">{isAr ? 'رقم القيد:' : 'Journal No:'}</span>
                                   <strong className="font-mono text-primary">{jNo}</strong>
@@ -820,9 +851,9 @@ export default function ReportGrid({
       // Skeleton loader card while fetching details in background
       return (
         <div key={idx} className="p-6 bg-surface border border-base rounded-xl animate-pulse space-y-4">
-          <div className="h-6 bg-[#21262d] rounded w-1/4"></div>
-          <div className="h-4 bg-[#21262d] rounded w-1/2"></div>
-          <div className="h-32 bg-[#21262d] rounded"></div>
+          <div className="h-6 bg-[var(--bg-hover)] rounded w-1/4"></div>
+          <div className="h-4 bg-[var(--bg-hover)] rounded w-1/2"></div>
+          <div className="h-32 bg-[var(--bg-hover)] rounded"></div>
         </div>
       );
     }
@@ -946,10 +977,10 @@ export default function ReportGrid({
     return (
       <div
         key={idx}
-        className={`bg-surface border border-base rounded-xl shadow-lg p-6 space-y-6 text-start relative overflow-hidden transition-all hover:border-[#14b8a6]/40 ${themeColor} page-break-inside-avoid`}
+        className={`bg-surface border border-base rounded-xl shadow-lg p-6 space-y-6 text-start relative overflow-hidden transition-all hover:border-primary/40 ${themeColor} page-break-inside-avoid`}
       >
         {/* Validation Checks Banner */}
-        <div className="flex flex-wrap gap-2 items-center bg-[#0d1117]/80 p-3 rounded-lg border border-base">
+        <div className="flex flex-wrap gap-2 items-center bg-[var(--bg-base)]/80 p-3 rounded-lg border border-base">
           <div className="text-[10px] font-bold text-muted uppercase tracking-wider mr-2">
             {isAr ? 'مؤشرات التدقيق الداخلي:' : 'Internal Audit Validation:'}
           </div>
@@ -983,13 +1014,13 @@ export default function ReportGrid({
         {/* 1. Document Header */}
         <div className="flex flex-wrap justify-between items-center border-b border-base pb-4 gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-[#14b8a6]/10 text-primary rounded-lg">
+            <div className="p-2 bg-primary/10 text-primary rounded-lg">
               <FileText size={20} />
             </div>
             <div>
               <h3 className="font-black text-base text-bright flex items-center gap-2">
                 <span>{docTitle}</span>
-                <span className="text-[#14b8a6] font-mono">{parentKey}</span>
+                <span className="text-primary font-mono">{parentKey}</span>
               </h3>
               <div className="text-xs text-muted mt-0.5 flex items-center gap-2">
                 <Calendar size={12} />
@@ -1019,7 +1050,7 @@ export default function ReportGrid({
             <div className="text-[10px] font-bold text-muted uppercase tracking-wider">
               {isAr ? 'دورة حياة وتتبع المستند (قابلة للنقر):' : 'Clickable Document Life-cycle Trace:'}
             </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] bg-[#0d1117] p-3 rounded-lg border border-base">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] bg-[var(--bg-base)] p-3 rounded-lg border border-base">
               {chain.map((node: any, cIdx: number) => {
                 const isCurrent = node.refNo === parentKey;
                 return (
@@ -1031,9 +1062,9 @@ export default function ReportGrid({
                       onClick={() => onDrillDown && onDrillDown(row, 'invoice_no')}
                       className={`px-2 py-0.5 rounded border flex items-center gap-1 text-[10px] transition-all ${
                         isCurrent
-                          ? 'bg-[#14b8a6] border-[#14b8a6] text-white font-black scale-105'
+                          ? 'bg-primary border-primary text-white font-black scale-105'
                           : node.exists
-                            ? 'bg-[#14b8a6]/10 border-[#14b8a6]/20 text-primary font-bold hover:bg-[#14b8a6]/20 cursor-pointer'
+                            ? 'bg-primary/10 border-primary/20 text-primary font-bold hover:bg-primary/20 cursor-pointer'
                             : 'opacity-40 text-muted line-through border-transparent pointer-events-none'
                       }`}
                     >
@@ -1048,7 +1079,7 @@ export default function ReportGrid({
         )}
 
         {/* Detailed General Metadata */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-[#0d1117]/30 border border-base rounded-xl text-xs">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-[var(--bg-base)]/30 border border-base rounded-xl text-xs">
           <div>
             <span className="text-muted block text-[10px] uppercase font-bold">{isAr ? 'العميل / المورد' : 'Partner'}</span>
             <span className="text-bright font-semibold mt-0.5 block">{row.customer_name || row.supplier_name || headerData.customer_name || headerData.supplier_name || '-'}</span>
@@ -1074,9 +1105,9 @@ export default function ReportGrid({
               <Package size={12} />
               <span>{isAr ? 'الأصناف والمبيعات المباشرة:' : 'Line Items details:'}</span>
             </div>
-            <div className="border border-base rounded-lg overflow-hidden bg-[#0d1117]">
+            <div className="border border-base rounded-lg overflow-hidden bg-[var(--bg-base)]">
               <table className="w-full text-xs text-start border-collapse">
-                <thead className="bg-surface text-[#8b949e] border-b border-base font-semibold">
+                <thead className="bg-surface text-[var(--text-muted)] border-b border-base font-semibold">
                   <tr>
                     <th className="py-2 px-3">{isAr ? 'كود الصنف' : 'Code'}</th>
                     <th className="py-2 px-3">{isAr ? 'اسم الصنف' : 'Name'}</th>
@@ -1123,7 +1154,7 @@ export default function ReportGrid({
                 <div className="border-t border-base my-1"></div>
                 <div className="flex justify-between font-bold text-sm">
                   <span className="text-bright">{isAr ? 'صافي القيمة الإجمالية:' : 'Net Total:'}</span>
-                  <span className="font-mono text-[#14b8a6] border-b-4 border-double border-[#14b8a6]/40 pb-0.5">
+                  <span className="font-mono text-primary border-b-4 border-double border-primary/40 pb-0.5">
                     {BIFormatter.formatCurrency(headerData.grand_total || row.grand_total || 0, locale)}
                   </span>
                 </div>
@@ -1147,7 +1178,7 @@ export default function ReportGrid({
               <Coins size={12} />
               <span>{isAr ? 'سندات الدفع والتحصيل المالي المرتبطة:' : 'Linked Payments & Vouchers:'}</span>
             </div>
-            <div className="border border-base rounded-lg overflow-hidden bg-[#0d1117] p-3 space-y-2">
+            <div className="border border-base rounded-lg overflow-hidden bg-[var(--bg-base)] p-3 space-y-2">
               {paymentRows.map((pay: any, pIdx: number) => (
                 <div key={pIdx} className="flex justify-between text-xs hover:bg-hover/20 p-1.5 rounded">
                   <div className="flex items-center gap-2">
@@ -1171,9 +1202,9 @@ export default function ReportGrid({
               <ArrowRightLeft size={12} />
               <span>{isAr ? 'أثر حركة قيد اليومية المزدوج:' : 'Double Entry Journal Entry Impact:'}</span>
             </div>
-            <div className="border border-base rounded-lg overflow-hidden bg-[#0d1117]">
+            <div className="border border-base rounded-lg overflow-hidden bg-[var(--bg-base)]">
               <table className="w-full text-xs text-start border-collapse">
-                <thead className="bg-surface text-[#8b949e] border-b border-base font-semibold">
+                <thead className="bg-surface text-[var(--text-muted)] border-b border-base font-semibold">
                   <tr>
                     <th className="py-2 px-3">{isAr ? 'رمز الحساب' : 'Account Code'}</th>
                     <th className="py-2 px-3">{isAr ? 'اسم الحساب' : 'Account Name'}</th>
@@ -1205,9 +1236,9 @@ export default function ReportGrid({
               <Warehouse size={12} />
               <span>{isAr ? 'أثر حركة وتكلفة المخازن:' : 'Inventory Valuation & COGS Impact:'}</span>
             </div>
-            <div className="border border-base rounded-lg overflow-hidden bg-[#0d1117]">
+            <div className="border border-base rounded-lg overflow-hidden bg-[var(--bg-base)]">
               <table className="w-full text-xs text-start border-collapse">
-                <thead className="bg-surface text-[#8b949e] border-b border-base font-semibold">
+                <thead className="bg-surface text-[var(--text-muted)] border-b border-base font-semibold">
                   <tr>
                     <th className="py-2 px-3">{isAr ? 'رمز الصنف' : 'Item Code'}</th>
                     <th className="py-2 px-3">{isAr ? 'نوع الحركة' : 'Type'}</th>
@@ -1250,9 +1281,9 @@ export default function ReportGrid({
               <div className="text-[10px] font-bold text-muted uppercase tracking-wider flex items-center gap-1.5 border-b border-base pb-1.5">
                 <span>{isAr ? section.titleAr : section.titleEn}</span>
               </div>
-              <div className="border border-base rounded-lg overflow-hidden bg-[#0d1117]">
+              <div className="border border-base rounded-lg overflow-hidden bg-[var(--bg-base)]">
                 <table className="w-full text-xs text-start border-collapse">
-                  <thead className="bg-surface text-[#8b949e] border-b border-base font-semibold">
+                  <thead className="bg-surface text-[var(--text-muted)] border-b border-base font-semibold">
                     <tr>
                       {section.headers.map((dh: any, hIdx: number) => (
                         <th key={hIdx} className="py-2 px-3 text-start">{isAr ? dh.labelAr : dh.labelEn}</th>
@@ -1284,11 +1315,11 @@ export default function ReportGrid({
               <span>{isAr ? 'تحليلات الأثر المالي والربحية وهامش المساهمة:' : 'Transaction Financial Impact & Profit Margin:'}</span>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="p-3 bg-[#0d1117] border border-base rounded-lg flex flex-col justify-between">
-                <span className="text-[#8b949e] text-[10px]">
+              <div className="p-3 bg-[var(--bg-base)] border border-base rounded-lg flex flex-col justify-between">
+                <span className="text-[var(--text-muted)] text-[10px]">
                   {isAr ? 'رصيد الحساب الجاري المتبقي' : 'Sub-ledger Account Balance'}
                 </span>
-                <div className="mt-1 font-mono font-bold text-[#14b8a6] text-sm">
+                <div className="mt-1 font-mono font-bold text-primary text-sm">
                   {BIFormatter.formatCurrency(impact.balanceAfter, locale)}
                   <span className="text-[9px] font-normal text-muted block mt-0.5">
                     {isAr ? `من أصل ${BIFormatter.formatCurrency(impact.balanceBefore, locale)}` : `from ${BIFormatter.formatCurrency(impact.balanceBefore, locale)}`}
@@ -1296,8 +1327,8 @@ export default function ReportGrid({
                 </div>
               </div>
 
-              <div className="p-3 bg-[#0d1117] border border-base rounded-lg flex flex-col justify-between">
-                <span className="text-[#8b949e] text-[10px]">
+              <div className="p-3 bg-[var(--bg-base)] border border-base rounded-lg flex flex-col justify-between">
+                <span className="text-[var(--text-muted)] text-[10px]">
                   {isAr ? 'الإيراد المعترف به' : 'Revenue Recognized'}
                 </span>
                 <div className="mt-1 font-mono font-bold text-emerald-400 text-sm">
@@ -1305,8 +1336,8 @@ export default function ReportGrid({
                 </div>
               </div>
 
-              <div className="p-3 bg-[#0d1117] border border-base rounded-lg flex flex-col justify-between">
-                <span className="text-[#8b949e] text-[10px]">
+              <div className="p-3 bg-[var(--bg-base)] border border-base rounded-lg flex flex-col justify-between">
+                <span className="text-[var(--text-muted)] text-[10px]">
                   {isAr ? 'تكلفة المبيعات المباشرة' : 'Cost of Goods Sold (COGS)'}
                 </span>
                 <div className="mt-1 font-mono font-bold text-orange-400 text-sm">
@@ -1314,8 +1345,8 @@ export default function ReportGrid({
                 </div>
               </div>
 
-              <div className="p-3 bg-[#0d1117] border border-base rounded-lg flex flex-col justify-between">
-                <span className="text-[#8b949e] text-[10px]">
+              <div className="p-3 bg-[var(--bg-base)] border border-base rounded-lg flex flex-col justify-between">
+                <span className="text-[var(--text-muted)] text-[10px]">
                   {isAr ? 'صافي هامش الربح' : 'Gross Profit Margin'}
                 </span>
                 <div className="mt-1 font-mono font-bold text-emerald-400 text-sm">
@@ -1351,7 +1382,7 @@ export default function ReportGrid({
             </div>
 
             {/* Signature Stamps */}
-            <div className="flex gap-4 border border-base bg-[#0d1117] p-2.5 rounded-lg w-full md:w-auto">
+            <div className="flex gap-4 border border-base bg-[var(--bg-base)] p-2.5 rounded-lg w-full md:w-auto">
               <div className="flex flex-col justify-between w-28 h-10 text-[9px] text-muted border-r border-base/30 pr-2">
                 <span>{isAr ? 'توقيع المحاسب:' : 'Accountant Signature:'}</span>
                 <div className="border-t border-dashed border-base/50 w-full mt-3"></div>
@@ -1376,7 +1407,7 @@ export default function ReportGrid({
               {balMovement > 0 ? '+' : ''}{BIFormatter.formatCurrency(balMovement, locale)}
             </span>
           </div>
-          <div className="p-1 px-3 bg-[#14b8a6]/10 text-primary font-black font-mono border border-[#14b8a6]/20 rounded-md">
+          <div className="p-1 px-3 bg-primary/10 text-primary font-black font-mono border border-primary/20 rounded-md">
             <span>{isAr ? 'الرصيد الجاري:' : 'Running Balance:'}</span>
             <span className="ml-1">{BIFormatter.formatCurrency(balAfter, locale)}</span>
           </div>
@@ -1388,7 +1419,7 @@ export default function ReportGrid({
   const renderLoading = () => (
     <div className="flex items-center justify-center h-64 w-full">
       <div className="animate-pulse flex flex-col items-center gap-3">
-        <div className="h-8 w-8 rounded-full bg-[#21262d] border border-primary border-t-transparent animate-spin"></div>
+        <div className="h-8 w-8 rounded-full bg-[var(--bg-hover)] border border-primary border-t-transparent animate-spin"></div>
         <span className="text-muted text-sm">{isAr ? 'جاري التحميل...' : 'Loading Data...'}</span>
       </div>
     </div>
@@ -1413,7 +1444,7 @@ export default function ReportGrid({
 
       {/* Pagination Controls */}
       {displayMode !== 'summary' && rows.length > 0 && (
-        <div className="p-4 bg-[#0d1117]/80 border-t border-base flex items-center justify-between text-xs select-none">
+        <div className="p-4 bg-[var(--bg-base)]/80 border-t border-base flex items-center justify-between text-xs select-none">
           <div className="text-muted">
             {isAr
               ? `عرض ${(page - 1) * pageSize + 1} - ${Math.min(page * pageSize, totalRows)} من أصل ${totalRows}`

@@ -91,6 +91,8 @@ export class BIReportEngine {
       productId: params.productId,
       employeeId: params.employeeId,
       currency: params.currency,
+      warehouse: params.warehouse,
+      branch: params.branch,
       costCenter: params.costCenter,
       project: params.project,
       displayMode: params.displayMode
@@ -119,6 +121,50 @@ export class BIReportEngine {
       }
       if (conditions.length > 0) {
         advancedWhere = ` AND (${conditions.join(' AND ')})`;
+      }
+    }
+
+    // Dynamically apply dynamic toolbar filters if columns exist in the report structure
+    if (params.currency && resolvedPlugin.columns.some(c => c.key === 'currency')) {
+      advancedWhere += ' AND currency = ?';
+      advancedParams.push(params.currency);
+    }
+    if (params.warehouse) {
+      if (resolvedPlugin.columns.some(c => c.key === 'warehouse_name')) {
+        advancedWhere += ' AND warehouse_name = ?';
+        advancedParams.push(params.warehouse === '1' ? 'Main Warehouse' : params.warehouse === '2' ? 'North Warehouse' : 'South Warehouse');
+      } else if (resolvedPlugin.columns.some(c => c.key === 'warehouse_id')) {
+        advancedWhere += ' AND warehouse_id = ?';
+        advancedParams.push(Number(params.warehouse));
+      }
+    }
+    if (params.branch) {
+      if (resolvedPlugin.columns.some(c => c.key === 'branch_name')) {
+        advancedWhere += ' AND branch_name = ?';
+        advancedParams.push(params.branch === '1' ? 'Main Branch' : params.branch === '2' ? 'Gaza Branch' : 'Ramallah Branch');
+      } else if (resolvedPlugin.columns.some(c => c.key === 'branch_id')) {
+        advancedWhere += ' AND branch_id = ?';
+        advancedParams.push(Number(params.branch));
+      }
+    }
+    if (params.costCenter) {
+      if (resolvedPlugin.columns.some(c => c.key === 'cost_center' || c.key === 'cost_center_name')) {
+        const colKey = resolvedPlugin.columns.some(c => c.key === 'cost_center') ? 'cost_center' : 'cost_center_name';
+        advancedWhere += ` AND ${colKey} = ?`;
+        advancedParams.push(params.costCenter === '1' ? 'Sales Dept' : params.costCenter === '2' ? 'HR Dept' : 'IT Dept');
+      } else if (resolvedPlugin.columns.some(c => c.key === 'cost_center_id')) {
+        advancedWhere += ' AND cost_center_id = ?';
+        advancedParams.push(Number(params.costCenter));
+      }
+    }
+    if (params.project) {
+      if (resolvedPlugin.columns.some(c => c.key === 'project' || c.key === 'project_name')) {
+        const colKey = resolvedPlugin.columns.some(c => c.key === 'project') ? 'project' : 'project_name';
+        advancedWhere += ` AND ${colKey} = ?`;
+        advancedParams.push(params.project === '1' ? 'ERP Expansion' : 'Web Portal');
+      } else if (resolvedPlugin.columns.some(c => c.key === 'project_id')) {
+        advancedWhere += ' AND project_id = ?';
+        advancedParams.push(Number(params.project));
       }
     }
 
