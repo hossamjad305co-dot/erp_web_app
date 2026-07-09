@@ -449,7 +449,7 @@ export default function EmployeesManager() {
                             : emp.salary_type}
                         </td>
                         <td className="p-3 text-end font-mono text-[#f0f6fc] font-semibold">
-                          {emp.basic_salary.toFixed(2)} ₪
+                          {Number(emp.basic_salary || 0).toFixed(2)} ₪
                         </td>
                         <td className="p-3 text-center">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -530,13 +530,13 @@ export default function EmployeesManager() {
                           </td>
                           <td className="p-3 font-mono text-[#8b949e]">{adv.advance_date}</td>
                           <td className="p-3 text-end font-mono text-[#f0f6fc] font-semibold">
-                            {adv.amount.toFixed(2)} ₪
+                            {Number(adv.amount || 0).toFixed(2)} ₪
                           </td>
                           <td className="p-3 text-end font-mono text-emerald-400">
-                            {adv.settled_amount.toFixed(2)} ₪
+                            {Number(adv.settled_amount || 0).toFixed(2)} ₪
                           </td>
                           <td className="p-3 text-end font-mono text-amber-400 font-semibold">
-                            {balance.toFixed(2)} ₪
+                            {Number(balance || 0).toFixed(2)} ₪
                           </td>
                           <td className="p-3 text-center">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -583,19 +583,19 @@ export default function EmployeesManager() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#8b949e]">{locale === 'ar' ? 'الراتب الأساسي:' : 'Basic Salary:'}</span>
-                  <span className="font-bold text-teal-400">{profileEmp.basic_salary.toFixed(2)} ₪</span>
+                  <span className="font-bold text-teal-400">{Number(profileEmp.basic_salary || 0).toFixed(2)} ₪</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#8b949e]">{locale === 'ar' ? 'البدلات / الحوافز:' : 'Allowances:'}</span>
-                  <span className="font-semibold text-emerald-400">+{profileEmp.allowances.toFixed(2)} ₪</span>
+                  <span className="font-semibold text-emerald-400">+{Number(profileEmp.allowances || 0).toFixed(2)} ₪</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[#8b949e]">{locale === 'ar' ? 'الاستقطاعات:' : 'Deductions:'}</span>
-                  <span className="font-semibold text-red-400">-{profileEmp.deductions.toFixed(2)} ₪</span>
+                  <span className="font-semibold text-red-400">-{Number(profileEmp.deductions || 0).toFixed(2)} ₪</span>
                 </div>
                 <div className="flex justify-between border-t border-[#30363d] pt-2 font-bold text-sm">
                   <span className="text-[#f0f6fc]">{locale === 'ar' ? 'صافي الراتب المتوقع:' : 'Net Expected:'}</span>
-                  <span className="text-teal-400">{(profileEmp.basic_salary + profileEmp.allowances - profileEmp.deductions).toFixed(2)} ₪</span>
+                  <span className="text-teal-400">{(Number(profileEmp.basic_salary || 0) + Number(profileEmp.allowances || 0) - Number(profileEmp.deductions || 0)).toFixed(2)} ₪</span>
                 </div>
               </div>
             </div>
@@ -636,7 +636,7 @@ export default function EmployeesManager() {
                   </h4>
                   <div className="text-xs text-amber-400 font-bold">
                     {locale === 'ar' ? 'رصيد السلف المستحق: ' : 'Due Advances: '}
-                    {profileAdvanceBalance.toFixed(2)} ₪
+                    {Number(profileAdvanceBalance || 0).toFixed(2)} ₪
                   </div>
                 </div>
 
@@ -661,8 +661,8 @@ export default function EmployeesManager() {
                         profileAdvances.map(adv => (
                           <tr key={adv.id} className="hover:bg-[#161b22]/30">
                             <td className="p-2 font-mono text-[#8b949e]">{adv.advance_date}</td>
-                            <td className="p-2 text-end font-mono text-[#f0f6fc]">{adv.amount.toFixed(2)} ₪</td>
-                            <td className="p-2 text-end font-mono text-emerald-400">{adv.settled_amount.toFixed(2)} ₪</td>
+                            <td className="p-2 text-end font-mono text-[#f0f6fc]">{Number(adv.amount || 0).toFixed(2)} ₪</td>
+                            <td className="p-2 text-end font-mono text-emerald-400">{Number(adv.settled_amount || 0).toFixed(2)} ₪</td>
                             <td className="p-2 text-center">
                               <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
                                 adv.status === 'Settled' ? 'bg-emerald-500/10 text-emerald-400' :
@@ -960,7 +960,7 @@ export default function EmployeesManager() {
                 >
                   {cashAccounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
-                      {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en} (₪ {acc.current_balance.toFixed(2)})
+                      {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en} (₪ {Number(acc.current_balance || 0).toFixed(2)})
                     </option>
                   ))}
                 </select>

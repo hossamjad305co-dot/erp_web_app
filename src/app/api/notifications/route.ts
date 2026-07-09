@@ -137,7 +137,7 @@ async function syncNotifications(db: any, companyId: number) {
 
     const todayMs = new Date().getTime();
     for (const inv of salesInvoices) {
-      const invDate = new Date(inv.invoice_date.split(' ')[0]);
+      const invDate = (inv.invoice_date instanceof Date) ? inv.invoice_date : new Date(String(inv.invoice_date).split(' ')[0]);
       const daysDiff = Math.floor((todayMs - invDate.getTime()) / (24 * 60 * 60 * 1000));
       const isOverdue = daysDiff > custOverdueDays;
       const isUnpaid = inv.paid_amount === 0;
@@ -195,7 +195,7 @@ async function syncNotifications(db: any, companyId: number) {
 
     const todayMs = new Date().getTime();
     for (const inv of purchaseInvoices) {
-      const invDate = new Date(inv.invoice_date.split(' ')[0]);
+      const invDate = (inv.invoice_date instanceof Date) ? inv.invoice_date : new Date(String(inv.invoice_date).split(' ')[0]);
       const daysDiff = Math.floor((todayMs - invDate.getTime()) / (24 * 60 * 60 * 1000));
       const isOverdue = daysDiff > suppOverdueDays;
       const isUnpaid = inv.paid_amount === 0;

@@ -434,7 +434,8 @@ export class ReportEngine {
   private static async getGeneralLedgerReport(companyId: number, start: string, end: string, accountCode?: string): Promise<ReportOutput> {
     let sql = `
       SELECT l.id, e.entry_date, l.journal_id, e.ref_type, e.ref_no, l.account_code, 
-             a.name_ar as account_name, l.debit, l.credit, l.notes, e.authorized_operator, e.created_at
+             a.name_ar as account_name, l.debit, l.credit, l.notes, e.authorized_operator, e.created_at,
+             l.currency_code, l.exchange_rate, l.original_debit, l.original_credit
       FROM journal_entry_lines l
       INNER JOIN journal_entries e ON l.journal_id = e.journal_id
       INNER JOIN accounts a ON l.account_code = a.account_code
@@ -517,6 +518,10 @@ export class ReportEngine {
       { key: 'account_name', labelAr: 'اسم الحساب', labelEn: 'Account Name' },
       { key: 'debit', labelAr: 'مدين (ILS)', labelEn: 'Debit (ILS)', type: 'number' },
       { key: 'credit', labelAr: 'دائن (ILS)', labelEn: 'Credit (ILS)', type: 'number' },
+      { key: 'currency_code', labelAr: 'العملة الأصلية', labelEn: 'Orig Currency' },
+      { key: 'exchange_rate', labelAr: 'سعر الصرف', labelEn: 'Ex Rate', type: 'number' },
+      { key: 'original_debit', labelAr: 'مدين بالعملة', labelEn: 'Orig Debit', type: 'number' },
+      { key: 'original_credit', labelAr: 'دائن بالعملة', labelEn: 'Orig Credit', type: 'number' },
       ...(accountCode ? [{ key: 'running_balance', labelAr: 'الرصيد الجاري', labelEn: 'Running Balance', type: 'number' } as ReportHeader] : []),
       { key: 'notes', labelAr: 'البيان التفصيلي', labelEn: 'Description' },
       { key: 'authorized_operator', labelAr: 'المحاسب', labelEn: 'Operator' },

@@ -89,14 +89,22 @@ export async function POST(req: NextRequest) {
           accountCode: accountCode,
           debit: amountILS,
           credit: 0,
-          notes: `Receipt Voucher / سند قبض رقم ${refNo} من العميل ${customerName}`
+          notes: `Receipt Voucher / سند قبض رقم ${refNo} من العميل ${customerName}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: amount,
+          originalCredit: 0
         },
         // Credit: Customer Receivables Control (1200)
         {
           accountCode: '1200',
           debit: 0,
           credit: amountILS,
-          notes: `Customer Receivables Settlement / تسوية ذمم للعميل ${customerName}`
+          notes: `Customer Receivables Settlement / تسوية ذمم للعميل ${customerName}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: 0,
+          originalCredit: amount
         }
       ];
 

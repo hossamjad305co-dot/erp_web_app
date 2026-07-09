@@ -217,7 +217,11 @@ export async function POST(req: NextRequest) {
         accountCode: '1300',
         debit: inventoryAmountILS,
         credit: 0,
-        notes: `Purchase Inventory Asset (excl. VAT) / توريد مخازن فاتورة مشتريات رقم ${invoiceNo}`
+        notes: `Purchase Inventory Asset (excl. VAT) / توريد مخازن فاتورة مشتريات رقم ${invoiceNo}`,
+        currencyCode: currency,
+        exchangeRate: rate,
+        originalDebit: Number(subtotal) - Number(discount || 0),
+        originalCredit: 0
       });
 
       if (taxAmountILS > 0) {
@@ -226,7 +230,11 @@ export async function POST(req: NextRequest) {
           accountCode: '2200',
           debit: taxAmountILS,
           credit: 0,
-          notes: `Input VAT paid on purchases / أمانات ضريبة المشتريات فاتورة رقم ${invoiceNo}`
+          notes: `Input VAT paid on purchases / أمانات ضريبة المشتريات فاتورة رقم ${invoiceNo}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: Number(tax || 0),
+          originalCredit: 0
         });
       }
 
@@ -235,7 +243,11 @@ export async function POST(req: NextRequest) {
         accountCode: '2100',
         debit: 0,
         credit: grandTotalILS,
-        notes: `Credit supplier account for Purchase Invoice / ذمم الموردين بموجب فاتورة رقم ${invoiceNo}`
+        notes: `Credit supplier account for Purchase Invoice / ذمم الموردين بموجب فاتورة رقم ${invoiceNo}`,
+        currencyCode: currency,
+        exchangeRate: rate,
+        originalDebit: 0,
+        originalCredit: totalAmt
       });
 
       // Post Purchase Invoice JV
@@ -293,14 +305,22 @@ export async function POST(req: NextRequest) {
             accountCode: '2100',
             debit: paidAmountILS,
             credit: 0,
-            notes: `Supplier Payables Settlement / تسوية ذمم للمورد ${supplierName} بموجب فاتورة رقم ${invoiceNo}`
+            notes: `Supplier Payables Settlement / تسوية ذمم للمورد ${supplierName} بموجب فاتورة رقم ${invoiceNo}`,
+            currencyCode: currency,
+            exchangeRate: rate,
+            originalDebit: paidAmt,
+            originalCredit: 0
           },
           // Credit: selected Cash/Bank payment account
           {
             accountCode: pAccount,
             debit: 0,
             credit: paidAmountILS,
-            notes: `Auto Payment Voucher / سند صرف تلقائي رقم ${voucherNo} - المورد: ${supplierName}`
+            notes: `Auto Payment Voucher / سند صرف تلقائي رقم ${voucherNo} - المورد: ${supplierName}`,
+            currencyCode: currency,
+            exchangeRate: rate,
+            originalDebit: 0,
+            originalCredit: paidAmt
           }
         ];
 

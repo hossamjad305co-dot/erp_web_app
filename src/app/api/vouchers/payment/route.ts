@@ -89,14 +89,22 @@ export async function POST(req: NextRequest) {
           accountCode: '2100',
           debit: amountILS,
           credit: 0,
-          notes: `Supplier Payables Settlement / تسوية ذمم للمورد ${supplierName}`
+          notes: `Supplier Payables Settlement / تسوية ذمم للمورد ${supplierName}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: amount,
+          originalCredit: 0
         },
         // Credit: Cash/Bank Account (accountCode e.g. 1001/1002)
         {
           accountCode: accountCode,
           debit: 0,
           credit: amountILS,
-          notes: `Payment Voucher / سند صرف رقم ${refNo} للمورد ${supplierName}`
+          notes: `Payment Voucher / سند صرف رقم ${refNo} للمورد ${supplierName}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: 0,
+          originalCredit: amount
         }
       ];
 
