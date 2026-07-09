@@ -1,6 +1,7 @@
 const puppeteer = require('puppeteer-core');
 
 const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const baseUrl = process.argv[2] || 'http://localhost:3000';
 
 const tabs = [
   'dashboard',
@@ -28,7 +29,7 @@ const tabs = [
 ];
 
 async function run() {
-  console.log('Starting Puppeteer smoke test...');
+  console.log(`Starting Puppeteer smoke test targeting: ${baseUrl}`);
   const browser = await puppeteer.launch({
     executablePath: chromePath,
     headless: true,
@@ -41,8 +42,20 @@ async function run() {
   const errors = [];
   page.on('console', msg => {
     if (msg.type() === 'error') {
-      console.log(`[Browser Console Error] Tab=${currentTab}: ${msg.text()}`);
-      errors.push({ tab: currentTab, type: 'console', message: msg.text() });
+      const txt = msg.text();
+      console.log(`[Browser Console Error] Tab=${currentTab}: ${txt}`);
+      // Skip ignorable static assets and 404s
+      if (
+        txt.includes('favicon.ico') || 
+        txt.includes('.png') || 
+        txt.includes('.jpg') || 
+        txt.includes('.svg') || 
+        txt.includes('.webp') || 
+        txt.includes('status of 404')
+      ) {
+        return;
+      }
+      errors.push({ tab: currentTab, type: 'console', message: txt });
     }
   });
 
@@ -51,12 +64,24 @@ async function run() {
     errors.push({ tab: currentTab, type: 'pageerror', message: err.toString() });
   });
 
+  page.on('response', response => {
+    const status = response.status();
+    const url = response.url();
+    if (status >= 400) {
+      console.log(`[HTTP Error] Tab=${currentTab} URL=${url} Status=${status}`);
+      // Only fail the test if it's an API route or the main page load
+      if (url.includes('/api/') || url === page.url()) {
+        errors.push({ tab: currentTab, type: 'http', message: `HTTP ${status} on ${url}` });
+      }
+    }
+  });
+
   let currentTab = 'login';
   
   try {
     // 1. Visit Login
     console.log('Navigating to login page...');
-    await page.goto('http://localhost:3000/login', { waitUntil: 'networkidle2' });
+    await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle2' });
     
     // Login
     console.log('Logging in...');
@@ -82,7 +107,7 @@ async function run() {
       currentTab = tab;
       console.log(`\nTesting tab: ${tab}...`);
       
-      const tabUrl = `http://localhost:3000/?tab=${tab}`;
+      const tabUrl = `${baseUrl}/?tab=${tab}`;
       await page.goto(tabUrl, { waitUntil: 'networkidle2' });
       
       // Let it settle for a bit
