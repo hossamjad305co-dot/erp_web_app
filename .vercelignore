@@ -3,3 +3,7 @@ node_modules
 .git
 .agents
 *.md
+database/postgres.zip
+database/pg_temp
+database/sqlite.db
+backups
