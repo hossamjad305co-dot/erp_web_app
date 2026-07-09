@@ -408,123 +408,44 @@ input:focus, select:focus, textarea:focus {
   animation: loginFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* --- PREMIUM MOTION DESIGN SYSTEM V2 --- */
+/* --- MATURE ENTERPRISE MOTION & TRANSITION SYSTEM --- */
 
-/* Theme Color Transition Crossfade (Zero reflow overhead) */
+/* Theme Color Transition Crossfade */
 body, .sidebar-link, .kpi-card, button, input, select, textarea, .bg-surface, .border-base {
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
 
-/* Cursor Interaction - GPU-Accelerated perspective card tilt */
-.tilt-card {
-  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  transform-style: preserve-3d;
+/* Card layout - Restrained shadow & border changes */
+.tilt-card, .kpi-card {
+  transition: transform 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+.tilt-card:hover, .kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  border-color: var(--border-hover) !important;
 }
 
-/* Cursor Interaction - Magnetic button offset */
-button, .btn-interactive, .magnetic-btn {
-  transform: translate(var(--tx, 0px), var(--ty, 0px));
+/* Restrained Button & Interactive elements */
+button, .btn-interactive {
   position: relative;
   overflow: hidden;
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), 
-              background-color 0.2s ease, 
-              border-color 0.2s ease, 
-              box-shadow 0.2s ease;
+  transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, opacity 0.15s ease-in-out;
 }
 
-/* Button hover lift and soft glow */
+/* Clean, standard hover & focus ring */
 button:not(:disabled):hover, .btn-interactive:not(:disabled):hover {
-  transform: translate(var(--tx, 0px), calc(var(--ty, 0px) - 1.5px));
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 0 8px var(--color-primary-light);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
-/* Button active press feedback */
+/* Clean press feedback */
 button:not(:disabled):active, .btn-interactive:not(:disabled):active {
-  transform: translate(var(--tx, 0px), calc(var(--ty, 0px) + 0.5px)) scale(0.97);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* CSS-only Button Ripple Effect */
-button::after, .btn-interactive::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 120%;
-  height: 120%;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0);
-  opacity: 1;
-  transition: transform 0.4s ease-out, opacity 0.4s ease-out;
-  pointer-events: none;
-}
-button:active::after, .btn-interactive:active::after {
-  transform: translate(-50%, -50%) scale(1);
-  opacity: 0;
-  transition: 0s;
+  transform: scale(0.98);
 }
 
 /* Disabled state */
 button:disabled, .btn-interactive:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none !important;
-  box-shadow: none !important;
-}
-
-/* Success & Danger button custom glows */
-.btn-success:not(:disabled):hover {
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2), 0 0 8px rgba(16, 185, 129, 0.3) !important;
-}
-.btn-danger:not(:disabled):hover,
-button.bg-red-600:not(:disabled):hover,
-button.bg-rose-600:not(:disabled):hover {
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25), 0 0 10px rgba(239, 68, 68, 0.3) !important;
-  border-color: rgba(239, 68, 68, 0.4) !important;
-}
-
-/* Action Icons micro-interactions */
-.action-icon, button svg, .sidebar-link svg {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.2s ease, color 0.2s ease;
-}
-.action-icon:hover {
-  transform: scale(1.15) rotate(4deg);
-  filter: drop-shadow(0 0 4px var(--color-primary-light));
-}
-.action-icon:active {
-  transform: scale(0.92) rotate(-2deg);
-}
-
-/* Specific icon actions on button hover */
-button:hover .btn-icon-add, button:hover svg[class*="Plus"] {
-  transform: scale(1.15) rotate(90deg);
-}
-button:hover .btn-icon-settings, button:hover svg[class*="Settings"] {
-  transform: rotate(45deg) scale(1.1);
-}
-button:hover .btn-icon-delete, button:hover svg[class*="Trash"] {
-  transform: translateY(-1px) rotate(-10deg) scale(1.1);
-  color: #ef4444 !important;
-}
-button:hover .btn-icon-save, button:hover svg[class*="CheckCircle"], button:hover svg[class*="Save"] {
-  transform: translateY(-1.5px) scale(1.1);
-}
-button:hover .btn-icon-print, button:hover svg[class*="Printer"] {
-  transform: translateY(-2px) scale(1.1);
-}
-button:hover .btn-icon-export, button:hover svg[class*="Share"], button:hover svg[class*="Download"] {
-  transform: translateX(2px) scale(1.1);
-}
-[dir="rtl"] button:hover .btn-icon-export, [dir="rtl"] button:hover svg[class*="Share"], [dir="rtl"] button:hover svg[class*="Download"] {
-  transform: translateX(-2px) scale(1.1);
-}
-button:hover .btn-icon-search, button:hover svg[class*="Search"] {
-  transform: scale(1.15) translate(1px, -1px);
-}
-[dir="rtl"] button:hover .btn-icon-search, [dir="rtl"] button:hover svg[class*="Search"] {
-  transform: scale(1.15) translate(-1px, -1px);
 }
 
 /* Sidebar gliding indicator container and active glow */
@@ -532,129 +453,47 @@ button:hover .btn-icon-search, button:hover svg[class*="Search"] {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 .active-indicator-glide {
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: 8px;
+  right: 8px;
   background-color: var(--color-primary-light);
-  border-right: 2px solid var(--color-primary);
-  box-shadow: 0 0 15px rgba(20, 184, 166, 0.15), inset 0 0 0 1px rgba(20, 184, 166, 0.1);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), 
-              height 0.25s cubic-bezier(0.16, 1, 0.3, 1), 
-              opacity 0.2s ease;
+  border-right: 3px solid var(--color-primary);
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), 
+              height 0.18s cubic-bezier(0.4, 0, 0.2, 1), 
+              opacity 0.15s ease;
   pointer-events: none;
   z-index: 0;
 }
 [dir="rtl"] .active-indicator-glide {
   border-right: none;
-  border-left: 2px solid var(--color-primary);
+  border-left: 3px solid var(--color-primary);
 }
 
-/* Sidebar Dock-style shifting (Responsive Desktop Only) */
-@media (min-width: 768px) {
-  .sidebar-link {
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), 
-                opacity 0.22s ease, 
-                box-shadow 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-                border-radius 0.22s ease,
-                font-weight 0.22s ease,
-                background-color 0.2s ease,
-                color 0.2s ease !important;
-    transform-origin: center center;
-    will-change: transform, opacity, box-shadow;
-  }
+/* Clean Sidebar Link Styles */
+.sidebar-link {
+  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+.sidebar-link:hover {
+  background-color: var(--bg-hover) !important;
+  color: var(--text-bright) !important;
+}
+.sidebar-link.active-link {
+  background-color: var(--color-primary-light) !important;
+  color: var(--color-primary) !important;
+  font-weight: 600;
+}
 
-  /* When any link is hovered, dimmed elements fade to 0.7 opacity and scale to 0.96 */
-  .sidebar-link.dock-dimmed {
-    transform: scale(0.96) translate3d(0, 0, 0) !important;
-    opacity: 0.7 !important;
-  }
-
-  /* The hovered item itself scales up to 1.06, shifts slightly, and glows */
-  .sidebar-link.dock-hovered {
-    transform: scale(1.06) translate3d(6px, 0, 0) !important;
-    opacity: 1 !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), 0 0 12px var(--color-primary-light);
-    border-radius: 8px;
-    font-weight: 600;
-    z-index: 20;
-  }
-  [dir="rtl"] .sidebar-link.dock-hovered {
-    transform: scale(1.06) translate3d(-6px, 0, 0) !important;
-  }
-
-  /* Sibling immediately before the hovered element scales to 0.99 and shifts slightly up */
-  .sidebar-link.dock-neighbor-before {
-    transform: scale(0.99) translate3d(2px, -2px, 0) !important;
-    opacity: 0.85 !important;
-    z-index: 10;
-  }
-  [dir="rtl"] .sidebar-link.dock-neighbor-before {
-    transform: scale(0.99) translate3d(-2px, -2px, 0) !important;
-  }
-
-  /* Sibling immediately after the hovered element scales to 0.99 and shifts slightly down */
-  .sidebar-link.dock-neighbor-after {
-    transform: scale(0.99) translate3d(2px, 2px, 0) !important;
-    opacity: 0.85 !important;
-    z-index: 10;
-  }
-  [dir="rtl"] .sidebar-link.dock-neighbor-after {
-    transform: scale(0.99) translate3d(-2px, 2px, 0) !important;
-  }
-
-  /* Premium Sidebar Icon Hover & Active Glow System */
-  .sidebar-link svg {
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), 
-                filter 0.22s ease, 
-                color 0.22s ease;
-    transform-origin: center center;
-    will-change: transform, filter;
-    color: #8b949e;
-  }
-
-  /* Active Sidebar Link Icon - Color & Subtle Permanent Glow */
-  .sidebar-link.text-\[var\(--color-primary\)\] svg,
-  .sidebar-link.font-semibold svg {
-    color: var(--color-primary) !important;
-    filter: drop-shadow(0 0 3px var(--color-primary-light)) !important;
-  }
-
-  /* Hover Link Icon - Color changes, scales, translates up, pulses glow */
-  .sidebar-link:hover svg {
-    color: var(--color-primary) !important;
-    transform: scale(1.15) translateY(-1.5px) !important;
-    filter: drop-shadow(0 0 6px var(--color-primary-light)) !important;
-    animation: iconGlowPulse 2s infinite ease-in-out alternate;
-  }
-
-  /* Synchronize link text color on hover */
-  .sidebar-link:hover {
-    color: var(--color-primary) !important;
-  }
-
-  /* Easing pulse keyframes for drop-shadow glow */
-  @keyframes iconGlowPulse {
-    0% {
-      filter: drop-shadow(0 0 4px var(--color-primary-light)) 
-              drop-shadow(0 0 1px var(--color-primary));
-    }
-    100% {
-      filter: drop-shadow(0 0 8px var(--color-primary-light)) 
-              drop-shadow(0 0 2px var(--color-primary));
-    }
-  }
-
-  /* Accessibility simplified motion settings */
-  @media (prefers-reduced-motion: reduce) {
-    .sidebar-link svg {
-      transition: none !important;
-      transform: none !important;
-      animation: none !important;
-    }
-  }
+/* Link icon visual transitions */
+.sidebar-link svg {
+  transition: color 0.15s ease-in-out;
+  color: var(--text-muted);
+}
+.sidebar-link:hover svg,
+.sidebar-link.active-link svg {
+  color: var(--color-primary) !important;
 }
 
 /* Mobile drawer slide-in */
@@ -667,72 +506,36 @@ button:hover .btn-icon-search, button:hover svg[class*="Search"] {
   to { transform: translateX(0); }
 }
 .animate-drawer {
-  animation: drawerSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: drawerSlideIn 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 [dir="rtl"] .animate-drawer {
-  animation: drawerSlideInAr 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: drawerSlideInAr 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 /* Modal Backdrops & Dialog Animation overrides */
 @keyframes backdropFade {
   from { background-color: rgba(0, 0, 0, 0); backdrop-filter: blur(0px); }
-  to { background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); }
+  to { background-color: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px); }
 }
 div.fixed.inset-0[class*="bg-black/60"] {
-  animation: backdropFade 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-  backdrop-filter: blur(4px) !important;
+  animation: backdropFade 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  backdrop-filter: blur(2px) !important;
 }
 div.fixed.inset-0[class*="bg-black/60"] > div {
-  animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  animation: scaleIn 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
 }
 
-/* Page entrance stagger transition */
+/* Clean, Restrained Entrance Transitions */
 @keyframes pageTransition {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-pageTransition {
-  /* Parent container */
+  animation: pageTransition 0.15s ease-in-out forwards;
 }
-.animate-pageTransition > * {
-  opacity: 0;
-  animation: pageTransition 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-.animate-pageTransition > *:nth-child(1) { animation-delay: 0ms; }
-.animate-pageTransition > *:nth-child(2) { animation-delay: 40ms; }
-.animate-pageTransition > *:nth-child(3) { animation-delay: 80ms; }
-.animate-pageTransition > *:nth-child(4) { animation-delay: 120ms; }
-.animate-pageTransition > *:nth-child(5) { animation-delay: 160ms; }
 
-/* Dashboard KPI Entrance stagger */
-@keyframes kpiEntrance {
-  from { opacity: 0; transform: translateY(12px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
 .animate-kpiEntrance {
-  opacity: 0;
-  animation: kpiEntrance 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Dashboard Card Icon Float Animation & independent tilt hover */
-@keyframes float {
-  0% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-  100% { transform: translateY(0px); }
-}
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-.tilt-card:hover {
-  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px) scale(1.01) translateZ(0);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2), 0 0 20px var(--color-primary-light);
-  border-color: rgba(255, 255, 255, 0.25) !important;
-}
-.tilt-card:hover .animate-float {
-  animation-play-state: paused;
-  transform: translateY(-8px) scale(1.15);
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: pageTransition 0.2s ease-in-out forwards;
 }
 
 /* Table experience enhancements */

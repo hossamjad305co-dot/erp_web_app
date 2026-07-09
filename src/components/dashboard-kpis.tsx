@@ -584,32 +584,30 @@ export default function DashboardKPIs() {
               <div 
                 key={c.id} 
                 onClick={() => handleKpiCardClick(c.id)}
-                className={`animate-kpiEntrance p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-base)] ${kpiTheme.border} flex flex-col justify-between shadow-sm hover:shadow-md transition-all duration-300 text-start relative overflow-hidden group cursor-pointer`}
-                style={{ animationDelay: `${index * 45}ms` }}
+                className={`animate-kpiEntrance p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-base)] ${kpiTheme.border} flex flex-col justify-between shadow-sm hover:shadow transition-all duration-200 text-start group cursor-pointer`}
+                style={{ animationDelay: `${index * 30}ms` }}
               >
-                <div className={`absolute -right-4 -bottom-4 w-24 h-24 rounded-full ${kpiTheme.glow} blur-xl pointer-events-none group-hover:scale-150 transition-transform duration-500`} />
-
-                <div className="flex justify-between items-start mb-4 relative z-10">
-                  <span className="text-xs md:text-sm font-semibold text-[var(--text-muted)] group-hover:text-[var(--text-bright)] leading-tight transition-colors">
+                <div className="flex justify-between items-start mb-3">
+                  <span className="text-xs font-semibold text-[var(--text-muted)] group-hover:text-[var(--text-bright)] leading-tight transition-colors">
                     {locale === 'ar' ? c.titleAr : c.titleEn}
                   </span>
-                  <div className={`p-2 rounded-xl ${kpiTheme.bg} ${kpiTheme.text} group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
-                    <Icon size={18} className="stroke-[2.5]" />
+                  <div className={`p-1.5 rounded-lg ${kpiTheme.bg} ${kpiTheme.text} transition-transform duration-200 shadow-sm`}>
+                    <Icon size={16} className="stroke-[2]" />
                   </div>
                 </div>
                 
-                <div className="mt-auto relative z-10 space-y-2">
-                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                    <h3 className="text-xl md:text-2xl font-extrabold text-[var(--text-bright)] tracking-tight font-mono truncate leading-none">
+                <div className="mt-auto space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-1 flex-wrap">
+                    <h3 className="text-lg md:text-xl font-bold text-[var(--text-bright)] tracking-tight font-mono truncate leading-none">
                       <AnimatedNumber value={val} />
                     </h3>
-                    <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider">ILS / ₪</span>
+                    <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-wider">₪</span>
                   </div>
                   
                   {trend && (
-                    <div className="flex items-center gap-1.5 mt-1.5">
-                      <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg text-[9px] font-bold ${
-                        trend.isPositive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
+                    <div className="flex items-center gap-1">
+                      <span className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold ${
+                         trend.isPositive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
                       }`}>
                         {trend.isPositive ? '↑' : '↓'} {trend.text}
                       </span>
@@ -632,49 +630,49 @@ export default function DashboardKPIs() {
         <div className="space-y-6">
           
           {/* Quick Actions Card */}
-          <div className="p-5 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm text-start">
+          <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm text-start">
             <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-4 border-b border-[var(--border-base)] pb-2.5">
               {locale === 'ar' ? 'عمليات سريعة' : 'Quick Actions'}
             </h4>
             <div className="grid grid-cols-2 gap-2.5 text-xs font-semibold">
               <button 
                 onClick={() => handleQuickAction('sales_invoice')}
-                className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
+                className="flex items-center gap-2 p-2.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
               >
                 <PlusCircle size={14} className="text-[var(--color-primary)]" />
                 <span>{locale === 'ar' ? 'فاتورة مبيعات' : 'New Sales Inv'}</span>
               </button>
               <button 
                 onClick={() => handleQuickAction('purchase_invoice')}
-                className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
+                className="flex items-center gap-2 p-2.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
               >
                 <ShoppingBag size={14} className="text-[var(--color-primary)]" />
                 <span>{locale === 'ar' ? 'فاتورة مشتريات' : 'New Purchase'}</span>
               </button>
               <button 
                 onClick={() => handleQuickAction('vouchers')}
-                className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
+                className="flex items-center gap-2 p-2.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
               >
                 <Wallet size={14} className="text-[var(--color-primary)]" />
                 <span>{locale === 'ar' ? 'سندات الصندوق' : 'New Cash Voucher'}</span>
               </button>
               <button 
                 onClick={() => handleQuickAction('journals')}
-                className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
+                className="flex items-center gap-2 p-2.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
               >
                 <FileText size={14} className="text-[var(--color-primary)]" />
                 <span>{locale === 'ar' ? 'سند قيد يومية' : 'New JV Post'}</span>
               </button>
               <button 
                 onClick={() => handleQuickAction('reports')}
-                className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
+                className="flex items-center gap-2 p-2.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
               >
                 <TrendingUp size={14} className="text-[var(--color-primary)]" />
                 <span>{locale === 'ar' ? 'مركز التقارير' : 'Reports Center'}</span>
               </button>
               <button 
                 onClick={() => handleQuickAction('settings')}
-                className="flex items-center gap-2 p-2.5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
+                className="flex items-center gap-2 p-2.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] hover:border-[var(--color-primary)]/50 hover:bg-[var(--bg-hover)] transition-all text-[var(--text-base)] cursor-pointer focus:outline-none"
               >
                 <Settings size={14} className="text-[var(--color-primary)]" />
                 <span>{locale === 'ar' ? 'إعدادات النظام' : 'App Settings'}</span>
@@ -683,7 +681,7 @@ export default function DashboardKPIs() {
           </div>
 
           {/* Company Information Card */}
-          <div className="p-5 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm text-start space-y-4">
+          <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm text-start space-y-4">
             <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider border-b border-[var(--border-base)] pb-2.5">
               {locale === 'ar' ? 'معلومات الشركة والترخيص' : 'Company profile info'}
             </h4>
@@ -722,14 +720,14 @@ export default function DashboardKPIs() {
               <BarcodeScanner onScan={handleBarcodeScan} />
             </div>
 
-            <div className="md:col-span-2 bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-2xl p-5 shadow-sm flex flex-col justify-center text-start">
+            <div className="md:col-span-2 bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl p-5 shadow-sm flex flex-col justify-center text-start">
               <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-3 border-b border-[var(--border-base)] pb-2.5 flex items-center gap-1.5">
                 <Sparkles size={14} className="text-[var(--color-primary)] animate-pulse" />
                 <span>{locale === 'ar' ? 'نتيجة الفحص الفوري' : 'Scan Output Terminal'}</span>
               </h4>
               
               {scannedProduct ? (
-                <div className="p-4 rounded-xl bg-[var(--color-primary)]/5 border border-[var(--color-primary)]/20 text-xs space-y-3">
+                <div className="p-4 rounded-lg bg-[var(--color-primary)]/5 border border-[var(--color-primary)]/20 text-xs space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="font-bold text-[var(--color-primary)] text-sm">{locale === 'ar' ? scannedProduct.name_ar : scannedProduct.name_en}</span>
                     <span className="font-mono text-[var(--color-primary)] font-bold bg-[var(--color-primary)]/10 px-2 py-0.5 rounded text-[10px]">{scannedProduct.code}</span>
@@ -782,7 +780,7 @@ export default function DashboardKPIs() {
           </div>
 
           {/* Revenue Analytics Line chart */}
-          <div className="p-5 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm">
+          <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
               <h3 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider text-start">
                 {locale === 'ar' ? 'تحليل المبيعات والمشتريات والمردودات' : 'Revenue, Cost & Returns Analysis'}
@@ -797,7 +795,7 @@ export default function DashboardKPIs() {
                 <select
                   value={chartRangeType}
                   onChange={(e) => handleRangeTypeChange(e.target.value as any)}
-                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-xl text-xs text-[var(--text-bright)] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none"
                 >
                   <option value="year">{locale === 'ar' ? 'السنة الحالية / السنوية' : 'Annual (Current Year)'}</option>
                   <option value="month">{locale === 'ar' ? 'الشهر الحالي' : 'Current Month'}</option>
@@ -812,7 +810,7 @@ export default function DashboardKPIs() {
                   <select
                     value={chartYear}
                     onChange={(e) => handleYearChange(Number(e.target.value))}
-                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-xl text-xs text-[var(--text-bright)] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none"
                   >
                     {[0, 1, 2, 3, 4].map(offset => {
                       const yr = new Date().getFullYear() - offset;
@@ -834,7 +832,7 @@ export default function DashboardKPIs() {
                         setChartStartDate(e.target.value);
                         fetchChartData(chartYear, 'custom', e.target.value, chartEndDate);
                       }}
-                      className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-xl text-xs text-[var(--text-bright)] focus:outline-none"
+                      className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -846,7 +844,7 @@ export default function DashboardKPIs() {
                         setChartEndDate(e.target.value);
                         fetchChartData(chartYear, 'custom', chartStartDate, e.target.value);
                       }}
-                      className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-xl text-xs text-[var(--text-bright)] focus:outline-none"
+                      className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none"
                     />
                   </div>
                 </>
@@ -863,7 +861,7 @@ export default function DashboardKPIs() {
                       setChartEndDate(today);
                       fetchChartData(chartYear, 'custom', today, today);
                     }}
-                    className="flex-1 px-2.5 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-base)] transition-all cursor-pointer focus:outline-none"
+                    className="flex-1 px-2.5 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-base)] transition-all cursor-pointer focus:outline-none"
                   >
                     {locale === 'ar' ? 'اليوم' : 'Today'}
                   </button>
@@ -872,7 +870,7 @@ export default function DashboardKPIs() {
                       setChartRangeType('month');
                       fetchChartData(chartYear, 'month');
                     }}
-                    className="flex-1 px-2.5 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-base)] transition-all cursor-pointer focus:outline-none"
+                    className="flex-1 px-2.5 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-base)] transition-all cursor-pointer focus:outline-none"
                   >
                     {locale === 'ar' ? 'هذا الشهر' : 'This Month'}
                   </button>
@@ -881,7 +879,7 @@ export default function DashboardKPIs() {
                       setChartRangeType('year');
                       fetchChartData(chartYear, 'year');
                     }}
-                    className="flex-1 px-2.5 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-base)] transition-all cursor-pointer focus:outline-none"
+                    className="flex-1 px-2.5 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] rounded-lg text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-base)] transition-all cursor-pointer focus:outline-none"
                   >
                     {locale === 'ar' ? 'هذه السنة' : 'This Year'}
                   </button>
@@ -1000,7 +998,7 @@ export default function DashboardKPIs() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print animate-fadeIn animate-delay-350">
         
         {/* Safety Stock and Expirations combined warnings card */}
-        <div className="p-5 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start max-h-[350px]">
+        <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start max-h-[350px]">
           <div className="flex items-center gap-2 border-b border-[var(--border-base)] pb-2.5 mb-3 text-red-400">
             <AlertTriangle size={16} />
             <h4 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider">
@@ -1012,7 +1010,7 @@ export default function DashboardKPIs() {
             {loading ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-10 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] animate-pulse"></div>
+                  <div key={i} className="h-10 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] animate-pulse"></div>
                 ))}
               </div>
             ) : stockAlerts.length === 0 && expiryAlerts.length === 0 ? (
@@ -1023,12 +1021,12 @@ export default function DashboardKPIs() {
               <>
                 {/* Stock alerts */}
                 {stockAlerts.map(item => (
-                  <div key={`stock-${item.code}`} className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
+                  <div key={`stock-${item.code}`} className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
                     <div>
                       <p className="font-semibold text-[var(--text-bright)]">{locale === 'ar' ? item.name_ar : item.code}</p>
                       <p className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? `رمز: ${item.code}` : `Code: ${item.code}`}</p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold font-mono">
+                    <span className="px-2.5 py-1 rounded text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold font-mono">
                       {locale === 'ar' ? `المتوفر: ${item.current_stock}` : `Stock: ${item.current_stock}`}
                     </span>
                   </div>
@@ -1036,13 +1034,13 @@ export default function DashboardKPIs() {
 
                 {/* Expiry alerts */}
                 {expiryAlerts.map((alert, idx) => (
-                  <div key={`exp-${idx}`} className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
+                  <div key={`exp-${idx}`} className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
                     <div>
                       <p className="font-semibold text-[var(--text-bright)]">{locale === 'ar' ? alert.name_ar : alert.name_en}</p>
                       <p className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? `دفعة: ${alert.batch_no}` : `Batch: ${alert.batch_no}`}</p>
                     </div>
                     <div className="text-end">
-                      <span className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border ${
+                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold border ${
                         alert.status === 'Expired' ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
                       }`}>
                         {alert.status}
@@ -1057,7 +1055,7 @@ export default function DashboardKPIs() {
         </div>
 
         {/* Backups manager Status card */}
-        <div className="p-5 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start justify-between min-h-[180px]">
+        <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start justify-between min-h-[180px]">
           <div>
             <div className="flex items-center gap-2 border-b border-[var(--border-base)] pb-2.5 mb-3 text-[var(--color-primary)]">
               <Database size={16} />
@@ -1068,7 +1066,7 @@ export default function DashboardKPIs() {
             <div className="text-xs space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'آخر حماية للنظام:' : 'Latest Database Backup:'}</span>
-                <span className="font-bold text-[var(--text-bright)] font-mono text-[10px] bg-[var(--bg-base)] px-2 py-1 rounded-lg border border-[var(--border-base)]">{lastBackup}</span>
+                <span className="font-bold text-[var(--text-bright)] font-mono text-[10px] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-base)]">{lastBackup}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'حالة قواعد البيانات:' : 'Database Integrity:'}</span>
@@ -1084,7 +1082,7 @@ export default function DashboardKPIs() {
             <button
               onClick={handleCreateBackup}
               disabled={creatingBackup}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-xs font-bold transition-all cursor-pointer disabled:opacity-50 font-semibold focus:outline-none"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-xs font-bold transition-all cursor-pointer disabled:opacity-50 font-semibold focus:outline-none"
             >
               <RefreshCw size={12} className={creatingBackup ? 'animate-spin' : ''} />
               <span>{creatingBackup ? t('loading') : (locale === 'ar' ? 'أخذ نسخة احتياطية فورية' : 'Backup Database')}</span>
@@ -1093,7 +1091,7 @@ export default function DashboardKPIs() {
         </div>
 
         {/* Recent Cash transactions list card */}
-        <div className="p-5 rounded-2xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start max-h-[350px]">
+        <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start max-h-[350px]">
           <div className="flex items-center gap-2 border-b border-[var(--border-base)] pb-2.5 mb-3 text-[var(--color-primary)]">
             <Wallet size={16} />
             <h4 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider">
@@ -1104,7 +1102,7 @@ export default function DashboardKPIs() {
             {loading ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-10 bg-[var(--bg-base)] rounded-xl border border-[var(--border-base)] animate-pulse"></div>
+                  <div key={i} className="h-10 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] animate-pulse"></div>
                 ))}
               </div>
             ) : recentTx.length === 0 ? (
@@ -1113,7 +1111,7 @@ export default function DashboardKPIs() {
               </p>
             ) : (
               recentTx.map(tx => (
-                <div key={tx.ref_no} className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
+                <div key={tx.ref_no} className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
                   <div>
                     <p className="font-semibold text-[var(--text-bright)]">{tx.notes}</p>
                     <p className="text-[10px] text-[var(--text-muted)] font-mono">{tx.transaction_date.split('T')[0]}</p>
