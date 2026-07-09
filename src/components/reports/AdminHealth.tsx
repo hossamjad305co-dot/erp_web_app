@@ -57,19 +57,19 @@ export default function AdminHealth({ locale }: { locale: string }) {
 
       {/* KPI row */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-[#0d1117]/60 p-4 rounded-xl border border-base">
+        <div className="bg-[var(--bg-base)]/60 p-4 rounded-xl border border-base">
           <span className="text-xs text-muted block">{locale === 'ar' ? 'إجمالي مرات التشغيل' : 'Total Executions'}</span>
           <span className="text-xl font-bold text-bright font-mono mt-1 block">{totalRuns}</span>
         </div>
-        <div className="bg-[#0d1117]/60 p-4 rounded-xl border border-base">
+        <div className="bg-[var(--bg-base)]/60 p-4 rounded-xl border border-base">
           <span className="text-xs text-muted block">{locale === 'ar' ? 'ضربات الكاش' : 'Cache Hits'}</span>
           <span className="text-xl font-bold text-emerald-400 font-mono mt-1 block">{stats?.cacheStats.cache_hits || 0}</span>
         </div>
-        <div className="bg-[#0d1117]/60 p-4 rounded-xl border border-base">
+        <div className="bg-[var(--bg-base)]/60 p-4 rounded-xl border border-base">
           <span className="text-xs text-muted block">{locale === 'ar' ? 'نسبة الكاش المسترجع' : 'Cache Hit Ratio'}</span>
           <span className="text-xl font-bold text-primary font-mono mt-1 block">{cacheHitRatio.toFixed(1)}%</span>
         </div>
-        <div className="bg-[#0d1117]/60 p-4 rounded-xl border border-base">
+        <div className="bg-[var(--bg-base)]/60 p-4 rounded-xl border border-base">
           <span className="text-xs text-muted block">{locale === 'ar' ? 'الوظائف الخلفية النشطة' : 'Background Jobs'}</span>
           <span className="text-xl font-bold text-yellow-400 font-mono mt-1 block">
             {stats?.backgroundJobs.find(j => j.status === 'Running')?.job_count || 0}
@@ -84,9 +84,9 @@ export default function AdminHealth({ locale }: { locale: string }) {
             <Clock size={14} />
             <span>{locale === 'ar' ? 'أبطأ 5 تقارير أداءً' : 'Slowest 5 Reports'}</span>
           </h4>
-          <div className="border border-base rounded-xl overflow-hidden bg-[#0d1117]/30">
+          <div className="border border-base rounded-xl overflow-hidden bg-[var(--bg-base)]/30">
             <table className="w-full text-xs">
-              <thead className="bg-[#0d1117] text-[#8b949e]">
+              <thead className="bg-[var(--bg-base)] text-[var(--text-muted)]">
                 <tr>
                   <th className="py-2 px-3 text-start">Report ID</th>
                   <th className="py-2 px-3 text-right">Avg Duration</th>
@@ -112,9 +112,9 @@ export default function AdminHealth({ locale }: { locale: string }) {
             <BarChart2 size={14} />
             <span>{locale === 'ar' ? 'التقارير الأكثر استخداماً' : 'Most Popular Reports'}</span>
           </h4>
-          <div className="border border-base rounded-xl overflow-hidden bg-[#0d1117]/30">
+          <div className="border border-base rounded-xl overflow-hidden bg-[var(--bg-base)]/30">
             <table className="w-full text-xs">
-              <thead className="bg-[#0d1117] text-[#8b949e]">
+              <thead className="bg-[var(--bg-base)] text-[var(--text-muted)]">
                 <tr>
                   <th className="py-2 px-3 text-start">Report ID</th>
                   <th className="py-2 px-3 text-right">Run Count</th>

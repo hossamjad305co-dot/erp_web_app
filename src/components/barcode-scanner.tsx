@@ -189,11 +189,11 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
   });
 
   return (
-    <div className="bg-[#161b22] border border-[#30363d] rounded-xl p-4 shadow-md text-start space-y-4">
-      <div className="flex items-center justify-between border-b border-[#30363d] pb-2">
+    <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl p-4 shadow-md text-start space-y-4">
+      <div className="flex items-center justify-between border-b border-[var(--border-base)] pb-2">
         <div className="flex items-center gap-2">
           <Monitor size={16} className="text-teal-400" />
-          <h4 className="text-xs font-bold text-[#f0f6fc] uppercase tracking-wider">
+          <h4 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider">
             {locale === 'ar' ? 'قارئ الباركود الذكي' : 'Smart Barcode Scanner'}
           </h4>
         </div>
@@ -211,21 +211,21 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
             autoFocus={autoFocus}
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
+            className="w-full pl-8 pr-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
           />
-          <Keyboard size={14} className="absolute left-2.5 top-2.5 text-[#8b949e]" />
+          <Keyboard size={14} className="absolute left-2.5 top-2.5 text-[var(--text-muted)]" />
         </div>
         <button
           type="button"
           onClick={startCamera}
-          className="p-1.5 rounded-lg border border-[#30363d] bg-[#0d1117] hover:bg-[#21262d] text-teal-400 transition-all cursor-pointer flex items-center justify-center"
+          className="p-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] text-teal-400 transition-all cursor-pointer flex items-center justify-center"
           title={locale === 'ar' ? 'مسح بالكاميرا' : 'Camera Scan'}
         >
           <Camera size={16} />
         </button>
       </form>
 
-      <p className="text-[10px] text-[#8b949e]">
+      <p className="text-[10px] text-[var(--text-muted)]">
         {locale === 'ar' 
           ? 'المستشعر جاهز لاستقبال إدخالات قارئ USB الخارجي في أي وقت.' 
           : 'Global listener active. Scanner device triggers automatically on scan.'}
@@ -234,17 +234,17 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
       {/* Camera Scanning Modal */}
       {isCameraActive && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-md w-full overflow-hidden shadow-2xl flex flex-col relative animate-scaleIn">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-md w-full overflow-hidden shadow-2xl flex flex-col relative animate-scaleIn">
             
             {/* Header */}
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-sm font-bold text-[#f0f6fc] flex items-center gap-2">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-sm font-bold text-[var(--text-bright)] flex items-center gap-2">
                 <Camera size={16} className="text-teal-400" />
                 <span>{locale === 'ar' ? 'كاميرا قارئ الباركود' : 'Camera Barcode Reader'}</span>
               </h3>
               <button 
                 onClick={stopCamera}
-                className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -266,7 +266,7 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
               <div className="absolute w-48 h-24 border-2 border-teal-400/50 rounded-lg pointer-events-none" />
 
               {cameraError && (
-                <div className="absolute inset-0 bg-[#161b22]/90 flex flex-col items-center justify-center p-6 text-center text-red-400 gap-2">
+                <div className="absolute inset-0 bg-[var(--bg-surface)]/90 flex flex-col items-center justify-center p-6 text-center text-red-400 gap-2">
                   <AlertCircle size={32} />
                   <p className="text-xs font-semibold">{cameraError}</p>
                 </div>
@@ -274,8 +274,8 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
             </div>
 
             {/* Simulation Picker / Fallback */}
-            <div className="p-4 bg-[#0d1117] flex-1 flex flex-col min-h-[200px] max-h-[300px]">
-              <div className="text-[10px] text-[#8b949e] mb-2 uppercase tracking-wide border-b border-[#30363d] pb-1 flex justify-between">
+            <div className="p-4 bg-[var(--bg-base)] flex-1 flex flex-col min-h-[200px] max-h-[300px]">
+              <div className="text-[10px] text-[var(--text-muted)] mb-2 uppercase tracking-wide border-b border-[var(--border-base)] pb-1 flex justify-between">
                 <span>{locale === 'ar' ? 'محاكاة الباركود / اختيار يدوي' : 'Barcode Simulator / Picker'}</span>
                 {!hasDetector && (
                   <span className="text-amber-400 text-[9px] font-semibold">
@@ -291,14 +291,14 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
                   placeholder={locale === 'ar' ? 'ابحث عن صنف للمحاكاة...' : 'Search item to simulate...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-7 pr-3 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full pl-7 pr-3 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500"
                 />
-                <Search size={12} className="absolute left-2 top-2 text-[#8b949e]" />
+                <Search size={12} className="absolute left-2 top-2 text-[var(--text-muted)]" />
               </div>
 
               <div className="flex-1 overflow-y-auto space-y-1 pr-1 font-mono text-[11px]">
                 {filteredProducts.length === 0 ? (
-                  <p className="text-center text-xs text-[#8b949e] italic py-4">
+                  <p className="text-center text-xs text-[var(--text-muted)] italic py-4">
                     {locale === 'ar' ? 'لا يوجد أصناف بباركود متطابقة' : 'No items with barcodes found'}
                   </p>
                 ) : (
@@ -309,11 +309,11 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
                         onScan(p.barcode);
                         stopCamera();
                       }}
-                      className="w-full text-start p-1.5 rounded bg-[#161b22] border border-[#30363d] hover:border-teal-500/50 hover:bg-[#21262d] transition-all flex justify-between items-center text-[#f0f6fc] cursor-pointer"
+                      className="w-full text-start p-1.5 rounded bg-[var(--bg-surface)] border border-[var(--border-base)] hover:border-teal-500/50 hover:bg-[var(--bg-hover)] transition-all flex justify-between items-center text-[var(--text-bright)] cursor-pointer"
                     >
                       <div className="truncate pr-2">
                         <span className="font-bold text-teal-400">{p.barcode}</span>
-                        <span className="text-[#8b949e] mx-1">|</span>
+                        <span className="text-[var(--text-muted)] mx-1">|</span>
                         <span className="text-xs font-sans">{locale === 'ar' ? p.name_ar : p.name_en}</span>
                       </div>
                       <span className="text-[10px] text-gray-500">{p.code}</span>
@@ -323,10 +323,10 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
               </div>
             </div>
 
-            <div className="p-3 border-t border-[#30363d] flex justify-end bg-[#161b22]">
+            <div className="p-3 border-t border-[var(--border-base)] flex justify-end bg-[var(--bg-surface)]">
               <button
                 onClick={stopCamera}
-                className="px-4 py-1.5 rounded-lg border border-[#30363d] text-xs text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer"
+                className="px-4 py-1.5 rounded-lg border border-[var(--border-base)] text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
               >
                 {locale === 'ar' ? 'إغلاق' : 'Close'}
               </button>

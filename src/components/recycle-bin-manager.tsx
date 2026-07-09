@@ -129,10 +129,10 @@ export default function RecycleBinManager() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h3 className="text-lg font-bold text-[#f0f6fc]">
+          <h3 className="text-lg font-bold text-[var(--text-bright)]">
             {locale === 'ar' ? 'سجل المحذوفات / سلة المهملات' : 'Recycle Bin / Deleted Records'}
           </h3>
-          <p className="text-xs text-[#8b949e] mt-1">
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             {locale === 'ar' 
               ? 'تخضع جميع الحسابات والفواتير والقيود المحذوفة هنا لفترة استبقاء آمنة مدتها 45 يوماً قبل الحذف النهائي.' 
               : 'All deleted transactions are kept here for a 45-day retention period. Recovering them restores all ledger balances.'}
@@ -143,7 +143,7 @@ export default function RecycleBinManager() {
       {/* Filters & Search */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="relative">
-          <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#8b949e]">
+          <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--text-muted)]">
             <Search size={16} />
           </span>
           <input
@@ -151,7 +151,7 @@ export default function RecycleBinManager() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={locale === 'ar' ? 'البحث برقم الحركة، البيان، أو المستخدم...' : 'Search by Ref, description, user...'}
-            className="w-full pl-10 pr-4 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+            className="w-full pl-10 pr-4 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
           />
         </div>
 
@@ -159,7 +159,7 @@ export default function RecycleBinManager() {
           <select
             value={moduleFilter}
             onChange={(e) => setModuleFilter(e.target.value)}
-            className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+            className="w-full px-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
           >
             <option value="">{locale === 'ar' ? 'كل الأقسام / الموديلات' : 'All Modules'}</option>
             <option value="Journal Entries">{locale === 'ar' ? 'القيود اليومية' : 'Journal Entries'}</option>
@@ -176,7 +176,7 @@ export default function RecycleBinManager() {
         <div className="flex items-center justify-end">
           <button
             onClick={fetchRecords}
-            className="px-4 py-2 border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-sm rounded-lg text-[#f0f6fc] flex items-center gap-2 cursor-pointer"
+            className="px-4 py-2 border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-sm rounded-lg text-[var(--text-bright)] flex items-center gap-2 cursor-pointer"
           >
             {locale === 'ar' ? 'تحديث السجل' : 'Refresh Bin'}
           </button>
@@ -184,9 +184,9 @@ export default function RecycleBinManager() {
       </div>
 
       {/* Recycle Bin Grid */}
-      <div className="border border-[#30363d] rounded-lg overflow-x-auto bg-[#0d1117]">
+      <div className="border border-[var(--border-base)] rounded-lg overflow-x-auto bg-[var(--bg-base)]">
         <table className="w-full text-sm">
-          <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+          <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
             <tr>
               <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الموديل الأصلي' : 'Module'}</th>
               <th className="py-2 px-3 text-start">{locale === 'ar' ? 'رقم السجل' : 'Ref Number'}</th>
@@ -200,32 +200,32 @@ export default function RecycleBinManager() {
           <tbody className="divide-y divide-[#21262d] font-mono text-xs">
             {loading ? (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-[#8b949e] italic">
+                <td colSpan={7} className="p-8 text-center text-[var(--text-muted)] italic">
                   {locale === 'ar' ? 'جاري تحميل السجلات المحذوفة...' : 'Loading deleted records...'}
                 </td>
               </tr>
             ) : filteredRecords.length === 0 ? (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-[#8b949e] italic">
+                <td colSpan={7} className="p-8 text-center text-[var(--text-muted)] italic">
                   {locale === 'ar' ? 'سلة المحذوفات فارغة حالياً' : 'Recycle bin is empty.'}
                 </td>
               </tr>
             ) : (
               filteredRecords.map((item) => (
-                <tr key={item.id} className="hover:bg-[#161b22]/30 transition-all">
-                  <td className="p-3 text-start text-[#8b949e] font-sans">
+                <tr key={item.id} className="hover:bg-[var(--bg-surface)]/30 transition-all">
+                  <td className="p-3 text-start text-[var(--text-muted)] font-sans">
                     {getModuleLabel(item.original_module)}
                   </td>
                   <td className="p-3 text-start font-bold text-teal-400">
                     {item.record_number}
                   </td>
-                  <td className="p-3 text-start text-[#f0f6fc] max-w-xs truncate font-sans" title={item.description}>
+                  <td className="p-3 text-start text-[var(--text-bright)] max-w-xs truncate font-sans" title={item.description}>
                     {item.description || '-'}
                   </td>
-                  <td className="p-3 text-start text-[#8b949e]">
+                  <td className="p-3 text-start text-[var(--text-muted)]">
                     {item.deleted_by}
                   </td>
-                  <td className="p-3 text-start text-[#8b949e] whitespace-nowrap">
+                  <td className="p-3 text-start text-[var(--text-muted)] whitespace-nowrap">
                     {item.deleted_at.split('T')[0]}
                   </td>
                   <td className="p-3 text-center">
@@ -282,12 +282,12 @@ export default function RecycleBinManager() {
       {/* Confirmation dialog: Restore */}
       {confirmRestore && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-sm w-full p-6 text-center space-y-4">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-sm w-full p-6 text-center space-y-4">
             <RotateCcw className="mx-auto text-amber-400 w-12 h-12" />
-            <h4 className="text-md font-bold text-[#f0f6fc]">
+            <h4 className="text-md font-bold text-[var(--text-bright)]">
               {locale === 'ar' ? 'هل تريد استعادة هذا السجل؟' : 'Restore deleted record?'}
             </h4>
-            <p className="text-xs text-[#8b949e] font-sans">
+            <p className="text-xs text-[var(--text-muted)] font-sans">
               {locale === 'ar' 
                 ? `سيتم إعادة قيد السجل (${confirmRestore.record_number}) وإعادة احتساب الأرصدة المتأثرة تلقائياً.`
                 : `This will restore transaction (${confirmRestore.record_number}) and re-calculate all affected account balances.`}
@@ -295,7 +295,7 @@ export default function RecycleBinManager() {
             <div className="flex justify-center gap-3">
               <button
                 onClick={() => setConfirmRestore(null)}
-                className="px-4 py-2 border border-[#30363d] rounded-lg text-xs text-[#8b949e] cursor-pointer"
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-xs text-[var(--text-muted)] cursor-pointer"
               >
                 {t('cancel')}
               </button>
@@ -313,12 +313,12 @@ export default function RecycleBinManager() {
       {/* Confirmation dialog: Permanent Delete / Purge */}
       {confirmPurge && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-sm w-full p-6 text-center space-y-4">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-sm w-full p-6 text-center space-y-4">
             <AlertTriangle className="mx-auto text-red-500 w-12 h-12" />
             <h4 className="text-md font-bold text-red-400">
               {locale === 'ar' ? 'تأكيد الحذف النهائي والدائم!' : 'Confirm Permanent Deletion!'}
             </h4>
-            <p className="text-xs text-[#8b949e] font-sans">
+            <p className="text-xs text-[var(--text-muted)] font-sans">
               {forceReason 
                 ? (locale === 'ar' 
                     ? 'تحذير: لم تنتهي فترة استبقاء الـ 45 يوماً لهذا السجل بعد. الحذف النهائي سيزيل هذا السجل بالكامل ولا يمكن استعادته أبداً.'
@@ -330,7 +330,7 @@ export default function RecycleBinManager() {
             <div className="flex justify-center gap-3">
               <button
                 onClick={() => setConfirmPurge(null)}
-                className="px-4 py-2 border border-[#30363d] rounded-lg text-xs text-[#8b949e] cursor-pointer"
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-xs text-[var(--text-muted)] cursor-pointer"
               >
                 {t('cancel')}
               </button>

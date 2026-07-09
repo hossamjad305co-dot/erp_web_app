@@ -16,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl" className="h-full">
-      <body className="h-full antialiased bg-[#0d1117] text-[#c9d1d9] overflow-x-hidden">
+      <body className="h-full antialiased bg-[var(--bg-base)] text-[var(--text-base)] overflow-x-hidden">
         <ThemeProvider>
           <RtlProvider>
             <LoadingProvider>

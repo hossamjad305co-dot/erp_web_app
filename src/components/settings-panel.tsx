@@ -1170,13 +1170,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
   ];
 
   return (
-    <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start no-print">
+    <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start no-print">
       {/* Header */}
-      <div className="border-b border-[#30363d] pb-4 flex items-center gap-2">
+      <div className="border-b border-[var(--border-base)] pb-4 flex items-center gap-2">
         <Settings className="text-teal-400" />
         <div>
-          <h2 className="text-xl font-bold text-[#f0f6fc]">{t('settings')}</h2>
-          <p className="text-xs text-[#8b949e] mt-1">
+          <h2 className="text-xl font-bold text-[var(--text-bright)]">{t('settings')}</h2>
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             {locale === 'ar' ? 'تهيئة المتجر والمستندات والضرائب والرواتب والأصول وهوية المطبوعات' : 'Configure company branding, invoice watermarks, themes, page sizes and roles'}
           </p>
         </div>
@@ -1197,7 +1197,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
       )}
 
       {/* Sub-tabs selector */}
-      <div className="flex flex-wrap border-b border-[#30363d] gap-2 pb-1">
+      <div className="flex flex-wrap border-b border-[var(--border-base)] gap-2 pb-1">
         {subTabs.map(tab => {
           const Icon = tab.icon;
           return (
@@ -1207,7 +1207,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border-b-2 cursor-pointer transition-all ${
                 activeSubTab === tab.id 
                   ? 'border-teal-400 text-teal-400 bg-teal-400/5' 
-                  : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc] hover:bg-[#21262d]/30'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)] hover:bg-[var(--bg-hover)]/30'
               }`}
             >
               <Icon size={14} />
@@ -1222,7 +1222,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         <form onSubmit={handleSaveSettings} className="space-y-6 max-w-2xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="col-span-2">
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'اسم المتجر / المعرض الافتراضي' : 'Default Store / Outlet Name'}
               </label>
               <input
@@ -1230,12 +1230,12 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={storeName}
                 onChange={(e) => setStoreName(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'نسبة ضريبة القيمة المضافة الافتراضية' : 'Default VAT Tax Rate (e.g. 0.16)'}
               </label>
               <input
@@ -1244,12 +1244,12 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={taxRate}
                 onChange={(e) => setTaxRate(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'سعر صرف الدولار مقابل الشيكل' : 'USD Exchange Rate (ILS / USD)'}
               </label>
               <input
@@ -1258,18 +1258,18 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={usdRate}
                 onChange={(e) => setUsdRate(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
               />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'نسخ احتياطي تلقائي لقاعدة البيانات عند الخروج' : 'Auto-Backup on Session Close'}
               </label>
               <select
                 value={autoBackup}
                 onChange={(e) => setAutoBackup(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               >
                 <option value="Yes">{locale === 'ar' ? 'تفعيل / Yes' : 'Yes'}</option>
                 <option value="No">{locale === 'ar' ? 'تعطيل / No' : 'No'}</option>
@@ -1277,13 +1277,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'السماح بالبيع بالسالب (دون توفر مخزون)' : 'Allow Negative Stock Sales'}
               </label>
               <select
                 value={allowNegativeStock}
                 onChange={(e) => setAllowNegativeStock(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               >
                 <option value="Yes">{locale === 'ar' ? 'نعم (مسموح مع تحذير) / Yes' : 'Yes (Permitted with warning)'}</option>
                 <option value="No">{locale === 'ar' ? 'لا (ممنوع) / No' : 'No (Blocked)'}</option>
@@ -1291,13 +1291,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'سلوك الضريبة الافتراضي في الكاشير' : 'POS Tax Default Behavior'}
               </label>
               <select
                 value={taxDefaultBehavior}
                 onChange={(e) => setTaxDefaultBehavior(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               >
                 <option value="Enable">{locale === 'ar' ? 'تطبيق الضريبة تلقائياً / Enable' : 'Enable'}</option>
                 <option value="Disable">{locale === 'ar' ? 'عدم تطبيق الضريبة / Disable' : 'Disable'}</option>
@@ -1305,7 +1305,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'عدد طاولات صالة الطعام بالمطعم' : 'Restaurant Table Count'}
               </label>
               <input
@@ -1314,18 +1314,18 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 max="100"
                 value={tableCount}
                 onChange={(e) => setTableCount(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
               />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'اشتراط رفع إيصال التحويل البنكي لطاولات المطعم' : 'Require Bank Receipt Upload'}
               </label>
               <select
                 value={receiptUploadRequired}
                 onChange={(e) => setReceiptUploadRequired(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               >
                 <option value="Yes">{locale === 'ar' ? 'نعم / Yes' : 'Yes'}</option>
                 <option value="No">{locale === 'ar' ? 'لا / No' : 'No'}</option>
@@ -1333,20 +1333,20 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             </div>
           </div>
 
-          <div className="border-t border-[#30363d] pt-4 space-y-4">
+          <div className="border-t border-[var(--border-base)] pt-4 space-y-4">
             <h4 className="text-sm font-bold text-teal-400">
               {locale === 'ar' ? 'ربط الحسابات المحاسبية الافتراضية' : 'Default Chart of Accounts Mappings'}
             </h4>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب مصروف الرواتب والأجور' : 'Salaries Expense Account'}
                 </label>
                 <select
                   value={salariesExpenseAccount}
                   onChange={(e) => setSalariesExpenseAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1357,13 +1357,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب مديني سلف الموظفين' : 'Employee Advances Account'}
                 </label>
                 <select
                   value={employeeAdvancesAccount}
                   onChange={(e) => setEmployeeAdvancesAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1374,13 +1374,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب الرواتب مستحقة الدفع' : 'Employee Payables Account'}
                 </label>
                 <select
                   value={employeePayablesAccount}
                   onChange={(e) => setEmployeePayablesAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1391,13 +1391,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب الأصول الثابتة الرئيسي' : 'Fixed Asset Account'}
                 </label>
                 <select
                   value={fixedAssetAccount}
                   onChange={(e) => setFixedAssetAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1408,13 +1408,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب مجمع الاستهلاك المتراكم' : 'Accumulated Depreciation Account'}
                 </label>
                 <select
                   value={accumulatedDepreciationAccount}
                   onChange={(e) => setAccumulatedDepreciationAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1425,13 +1425,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب مصروف استهلاك الأصول' : 'Depreciation Expense Account'}
                 </label>
                 <select
                   value={depreciationExpenseAccount}
                   onChange={(e) => setDepreciationExpenseAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1442,13 +1442,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب فواقد وتوالف وعجز المخزون' : 'Inventory Loss Expense Account'}
                 </label>
                 <select
                   value={inventoryLossExpenseAccount}
                   onChange={(e) => setInventoryLossExpenseAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1459,13 +1459,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب أرباح التخلص والاستبعاد للأصول' : 'Disposal Gain Account'}
                 </label>
                 <select
                   value={disposalGainAccount}
                   onChange={(e) => setDisposalGainAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1476,13 +1476,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div className="col-span-2">
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'حساب خسائر التخلص والاستبعاد للأصول' : 'Disposal Loss Account'}
                 </label>
                 <select
                   value={disposalLossAccount}
                   onChange={(e) => setDisposalLossAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   {accounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -1494,7 +1494,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             </div>
           </div>
 
-          <div className="flex justify-end pt-4 border-t border-[#30363d]">
+          <div className="flex justify-end pt-4 border-t border-[var(--border-base)]">
             <button
               type="submit"
               disabled={loading}
@@ -1511,75 +1511,75 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         <form onSubmit={handleSaveSettings} className="space-y-6 max-w-2xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الشركة (عربي)' : 'Company Name (Arabic)'}</label>
-              <input type="text" value={companyNameAr} onChange={(e) => setCompanyNameAr(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اسم الشركة (عربي)' : 'Company Name (Arabic)'}</label>
+              <input type="text" value={companyNameAr} onChange={(e) => setCompanyNameAr(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الشركة (إنجليزي)' : 'Company Name (English)'}</label>
-              <input type="text" value={companyNameEn} onChange={(e) => setCompanyNameEn(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رقم الهاتف الأرضي' : 'Phone'}</label>
-              <input type="text" value={companyPhone} onChange={(e) => setCompanyPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رقم الجوال' : 'Mobile Phone'}</label>
-              <input type="text" value={companyMobile} onChange={(e) => setCompanyMobile(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اسم الشركة (إنجليزي)' : 'Company Name (English)'}</label>
+              <input type="text" value={companyNameEn} onChange={(e) => setCompanyNameEn(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'البريد الإلكتروني' : 'Email Address'}</label>
-              <input type="email" value={companyEmail} onChange={(e) => setCompanyEmail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رقم الهاتف الأرضي' : 'Phone'}</label>
+              <input type="text" value={companyPhone} onChange={(e) => setCompanyPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الموقع الإلكتروني' : 'Website Link'}</label>
-              <input type="text" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العنوان الجغرافي (عربي)' : 'Address (Arabic)'}</label>
-              <input type="text" value={companyAddressAr} onChange={(e) => setCompanyAddressAr(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العنوان الجغرافي (إنجليزي)' : 'Address (English)'}</label>
-              <input type="text" value={companyAddressEn} onChange={(e) => setCompanyAddressEn(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رقم الجوال' : 'Mobile Phone'}</label>
+              <input type="text" value={companyMobile} onChange={(e) => setCompanyMobile(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الرقم الضريبي / المشتغل المرخص' : 'Tax / VAT Number'}</label>
-              <input type="text" value={companyTaxNumber} onChange={(e) => setCompanyTaxNumber(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'البريد الإلكتروني' : 'Email Address'}</label>
+              <input type="email" value={companyEmail} onChange={(e) => setCompanyEmail(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رقم السجل التجاري' : 'Commercial Registration (CR) No'}</label>
-              <input type="text" value={companyCRNumber} onChange={(e) => setCompanyCRNumber(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الموقع الإلكتروني' : 'Website Link'}</label>
+              <input type="text" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العملة الافتراضية للنظام' : 'Default Ledger Currency'}</label>
-              <select value={companyDefaultCurrency} onChange={(e) => setCompanyDefaultCurrency(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'العنوان الجغرافي (عربي)' : 'Address (Arabic)'}</label>
+              <input type="text" value={companyAddressAr} onChange={(e) => setCompanyAddressAr(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'العنوان الجغرافي (إنجليزي)' : 'Address (English)'}</label>
+              <input type="text" value={companyAddressEn} onChange={(e) => setCompanyAddressEn(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الرقم الضريبي / المشتغل المرخص' : 'Tax / VAT Number'}</label>
+              <input type="text" value={companyTaxNumber} onChange={(e) => setCompanyTaxNumber(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رقم السجل التجاري' : 'Commercial Registration (CR) No'}</label>
+              <input type="text" value={companyCRNumber} onChange={(e) => setCompanyCRNumber(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'العملة الافتراضية للنظام' : 'Default Ledger Currency'}</label>
+              <select value={companyDefaultCurrency} onChange={(e) => setCompanyDefaultCurrency(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="ILS">ש"ח / ILS</option>
                 <option value="USD">$ / USD</option>
                 <option value="JOD">JD / JOD</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'معدل الضريبة الافتراضي (%)' : 'VAT Percentage Rate'}</label>
-              <input type="number" step="0.01" value={companyVatRate} onChange={(e) => setCompanyVatRate(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'معدل الضريبة الافتراضي (%)' : 'VAT Percentage Rate'}</label>
+              <input type="number" step="0.01" value={companyVatRate} onChange={(e) => setCompanyVatRate(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'شروط وملاحظات الفواتير الافتراضية' : 'Default Sales Invoice Bottom Notes'}</label>
-              <textarea rows={3} value={companyInvoiceNotes} onChange={(e) => setCompanyInvoiceNotes(e.target.value)} placeholder={locale === 'ar' ? 'تظهر في تذييل فواتير البيع للعملاء...' : 'Voucher terms and note footer...'} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-sans" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'شروط وملاحظات الفواتير الافتراضية' : 'Default Sales Invoice Bottom Notes'}</label>
+              <textarea rows={3} value={companyInvoiceNotes} onChange={(e) => setCompanyInvoiceNotes(e.target.value)} placeholder={locale === 'ar' ? 'تظهر في تذييل فواتير البيع للعملاء...' : 'Voucher terms and note footer...'} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-sans" />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'تذييل التقارير المالية' : 'Financial Statement Footer Text'}</label>
-              <input type="text" value={companyReportFooterText} onChange={(e) => setCompanyReportFooterText(e.target.value)} placeholder={locale === 'ar' ? 'تظهر في تذييل الميزانية العمومية وتقارير الأستاذ...' : 'Confidential: Al-Barakah Systems...'} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-sans" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'تذييل التقارير المالية' : 'Financial Statement Footer Text'}</label>
+              <input type="text" value={companyReportFooterText} onChange={(e) => setCompanyReportFooterText(e.target.value)} placeholder={locale === 'ar' ? 'تظهر في تذييل الميزانية العمومية وتقارير الأستاذ...' : 'Confidential: Al-Barakah Systems...'} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-sans" />
             </div>
           </div>
 
-          <div className="flex justify-end pt-4 border-t border-[#30363d]">
+          <div className="flex justify-end pt-4 border-t border-[var(--border-base)]">
             <button type="submit" disabled={loading} className="px-6 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer font-sans">
               {loading ? t('loading') : t('save')}
             </button>
@@ -1590,104 +1590,104 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
       {/* Company Branding Tab */}
       {activeSubTab === 'branding' && (
         <div className="space-y-6 max-w-2xl mx-auto text-start">
-          <div className="bg-[#0d1117] border border-[#30363d] p-4 rounded-xl">
+          <div className="bg-[var(--bg-base)] border border-[var(--border-base)] p-4 rounded-xl">
             <h4 className="text-sm font-bold text-teal-400 mb-2">{locale === 'ar' ? 'هوية ومطبوعات المؤسسة' : 'Company Branding Identity'}</h4>
-            <p className="text-xs text-[#8b949e]">{locale === 'ar' ? 'قم برفع شعار المعرض وخاتم الاعتماد والخطوط المائية للفواتير والتقارير. سيتم استخدامها فقط عند تفعيلها.' : 'Attach high-resolution PNGs or transparent SVGs to brand invoices and ledger statements'}</p>
+            <p className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'قم برفع شعار المعرض وخاتم الاعتماد والخطوط المائية للفواتير والتقارير. سيتم استخدامها فقط عند تفعيلها.' : 'Attach high-resolution PNGs or transparent SVGs to brand invoices and ledger statements'}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Logo Upload Card */}
-            <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117] space-y-4">
+            <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#f0f6fc]">{locale === 'ar' ? 'شعار الشركة / Company Logo' : 'Company Logo'}</span>
+                <span className="text-xs font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'شعار الشركة / Company Logo' : 'Company Logo'}</span>
                 {companyLogo && (
                   <button type="button" onClick={() => handleRemoveBranding('logo')} className="text-red-400 hover:text-red-300 text-[10px] flex items-center gap-0.5"><Trash2 size={12} /> {locale === 'ar' ? 'إزالة' : 'Remove'}</button>
                 )}
               </div>
-              <div className="h-32 rounded-lg border-2 border-dashed border-[#30363d] flex items-center justify-center overflow-hidden bg-[#161b22] relative group">
+              <div className="h-32 rounded-lg border-2 border-dashed border-[var(--border-base)] flex items-center justify-center overflow-hidden bg-[var(--bg-surface)] relative group">
                 {companyLogo ? (
                   <img src={companyLogo} alt="Logo" className="max-h-full max-w-full object-contain" />
                 ) : (
                   <div className="text-center p-4">
-                    <Upload className="mx-auto text-[#8b949e] mb-1" size={20} />
-                    <span className="text-[10px] text-[#8b949e]">{locale === 'ar' ? 'لا يوجد ملف / اسحب الشعار هنا' : 'Drop PNG / JPG logo'}</span>
+                    <Upload className="mx-auto text-[var(--text-muted)] mb-1" size={20} />
+                    <span className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? 'لا يوجد ملف / اسحب الشعار هنا' : 'Drop PNG / JPG logo'}</span>
                   </div>
                 )}
                 <input type="file" ref={logoInputRef} onChange={(e) => e.target.files && handleUploadBranding('logo', e.target.files[0])} accept="image/*" className="hidden" />
               </div>
-              <button type="button" onClick={() => logoInputRef.current?.click()} className="w-full py-1.5 rounded bg-[#161b22] hover:bg-[#30363d] text-xs font-bold text-[#f0f6fc] border border-[#30363d] transition-all cursor-pointer font-sans">
+              <button type="button" onClick={() => logoInputRef.current?.click()} className="w-full py-1.5 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-bright)] border border-[var(--border-base)] transition-all cursor-pointer font-sans">
                 {companyLogo ? (locale === 'ar' ? 'استبدال الشعار' : 'Replace Logo') : (locale === 'ar' ? 'رفع شعار' : 'Upload Logo')}
               </button>
             </div>
 
             {/* Stamp Upload Card */}
-            <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117] space-y-4">
+            <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#f0f6fc]">{locale === 'ar' ? 'خاتم التوقيع والاعتماد / Company Stamp' : 'Company Stamp'}</span>
+                <span className="text-xs font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'خاتم التوقيع والاعتماد / Company Stamp' : 'Company Stamp'}</span>
                 {companyStamp && (
                   <button type="button" onClick={() => handleRemoveBranding('stamp')} className="text-red-400 hover:text-red-300 text-[10px] flex items-center gap-0.5"><Trash2 size={12} /> {locale === 'ar' ? 'إزالة' : 'Remove'}</button>
                 )}
               </div>
-              <div className="h-32 rounded-lg border-2 border-dashed border-[#30363d] flex items-center justify-center overflow-hidden bg-[#161b22] relative group">
+              <div className="h-32 rounded-lg border-2 border-dashed border-[var(--border-base)] flex items-center justify-center overflow-hidden bg-[var(--bg-surface)] relative group">
                 {companyStamp ? (
                   <img src={companyStamp} alt="Stamp" className="max-h-full max-w-full object-contain" />
                 ) : (
                   <div className="text-center p-4">
-                    <Upload className="mx-auto text-[#8b949e] mb-1" size={20} />
-                    <span className="text-[10px] text-[#8b949e]">{locale === 'ar' ? 'لا يوجد ملف / اسحب الخاتم هنا' : 'Drop circular stamp'}</span>
+                    <Upload className="mx-auto text-[var(--text-muted)] mb-1" size={20} />
+                    <span className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? 'لا يوجد ملف / اسحب الخاتم هنا' : 'Drop circular stamp'}</span>
                   </div>
                 )}
                 <input type="file" ref={stampInputRef} onChange={(e) => e.target.files && handleUploadBranding('stamp', e.target.files[0])} accept="image/*" className="hidden" />
               </div>
-              <button type="button" onClick={() => stampInputRef.current?.click()} className="w-full py-1.5 rounded bg-[#161b22] hover:bg-[#30363d] text-xs font-bold text-[#f0f6fc] border border-[#30363d] transition-all cursor-pointer font-sans">
+              <button type="button" onClick={() => stampInputRef.current?.click()} className="w-full py-1.5 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-bright)] border border-[var(--border-base)] transition-all cursor-pointer font-sans">
                 {companyStamp ? (locale === 'ar' ? 'استبدال الخاتم' : 'Replace Stamp') : (locale === 'ar' ? 'رفع خاتم' : 'Upload Stamp')}
               </button>
             </div>
 
             {/* Invoice Watermark Upload Card */}
-            <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117] space-y-4">
+            <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#f0f6fc]">{locale === 'ar' ? 'العلامة المائية للفواتير / Invoice Watermark' : 'Invoice Watermark'}</span>
+                <span className="text-xs font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'العلامة المائية للفواتير / Invoice Watermark' : 'Invoice Watermark'}</span>
                 {invoiceWatermark && (
                   <button type="button" onClick={() => handleRemoveBranding('invoice_watermark')} className="text-red-400 hover:text-red-300 text-[10px] flex items-center gap-0.5"><Trash2 size={12} /> {locale === 'ar' ? 'إزالة' : 'Remove'}</button>
                 )}
               </div>
-              <div className="h-32 rounded-lg border-2 border-dashed border-[#30363d] flex items-center justify-center overflow-hidden bg-[#161b22] relative group">
+              <div className="h-32 rounded-lg border-2 border-dashed border-[var(--border-base)] flex items-center justify-center overflow-hidden bg-[var(--bg-surface)] relative group">
                 {invoiceWatermark ? (
                   <img src={invoiceWatermark} alt="Watermark" className="max-h-full max-w-full object-contain opacity-40" />
                 ) : (
                   <div className="text-center p-4">
-                    <Upload className="mx-auto text-[#8b949e] mb-1" size={20} />
-                    <span className="text-[10px] text-[#8b949e]">{locale === 'ar' ? 'لا يوجد ملف / اسحب الخلفية هنا' : 'Drop watermark logo'}</span>
+                    <Upload className="mx-auto text-[var(--text-muted)] mb-1" size={20} />
+                    <span className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? 'لا يوجد ملف / اسحب الخلفية هنا' : 'Drop watermark logo'}</span>
                   </div>
                 )}
                 <input type="file" ref={invoiceWatermarkInputRef} onChange={(e) => e.target.files && handleUploadBranding('invoice_watermark', e.target.files[0])} accept="image/*" className="hidden" />
               </div>
-              <button type="button" onClick={() => invoiceWatermarkInputRef.current?.click()} className="w-full py-1.5 rounded bg-[#161b22] hover:bg-[#30363d] text-xs font-bold text-[#f0f6fc] border border-[#30363d] transition-all cursor-pointer font-sans">
+              <button type="button" onClick={() => invoiceWatermarkInputRef.current?.click()} className="w-full py-1.5 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-bright)] border border-[var(--border-base)] transition-all cursor-pointer font-sans">
                 {invoiceWatermark ? (locale === 'ar' ? 'استبدال العلامة' : 'Replace Watermark') : (locale === 'ar' ? 'رفع علامة مائية' : 'Upload Watermark')}
               </button>
             </div>
 
             {/* Report Watermark Upload Card */}
-            <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117] space-y-4">
+            <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#f0f6fc]">{locale === 'ar' ? 'العلامة المائية للتقارير / Report Watermark' : 'Report Watermark'}</span>
+                <span className="text-xs font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'العلامة المائية للتقارير / Report Watermark' : 'Report Watermark'}</span>
                 {reportWatermark && (
                   <button type="button" onClick={() => handleRemoveBranding('report_watermark')} className="text-red-400 hover:text-red-300 text-[10px] flex items-center gap-0.5"><Trash2 size={12} /> {locale === 'ar' ? 'إزالة' : 'Remove'}</button>
                 )}
               </div>
-              <div className="h-32 rounded-lg border-2 border-dashed border-[#30363d] flex items-center justify-center overflow-hidden bg-[#161b22] relative group">
+              <div className="h-32 rounded-lg border-2 border-dashed border-[var(--border-base)] flex items-center justify-center overflow-hidden bg-[var(--bg-surface)] relative group">
                 {reportWatermark ? (
                   <img src={reportWatermark} alt="Watermark" className="max-h-full max-w-full object-contain opacity-40" />
                 ) : (
                   <div className="text-center p-4">
-                    <Upload className="mx-auto text-[#8b949e] mb-1" size={20} />
-                    <span className="text-[10px] text-[#8b949e]">{locale === 'ar' ? 'لا يوجد ملف / اسحب الخلفية هنا' : 'Drop report watermark'}</span>
+                    <Upload className="mx-auto text-[var(--text-muted)] mb-1" size={20} />
+                    <span className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? 'لا يوجد ملف / اسحب الخلفية هنا' : 'Drop report watermark'}</span>
                   </div>
                 )}
                 <input type="file" ref={reportWatermarkInputRef} onChange={(e) => e.target.files && handleUploadBranding('report_watermark', e.target.files[0])} accept="image/*" className="hidden" />
               </div>
-              <button type="button" onClick={() => reportWatermarkInputRef.current?.click()} className="w-full py-1.5 rounded bg-[#161b22] hover:bg-[#30363d] text-xs font-bold text-[#f0f6fc] border border-[#30363d] transition-all cursor-pointer font-sans">
+              <button type="button" onClick={() => reportWatermarkInputRef.current?.click()} className="w-full py-1.5 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs font-bold text-[var(--text-bright)] border border-[var(--border-base)] transition-all cursor-pointer font-sans">
                 {reportWatermark ? (locale === 'ar' ? 'استبدال العلامة' : 'Replace Watermark') : (locale === 'ar' ? 'رفع علامة مائية' : 'Upload Watermark')}
               </button>
             </div>
@@ -1702,8 +1702,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             
             {/* UI Mode Selection */}
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وضع الألوان العام / Mode' : 'Theme Mode'}</label>
-              <select value={themeMode} onChange={(e) => handleThemeModeChange(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وضع الألوان العام / Mode' : 'Theme Mode'}</label>
+              <select value={themeMode} onChange={(e) => handleThemeModeChange(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Dark">{locale === 'ar' ? 'داكن / Dark mode' : 'Dark Mode'}</option>
                 <option value="Light">{locale === 'ar' ? 'مضيء / Light mode' : 'Light Mode'}</option>
                 <option value="System">{locale === 'ar' ? 'تلقائي حسب النظام / System mode' : 'System Theme'}</option>
@@ -1712,8 +1712,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             {/* Presets Selector */}
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'ثيمات جاهزة مسبقاً / Presets' : 'Predefined Theme Presets'}</label>
-              <select value={presetTheme} onChange={(e) => handlePresetChange(e.target.value, themeMode)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'ثيمات جاهزة مسبقاً / Presets' : 'Predefined Theme Presets'}</label>
+              <select value={presetTheme} onChange={(e) => handlePresetChange(e.target.value, themeMode)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Dark Premium">{locale === 'ar' ? 'ثيم داكن بريميوم / Dark Premium' : 'Dark Premium'}</option>
                 <option value="Blue Professional">{locale === 'ar' ? 'أزرق احترافي / Blue Professional' : 'Blue Professional'}</option>
                 <option value="Green Accounting">{locale === 'ar' ? 'أخضر محاسبي / Green Accounting' : 'Green Accounting'}</option>
@@ -1729,8 +1729,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             {/* Sidebar Style Selection */}
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'ثيم الشريط الجانبي' : 'Sidebar Layout Style'}</label>
-              <select value={sidebarStyle} onChange={(e) => setSidebarStyle(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'ثيم الشريط الجانبي' : 'Sidebar Layout Style'}</label>
+              <select value={sidebarStyle} onChange={(e) => setSidebarStyle(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Dark">{locale === 'ar' ? 'شريط جانبي داكن' : 'Dark Sidebar'}</option>
                 <option value="Light">{locale === 'ar' ? 'شريط جانبي مضيء' : 'Light Sidebar'}</option>
               </select>
@@ -1738,8 +1738,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             {/* Base Font Size */}
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'حجم الخط الافتراضي للواجهات' : 'Base Font Size'}</label>
-              <select value={fontSize} onChange={(e) => { const val = e.target.value; setFontSize(val); setThemeSize(val as any); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'حجم الخط الافتراضي للواجهات' : 'Base Font Size'}</label>
+              <select value={fontSize} onChange={(e) => { const val = e.target.value; setFontSize(val); setThemeSize(val as any); }} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Small">{locale === 'ar' ? 'صغير / Small' : 'Small'}</option>
                 <option value="Medium">{locale === 'ar' ? 'متوسط / Medium' : 'Medium'}</option>
                 <option value="Large">{locale === 'ar' ? 'كبير / Large' : 'Large'}</option>
@@ -1748,8 +1748,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             {/* Arabic UI Font */}
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'خط الواجهة العربية' : 'Arabic UI Font'}</label>
-              <select value={arabicFont} onChange={(e) => { const val = e.target.value; setArabicFont(val); setThemeArFont(val); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'خط الواجهة العربية' : 'Arabic UI Font'}</label>
+              <select value={arabicFont} onChange={(e) => { const val = e.target.value; setArabicFont(val); setThemeArFont(val); }} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Cairo">Cairo (خط متوازن)</option>
                 <option value="Tajawal">Tajawal (خط مستدير)</option>
                 <option value="Almarai">Almarai (خط صحفي)</option>
@@ -1758,8 +1758,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             {/* English UI Font */}
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'خط الواجهة الإنجليزية' : 'English UI Font'}</label>
-              <select value={englishFont} onChange={(e) => { const val = e.target.value; setEnglishFont(val); setThemeEnFont(val); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'خط الواجهة الإنجليزية' : 'English UI Font'}</label>
+              <select value={englishFont} onChange={(e) => { const val = e.target.value; setEnglishFont(val); setThemeEnFont(val); }} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Inter">Inter (Sans-serif)</option>
                 <option value="Roboto">Roboto (Slab-serif)</option>
                 <option value="Outfit">Outfit (Geometric)</option>
@@ -1768,8 +1768,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             {/* Spacing density */}
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'تباعد وترتيب العناصر بالواجهة' : 'UI Spacing Density'}</label>
-              <select value={layoutStyle} onChange={(e) => { const val = e.target.value; setLayoutStyle(val); setThemeLayout(val as any); }} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'تباعد وترتيب العناصر بالواجهة' : 'UI Spacing Density'}</label>
+              <select value={layoutStyle} onChange={(e) => { const val = e.target.value; setLayoutStyle(val); setThemeLayout(val as any); }} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Comfortable">{locale === 'ar' ? 'مريح ومتباعد / Comfortable' : 'Comfortable'}</option>
                 <option value="Compact">{locale === 'ar' ? 'مضغوط ومكثف / Compact' : 'Compact'}</option>
               </select>
@@ -1777,16 +1777,16 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
 
             {/* Direction */}
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اتجاه الصفحة الافتراضي' : 'Default Language Direction'}</label>
-              <select value={languageDirection} onChange={(e) => setLanguageDirection(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اتجاه الصفحة الافتراضي' : 'Default Language Direction'}</label>
+              <select value={languageDirection} onChange={(e) => setLanguageDirection(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="RTL">{locale === 'ar' ? 'من اليمين لليسار (عربي) / RTL' : 'RTL (Arabic)'}</option>
                 <option value="LTR">{locale === 'ar' ? 'من اليسار لليمين (إنجليزي) / LTR' : 'LTR (English)'}</option>
               </select>
             </div>
 
             {/* Color Shades Grid */}
-            <div className="col-span-2 grid grid-cols-2 md:grid-cols-3 gap-4 p-4 rounded-xl border border-[#30363d] bg-[#0d1117]">
-              <h4 className="col-span-2 md:col-span-3 text-xs font-bold text-teal-400 mb-2 border-b border-[#30363d] pb-2 flex justify-between items-center">
+            <div className="col-span-2 grid grid-cols-2 md:grid-cols-3 gap-4 p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)]">
+              <h4 className="col-span-2 md:col-span-3 text-xs font-bold text-teal-400 mb-2 border-b border-[var(--border-base)] pb-2 flex justify-between items-center">
                 <span>{locale === 'ar' ? 'تخصيص الألوان يدويًا (وضع مخصص)' : 'Manual Color Customization (Custom Mode)'}</span>
                 
                 {/* Undo / Redo Actions */}
@@ -1795,7 +1795,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                     type="button" 
                     disabled={historyIndex <= 0} 
                     onClick={handleUndo} 
-                    className="px-2 py-0.5 rounded bg-[#161b22] border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-bold"
+                    className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-base)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-bright)] disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-bold"
                   >
                     {locale === 'ar' ? 'تراجع' : 'Undo'}
                   </button>
@@ -1803,7 +1803,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                     type="button" 
                     disabled={historyIndex >= colorHistory.length - 1} 
                     onClick={handleRedo} 
-                    className="px-2 py-0.5 rounded bg-[#161b22] border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-bold"
+                    className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-base)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-bright)] disabled:opacity-40 disabled:cursor-not-allowed text-[10px] font-bold"
                   >
                     {locale === 'ar' ? 'إعادة' : 'Redo'}
                   </button>
@@ -1811,114 +1811,114 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </h4>
               
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اللون الرئيسي / Primary' : 'Primary Color'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اللون الرئيسي / Primary' : 'Primary Color'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={primaryColor} onInput={(e: any) => onColorValChange(setPrimaryColor, 'primary', e.target.value)} onChange={(e: any) => onColorPickerCommit('primary', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={primaryColor} onChange={(e: any) => { onColorValChange(setPrimaryColor, 'primary', e.target.value); onColorPickerCommit('primary', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={primaryColor} onChange={(e: any) => { onColorValChange(setPrimaryColor, 'primary', e.target.value); onColorPickerCommit('primary', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'تأثير التمرير الرئيسي / Primary Hover' : 'Primary Hover'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'تأثير التمرير الرئيسي / Primary Hover' : 'Primary Hover'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={primaryHoverColor} onInput={(e: any) => onColorValChange(setPrimaryHoverColor, 'primary-hover', e.target.value)} onChange={(e: any) => onColorPickerCommit('primaryHover', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={primaryHoverColor} onChange={(e: any) => { onColorValChange(setPrimaryHoverColor, 'primary-hover', e.target.value); onColorPickerCommit('primaryHover', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={primaryHoverColor} onChange={(e: any) => { onColorValChange(setPrimaryHoverColor, 'primary-hover', e.target.value); onColorPickerCommit('primaryHover', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الخلفية الخفيفة للنشط / Light Primary' : 'Light Primary (active bg)'}</label>
-                <input type="text" value={primaryLightColor} onChange={(e: any) => { onColorValChange(setPrimaryLightColor, 'primary-light', e.target.value); onColorPickerCommit('primaryLight', e.target.value); }} className="w-full px-2.5 py-1.5 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الخلفية الخفيفة للنشط / Light Primary' : 'Light Primary (active bg)'}</label>
+                <input type="text" value={primaryLightColor} onChange={(e: any) => { onColorValChange(setPrimaryLightColor, 'primary-light', e.target.value); onColorPickerCommit('primaryLight', e.target.value); }} className="w-full px-2.5 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اللون الثانوي / Secondary' : 'Secondary Color'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اللون الثانوي / Secondary' : 'Secondary Color'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={secondaryColor} onInput={(e: any) => onColorValChange(setSecondaryColor, 'secondary', e.target.value)} onChange={(e: any) => onColorPickerCommit('secondary', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={secondaryColor} onChange={(e: any) => { onColorValChange(setSecondaryColor, 'secondary', e.target.value); onColorPickerCommit('secondary', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={secondaryColor} onChange={(e: any) => { onColorValChange(setSecondaryColor, 'secondary', e.target.value); onColorPickerCommit('secondary', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اللون المساعد / Accent' : 'Accent Color'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اللون المساعد / Accent' : 'Accent Color'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={accentColor} onInput={(e: any) => onColorValChange(setAccentColor, 'accent', e.target.value)} onChange={(e: any) => onColorPickerCommit('accent', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={accentColor} onChange={(e: any) => { onColorValChange(setAccentColor, 'accent', e.target.value); onColorPickerCommit('accent', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={accentColor} onChange={(e: any) => { onColorValChange(setAccentColor, 'accent', e.target.value); onColorPickerCommit('accent', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون الخلفية الرئيسي / Base Background' : 'Base Background'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'لون الخلفية الرئيسي / Base Background' : 'Base Background'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={backgroundColor} onInput={(e: any) => onColorValChange(setBackgroundColor, 'background', e.target.value)} onChange={(e: any) => onColorPickerCommit('background', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={backgroundColor} onChange={(e: any) => { onColorValChange(setBackgroundColor, 'background', e.target.value); onColorPickerCommit('background', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={backgroundColor} onChange={(e: any) => { onColorValChange(setBackgroundColor, 'background', e.target.value); onColorPickerCommit('background', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون الكروت / Card Surface' : 'Card Surface'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'لون الكروت / Card Surface' : 'Card Surface'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={surfaceColor} onInput={(e: any) => onColorValChange(setSurfaceColor, 'surface', e.target.value)} onChange={(e: any) => onColorPickerCommit('surface', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={surfaceColor} onChange={(e: any) => { onColorValChange(setSurfaceColor, 'surface', e.target.value); onColorPickerCommit('surface', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={surfaceColor} onChange={(e: any) => { onColorValChange(setSurfaceColor, 'surface', e.target.value); onColorPickerCommit('surface', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون التمرير بالجدول / Item Hover bg' : 'Item Hover bg'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'لون التمرير بالجدول / Item Hover bg' : 'Item Hover bg'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={hoverColor} onInput={(e: any) => onColorValChange(setHoverColor, 'hover', e.target.value)} onChange={(e: any) => onColorPickerCommit('hover', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={hoverColor} onChange={(e: any) => { onColorValChange(setHoverColor, 'hover', e.target.value); onColorPickerCommit('hover', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={hoverColor} onChange={(e: any) => { onColorValChange(setHoverColor, 'hover', e.target.value); onColorPickerCommit('hover', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون الحدود / Border Base' : 'Border Base'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'لون الحدود / Border Base' : 'Border Base'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={borderColor} onInput={(e: any) => onColorValChange(setBorderColor, 'border', e.target.value)} onChange={(e: any) => onColorPickerCommit('border', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={borderColor} onChange={(e: any) => { onColorValChange(setBorderColor, 'border', e.target.value); onColorPickerCommit('border', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={borderColor} onChange={(e: any) => { onColorValChange(setBorderColor, 'border', e.target.value); onColorPickerCommit('border', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'لون النص / Base Text' : 'Base Text'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'لون النص / Base Text' : 'Base Text'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={textColor} onInput={(e: any) => onColorValChange(setTextColor, 'text', e.target.value)} onChange={(e: any) => onColorPickerCommit('text', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={textColor} onChange={(e: any) => { onColorValChange(setTextColor, 'text', e.target.value); onColorPickerCommit('text', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={textColor} onChange={(e: any) => { onColorValChange(setTextColor, 'text', e.target.value); onColorPickerCommit('text', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'النص الباهت / Muted Text' : 'Muted Text'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'النص الباهت / Muted Text' : 'Muted Text'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={mutedColor} onInput={(e: any) => onColorValChange(setMutedColor, 'muted', e.target.value)} onChange={(e: any) => onColorPickerCommit('muted', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={mutedColor} onChange={(e: any) => { onColorValChange(setMutedColor, 'muted', e.target.value); onColorPickerCommit('muted', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={mutedColor} onChange={(e: any) => { onColorValChange(setMutedColor, 'muted', e.target.value); onColorPickerCommit('muted', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العناوين والنصوص العالية / Bright Text' : 'Bright Text'}</label>
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'العناوين والنصوص العالية / Bright Text' : 'Bright Text'}</label>
                 <div className="flex gap-2 items-center">
                   <input type="color" value={brightColor} onInput={(e: any) => onColorValChange(setBrightColor, 'bright', e.target.value)} onChange={(e: any) => onColorPickerCommit('bright', e.target.value)} className="w-8 h-8 bg-transparent border-0 cursor-pointer" />
-                  <input type="text" value={brightColor} onChange={(e: any) => { onColorValChange(setBrightColor, 'bright', e.target.value); onColorPickerCommit('bright', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc] font-mono focus:outline-none" />
+                  <input type="text" value={brightColor} onChange={(e: any) => { onColorValChange(setBrightColor, 'bright', e.target.value); onColorPickerCommit('bright', e.target.value); }} className="flex-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)] font-mono focus:outline-none" />
                 </div>
               </div>
             </div>
 
             {/* Live Preview & Theme Health section */}
-            <div className="col-span-2 pt-6 border-t border-[#30363d] space-y-6">
+            <div className="col-span-2 pt-6 border-t border-[var(--border-base)] space-y-6">
               
               {/* Theme Health & Validation Panel */}
               {(() => {
                 const health = evaluateThemeHealth();
                 
                 return (
-                  <div className="p-5 rounded-xl border border-[#30363d] bg-[#0d1117] text-start space-y-4">
-                    <div className="flex justify-between items-center border-b border-[#30363d] pb-3">
+                  <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-start space-y-4">
+                    <div className="flex justify-between items-center border-b border-[var(--border-base)] pb-3">
                       <div>
                         <h4 className="text-xs font-bold text-teal-400">
                           {locale === 'ar' ? 'لوحة تقييم صحة المظهر والتباين (WCAG 2.2)' : 'Theme Health & Contrast Dashboard (WCAG 2.2)'}
                         </h4>
-                        <p className="text-[10px] text-[#8b949e]">
+                        <p className="text-[10px] text-[var(--text-muted)]">
                           {locale === 'ar' ? 'فحص تلقائي للتباين وجودة الألوان بناءً على معايير سهولة الوصول' : 'Automated color validation for contrast and accessibility standard compliance'}
                         </p>
                       </div>
@@ -1938,7 +1938,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                     {/* Progress bars ratings grid */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
                       <div className="space-y-1">
-                        <span className="text-[10px] text-[#8b949e] font-bold">{locale === 'ar' ? 'الصحة العامة للمظهر' : 'Overall Health Score'}</span>
+                        <span className="text-[10px] text-[var(--text-muted)] font-bold">{locale === 'ar' ? 'الصحة العامة للمظهر' : 'Overall Health Score'}</span>
                         <div className="flex items-center gap-2">
                           <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
                             <div className="bg-teal-500 h-full transition-all duration-300" style={{ width: `${health.healthScore}%` }} />
@@ -1948,7 +1948,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                       </div>
 
                       <div className="space-y-1">
-                        <span className="text-[10px] text-[#8b949e] font-bold">{locale === 'ar' ? 'سهولة الوصول (Accessibility)' : 'Accessibility Score'}</span>
+                        <span className="text-[10px] text-[var(--text-muted)] font-bold">{locale === 'ar' ? 'سهولة الوصول (Accessibility)' : 'Accessibility Score'}</span>
                         <div className="flex items-center gap-2">
                           <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
                             <div className="bg-emerald-500 h-full transition-all duration-300" style={{ width: `${health.accessibilityScore}%` }} />
@@ -1958,7 +1958,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                       </div>
 
                       <div className="space-y-1">
-                        <span className="text-[10px] text-[#8b949e] font-bold">{locale === 'ar' ? 'وضوح القراءة (Readability)' : 'Readability Score'}</span>
+                        <span className="text-[10px] text-[var(--text-muted)] font-bold">{locale === 'ar' ? 'وضوح القراءة (Readability)' : 'Readability Score'}</span>
                         <div className="flex items-center gap-2">
                           <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
                             <div className="bg-blue-500 h-full transition-all duration-300" style={{ width: `${health.readabilityScore}%` }} />
@@ -1968,7 +1968,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                       </div>
 
                       <div className="space-y-1">
-                        <span className="text-[10px] text-[#8b949e] font-bold">{locale === 'ar' ? 'الاتساق البصري (Consistency)' : 'Visual Consistency'}</span>
+                        <span className="text-[10px] text-[var(--text-muted)] font-bold">{locale === 'ar' ? 'الاتساق البصري (Consistency)' : 'Visual Consistency'}</span>
                         <div className="flex items-center gap-2">
                           <div className="flex-1 bg-gray-800 h-1.5 rounded-full overflow-hidden">
                             <div className="bg-purple-500 h-full transition-all duration-300" style={{ width: `${health.consistencyScore}%` }} />
@@ -2011,13 +2011,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               })()}
 
               {/* JSON Theme Code Import/Export */}
-              <div className="p-4 rounded-xl border border-[#30363d] bg-[#161b22] text-start space-y-3">
-                <h4 className="text-xs font-bold text-[#8b949e] uppercase tracking-wider pb-1 border-b border-[#30363d] flex justify-between items-center">
+              <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] text-start space-y-3">
+                <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider pb-1 border-b border-[var(--border-base)] flex justify-between items-center">
                   <span>{locale === 'ar' ? 'استيراد وتصدير المظهر (JSON)' : 'Import & Export Theme Configuration (JSON)'}</span>
                   <button
                     type="button"
                     onClick={handleExportTheme}
-                    className="px-2.5 py-1 bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-[#f0f6fc] rounded font-semibold text-[10px] transition-all cursor-pointer"
+                    className="px-2.5 py-1 bg-[var(--bg-hover)] hover:bg-[var(--bg-hover)] border border-[var(--border-base)] text-[var(--text-bright)] rounded font-semibold text-[10px] transition-all cursor-pointer"
                   >
                     {locale === 'ar' ? 'نسخ رمز التصدير' : 'Copy Export Code'}
                   </button>
@@ -2028,7 +2028,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                     value={themeJsonInput}
                     onChange={(e) => setThemeJsonInput(e.target.value)}
                     placeholder={locale === 'ar' ? 'قم بلصق رمز المظهر (JSON) هنا للاستيراد...' : 'Paste theme JSON config code here to import...'}
-                    className="flex-1 px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] font-mono focus:outline-none focus:ring-1 focus:ring-teal-500"
+                    className="flex-1 px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] font-mono focus:outline-none focus:ring-1 focus:ring-teal-500"
                   />
                   <button
                     type="button"
@@ -2045,7 +2045,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 <h4 className="text-xs font-bold text-teal-400 text-start">
                   {locale === 'ar' ? 'معاينة حية للمظهر / Live Theme Preview' : 'Live Theme Preview'}
                 </h4>
-                <p className="text-[11px] text-[#8b949e] text-start">
+                <p className="text-[11px] text-[var(--text-muted)] text-start">
                   {locale === 'ar' ? 'تظهر التعديلات أدناه مباشرة قبل الحفظ' : 'Draft colors apply instantly to components below before saving'}
                 </p>
 
@@ -2135,11 +2135,11 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
           </div>
 
           {/* Form Actions */}
-          <div className="flex justify-between items-center pt-4 border-t border-[#30363d]">
+          <div className="flex justify-between items-center pt-4 border-t border-[var(--border-base)]">
             <button 
               type="button" 
               onClick={handleResetTheme} 
-              className="px-4 py-2 rounded-lg border border-[#30363d] hover:bg-[#21262d] hover:text-[#f0f6fc] text-xs font-bold text-[#8b949e] transition-all cursor-pointer font-sans"
+              className="px-4 py-2 rounded-lg border border-[var(--border-base)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-bright)] text-xs font-bold text-[var(--text-muted)] transition-all cursor-pointer font-sans"
             >
               {locale === 'ar' ? 'إعادة تعيين الافتراضي' : 'Reset to Default Theme'}
             </button>
@@ -2159,8 +2159,8 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         <form onSubmit={handleSaveSettings} className="space-y-6 max-w-2xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'حجم ورق الطباعة الافتراضي' : 'Print Paper Size'}</label>
-              <select value={printPaperSize} onChange={(e) => setPrintPaperSize(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'حجم ورق الطباعة الافتراضي' : 'Print Paper Size'}</label>
+              <select value={printPaperSize} onChange={(e) => setPrintPaperSize(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="A4">A4 (Standard Document)</option>
                 <option value="A5">A5 (Half standard)</option>
                 <option value="Thermal">80mm Thermal Receipt (فاتورة كاشير)</option>
@@ -2169,13 +2169,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'شفافية العلامة المائية للخلفية' : 'Watermark Logo Opacity (0.01 - 1.0)'}</label>
-              <input type="number" step="0.01" min="0.01" max="1.0" value={printWatermarkOpacity} onChange={(e) => setPrintWatermarkOpacity(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'شفافية العلامة المائية للخلفية' : 'Watermark Logo Opacity (0.01 - 1.0)'}</label>
+              <input type="number" step="0.01" min="0.01" max="1.0" value={printWatermarkOpacity} onChange={(e) => setPrintWatermarkOpacity(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'تخطيط وترتيب الترويسة' : 'Print Header Layout'}</label>
-              <select value={printHeaderLayout} onChange={(e) => setPrintHeaderLayout(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'تخطيط وترتيب الترويسة' : 'Print Header Layout'}</label>
+              <select value={printHeaderLayout} onChange={(e) => setPrintHeaderLayout(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Standard">{locale === 'ar' ? 'ترويسة رسمية متكاملة' : 'Official Full Header'}</option>
                 <option value="Simple">{locale === 'ar' ? 'مبسطة (الشعار والاسم فقط)' : 'Simple Logo & Name'}</option>
                 <option value="Compact">{locale === 'ar' ? 'مكثفة (سطر واحد)' : 'Compact Single Row'}</option>
@@ -2183,83 +2183,83 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'تخطيط وترتيب التذييل' : 'Print Footer Layout'}</label>
-              <select value={printFooterLayout} onChange={(e) => setPrintFooterLayout(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'تخطيط وترتيب التذييل' : 'Print Footer Layout'}</label>
+              <select value={printFooterLayout} onChange={(e) => setPrintFooterLayout(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                 <option value="Standard">{locale === 'ar' ? 'مع تذييل Note + هوية' : 'Detailed Notes & Brand'}</option>
                 <option value="Simple">{locale === 'ar' ? 'مبسط (رقم الصفحة فقط)' : 'Simple Page Number'}</option>
               </select>
             </div>
 
-            <div className="col-span-2 grid grid-cols-2 gap-3 p-4 rounded-xl border border-[#30363d] bg-[#0d1117]">
+            <div className="col-span-2 grid grid-cols-2 gap-3 p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)]">
               <h4 className="col-span-2 text-xs font-bold text-teal-400 mb-1">{locale === 'ar' ? 'خيارات إظهار عناصر الهوية بالطباعة' : 'Print Display Component Configurations'}</h4>
               
               <div className="flex items-center gap-2">
-                <select value={printShowLogo} onChange={(e) => setPrintShowLogo(e.target.value)} className="px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc]">
+                <select value={printShowLogo} onChange={(e) => setPrintShowLogo(e.target.value)} className="px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)]">
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
                 </select>
-                <span className="text-xs text-[#8b949e]">{locale === 'ar' ? 'عرض الشعار بالترويسة' : 'Show Logo in Header'}</span>
+                <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'عرض الشعار بالترويسة' : 'Show Logo in Header'}</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <select value={printShowStamp} onChange={(e) => setPrintShowStamp(e.target.value)} className="px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc]">
+                <select value={printShowStamp} onChange={(e) => setPrintShowStamp(e.target.value)} className="px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)]">
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
                 </select>
-                <span className="text-xs text-[#8b949e]">{locale === 'ar' ? 'عرض ختم المعرض' : 'Show Stamp Overlay'}</span>
+                <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'عرض ختم المعرض' : 'Show Stamp Overlay'}</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <select value={printShowWatermark} onChange={(e) => setPrintShowWatermark(e.target.value)} className="px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc]">
+                <select value={printShowWatermark} onChange={(e) => setPrintShowWatermark(e.target.value)} className="px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)]">
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
                 </select>
-                <span className="text-xs text-[#8b949e]">{locale === 'ar' ? 'عرض خلفية مائية للمستند' : 'Show Background Watermark'}</span>
+                <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'عرض خلفية مائية للمستند' : 'Show Background Watermark'}</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <select value={printShowSignatureArea} onChange={(e) => setPrintShowSignatureArea(e.target.value)} className="px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc]">
+                <select value={printShowSignatureArea} onChange={(e) => setPrintShowSignatureArea(e.target.value)} className="px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)]">
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
                 </select>
-                <span className="text-xs text-[#8b949e]">{locale === 'ar' ? 'إظهار مساحة التوقيعات' : 'Show Signatures Space'}</span>
+                <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'إظهار مساحة التوقيعات' : 'Show Signatures Space'}</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <select value={printShowStampArea} onChange={(e) => setPrintShowStampArea(e.target.value)} className="px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc]">
+                <select value={printShowStampArea} onChange={(e) => setPrintShowStampArea(e.target.value)} className="px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)]">
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
                 </select>
-                <span className="text-xs text-[#8b949e]">{locale === 'ar' ? 'إظهار مساحة الخاتم' : 'Show Stamp Space'}</span>
+                <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'إظهار مساحة الخاتم' : 'Show Stamp Space'}</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <select value={printShowPageNumbers} onChange={(e) => setPrintShowPageNumbers(e.target.value)} className="px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc]">
+                <select value={printShowPageNumbers} onChange={(e) => setPrintShowPageNumbers(e.target.value)} className="px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)]">
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
                 </select>
-                <span className="text-xs text-[#8b949e]">{locale === 'ar' ? 'عرض أرقام الصفحات' : 'Show Page Numbers'}</span>
+                <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'عرض أرقام الصفحات' : 'Show Page Numbers'}</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <select value={printShowDate} onChange={(e) => setPrintShowDate(e.target.value)} className="px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc]">
+                <select value={printShowDate} onChange={(e) => setPrintShowDate(e.target.value)} className="px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)]">
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
                 </select>
-                <span className="text-xs text-[#8b949e]">{locale === 'ar' ? 'عرض تاريخ وقت الطباعة' : 'Show Print DateTime'}</span>
+                <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'عرض تاريخ وقت الطباعة' : 'Show Print DateTime'}</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <select value={printShowPrintedBy} onChange={(e) => setPrintShowPrintedBy(e.target.value)} className="px-2 py-1 border border-[#30363d] bg-[#161b22] rounded text-xs text-[#f0f6fc]">
+                <select value={printShowPrintedBy} onChange={(e) => setPrintShowPrintedBy(e.target.value)} className="px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-xs text-[var(--text-bright)]">
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
                 </select>
-                <span className="text-xs text-[#8b949e]">{locale === 'ar' ? 'اسم المستخدم الطابع' : 'Show Printed By User'}</span>
+                <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'اسم المستخدم الطابع' : 'Show Printed By User'}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end pt-4 border-t border-[#30363d]">
+          <div className="flex justify-end pt-4 border-t border-[var(--border-base)]">
             <button type="submit" disabled={loading} className="px-6 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer font-sans">
               {loading ? t('loading') : t('save')}
             </button>
@@ -2272,27 +2272,27 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         <div className="space-y-6">
           <UserManagement />
 
-          <div className="border-t border-[#30363d] my-6"></div>
+          <div className="border-t border-[var(--border-base)] my-6"></div>
 
           {/* Matrix permissions */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Settings className="text-teal-400" />
               <div>
-                <h3 className="text-lg font-bold text-[#f0f6fc]">{locale === 'ar' ? 'صلاحيات المجموعات والأدوار' : 'Roles & Permissions Matrix'}</h3>
-                <p className="text-xs text-[#8b949e]">{locale === 'ar' ? 'تعديل الصلاحيات التفصيلية للمجموعات والأدوار المتاحة بالشركة' : 'Configure access controls, printing, and exporting limits for user groups'}</p>
+                <h3 className="text-lg font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'صلاحيات المجموعات والأدوار' : 'Roles & Permissions Matrix'}</h3>
+                <p className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'تعديل الصلاحيات التفصيلية للمجموعات والأدوار المتاحة بالشركة' : 'Configure access controls, printing, and exporting limits for user groups'}</p>
               </div>
             </div>
 
             {/* Selected Role tab selector */}
-            <div className="flex flex-wrap gap-2 p-1.5 rounded-lg border border-[#30363d] bg-[#0d1117]">
+            <div className="flex flex-wrap gap-2 p-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)]">
               {roles.map(r => (
                 <button
                   key={r.role}
                   type="button"
                   onClick={() => setSelectedRole(r.role)}
                   className={`px-3 py-1.5 text-xs rounded-md font-semibold transition-all cursor-pointer ${
-                    selectedRole === r.role ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+                    selectedRole === r.role ? 'bg-teal-400 text-[#0d1117]' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
                   }`}
                 >
                   {r.role}
@@ -2301,9 +2301,9 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
             </div>
 
             {/* Matrix grid table */}
-            <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+            <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
               <table className="w-full text-xs">
-                <thead className="bg-[#161b22] text-[#8b949e]">
+                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                   <tr>
                     <th className="py-2 px-3 text-start font-sans">{locale === 'ar' ? 'الوحدة / الشاشة' : 'Module / Section'}</th>
                     <th className="py-2 px-3 text-center">{locale === 'ar' ? 'استعراض' : 'View'}</th>
@@ -2316,7 +2316,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 </thead>
                 <tbody className="divide-y divide-[#21262d]">
                   {rolePermissions.map(p => (
-                    <tr key={p.module_name} className="hover:bg-[#161b22]/30 transition-all">
+                    <tr key={p.module_name} className="hover:bg-[var(--bg-surface)]/30 transition-all">
                       <td className="p-3 text-start font-bold text-teal-400 font-mono">{p.module_name}</td>
                       {['view', 'add', 'edit', 'delete', 'print', 'export'].map(act => {
                         const key = `can_${act}`;
@@ -2328,7 +2328,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                               checked={isChecked}
                               disabled={selectedRole === 'Administrator'}
                               onChange={() => handleTogglePermission(p.module_name, act)}
-                              className="h-4 w-4 rounded border-[#30363d] bg-[#0d1117] text-teal-500 focus:ring-teal-500 cursor-pointer"
+                              className="h-4 w-4 rounded border-[var(--border-base)] bg-[var(--bg-base)] text-teal-500 focus:ring-teal-500 cursor-pointer"
                             />
                           </td>
                         );
@@ -2370,7 +2370,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         <form onSubmit={handleSaveSettings} className="space-y-6 max-w-2xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fadeIn">
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'بادئة فاتورة المبيعات' : 'Sales Invoice Prefix'}
               </label>
               <input
@@ -2378,11 +2378,11 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={prefixSales}
                 onChange={(e) => setPrefixSales(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'بادئة فاتورة المشتريات' : 'Purchase Invoice Prefix'}
               </label>
               <input
@@ -2390,11 +2390,11 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={prefixPurchase}
                 onChange={(e) => setPrefixPurchase(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'بادئة سند القبض' : 'Receipt Voucher Prefix'}
               </label>
               <input
@@ -2402,11 +2402,11 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={prefixReceipt}
                 onChange={(e) => setPrefixReceipt(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'بادئة سند الصرف' : 'Payment Voucher Prefix'}
               </label>
               <input
@@ -2414,11 +2414,11 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={prefixPayment}
                 onChange={(e) => setPrefixPayment(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'بادئة سند القيد (اليومية)' : 'Journal Voucher Prefix'}
               </label>
               <input
@@ -2426,11 +2426,11 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={prefixJournal}
                 onChange={(e) => setPrefixJournal(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'بادئة سند مصروف' : 'Expense Prefix'}
               </label>
               <input
@@ -2438,25 +2438,25 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                 required
                 value={prefixExpense}
                 onChange={(e) => setPrefixExpense(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono focus:ring-2 focus:ring-teal-500"
               />
             </div>
           </div>
           
           {/* Payment notifications settings cards */}
-          <div className="border-t border-[#30363d] pt-6 space-y-4">
+          <div className="border-t border-[var(--border-base)] pt-6 space-y-4">
             <h4 className="text-sm font-bold text-teal-400">
               {locale === 'ar' ? 'إشعارات الدفعات المتأخرة والديون والائتمان' : 'Overdue Payments & Debts Notification Settings'}
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'تفعيل إشعارات الذمم والدفعات' : 'Enable Payment Due Notifications'}
                 </label>
                 <select
                   value={enablePaymentNotifs}
                   onChange={(e) => setEnablePaymentNotifs(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   <option value="Yes">{locale === 'ar' ? 'نعم - تفعيل' : 'Yes - Enable'}</option>
                   <option value="No">{locale === 'ar' ? 'لا - تعطيل' : 'No - Disable'}</option>
@@ -2464,13 +2464,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'تحذير تجاوز الحد الائتماني' : 'Show Credit Limit Warnings'}
                 </label>
                 <select
                   value={showCreditLimit}
                   onChange={(e) => setShowCreditLimit(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   <option value="Yes">{locale === 'ar' ? 'نعم - إظهار' : 'Yes - Show'}</option>
                   <option value="No">{locale === 'ar' ? 'لا - إخفاء' : 'No - Hide'}</option>
@@ -2478,37 +2478,37 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'مهلة فواتير العملاء المتأخرة (أيام)' : 'Customer Overdue Days Threshold'}
                 </label>
                 <input
                   type="number"
                   value={custOverdueDays}
                   onChange={(e) => setCustOverdueDays(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'مهلة فواتير الموردين المتأخرة (أيام)' : 'Supplier Overdue Days Threshold'}
                 </label>
                 <input
                   type="number"
                   value={suppOverdueDays}
                   onChange={(e) => setSuppOverdueDays(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'إظهار الفواتير غير المدفوعة بالكامل' : 'Show Unpaid Invoices'}
                 </label>
                 <select
                   value={showUnpaid}
                   onChange={(e) => setShowUnpaid(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
@@ -2516,13 +2516,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'إظهار الفواتير المدفوعة جزئياً' : 'Show Partial Invoices'}
                 </label>
                 <select
                   value={showPartial}
                   onChange={(e) => setShowPartial(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 >
                   <option value="Yes">{locale === 'ar' ? 'نعم' : 'Yes'}</option>
                   <option value="No">{locale === 'ar' ? 'لا' : 'No'}</option>
@@ -2555,19 +2555,19 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               placeholder={locale === 'ar' ? 'البحث في سجل العمليات...' : 'Search logs...'}
               value={auditSearch}
               onChange={(e) => setAuditSearch(e.target.value)}
-              className="px-3 py-1 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 w-64 font-sans"
+              className="px-3 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500 w-64 font-sans"
             />
           </div>
 
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] overflow-x-auto">
+          <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)] overflow-x-auto">
             {loadingAudit ? (
               <p className="p-4 text-xs text-gray-400 text-center">{locale === 'ar' ? 'جاري تحميل السجلات...' : 'Loading audit logs...'}</p>
             ) : auditLogs.length === 0 ? (
               <p className="p-4 text-xs text-gray-400 text-center">{locale === 'ar' ? 'لا يوجد سجلات' : 'No audit log entries found.'}</p>
             ) : (
               <table className="w-full text-xs text-start">
-                <thead className="bg-[#161b22] text-[#8b949e]">
-                  <tr className="border-b border-[#30363d]">
+                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
+                  <tr className="border-b border-[var(--border-base)]">
                     <th className="py-2 px-3 text-start">ID</th>
                     <th className="py-2 px-3 text-start">{locale === 'ar' ? 'المستخدم' : 'Operator'}</th>
                     <th className="py-2 px-3 text-start">{locale === 'ar' ? 'نوع العملية' : 'Action'}</th>
@@ -2584,12 +2584,12 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                       (log.details && log.details.toLowerCase().includes(auditSearch.toLowerCase()))
                     )
                     .map(log => (
-                      <tr key={log.id} className="hover:bg-[#161b22]/30">
-                        <td className="p-2 text-[#8b949e] font-mono">{log.id}</td>
+                      <tr key={log.id} className="hover:bg-[var(--bg-surface)]/30">
+                        <td className="p-2 text-[var(--text-muted)] font-mono">{log.id}</td>
                         <td className="p-2 font-semibold text-teal-400">{log.operator}</td>
-                        <td className="p-2 text-[#f0f6fc]">{log.action_type}</td>
+                        <td className="p-2 text-[var(--text-bright)]">{log.action_type}</td>
                         <td className="p-2 text-gray-300 font-mono text-[11px] max-w-md truncate" title={log.details}>{log.details}</td>
-                        <td className="p-2 text-[#8b949e] font-mono text-[11px]">{new Date(log.created_at).toLocaleString()}</td>
+                        <td className="p-2 text-[var(--text-muted)] font-mono text-[11px]">{new Date(log.created_at).toLocaleString()}</td>
                         <td className="p-2 text-center">
                           <button
                             onClick={() => setSelectedAuditLog(log)}
@@ -2619,19 +2619,19 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
               placeholder={locale === 'ar' ? 'البحث في سجل الطباعة...' : 'Search print logs...'}
               value={printSearch}
               onChange={(e) => setPrintSearch(e.target.value)}
-              className="px-3 py-1 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500 w-64 font-sans"
+              className="px-3 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500 w-64 font-sans"
             />
           </div>
 
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] overflow-x-auto">
+          <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)] overflow-x-auto">
             {loadingPrint ? (
               <p className="p-4 text-xs text-gray-400 text-center">{locale === 'ar' ? 'جاري تحميل السجلات...' : 'Loading print logs...'}</p>
             ) : printLogs.length === 0 ? (
               <p className="p-4 text-xs text-gray-400 text-center">{locale === 'ar' ? 'لا يوجد سجلات طباعة' : 'No print log entries found.'}</p>
             ) : (
               <table className="w-full text-xs text-start">
-                <thead className="bg-[#161b22] text-[#8b949e]">
-                  <tr className="border-b border-[#30363d]">
+                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
+                  <tr className="border-b border-[var(--border-base)]">
                     <th className="py-2 px-3 text-start">ID</th>
                     <th className="py-2 px-3 text-start">{locale === 'ar' ? 'المستخدم' : 'Operator'}</th>
                     <th className="py-2 px-3 text-start">{locale === 'ar' ? 'نوع المستند' : 'Doc Type'}</th>
@@ -2650,13 +2650,13 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                       log.action_type.toLowerCase().includes(printSearch.toLowerCase())
                     )
                     .map(log => (
-                      <tr key={log.id} className="hover:bg-[#161b22]/30">
-                        <td className="p-2 text-[#8b949e] font-mono">{log.id}</td>
+                      <tr key={log.id} className="hover:bg-[var(--bg-surface)]/30">
+                        <td className="p-2 text-[var(--text-muted)] font-mono">{log.id}</td>
                         <td className="p-2 font-semibold text-teal-400">{log.operator}</td>
-                        <td className="p-2 text-[#f0f6fc]">{log.document_type}</td>
+                        <td className="p-2 text-[var(--text-bright)]">{log.document_type}</td>
                         <td className="p-2 text-gray-300 font-mono">{log.document_number}</td>
                         <td className="p-2 font-semibold text-emerald-400">{log.action_type}</td>
-                        <td className="p-2 text-[#8b949e] font-mono text-[11px]">{new Date(log.created_at).toLocaleString()}</td>
+                        <td className="p-2 text-[var(--text-muted)] font-mono text-[11px]">{new Date(log.created_at).toLocaleString()}</td>
                         <td className="p-2 text-center">
                           <button
                             onClick={() => setSelectedPrintLog(log)}

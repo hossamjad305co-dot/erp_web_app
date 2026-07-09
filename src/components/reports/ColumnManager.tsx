@@ -55,13 +55,13 @@ export default function ColumnManager({
   return (
     <div className="bg-surface border border-base p-4 rounded-xl space-y-4 text-start font-sans">
       <div className="flex justify-between items-center border-b border-base pb-2">
-        <h4 className="text-xs font-bold text-[#8b949e] uppercase tracking-wider">
+        <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
           {locale === 'ar' ? 'إدارة الأعمدة والترتيب' : 'Column Layout Manager'}
         </h4>
         <button
           type="button"
           onClick={resetLayout}
-          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded bg-[#0d1117] border border-base text-muted hover:text-bright cursor-pointer"
+          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded bg-[var(--bg-base)] border border-base text-muted hover:text-bright cursor-pointer"
         >
           <RefreshCw size={12} />
           <span>{locale === 'ar' ? 'إعادة تعيين' : 'Reset'}</span>
@@ -73,7 +73,7 @@ export default function ColumnManager({
           const colLayout = layout[col.key] || { visible: true, frozen: false, width: 150 };
 
           return (
-            <div key={col.key} className="flex items-center justify-between bg-[#0d1117]/30 p-2 rounded-lg border border-base text-xs">
+            <div key={col.key} className="flex items-center justify-between bg-[var(--bg-base)]/30 p-2 rounded-lg border border-base text-xs">
               <span className="font-semibold text-bright">
                 {locale === 'ar' ? col.labelAr : col.labelEn}
               </span>
@@ -86,7 +86,7 @@ export default function ColumnManager({
                     type="number"
                     value={colLayout.width}
                     onChange={(e) => updateWidth(col.key, Number(e.target.value))}
-                    className="w-14 bg-[#0d1117] border border-base text-bright text-[10px] px-1 py-0.5 rounded focus:outline-none focus:border-primary text-center font-mono"
+                    className="w-14 bg-[var(--bg-base)] border border-base text-bright text-[10px] px-1 py-0.5 rounded focus:outline-none focus:border-primary text-center font-mono"
                   />
                 </div>
 

@@ -360,19 +360,19 @@ export default function TablesManager() {
   return (
     <div className="space-y-6 text-start no-print" style={{ direction: locale === 'ar' ? 'rtl' : 'ltr' }}>
       {/* Breadcrumbs */}
-      <div className="text-[10px] md:text-xs text-[#8b949e] flex items-center gap-1.5 font-semibold">
+      <div className="text-[10px] md:text-xs text-[var(--text-muted)] flex items-center gap-1.5 font-semibold">
         <span>{locale === 'ar' ? 'لوحة التحكم' : 'Dashboard'}</span>
         <span>&larr;</span>
         <span className="text-teal-400 font-bold">{locale === 'ar' ? 'قسم الصالة والطاولات' : 'Restaurant Tables'}</span>
       </div>
 
       {/* Header */}
-      <div className="border-b border-[#30363d] pb-4 flex items-center justify-between">
+      <div className="border-b border-[var(--border-base)] pb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-[#f0f6fc]">
+          <h2 className="text-xl font-bold text-[var(--text-bright)]">
             {locale === 'ar' ? 'صالة تقديم الخدمة وطاولات المطعم' : 'Restaurant Saloon & Table Orders'}
           </h2>
-          <p className="text-xs text-[#8b949e] mt-1">
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             {locale === 'ar' ? 'حجز الطاولات، أخذ الطلبات، إدارة النوادل، والربط الفوري مع الفواتير وسداد التحويلات البنكية بالصور' : 'Manage table states, waiter ordering, and bank transfer attachment checks'}
           </p>
         </div>
@@ -393,7 +393,7 @@ export default function TablesManager() {
       )}
 
       {loading && !selectedTable && (
-        <div className="py-12 text-center text-[#8b949e] italic flex items-center justify-center gap-2">
+        <div className="py-12 text-center text-[var(--text-muted)] italic flex items-center justify-center gap-2">
           <Loader2 className="animate-spin text-teal-400" size={20} />
           <span>{t('loading')}</span>
         </div>
@@ -403,7 +403,7 @@ export default function TablesManager() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Grid of Tables */}
           <div className="lg:col-span-2 space-y-4">
-            <h3 className="text-sm font-bold text-[#f0f6fc] border-b border-[#30363d] pb-2">
+            <h3 className="text-sm font-bold text-[var(--text-bright)] border-b border-[var(--border-base)] pb-2">
               {locale === 'ar' ? 'خارطة صالة الطعام' : 'Restaurant Table Map'}
             </h3>
             
@@ -419,15 +419,15 @@ export default function TablesManager() {
                         ? 'border-teal-400 bg-teal-400/5 shadow-md shadow-teal-500/10 scale-102'
                         : isOccupied
                         ? 'border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10'
-                        : 'border-[#30363d] bg-[#161b22] hover:bg-[#21262d]'
+                        : 'border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]'
                     }`}
                   >
-                    <UtensilsCrossed size={24} className={isOccupied ? 'text-amber-500' : 'text-[#8b949e]'} />
-                    <span className="font-bold text-sm text-[#f0f6fc]">
+                    <UtensilsCrossed size={24} className={isOccupied ? 'text-amber-500' : 'text-[var(--text-muted)]'} />
+                    <span className="font-bold text-sm text-[var(--text-bright)]">
                       {locale === 'ar' ? `طاولة ${tb.tableNumber}` : `Table ${tb.tableNumber}`}
                     </span>
                     <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${
-                      tb.status === 'Empty' ? 'bg-[#21262d] text-[#8b949e]' :
+                      tb.status === 'Empty' ? 'bg-[var(--bg-hover)] text-[var(--text-muted)]' :
                       tb.status === 'Occupied' ? 'bg-blue-500/20 text-blue-400' :
                       tb.status === 'Ordered' ? 'bg-amber-500/20 text-amber-400' :
                       tb.status === 'Not paid' ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'
@@ -451,31 +451,31 @@ export default function TablesManager() {
           {/* Table order pane */}
           <div className="space-y-6">
             {selectedTable ? (
-              <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-4">
-                <div className="flex justify-between items-center border-b border-[#30363d] pb-2">
-                  <h3 className="text-sm font-bold text-[#f0f6fc]">
+              <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-4">
+                <div className="flex justify-between items-center border-b border-[var(--border-base)] pb-2">
+                  <h3 className="text-sm font-bold text-[var(--text-bright)]">
                     {locale === 'ar' ? `تفاصيل طلب طاولة ${selectedTable.tableNumber}` : `Order for Table ${selectedTable.tableNumber}`}
                   </h3>
-                  <button onClick={() => setSelectedTable(null)} className="text-[#8b949e] hover:text-[#f0f6fc] cursor-pointer">&times;</button>
+                  <button onClick={() => setSelectedTable(null)} className="text-[var(--text-muted)] hover:text-[var(--text-bright)] cursor-pointer">&times;</button>
                 </div>
 
                 {/* State modifier */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div>
-                    <label className="block text-[#8b949e] mb-1">{locale === 'ar' ? 'النوادل / المضيف:' : 'Waiter:'}</label>
+                    <label className="block text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'النوادل / المضيف:' : 'Waiter:'}</label>
                     <input
                       type="text"
                       value={waiterName}
                       onChange={(e) => setWaiterName(e.target.value)}
-                      className="w-full px-2.5 py-1 border border-[#30363d] bg-[#0d1117] rounded text-[#f0f6fc] focus:outline-none"
+                      className="w-full px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-[var(--text-bright)] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[#8b949e] mb-1">{locale === 'ar' ? 'حالة الطاولة:' : 'Status:'}</label>
+                    <label className="block text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'حالة الطاولة:' : 'Status:'}</label>
                     <select
                       value={orderStatus}
                       onChange={(e) => setOrderStatus(e.target.value as any)}
-                      className="w-full px-2.5 py-1 border border-[#30363d] bg-[#0d1117] rounded text-[#f0f6fc] focus:outline-none cursor-pointer"
+                      className="w-full px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-[var(--text-bright)] focus:outline-none cursor-pointer"
                     >
                       <option value="Occupied">{locale === 'ar' ? 'محجوزة / Occupied' : 'Occupied'}</option>
                       <option value="Ordered">{locale === 'ar' ? 'طلب مسجل / Ordered' : 'Ordered'}</option>
@@ -486,7 +486,7 @@ export default function TablesManager() {
 
                 {/* Add products dropdown */}
                 <div>
-                  <label className="block text-xs text-[#8b949e] mb-1">{locale === 'ar' ? 'إضافة صنف أو وجبة للطلب:' : 'Add Item:'}</label>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'إضافة صنف أو وجبة للطلب:' : 'Add Item:'}</label>
                   <select
                     value=""
                     onChange={(e) => {
@@ -494,7 +494,7 @@ export default function TablesManager() {
                         handleAddProductToOrder(Number(e.target.value));
                       }
                     }}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none cursor-pointer"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none cursor-pointer"
                   >
                     <option value="">{locale === 'ar' ? '-- اختر صنف لإضافته --' : '-- Choose product --'}</option>
                     {products.map(p => (
@@ -504,17 +504,17 @@ export default function TablesManager() {
                 </div>
 
                 {/* Cart list */}
-                <div className="border border-[#30363d] rounded-lg bg-[#0d1117] max-h-56 overflow-y-auto text-xs divide-y divide-[#21262d]">
+                <div className="border border-[var(--border-base)] rounded-lg bg-[var(--bg-base)] max-h-56 overflow-y-auto text-xs divide-y divide-[#21262d]">
                   {orderItems.length === 0 ? (
-                    <div className="p-6 text-center text-[#8b949e] italic font-sans">
+                    <div className="p-6 text-center text-[var(--text-muted)] italic font-sans">
                       {locale === 'ar' ? 'لا توجد طلبات مسجلة لهذه الطاولة حالياً.' : 'No items added.'}
                     </div>
                   ) : (
                     orderItems.map((item, idx) => (
-                      <div key={idx} className="p-2.5 flex justify-between items-center gap-2 hover:bg-[#161b22]/30 transition-all font-mono">
+                      <div key={idx} className="p-2.5 flex justify-between items-center gap-2 hover:bg-[var(--bg-surface)]/30 transition-all font-mono">
                         <div className="flex-1 text-right">
                           <span className="font-semibold block font-sans text-start">{item.name}</span>
-                          <span className="text-[10px] text-[#8b949e] block font-mono text-start">
+                          <span className="text-[10px] text-[var(--text-muted)] block font-mono text-start">
                             {item.quantity} x {item.unitPrice} ₪ ({item.unitUsed})
                           </span>
                         </div>
@@ -522,15 +522,15 @@ export default function TablesManager() {
                           <button
                             type="button"
                             onClick={() => handleUpdateItemQty(idx, item.quantity - 1)}
-                            className="p-0.5 rounded bg-[#21262d] text-[#8b949e] hover:bg-[#30363d]"
+                            className="p-0.5 rounded bg-[var(--bg-hover)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
                           >
                             -
                           </button>
-                          <span className="font-bold w-6 text-center text-[#f0f6fc]">{item.quantity}</span>
+                          <span className="font-bold w-6 text-center text-[var(--text-bright)]">{item.quantity}</span>
                           <button
                             type="button"
                             onClick={() => handleUpdateItemQty(idx, item.quantity + 1)}
-                            className="p-0.5 rounded bg-[#21262d] text-[#8b949e] hover:bg-[#30363d]"
+                            className="p-0.5 rounded bg-[var(--bg-hover)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
                           >
                             +
                           </button>
@@ -548,25 +548,25 @@ export default function TablesManager() {
                 </div>
 
                 {/* Totals panel */}
-                <div className="p-3 bg-[#0d1117] rounded-lg border border-[#30363d] text-xs font-mono space-y-1">
+                <div className="p-3 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] text-xs font-mono space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
+                    <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
                     <span>{subtotal.toFixed(2)} ₪</span>
                   </div>
                   <div className="flex justify-between items-center gap-4">
-                    <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'خصم مسموح:' : 'Discount:'}</span>
+                    <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? 'خصم مسموح:' : 'Discount:'}</span>
                     <input
                       type="number"
                       value={orderDiscount}
                       onChange={(e) => setOrderDiscount(e.target.value)}
-                      className="w-16 text-left bg-[#161b22] border border-[#30363d] rounded text-[#f0f6fc] font-bold px-1.5 py-0.5 text-xs focus:outline-none"
+                      className="w-16 text-left bg-[var(--bg-surface)] border border-[var(--border-base)] rounded text-[var(--text-bright)] font-bold px-1.5 py-0.5 text-xs focus:outline-none"
                     />
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#8b949e] font-sans">{locale === 'ar' ? 'الضريبة (16%):' : 'Tax (16%):'}</span>
+                    <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? 'الضريبة (16%):' : 'Tax (16%):'}</span>
                     <span>{taxAmount.toFixed(2)} ₪</span>
                   </div>
-                  <div className="border-t border-[#30363d] my-1"></div>
+                  <div className="border-t border-[var(--border-base)] my-1"></div>
                   <div className="flex justify-between text-sm font-bold text-teal-400">
                     <span className="font-sans">{locale === 'ar' ? 'الإجمالي النهائي:' : 'Net Total:'}</span>
                     <span>{grandTotal.toFixed(2)} ₪</span>
@@ -578,7 +578,7 @@ export default function TablesManager() {
                   <button
                     type="button"
                     onClick={handleSaveOrderDraft}
-                    className="py-2 border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-[#f0f6fc] rounded-lg text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-1.5"
+                    className="py-2 border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-bright)] rounded-lg text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-1.5"
                   >
                     <span>{locale === 'ar' ? 'حفظ مسودة' : 'Save Draft'}</span>
                   </button>
@@ -597,7 +597,7 @@ export default function TablesManager() {
                 </div>
               </div>
             ) : (
-              <div className="p-8 rounded-xl border border-dashed border-[#30363d] bg-[#161b22] text-center text-[#8b949e] text-xs italic font-sans flex flex-col items-center justify-center space-y-2">
+              <div className="p-8 rounded-xl border border-dashed border-[var(--border-base)] bg-[var(--bg-surface)] text-center text-[var(--text-muted)] text-xs italic font-sans flex flex-col items-center justify-center space-y-2">
                 <HelpCircle size={24} className="text-[#30363d]" />
                 <span>{locale === 'ar' ? 'اختر طاولة من المخطط للبدء بتقديم طلب' : 'Choose a table from saloon grid to start ordering'}</span>
               </div>
@@ -609,28 +609,28 @@ export default function TablesManager() {
       {/* BILLING / PAYMENT MODAL */}
       {showPayModal && selectedTable && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn flex flex-col">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-sm font-bold text-[#f0f6fc]">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn flex flex-col">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-sm font-bold text-[var(--text-bright)]">
                 {locale === 'ar' ? `سداد وإغلاق فاتورة طاولة ${selectedTable.tableNumber}` : `Checkout Table ${selectedTable.tableNumber}`}
               </h3>
               <button 
                 type="button"
                 onClick={() => setShowPayModal(false)}
-                className="text-[#8b949e] hover:text-[#f0f6fc] text-xl"
+                className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl"
               >
                 &times;
               </button>
             </div>
 
             <div className="p-6 space-y-4 text-xs">
-              <div className="p-3 bg-[#0d1117] rounded-lg border border-[#30363d] font-mono flex justify-between items-center text-sm font-bold text-teal-400">
+              <div className="p-3 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] font-mono flex justify-between items-center text-sm font-bold text-teal-400">
                 <span className="font-sans">{locale === 'ar' ? 'المبلغ المطلوب سداده:' : 'Amount Owed:'}</span>
                 <span>{grandTotal.toFixed(2)} ₪</span>
               </div>
 
               <div>
-                <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'طريقة الدفع:' : 'Payment Method:'}</label>
+                <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'طريقة الدفع:' : 'Payment Method:'}</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -638,7 +638,7 @@ export default function TablesManager() {
                     className={`py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
                       payMethod === 'Cash'
                         ? 'border-teal-400 bg-teal-400/10 text-teal-400'
-                        : 'border-[#30363d] bg-[#0d1117] text-[#8b949e] hover:text-[#f0f6fc]'
+                        : 'border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-bright)]'
                     }`}
                   >
                     {locale === 'ar' ? 'نقدي / Cash' : 'Cash'}
@@ -649,7 +649,7 @@ export default function TablesManager() {
                     className={`py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
                       payMethod === 'Bank'
                         ? 'border-teal-400 bg-teal-400/10 text-teal-400'
-                        : 'border-[#30363d] bg-[#0d1117] text-[#8b949e] hover:text-[#f0f6fc]'
+                        : 'border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-bright)]'
                     }`}
                   >
                     {locale === 'ar' ? 'تحويل بنكي / Transfer' : 'Bank Transfer'}
@@ -658,9 +658,9 @@ export default function TablesManager() {
               </div>
 
               {payMethod === 'Bank' && (
-                <div className="space-y-2 p-3 bg-[#0d1117] border border-[#30363d] rounded-lg">
+                <div className="space-y-2 p-3 bg-[var(--bg-base)] border border-[var(--border-base)] rounded-lg">
                   <div className="flex justify-between items-center">
-                    <span className="block text-[#8b949e] font-semibold">
+                    <span className="block text-[var(--text-muted)] font-semibold">
                       {locale === 'ar' ? 'تحميل إيصال التحويل البنكي:' : 'Upload Receipt image:'}
                     </span>
                     {settings['Receipt Upload Required'] === 'Yes' && (
@@ -680,7 +680,7 @@ export default function TablesManager() {
                       type="button"
                       disabled={uploadingReceipt || !checkPermission('Table_Receipt', 'edit')}
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex-1 flex items-center justify-center gap-1 py-2 border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] rounded-lg text-[#8b949e] hover:text-[#f0f6fc] font-semibold transition-all disabled:opacity-50"
+                      className="flex-1 flex items-center justify-center gap-1 py-2 border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] rounded-lg text-[var(--text-muted)] hover:text-[var(--text-bright)] font-semibold transition-all disabled:opacity-50"
                     >
                       {uploadingReceipt ? (
                         <>
@@ -706,11 +706,11 @@ export default function TablesManager() {
               )}
             </div>
 
-            <div className="p-4 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+            <div className="p-4 border-t border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
               <button
                 type="button"
                 onClick={() => setShowPayModal(false)}
-                className="px-4 py-2 border border-[#30363d] rounded-lg text-xs text-[#8b949e] hover:bg-[#21262d]"
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
               >
                 {locale === 'ar' ? 'إلغاء' : 'Cancel'}
               </button>
@@ -730,15 +730,15 @@ export default function TablesManager() {
       {/* RECEIPT B&W INVOICE PRINT MODAL */}
       {showReceiptPrint && printBillData && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn flex flex-col">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-sm font-bold text-[#f0f6fc]">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn flex flex-col">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-sm font-bold text-[var(--text-bright)]">
                 {locale === 'ar' ? 'إيصال سداد الفاتورة للعميل' : 'Print Table Bill Receipt'}
               </h3>
               <button 
                 type="button"
                 onClick={() => { setShowReceiptPrint(false); setPrintBillData(null); }}
-                className="text-[#8b949e] hover:text-[#f0f6fc] text-xl"
+                className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl"
               >
                 &times;
               </button>
@@ -809,7 +809,7 @@ export default function TablesManager() {
               </div>
             </div>
 
-            <div className="p-4 border-t border-[#30363d] flex gap-3 w-full bg-[#0d1117]">
+            <div className="p-4 border-t border-[var(--border-base)] flex gap-3 w-full bg-[var(--bg-base)]">
               <button
                 onClick={() => window.print()}
                 className="flex-1 py-2 bg-teal-400 hover:bg-teal-300 text-[#0d1117] rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
@@ -819,7 +819,7 @@ export default function TablesManager() {
               </button>
               <button
                 onClick={() => { setShowReceiptPrint(false); setPrintBillData(null); }}
-                className="px-4 py-2 border border-[#30363d] rounded-lg text-xs text-[#8b949e] hover:text-[#f0f6fc] cursor-pointer"
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--text-bright)] cursor-pointer"
               >
                 {locale === 'ar' ? 'إغلاق' : 'Close'}
               </button>

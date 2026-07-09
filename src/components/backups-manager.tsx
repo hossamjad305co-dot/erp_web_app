@@ -155,13 +155,13 @@ export default function BackupsManager() {
   };
 
   return (
-    <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
+    <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
       {/* Header */}
-      <div className="border-b border-[#30363d] pb-4">
-        <h2 className="text-xl font-bold text-[#f0f6fc]">
+      <div className="border-b border-[var(--border-base)] pb-4">
+        <h2 className="text-xl font-bold text-[var(--text-bright)]">
           {locale === 'ar' ? 'إدارة النسخ الاحتياطي وقاعدة البيانات' : 'System Backups & Restore Manager'}
         </h2>
-        <p className="text-xs text-[#8b949e] mt-1">
+        <p className="text-xs text-[var(--text-muted)] mt-1">
           {locale === 'ar' ? 'إنشاء نسخ احتياطية يدوية واستعادة البيانات في حالة الطوارئ لحماية السجلات المحاسبية' : 'Take database snapshot dumps or restore the system back to any historical point'}
         </p>
       </div>
@@ -181,8 +181,8 @@ export default function BackupsManager() {
       )}
 
       {/* Trigger Backup Form */}
-      <div className="bg-[#0d1117] p-4 rounded-xl border border-[#30363d] space-y-3">
-        <h3 className="text-sm font-semibold text-[#f0f6fc]">
+      <div className="bg-[var(--bg-base)] p-4 rounded-xl border border-[var(--border-base)] space-y-3">
+        <h3 className="text-sm font-semibold text-[var(--text-bright)]">
           {locale === 'ar' ? 'إنشاء نسخة احتياطية جديدة الآن' : 'Create New Database Snapshot'}
         </h3>
         <form onSubmit={handleCreateBackup} className="flex gap-3">
@@ -192,7 +192,7 @@ export default function BackupsManager() {
             value={backupLabel}
             onChange={(e) => setBackupLabel(e.target.value)}
             placeholder={locale === 'ar' ? 'تسمية السند (مثال: قبل إغلاق حسابات ديسمبر)...' : 'Label (e.g. before closing December accounts)...'}
-            className="flex-1 px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="flex-1 px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
           <button
             type="submit"
@@ -207,18 +207,18 @@ export default function BackupsManager() {
 
       {/* History listing */}
       <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-[#f0f6fc] flex items-center gap-1.5">
+        <h3 className="text-sm font-semibold text-[var(--text-bright)] flex items-center gap-1.5">
           <Clock size={16} className="text-teal-400" />
           <span>{locale === 'ar' ? 'أرشيف النسخ الاحتياطية المتوفرة' : 'Available Historical Backups'}</span>
         </h3>
-        <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+        <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
           {backups.length === 0 ? (
-            <p className="text-sm text-[#8b949e] italic text-center p-8">
+            <p className="text-sm text-[var(--text-muted)] italic text-center p-8">
               {locale === 'ar' ? 'لا يوجد ملفات نسخ احتياطي مسجلة حالياً.' : 'No backup snapshots found in log.'}
             </p>
           ) : (
             <table className="w-full text-sm text-start">
-              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+              <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                 <tr>
                   <th className="py-2 px-3 text-start">{locale === 'ar' ? 'تسمية النسخة' : 'Label Name'}</th>
                   <th className="py-2 px-3 text-start">{locale === 'ar' ? 'التاريخ والوقت' : 'Date Created'}</th>
@@ -229,10 +229,10 @@ export default function BackupsManager() {
               </thead>
               <tbody className="divide-y divide-[#21262d]">
                 {backups.map((b) => (
-                  <tr key={b.id} className="hover:bg-[#161b22]/30 transition-all">
-                    <td className="p-3 text-start font-medium text-[#f0f6fc]">{b.backupName}</td>
-                    <td className="p-3 text-start text-[#8b949e]">{b.backupDate.replace('T', ' ').substring(0, 19)}</td>
-                    <td className="p-3 text-start text-xs font-mono text-[#8b949e]">{b.fileName}</td>
+                  <tr key={b.id} className="hover:bg-[var(--bg-surface)]/30 transition-all">
+                    <td className="p-3 text-start font-medium text-[var(--text-bright)]">{b.backupName}</td>
+                    <td className="p-3 text-start text-[var(--text-muted)]">{b.backupDate.replace('T', ' ').substring(0, 19)}</td>
+                    <td className="p-3 text-start text-xs font-mono text-[var(--text-muted)]">{b.fileName}</td>
                     <td className="p-3 text-start">
                       <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
                         {b.status}
@@ -242,7 +242,7 @@ export default function BackupsManager() {
                       <button
                         onClick={() => handleRestoreBackup(b.id)}
                         disabled={restoringId !== null}
-                        className="flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-[#30363d] bg-[#161b22] hover:bg-teal-500/10 hover:text-teal-400 hover:border-teal-500/20 transition-all cursor-pointer disabled:opacity-50"
+                        className="flex items-center gap-1 px-2.5 py-1 text-xs rounded border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-teal-500/10 hover:text-teal-400 hover:border-teal-500/20 transition-all cursor-pointer disabled:opacity-50"
                       >
                         <RotateCcw size={12} />
                         <span>{restoringId === b.id ? t('loading') : (locale === 'ar' ? 'استعادة' : 'Restore')}</span>
@@ -261,7 +261,7 @@ export default function BackupsManager() {
         <h3 className="text-md font-bold text-red-400">
           {locale === 'ar' ? 'منطقة الخطر: تصفير العمليات' : 'Danger Zone: System Reset'}
         </h3>
-        <p className="text-xs text-[#8b949e]">
+        <p className="text-xs text-[var(--text-muted)]">
           {locale === 'ar' 
             ? 'يقوم هذا الخيار بحذف جميع العمليات التشغيلية (الفواتير، السندات، الحركات، المذيبات، الرواتب، القيود اليومية) وإعادة تهيئة الحسابات والأرصدة إلى الصفر. لن يتم حذف قائمة المستخدمين، المنتجات، العملاء، الموردين أو هيكل الحسابات.'
             : 'Purge all operational transactional tables and reset balances to zero. Master records like users, roles, products, customers, suppliers remain untouched.'}
@@ -283,14 +283,14 @@ export default function BackupsManager() {
       {/* Reset Confirmation Modal */}
       {showResetModal && (
         <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-md w-full overflow-hidden shadow-2xl animate-scaleIn text-start">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-md w-full overflow-hidden shadow-2xl animate-scaleIn text-start">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
               <h3 className="text-sm font-bold text-red-400">
                 {locale === 'ar' ? 'تأكيد تصفير العمليات الحرج' : 'Confirm Critical System Reset'}
               </h3>
               <button 
                 onClick={() => setShowResetModal(false)}
-                className="text-[#8b949e] text-xl cursor-pointer"
+                className="text-[var(--text-muted)] text-xl cursor-pointer"
               >
                 &times;
               </button>
@@ -311,15 +311,15 @@ export default function BackupsManager() {
               </div>
 
               {/* Reset Product Stock Option */}
-              <div className="flex items-center gap-2 p-2 bg-[#0d1117] rounded border border-[#30363d]">
+              <div className="flex items-center gap-2 p-2 bg-[var(--bg-base)] rounded border border-[var(--border-base)]">
                 <input
                   type="checkbox"
                   id="resetStockCheck"
                   checked={resetStock}
                   onChange={(e) => setResetStock(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#30363d] bg-[#161b22] text-red-500 focus:ring-red-500 cursor-pointer"
+                  className="h-4 w-4 rounded border-[var(--border-base)] bg-[var(--bg-surface)] text-red-500 focus:ring-red-500 cursor-pointer"
                 />
-                <label htmlFor="resetStockCheck" className="text-[#c9d1d9] cursor-pointer">
+                <label htmlFor="resetStockCheck" className="text-[var(--text-base)] cursor-pointer">
                   {locale === 'ar' 
                     ? 'تصفير كميات المنتجات المتوفرة بالمخزن أيضاً إلى الصفر (RESET stock)'
                     : 'Also reset all products stock levels to zero'}
@@ -327,7 +327,7 @@ export default function BackupsManager() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'اكتب الكلمة RESET للتأكيد:' : 'Type RESET to confirm:'}
                 </label>
                 <input
@@ -336,12 +336,12 @@ export default function BackupsManager() {
                   value={resetConfirmText}
                   onChange={(e) => setResetConfirmText(e.target.value)}
                   placeholder="RESET"
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-red-500 font-mono text-center"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-red-500 font-mono text-center"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'كلمة مرور مدير النظام (Admin Password):' : 'Admin Password:'}
                 </label>
                 <input
@@ -350,11 +350,11 @@ export default function BackupsManager() {
                   value={resetPassword}
                   onChange={(e) => setResetPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-red-500 text-center"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-red-500 text-center"
                 />
               </div>
 
-              <div className="pt-4 border-t border-[#30363d] flex gap-3">
+              <div className="pt-4 border-t border-[var(--border-base)] flex gap-3">
                 <button
                   type="submit"
                   disabled={resetLoading}
@@ -365,7 +365,7 @@ export default function BackupsManager() {
                 <button
                   type="button"
                   onClick={() => setShowResetModal(false)}
-                  className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] hover:text-[#f0f6fc] cursor-pointer"
+                  className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] hover:text-[var(--text-bright)] cursor-pointer"
                 >
                   {t('cancel')}
                 </button>

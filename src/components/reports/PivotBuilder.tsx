@@ -59,7 +59,7 @@ export default function PivotBuilder({
       </h3>
 
       {/* Control panel */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-[#0d1117]/50 p-4 rounded-xl border border-base">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-[var(--bg-base)]/50 p-4 rounded-xl border border-base">
         {/* Row field select */}
         <div className="space-y-1">
           <label className="text-xs text-muted block">{locale === 'ar' ? 'أعمدة الصفوف (Row):' : 'Row Dimension:'}</label>
@@ -126,7 +126,7 @@ export default function PivotBuilder({
       ) : (
         <div className="border border-base rounded-xl overflow-hidden bg-surface">
           <table className="w-full border-collapse text-xs font-mono">
-            <thead className="bg-[#0d1117] text-[#8b949e] border-b border-base">
+            <thead className="bg-[var(--bg-base)] text-[var(--text-muted)] border-b border-base">
               <tr>
                 <th className="py-2 px-3 text-start font-sans">{rowField}</th>
                 {uniqueColValues.length > 0 ? (
