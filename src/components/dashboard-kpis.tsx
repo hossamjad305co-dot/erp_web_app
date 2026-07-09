@@ -741,7 +741,7 @@ export default function DashboardKPIs() {
                     </div>
                     <div>
                       <span className="block text-[var(--text-muted)] text-[10px]">{locale === 'ar' ? 'سعر البيع:' : 'Retail Price:'}</span>
-                      <span className="text-[var(--text-bright)] font-bold">{scannedProduct.retail_price.toFixed(2)} ₪</span>
+                      <span className="text-[var(--text-bright)] font-bold">{Number(scannedProduct.retail_price).toFixed(2)} ₪</span>
                     </div>
                   </div>
                   <div className="flex gap-2 pt-3 border-t border-[var(--border-base)]">
@@ -1119,7 +1119,7 @@ export default function DashboardKPIs() {
                     <p className="text-[10px] text-[var(--text-muted)] font-mono">{tx.transaction_date.split('T')[0]}</p>
                   </div>
                   <div className={`font-bold font-mono ${tx.transaction_type === 'Receipt' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {tx.transaction_type === 'Receipt' ? '+' : '-'} {tx.amount_ils.toFixed(2)}
+                    {tx.transaction_type === 'Receipt' ? '+' : '-'} {Number(tx.amount_ils).toFixed(2)}
                   </div>
                 </div>
               ))

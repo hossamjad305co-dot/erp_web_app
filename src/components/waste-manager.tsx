@@ -355,7 +355,7 @@ export default function WasteManager() {
         <div className="p-4 rounded-xl border border-[#30363d] bg-[#0d1117] space-y-2">
           <span className="text-[#8b949e] font-semibold">{locale === 'ar' ? 'قيمة الخسائر الإجمالية' : 'Total Loss Value'}</span>
           <div className="text-xl font-black text-teal-400 font-mono">
-            {totalLossValue.toFixed(2)} ₪
+            {Number(totalLossValue).toFixed(2)} ₪
           </div>
           <span className="text-[10px] text-[#8b949e]">{locale === 'ar' ? '* بناءً على أسعار الشراء' : '* Based on cost prices'}</span>
         </div>
@@ -535,7 +535,7 @@ export default function WasteManager() {
                         </td>
                         <td className="p-3 text-start text-amber-400 font-semibold">{t.reason}</td>
                         <td className="p-3 text-end font-mono font-bold text-red-400">
-                          {totalCost.toFixed(2)} ₪
+                          {Number(totalCost).toFixed(2)} ₪
                         </td>
                         <td className="p-3 text-[#8b949e]">{t.approved_by}</td>
                         <td className="p-3 text-[#8b949e] max-w-[150px] truncate" title={t.notes}>
@@ -840,7 +840,7 @@ export default function WasteManager() {
                 <div className="p-3 bg-[#0d1117] border border-[#30363d] rounded-lg space-y-1">
                   <span className="block text-[#8b949e] font-semibold">{locale === 'ar' ? 'معاينة القيمة التقديرية للخسارة:' : 'Estimated Loss Cost:'}</span>
                   <span className="text-sm font-bold text-red-400 font-mono">
-                    {(Number(quantity) * selectedProduct.purchase_price).toFixed(2)} ₪
+                    {(Number(quantity) * Number(selectedProduct.purchase_price)).toFixed(2)} ₪
                   </span>
                   <p className="text-[10px] text-[#8b949e] leading-tight">
                     {locale === 'ar' 

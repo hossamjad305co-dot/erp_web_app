@@ -904,8 +904,8 @@ export default function TreasurerDashboard() {
                       <td className={`p-3 text-right font-bold ${tx.transaction_type === 'Receipt' ? 'text-emerald-400' : 'text-red-400'}`}>
                         {tx.transaction_type === 'Receipt' ? '+' : '-'}{tx.transaction_type}
                       </td>
-                      <td className="p-3 text-right">{tx.amount.toFixed(2)} {tx.currency}</td>
-                      <td className="p-3 text-right font-bold text-[var(--color-primary)] print:text-black">{tx.amount_ils.toFixed(2)} ₪</td>
+                      <td className="p-3 text-right">{Number(tx.amount).toFixed(2)} {tx.currency}</td>
+                      <td className="p-3 text-right font-bold text-[var(--color-primary)] print:text-black">{Number(tx.amount_ils).toFixed(2)} ₪</td>
                       <td className="p-3 text-right text-[var(--text-base)] print:text-black font-sans">{tx.notes}</td>
                       <td className="p-3 text-center text-[var(--text-muted)] font-sans no-print">{tx.created_by}</td>
                     </tr>
@@ -916,9 +916,9 @@ export default function TreasurerDashboard() {
             
             {reportSummary && (
               <div className="bg-[var(--bg-surface)] p-4 border-t border-[var(--border-base)] flex justify-between items-center text-xs font-bold font-mono print:bg-gray-100 print:text-black">
-                <span>المقبوضات الإجمالية: {reportSummary.totalReceived?.toFixed(2)} ₪</span>
-                <span>المدفوعات الإجمالية: {reportSummary.totalPaid?.toFixed(2)} ₪</span>
-                <span className="text-[var(--color-primary)] print:text-black">صافي الحركة: {reportSummary.netFlow?.toFixed(2)} ₪</span>
+                <span>المقبوضات الإجمالية: {Number(reportSummary.totalReceived || 0).toFixed(2)} ₪</span>
+                <span>المدفوعات الإجمالية: {Number(reportSummary.totalPaid || 0).toFixed(2)} ₪</span>
+                <span className="text-[var(--color-primary)] print:text-black">صافي الحركة: {Number(reportSummary.netFlow || 0).toFixed(2)} ₪</span>
               </div>
             )}
           </div>

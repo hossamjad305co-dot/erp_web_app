@@ -243,7 +243,7 @@ function DashboardPageContent() {
           type: 'product',
           id: p.id,
           title: name,
-          subtitle: `${locale === 'ar' ? 'صنف مخزني' : 'Product'} - ${p.code} (₪${p.retail_price.toFixed(2)})`
+          subtitle: `${locale === 'ar' ? 'صنف مخزني' : 'Product'} - ${p.code} (₪${Number(p.retail_price).toFixed(2)})`
         });
       }
     });
@@ -1938,8 +1938,8 @@ function DashboardPageContent() {
                         <td className="p-3 text-start text-[#8b949e] font-sans">
                           {p.base_unit} ({p.conversion_factor || 1} {p.purchase_unit})
                         </td>
-                        <td className="p-3 text-start">{p.purchase_price.toFixed(2)} ₪</td>
-                        <td className="p-3 text-start">{p.retail_price.toFixed(2)} ₪</td>
+                        <td className="p-3 text-start">{Number(p.purchase_price).toFixed(2)} ₪</td>
+                        <td className="p-3 text-start">{Number(p.retail_price).toFixed(2)} ₪</td>
                         <td className="p-3 text-start font-bold text-teal-400">{p.current_stock}</td>
                         <td className="p-3 text-center flex items-center justify-center gap-2">
                           {hasPermission('Products', 'edit') && (
@@ -2534,19 +2534,19 @@ function DashboardPageContent() {
             </div>
             <div>
               <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'متوسط التكلفة:' : 'Average Cost:'}</span>
-              <span className="font-bold">{(traceData.product.average_cost || 0).toFixed(2)} ₪</span>
+              <span className="font-bold">{Number(traceData.product.average_cost || 0).toFixed(2)} ₪</span>
             </div>
             <div>
               <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'آخر سعر شراء:' : 'Last Purchase Price:'}</span>
-              <span>{(traceData.product.last_purchase_price || 0).toFixed(2)} ₪</span>
+              <span>{Number(traceData.product.last_purchase_price || 0).toFixed(2)} ₪</span>
             </div>
             <div>
               <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'آخر سعر بيع:' : 'Last Sale Price:'}</span>
-              <span>{(traceData.product.last_sale_price || 0).toFixed(2)} ₪</span>
+              <span>{Number(traceData.product.last_sale_price || 0).toFixed(2)} ₪</span>
             </div>
             <div>
               <span className="font-semibold block text-gray-500">{locale === 'ar' ? 'قيمة المخزون:' : 'Inventory Value:'}</span>
-              <span className="font-bold">{(traceData.product.inventory_value || 0).toFixed(2)} ₪</span>
+              <span className="font-bold">{Number(traceData.product.inventory_value || 0).toFixed(2)} ₪</span>
             </div>
           </div>
 
@@ -2577,8 +2577,8 @@ function DashboardPageContent() {
                     <td className="p-2 border border-gray-300 text-start">{m.movement_type === 'Sale' ? (m.partner_name || '-') : '-'}</td>
                     <td className="p-2 border border-gray-300 text-start">{m.movement_type === 'Purchase' ? (m.partner_name || '-') : '-'}</td>
                     <td className="p-2 border border-gray-300 text-right font-bold">{isAddition ? `+${qtyValue}` : `-${qtyValue}`}</td>
-                    <td className="p-2 border border-gray-300 text-right">{(m.cost_price || 0).toFixed(2)} ₪</td>
-                    <td className="p-2 border border-gray-300 text-right">{(m.sales_price || 0).toFixed(2)} ₪</td>
+                    <td className="p-2 border border-gray-300 text-right">{Number(m.cost_price || 0).toFixed(2)} ₪</td>
+                    <td className="p-2 border border-gray-300 text-right">{Number(m.sales_price || 0).toFixed(2)} ₪</td>
                     <td className="p-2 border border-gray-300 text-start">{m.created_by || '-'}</td>
                   </tr>
                 );

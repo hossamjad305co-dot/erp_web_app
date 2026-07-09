@@ -20,17 +20,17 @@ export async function GET(req: NextRequest) {
       // Fetch journal entries involving this account
       const jvs = await db.query<any>(
         `SELECT 
-          je.id as journal_id,
+          je.journal_id as journal_id,
           je.ref_no,
           je.entry_date as date,
           je.description,
-          je.operator as user,
+          je.authorized_operator as user,
           jel.debit,
           jel.credit
          FROM journal_entry_lines jel
-         JOIN journal_entries je ON jel.journal_id = je.id
+         JOIN journal_entries je ON jel.journal_id = je.journal_id
          WHERE jel.account_code = ? AND je.company_id = ? AND je.deleted_at IS NULL
-         ORDER BY je.entry_date DESC, je.id DESC`,
+         ORDER BY je.entry_date DESC, je.journal_id DESC`,
         [code, user.companyId]
       );
 
