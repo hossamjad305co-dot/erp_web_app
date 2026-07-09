@@ -6,6 +6,11 @@ import { AccountingEngine } from '@/services/accounting-engine';
 import { getNextDocumentNumber } from '@/services/document-numbering';
 
 export async function POST(req: NextRequest) {
+  if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production') {
+    AccountingEngine.testFailPoint = req.headers.get('x-test-fail-point') || null;
+    InventoryEngine.testFailPoint = req.headers.get('x-test-fail-point') || null;
+  }
+
   try {
     const user = await getRequestUser(req);
     if (!user) {
@@ -175,6 +180,10 @@ export async function POST(req: NextRequest) {
     // Start database transaction for complete integrity
     await db.beginTransaction();
 
+    if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production' && req.headers.get('x-test-fail-point') === 'ATOM-001') {
+      throw new Error('Test Failure: ATOM-001 before any write.');
+    }
+
     let journalId: string | null = null;
     let voucherJournalId: string | null = null;
 
@@ -219,6 +228,10 @@ export async function POST(req: NextRequest) {
         ]
       );
 
+      if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production' && req.headers.get('x-test-fail-point') === 'ATOM-002') {
+        throw new Error('Test Failure: ATOM-002 after document header creation.');
+      }
+
       // 3. Write items and execute stock deduction movements
       for (const item of itemsWithCosts) {
         await db.execute(
@@ -262,7 +275,11 @@ export async function POST(req: NextRequest) {
         accountCode: '1200',
         debit: grandTotalILS,
         credit: 0,
-        notes: `Customer A/R debit for Sales Invoice / مبيعات بموجب فاتورة رقم ${invoiceNo}`
+        notes: `Customer A/R debit for Sales Invoice / مبيعات بموجب فاتورة رقم ${invoiceNo}`,
+        currencyCode: currency,
+        exchangeRate: rate,
+        originalDebit: totalAmt,
+        originalCredit: 0
       });
 
       const revenueAmountILS = (Number(subtotal) - Number(discount || 0)) * rate;
@@ -273,7 +290,11 @@ export async function POST(req: NextRequest) {
         accountCode: '4001',
         debit: 0,
         credit: revenueAmountILS,
-        notes: `Sales Revenue (excl. VAT) / إيرادات مبيعات فاتورة رقم ${invoiceNo}`
+        notes: `Sales Revenue (excl. VAT) / إيرادات مبيعات فاتورة رقم ${invoiceNo}`,
+        currencyCode: currency,
+        exchangeRate: rate,
+        originalDebit: 0,
+        originalCredit: Number(subtotal) - Number(discount || 0)
       });
 
       if (taxAmountILS > 0) {
@@ -287,7 +308,11 @@ export async function POST(req: NextRequest) {
           accountCode,
           debit: 0,
           credit: taxAmountILS,
-          notes: `VAT Tax Collected / أمانات ضريبة المبيعات فاتورة رقم ${invoiceNo}`
+          notes: `VAT Tax Collected / أمانات ضريبة المبيعات فاتورة رقم ${invoiceNo}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: 0,
+          originalCredit: Number(tax || 0)
         });
       }
 
@@ -297,13 +322,21 @@ export async function POST(req: NextRequest) {
           accountCode: '5003',
           debit: totalCostILS,
           credit: 0,
-          notes: `COGS for Invoice / تكلفة المبيعات لفاتورة رقم ${invoiceNo}`
+          notes: `COGS for Invoice / تكلفة المبيعات لفاتورة رقم ${invoiceNo}`,
+          currencyCode: 'ILS',
+          exchangeRate: 1.0,
+          originalDebit: totalCostILS,
+          originalCredit: 0
         });
         jvLines.push({
           accountCode: '1300',
           debit: 0,
           credit: totalCostILS,
-          notes: `Inventory reduction cost / تخفيض بضاعة مخازن لفاتورة رقم ${invoiceNo}`
+          notes: `Inventory reduction cost / تخفيض بضاعة مخازن لفاتورة رقم ${invoiceNo}`,
+          currencyCode: 'ILS',
+          exchangeRate: 1.0,
+          originalDebit: 0,
+          originalCredit: totalCostILS
         });
       }
 
@@ -348,6 +381,10 @@ export async function POST(req: NextRequest) {
           ]
         );
 
+        if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production' && req.headers.get('x-test-fail-point') === 'ATOM-007') {
+          throw new Error('Test Failure: ATOM-007 after cashbox transaction.');
+        }
+
         // Fetch Customer info for JV notes
         const custRows = await db.query<any>(
           `SELECT name FROM customers WHERE id = ? AND company_id = ?`,
@@ -362,14 +399,22 @@ export async function POST(req: NextRequest) {
             accountCode: pAccount,
             debit: paidAmountILS,
             credit: 0,
-            notes: `Auto Receipt Voucher / سند قبض تلقائي رقم ${voucherNo} - العميل: ${customerName}`
+            notes: `Auto Receipt Voucher / سند قبض تلقائي رقم ${voucherNo} - العميل: ${customerName}`,
+            currencyCode: currency,
+            exchangeRate: rate,
+            originalDebit: actualPaidAmountForInvoice,
+            originalCredit: 0
           },
           // Credit: Customer Receivables Control (1200)
           {
             accountCode: '1200',
             debit: 0,
             credit: paidAmountILS,
-            notes: `Customer Receivables Settlement / تسوية ذمم للعميل ${customerName} بموجب فاتورة رقم ${invoiceNo}`
+            notes: `Customer Receivables Settlement / تسوية ذمم للعميل ${customerName} بموجب فاتورة رقم ${invoiceNo}`,
+            currencyCode: currency,
+            exchangeRate: rate,
+            originalDebit: 0,
+            originalCredit: actualPaidAmountForInvoice
           }
         ];
 
@@ -404,6 +449,10 @@ export async function POST(req: NextRequest) {
         ]
       );
 
+      if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production' && req.headers.get('x-test-fail-point') === 'ATOM-008') {
+        throw new Error('Test Failure: ATOM-008 immediately before COMMIT.');
+      }
+
       await db.commit();
     } catch (txErr) {
       await db.rollback();
@@ -423,6 +472,9 @@ export async function POST(req: NextRequest) {
       { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
       { status: 500 }
     );
+  } finally {
+    AccountingEngine.testFailPoint = null;
+    InventoryEngine.testFailPoint = null;
   }
 }
 

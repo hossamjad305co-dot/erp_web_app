@@ -601,9 +601,9 @@ export default function AssetsManager() {
                         <span className="block text-[10px] text-[#8b949e]">{asset.category} ({asset.depreciation_method})</span>
                       </td>
                       <td className="p-3 text-center text-[#8b949e]">{asset.purchase_date}</td>
-                      <td className="p-3 text-end text-[#f0f6fc]">{asset.purchase_cost.toFixed(2)} ₪</td>
-                      <td className="p-3 text-end text-amber-500">{(asset.accumulated_depreciation || 0).toFixed(2)} ₪</td>
-                      <td className="p-3 text-end text-emerald-400 font-bold">{asset.net_book_value.toFixed(2)} ₪</td>
+                      <td className="p-3 text-end text-[#f0f6fc]">{Number(asset.purchase_cost || 0).toFixed(2)} ₪</td>
+                      <td className="p-3 text-end text-amber-500">{Number(asset.accumulated_depreciation || 0).toFixed(2)} ₪</td>
+                      <td className="p-3 text-end text-emerald-400 font-bold">{Number(asset.net_book_value || 0).toFixed(2)} ₪</td>
                       <td className="p-3 text-center">
                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-sans font-bold ${
                           asset.status === 'Active' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
@@ -819,15 +819,15 @@ export default function AssetsManager() {
               <div className="grid grid-cols-3 gap-4 border border-[#30363d] p-4 rounded-lg bg-[#0d1117]">
                 <div>
                   <span className="text-[#8b949e] block mb-0.5">{locale === 'ar' ? 'التكلفة التاريخية' : 'Original Cost'}</span>
-                  <span className="font-bold text-sm text-[#f0f6fc] font-mono">{selectedAsset.purchase_cost.toFixed(2)} ₪</span>
+                  <span className="font-bold text-sm text-[#f0f6fc] font-mono">{Number(selectedAsset.purchase_cost || 0).toFixed(2)} ₪</span>
                 </div>
                 <div>
                   <span className="text-[#8b949e] block mb-0.5">{locale === 'ar' ? 'مجمع الاستهلاك' : 'Accumulated Depreciation'}</span>
-                  <span className="font-bold text-sm text-amber-500 font-mono">{(selectedAsset.accumulated_depreciation || 0).toFixed(2)} ₪</span>
+                  <span className="font-bold text-sm text-amber-500 font-mono">{Number(selectedAsset.accumulated_depreciation || 0).toFixed(2)} ₪</span>
                 </div>
                 <div>
                   <span className="text-[#8b949e] block mb-0.5">{locale === 'ar' ? 'القيمة الدفترية الحالية' : 'Net Book Value (NBV)'}</span>
-                  <span className="font-bold text-sm text-emerald-400 font-mono">{selectedAsset.net_book_value.toFixed(2)} ₪</span>
+                  <span className="font-bold text-sm text-emerald-400 font-mono">{Number(selectedAsset.net_book_value || 0).toFixed(2)} ₪</span>
                 </div>
                 <div>
                   <span className="text-[#8b949e] block mb-0.5">{locale === 'ar' ? 'تاريخ الشراء' : 'Purchase Date'}</span>

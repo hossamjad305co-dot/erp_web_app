@@ -5,7 +5,11 @@ const fs = require('fs');
 const path = require('path');
 
 // Load environment variables (fallback to default)
-const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/erp';
+let connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/erp';
+if (process.env.RUN_TEST_MIGRATION === 'true') {
+  connectionString = connectionString.replace(/\/postgres(\?|$)/, '/postgres_test$1');
+  console.log('Redirecting connection to isolated test database: postgres_test');
+}
 
 async function run() {
   console.log('Starting PostgreSQL migrations...');

@@ -16,6 +16,8 @@ export interface StockMovementInput {
 }
 
 export class InventoryEngine {
+  static testFailPoint: string | null = null;
+
   // Convert quantity in transaction unit to base unit quantity
   static getBaseQuantity(qty: number, conversionFactor: number): number {
     return qty * (conversionFactor || 1.0);
@@ -158,6 +160,10 @@ export class InventoryEngine {
         ]
       );
 
+      if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production' && InventoryEngine.testFailPoint === 'ATOM-005') {
+        throw new Error('Test Failure: ATOM-005 after inventory movement creation.');
+      }
+
       // 6. Update product_warehouse_stock
       await db.execute(
         `UPDATE product_warehouse_stock 
@@ -165,6 +171,10 @@ export class InventoryEngine {
          WHERE id = ?`,
         [newQtyOnHand, newAverageCost, newInventoryValue, pwsId]
       );
+
+      if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production' && InventoryEngine.testFailPoint === 'ATOM-006') {
+        throw new Error('Test Failure: ATOM-006 after warehouse stock update.');
+      }
 
       // 7. Update product's global current stock atomically
       const globalStockUpdate = stockAdjustment < 0 && !allowNegativeStock

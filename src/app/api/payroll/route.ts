@@ -267,10 +267,10 @@ export async function POST(req: NextRequest) {
         let totalNet = 0;
 
         for (const item of items) {
-          const itemGross = item.basic_salary + item.allowances + item.overtime + item.bonuses - item.other_deductions;
+          const itemGross = Number(item.basic_salary) + Number(item.allowances) + Number(item.overtime) + Number(item.bonuses) - Number(item.other_deductions);
           totalGross += itemGross;
-          totalAdvances += item.advances_deducted;
-          totalNet += item.net_salary;
+          totalAdvances += Number(item.advances_deducted);
+          totalNet += Number(item.net_salary);
         }
 
         const lines = [

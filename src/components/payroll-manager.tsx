@@ -414,22 +414,22 @@ export default function PayrollManager() {
                         {locale === 'ar' ? item.name_ar : item.name_en}
                         <span className="block text-[9px] text-[#8b949e] font-normal">{item.position || '-'} ({item.department || '-'})</span>
                       </td>
-                      <td className="p-2 text-end font-mono">{item.basic_salary.toFixed(2)} ₪</td>
-                      <td className="p-2 text-end font-mono text-emerald-400">+{item.allowances.toFixed(2)} ₪</td>
-                      <td className="p-2 text-end font-mono text-emerald-400">+{item.overtime.toFixed(2)} ₪</td>
-                      <td className="p-2 text-end font-mono text-emerald-400">+{item.bonuses.toFixed(2)} ₪</td>
-                      <td className="p-2 text-end font-mono text-red-400">-{item.advances_deducted.toFixed(2)} ₪</td>
-                      <td className="p-2 text-end font-mono text-red-400">-{item.other_deductions.toFixed(2)} ₪</td>
-                      <td className="p-2 text-end font-mono font-bold text-teal-400">{item.net_salary.toFixed(2)} ₪</td>
+                      <td className="p-2 text-end font-mono">{Number(item.basic_salary || 0).toFixed(2)} ₪</td>
+                      <td className="p-2 text-end font-mono text-emerald-400">+{Number(item.allowances || 0).toFixed(2)} ₪</td>
+                      <td className="p-2 text-end font-mono text-emerald-400">+{Number(item.overtime || 0).toFixed(2)} ₪</td>
+                      <td className="p-2 text-end font-mono text-emerald-400">+{Number(item.bonuses || 0).toFixed(2)} ₪</td>
+                      <td className="p-2 text-end font-mono text-red-400">-{Number(item.advances_deducted || 0).toFixed(2)} ₪</td>
+                      <td className="p-2 text-end font-mono text-red-400">-{Number(item.other_deductions || 0).toFixed(2)} ₪</td>
+                      <td className="p-2 text-end font-mono font-bold text-teal-400">{Number(item.net_salary || 0).toFixed(2)} ₪</td>
                     </tr>
                   ))}
                   {/* Total row */}
                   <tr className="bg-[#161b22]/60 font-bold border-t-2 border-[#30363d]">
                     <td colSpan={2} className="p-2 text-start">{locale === 'ar' ? 'المجموع الإجمالي' : 'Grand Totals'}</td>
-                    <td className="p-2 text-end font-mono">{selectedRun.total_basic.toFixed(2)} ₪</td>
-                    <td className="p-2 text-end font-mono text-emerald-400" colSpan={3}>+{selectedRun.total_allowances.toFixed(2)} ₪</td>
-                    <td className="p-2 text-end font-mono text-red-400" colSpan={2}>-{selectedRun.total_deductions.toFixed(2)} ₪</td>
-                    <td className="p-2 text-end font-mono text-teal-400">{selectedRun.total_net.toFixed(2)} ₪</td>
+                    <td className="p-2 text-end font-mono">{Number(selectedRun.total_basic || 0).toFixed(2)} ₪</td>
+                    <td className="p-2 text-end font-mono text-emerald-400" colSpan={3}>+{Number(selectedRun.total_allowances || 0).toFixed(2)} ₪</td>
+                    <td className="p-2 text-end font-mono text-red-400" colSpan={2}>-{Number(selectedRun.total_deductions || 0).toFixed(2)} ₪</td>
+                    <td className="p-2 text-end font-mono text-teal-400">{Number(selectedRun.total_net || 0).toFixed(2)} ₪</td>
                   </tr>
                 </tbody>
               </table>
@@ -503,22 +503,22 @@ export default function PayrollManager() {
                           {locale === 'ar' ? item.name_ar : item.name_en}
                           <span className="block text-[8px] text-gray-600 font-normal">{item.position || '-'} ({item.department || '-'})</span>
                         </td>
-                        <td className="p-1.5 text-end font-mono border-r border-black">{item.basic_salary.toFixed(2)} ₪</td>
-                        <td className="p-1.5 text-end font-mono border-r border-black">+{item.allowances.toFixed(2)} ₪</td>
-                        <td className="p-1.5 text-end font-mono border-r border-black">+{item.overtime.toFixed(2)} ₪</td>
-                        <td className="p-1.5 text-end font-mono border-r border-black">+{item.bonuses.toFixed(2)} ₪</td>
-                        <td className="p-1.5 text-end font-mono border-r border-black">-{item.advances_deducted.toFixed(2)} ₪</td>
-                        <td className="p-1.5 text-end font-mono border-r border-black">-{item.other_deductions.toFixed(2)} ₪</td>
-                        <td className="p-1.5 text-end font-mono font-bold">{item.net_salary.toFixed(2)} ₪</td>
+                        <td className="p-1.5 text-end font-mono border-r border-black">{Number(item.basic_salary || 0).toFixed(2)} ₪</td>
+                        <td className="p-1.5 text-end font-mono border-r border-black">+{Number(item.allowances || 0).toFixed(2)} ₪</td>
+                        <td className="p-1.5 text-end font-mono border-r border-black">+{Number(item.overtime || 0).toFixed(2)} ₪</td>
+                        <td className="p-1.5 text-end font-mono border-r border-black">+{Number(item.bonuses || 0).toFixed(2)} ₪</td>
+                        <td className="p-1.5 text-end font-mono border-r border-black">-{Number(item.advances_deducted || 0).toFixed(2)} ₪</td>
+                        <td className="p-1.5 text-end font-mono border-r border-black">-{Number(item.other_deductions || 0).toFixed(2)} ₪</td>
+                        <td className="p-1.5 text-end font-mono font-bold">{Number(item.net_salary || 0).toFixed(2)} ₪</td>
                       </tr>
                     ))}
                     {/* Total row */}
                     <tr className="bg-gray-50 font-bold border-t border-black">
                       <td colSpan={2} className="p-1.5 text-start border-r border-black">{locale === 'ar' ? 'المجموع الإجمالي' : 'Grand Totals'}</td>
-                      <td className="p-1.5 text-end font-mono border-r border-black">{selectedRun.total_basic.toFixed(2)} ₪</td>
-                      <td className="p-1.5 text-end font-mono border-r border-black" colSpan={3}>+{selectedRun.total_allowances.toFixed(2)} ₪</td>
-                      <td className="p-1.5 text-end font-mono border-r border-black" colSpan={2}>-{selectedRun.total_deductions.toFixed(2)} ₪</td>
-                      <td className="p-1.5 text-end font-mono">{selectedRun.total_net.toFixed(2)} ₪</td>
+                      <td className="p-1.5 text-end font-mono border-r border-black">{Number(selectedRun.total_basic || 0).toFixed(2)} ₪</td>
+                      <td className="p-1.5 text-end font-mono border-r border-black" colSpan={3}>+{Number(selectedRun.total_allowances || 0).toFixed(2)} ₪</td>
+                      <td className="p-1.5 text-end font-mono border-r border-black" colSpan={2}>-{Number(selectedRun.total_deductions || 0).toFixed(2)} ₪</td>
+                      <td className="p-1.5 text-end font-mono">{Number(selectedRun.total_net || 0).toFixed(2)} ₪</td>
                     </tr>
                   </tbody>
                 </table>
@@ -637,8 +637,8 @@ export default function PayrollManager() {
                           <span className="font-bold text-[#f0f6fc]">{locale === 'ar' ? item.nameAr : item.nameEn}</span>
                           <span className="block text-[10px] text-[#8b949e] font-mono">{item.employeeCode}</span>
                         </td>
-                        <td className="p-3 text-end font-mono text-[#f0f6fc]">{item.basicSalary.toFixed(2)} ₪</td>
-                        <td className="p-3 text-end font-mono text-emerald-400">+{item.allowances.toFixed(2)} ₪</td>
+                        <td className="p-3 text-end font-mono text-[#f0f6fc]">{Number(item.basicSalary || 0).toFixed(2)} ₪</td>
+                        <td className="p-3 text-end font-mono text-emerald-400">+{Number(item.allowances || 0).toFixed(2)} ₪</td>
                         
                         {/* Overtime input */}
                         <td className="p-2 text-end">
@@ -688,7 +688,7 @@ export default function PayrollManager() {
                           />
                         </td>
 
-                        <td className="p-3 text-end font-mono font-bold text-teal-400">{item.netSalary.toFixed(2)} ₪</td>
+                        <td className="p-3 text-end font-mono font-bold text-teal-400">{Number(item.netSalary || 0).toFixed(2)} ₪</td>
                       </tr>
                     ))}
                   </tbody>
@@ -746,10 +746,10 @@ export default function PayrollManager() {
                     <tr key={run.id} className="hover:bg-[#161b22]/40 transition-all">
                       <td className="p-3 font-bold text-teal-400 font-mono">{run.period_name}</td>
                       <td className="p-3 text-[#8b949e] font-mono">{run.run_date}</td>
-                      <td className="p-3 text-end font-mono text-[#f0f6fc]">{run.total_basic.toFixed(2)} ₪</td>
-                      <td className="p-3 text-end font-mono text-emerald-400">+{run.total_allowances.toFixed(2)} ₪</td>
-                      <td className="p-3 text-end font-mono text-red-400">-{run.total_deductions.toFixed(2)} ₪</td>
-                      <td className="p-3 text-end font-mono text-teal-400 font-bold">{run.total_net.toFixed(2)} ₪</td>
+                      <td className="p-3 text-end font-mono text-[#f0f6fc]">{Number(run.total_basic || 0).toFixed(2)} ₪</td>
+                      <td className="p-3 text-end font-mono text-emerald-400">+{Number(run.total_allowances || 0).toFixed(2)} ₪</td>
+                      <td className="p-3 text-end font-mono text-red-400">-{Number(run.total_deductions || 0).toFixed(2)} ₪</td>
+                      <td className="p-3 text-end font-mono text-teal-400 font-bold">{Number(run.total_net || 0).toFixed(2)} ₪</td>
                       <td className="p-3 text-center">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           run.status === 'Approved' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'

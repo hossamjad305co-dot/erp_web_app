@@ -173,7 +173,11 @@ export async function POST(req: NextRequest) {
         accountCode: l.account_code,
         debit: l.credit || 0,
         credit: l.debit || 0,
-        notes: `Reversal of ${originalJournalId} / عكس القيد ${originalJournalId}`
+        notes: `Reversal of ${originalJournalId} / عكس القيد ${originalJournalId}`,
+        currencyCode: l.currency_code || 'ILS',
+        exchangeRate: l.exchange_rate !== undefined ? Number(l.exchange_rate) : 1.0,
+        originalDebit: l.original_credit || 0,
+        originalCredit: l.original_debit || 0
       }));
 
       // Post the reversal journal entry
@@ -235,7 +239,11 @@ export async function POST(req: NextRequest) {
         accountCode: l.accountCode,
         debit: Number(l.debit) || 0,
         credit: Number(l.credit) || 0,
-        notes: l.notes || ''
+        notes: l.notes || '',
+        currencyCode: l.currencyCode || 'ILS',
+        exchangeRate: l.exchangeRate !== undefined ? Number(l.exchangeRate) : 1.0,
+        originalDebit: l.originalDebit !== undefined ? Number(l.originalDebit) : (Number(l.debit) || 0),
+        originalCredit: l.originalCredit !== undefined ? Number(l.originalCredit) : (Number(l.credit) || 0)
       }))
     });
 
@@ -331,7 +339,11 @@ export async function PUT(req: NextRequest) {
           accountCode: l.accountCode,
           debit: Number(l.debit) || 0,
           credit: Number(l.credit) || 0,
-          notes: l.notes || ''
+          notes: l.notes || '',
+          currencyCode: l.currencyCode || 'ILS',
+          exchangeRate: l.exchangeRate !== undefined ? Number(l.exchangeRate) : 1.0,
+          originalDebit: l.originalDebit !== undefined ? Number(l.originalDebit) : (Number(l.debit) || 0),
+          originalCredit: l.originalCredit !== undefined ? Number(l.originalCredit) : (Number(l.credit) || 0)
         }))
       }, db);
 

@@ -264,7 +264,11 @@ export async function POST(req: NextRequest) {
           accountCode: '4002', // Sales Returns
           debit: subtotalILS,
           credit: 0,
-          notes: `Sales Returns (excl. VAT) / مردودات مبيعات سند رقم ${returnNo}`
+          notes: `Sales Returns (excl. VAT) / مردودات مبيعات سند رقم ${returnNo}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: Number(subtotal) - Number(discount || 0),
+          originalCredit: 0
         });
 
         if (taxAmountILS > 0) {
@@ -272,7 +276,11 @@ export async function POST(req: NextRequest) {
             accountCode: '2200', // VAT Liability
             debit: taxAmountILS,
             credit: 0,
-            notes: `VAT Tax Reversed on returns / عكس ضريبة المبيعات سند رقم ${returnNo}`
+            notes: `VAT Tax Reversed on returns / عكس ضريبة المبيعات سند رقم ${returnNo}`,
+            currencyCode: currency,
+            exchangeRate: rate,
+            originalDebit: Number(tax || 0),
+            originalCredit: 0
           });
         }
 
@@ -283,7 +291,11 @@ export async function POST(req: NextRequest) {
           credit: grandTotalILS,
           notes: refundMethod === 'Store Credit' 
             ? `Customer account credit for returns / قيد ذمة العميل لمردودات مبيعات رقم ${returnNo}`
-            : `Cash refund for sales return / دفع نقدي مردودات مبيعات رقم ${returnNo}`
+            : `Cash refund for sales return / دفع نقدي مردودات مبيعات رقم ${returnNo}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: 0,
+          originalCredit: totalAmt
         });
 
         // Reverse COGS: Debit Inventory 1300, Credit COGS 5003
@@ -292,13 +304,21 @@ export async function POST(req: NextRequest) {
             accountCode: '1300',
             debit: totalCostILS,
             credit: 0,
-            notes: `Restock inventory value / إرجاع قيمة بضاعة للمخازن سند رقم ${returnNo}`
+            notes: `Restock inventory value / إرجاع قيمة بضاعة للمخازن سند رقم ${returnNo}`,
+            currencyCode: 'ILS',
+            exchangeRate: 1.0,
+            originalDebit: totalCostILS,
+            originalCredit: 0
           });
           jvLines.push({
             accountCode: '5003',
             debit: 0,
             credit: totalCostILS,
-            notes: `COGS reversal / عكس تكلفة المبيعات سند رقم ${returnNo}`
+            notes: `COGS reversal / عكس تكلفة المبيعات سند رقم ${returnNo}`,
+            currencyCode: 'ILS',
+            exchangeRate: 1.0,
+            originalDebit: 0,
+            originalCredit: totalCostILS
           });
         }
       } else {
@@ -311,14 +331,22 @@ export async function POST(req: NextRequest) {
           credit: 0,
           notes: refundMethod === 'Store Credit'
             ? `Debit supplier account for returns / قيد ذمة المورد لمردودات مشتريات رقم ${returnNo}`
-            : `Cash refund received for purchase return / قبض نقدي مردودات مشتريات رقم ${returnNo}`
+            : `Cash refund received for purchase return / قبض نقدي مردودات مشتريات رقم ${returnNo}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: totalAmt,
+          originalCredit: 0
         });
 
         jvLines.push({
           accountCode: '5002', // Purchase Returns
           debit: 0,
           credit: subtotalILS,
-          notes: `Purchase Returns (excl. VAT) / مردودات مشتريات سند رقم ${returnNo}`
+          notes: `Purchase Returns (excl. VAT) / مردودات مشتريات سند رقم ${returnNo}`,
+          currencyCode: currency,
+          exchangeRate: rate,
+          originalDebit: 0,
+          originalCredit: Number(subtotal) - Number(discount || 0)
         });
 
         if (taxAmountILS > 0) {
@@ -326,7 +354,11 @@ export async function POST(req: NextRequest) {
             accountCode: '2200',
             debit: 0,
             credit: taxAmountILS,
-            notes: `Input VAT reversed on returns / عكس ضريبة المشتريات سند رقم ${returnNo}`
+            notes: `Input VAT reversed on returns / عكس ضريبة المشتريات سند رقم ${returnNo}`,
+            currencyCode: currency,
+            exchangeRate: rate,
+            originalDebit: 0,
+            originalCredit: Number(tax || 0)
           });
         }
       }
