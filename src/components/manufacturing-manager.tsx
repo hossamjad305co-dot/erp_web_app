@@ -280,7 +280,7 @@ export default function ManufacturingManager() {
     const isShortage = available < needed;
 
     return (
-      <tr key={item.id} className={isShortage ? 'bg-red-500/10 text-red-400 font-bold' : 'text-[#f0f6fc]'}>
+      <tr key={item.id} className={isShortage ? 'bg-red-500/10 text-red-400 font-bold' : 'text-[var(--text-bright)]'}>
         <td className="p-2.5 text-right font-sans">{item.code} - {locale === 'ar' ? item.name_ar : item.name_en}</td>
         <td className="p-2.5 text-center font-mono">{Number(item.quantity).toFixed(2)} {item.base_unit}</td>
         <td className="p-2.5 text-center font-mono text-teal-400">{needed.toFixed(2)} {item.base_unit}</td>
@@ -301,19 +301,19 @@ export default function ManufacturingManager() {
   return (
     <div className="space-y-6 text-start no-print" style={{ direction: locale === 'ar' ? 'rtl' : 'ltr' }}>
       {/* Breadcrumbs */}
-      <div className="text-[10px] md:text-xs text-[#8b949e] flex items-center gap-1.5 font-semibold">
+      <div className="text-[10px] md:text-xs text-[var(--text-muted)] flex items-center gap-1.5 font-semibold">
         <span>{locale === 'ar' ? 'لوحة التحكم' : 'Dashboard'}</span>
         <span>&larr;</span>
         <span className="text-teal-400 font-bold">{locale === 'ar' ? 'قسم التصنيع والانتاج' : 'Manufacturing BOM & Operations'}</span>
       </div>
 
       {/* Header */}
-      <div className="border-b border-[#30363d] pb-4 flex items-center justify-between">
+      <div className="border-b border-[var(--border-base)] pb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-[#f0f6fc]">
+          <h2 className="text-xl font-bold text-[var(--text-bright)]">
             {locale === 'ar' ? 'إدارة خطوط الإنتاج والـ BOM' : 'Manufacturing & Formula Engine'}
           </h2>
-          <p className="text-xs text-[#8b949e] mt-1">
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             {locale === 'ar' ? 'إنشاء تركيبات المنتجات، خصم المواد الخام وزيادة المنتجات الجاهزة آلياً مع القيود المحاسبية للمخازن' : 'Manage BOM recipes, subtract raw materials, add finished stock, and post balancing JVs'}
           </p>
         </div>
@@ -334,13 +334,13 @@ export default function ManufacturingManager() {
       )}
 
       {/* Tab selection */}
-      <div className="flex border-b border-[#30363d] gap-2 pb-1">
+      <div className="flex border-b border-[var(--border-base)] gap-2 pb-1">
         <button
           onClick={() => { setActiveTab('formulas'); setError(''); setSuccess(''); }}
           className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 cursor-pointer transition-all ${
             activeTab === 'formulas' 
               ? 'border-teal-400 text-teal-400 bg-teal-400/5' 
-              : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc] hover:bg-[#21262d]/30'
+              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)] hover:bg-[var(--bg-hover)]/30'
           }`}
         >
           <Layers size={14} />
@@ -352,7 +352,7 @@ export default function ManufacturingManager() {
           className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 cursor-pointer transition-all ${
             activeTab === 'operations' 
               ? 'border-teal-400 text-teal-400 bg-teal-400/5' 
-              : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc] hover:bg-[#21262d]/30'
+              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)] hover:bg-[var(--bg-hover)]/30'
           }`}
         >
           <Play size={14} />
@@ -364,7 +364,7 @@ export default function ManufacturingManager() {
           className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold border-b-2 cursor-pointer transition-all ${
             activeTab === 'logs' 
               ? 'border-teal-400 text-teal-400 bg-teal-400/5' 
-              : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc] hover:bg-[#21262d]/30'
+              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)] hover:bg-[var(--bg-hover)]/30'
           }`}
         >
           <History size={14} />
@@ -374,7 +374,7 @@ export default function ManufacturingManager() {
 
       {/* Loading state */}
       {loading && !showFormulaModal && (
-        <div className="py-12 text-center text-[#8b949e] italic flex items-center justify-center gap-2">
+        <div className="py-12 text-center text-[var(--text-muted)] italic flex items-center justify-center gap-2">
           <Loader2 className="animate-spin text-teal-400" size={20} />
           <span>{t('loading')}</span>
         </div>
@@ -393,9 +393,9 @@ export default function ManufacturingManager() {
             </button>
           </div>
 
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+          <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
             <table className="w-full text-sm">
-              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+              <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                 <tr>
                   <th className="py-2.5 px-3 text-right">{locale === 'ar' ? 'اسم المعادلة' : 'Formula Name'}</th>
                   <th className="py-2.5 px-3 text-right">{locale === 'ar' ? 'المنتج النهائي' : 'Finished Goods'}</th>
@@ -407,30 +407,30 @@ export default function ManufacturingManager() {
               <tbody className="divide-y divide-[#21262d]">
                 {formulas.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-[#8b949e] italic">
+                    <td colSpan={5} className="p-8 text-center text-[var(--text-muted)] italic">
                       {locale === 'ar' ? 'لا توجد معادلات تصنيع مسجلة حالياً.' : 'No BOM formulas registered.'}
                     </td>
                   </tr>
                 ) : (
                   formulas.map((f) => (
-                    <tr key={f.id} className="hover:bg-[#161b22]/30 transition-all">
-                      <td className="p-3 text-right font-bold text-[#f0f6fc]">
+                    <tr key={f.id} className="hover:bg-[var(--bg-surface)]/30 transition-all">
+                      <td className="p-3 text-right font-bold text-[var(--text-bright)]">
                         {locale === 'ar' ? f.name_ar : f.name_en}
                       </td>
                       <td className="p-3 text-right">
                         <span className="font-semibold text-teal-400 block font-mono">{f.finished_code}</span>
-                        <span className="text-xs text-[#8b949e]">{locale === 'ar' ? f.finished_name_ar : f.finished_name_en}</span>
+                        <span className="text-xs text-[var(--text-muted)]">{locale === 'ar' ? f.finished_name_ar : f.finished_name_en}</span>
                       </td>
                       <td className="p-3 text-center font-mono text-emerald-400 font-bold">
                         {f.production_quantity} {f.base_unit}
                       </td>
-                      <td className="p-3 text-right text-xs text-[#8b949e] max-w-xs truncate">
+                      <td className="p-3 text-right text-xs text-[var(--text-muted)] max-w-xs truncate">
                         {f.notes || '-'}
                       </td>
                       <td className="p-3 text-center flex items-center justify-center gap-2">
                         <button
                           onClick={() => handleStartEditFormula(f)}
-                          className="p-1 rounded bg-[#21262d] text-teal-400 hover:bg-[#30363d] cursor-pointer"
+                          className="p-1 rounded bg-[var(--bg-hover)] text-teal-400 hover:bg-[var(--bg-hover)] cursor-pointer"
                           title={locale === 'ar' ? 'تعديل التركيبة' : 'Edit BOM'}
                         >
                           <Edit size={14} />
@@ -448,37 +448,37 @@ export default function ManufacturingManager() {
       {/* Tab 2: New Production Operation */}
       {!loading && activeTab === 'operations' && (
         <form onSubmit={handlePostOperation} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 p-6 rounded-xl border border-[#30363d] bg-[#161b22] space-y-4">
-            <h3 className="text-sm font-bold text-[#f0f6fc] border-b border-[#30363d] pb-2 flex items-center gap-1.5">
+          <div className="lg:col-span-2 p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] space-y-4">
+            <h3 className="text-sm font-bold text-[var(--text-bright)] border-b border-[var(--border-base)] pb-2 flex items-center gap-1.5">
               <ClipboardList size={16} className="text-teal-400" />
               <span>{locale === 'ar' ? 'مراجعة المواد الخام والتحقق من الكميات المتوفرة' : 'Check ingredient stock levels'}</span>
             </h3>
 
             {!opFormulaId ? (
-              <div className="py-12 text-center text-[#8b949e] italic border border-dashed border-[#30363d] rounded-lg">
+              <div className="py-12 text-center text-[var(--text-muted)] italic border border-dashed border-[var(--border-base)] rounded-lg">
                 {locale === 'ar' ? 'اختر معادلة تصنيع من القائمة الجانبية لعرض المواد المطلوبة' : 'Choose a formula from the sidebar to inspect recipe ingredients'}
               </div>
             ) : loadingDetails ? (
-              <div className="py-12 text-center text-[#8b949e] flex justify-center items-center gap-2">
+              <div className="py-12 text-center text-[var(--text-muted)] flex justify-center items-center gap-2">
                 <Loader2 className="animate-spin text-teal-400" size={16} />
                 <span>{locale === 'ar' ? 'جاري تحميل تفاصيل المعادلة...' : 'Loading ingredients...'}</span>
               </div>
             ) : selectedFormulaDetails ? (
               <div className="space-y-4">
-                <div className="p-3 bg-[#0d1117]/80 rounded-lg border border-[#30363d] text-xs grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="p-3 bg-[var(--bg-base)]/80 rounded-lg border border-[var(--border-base)] text-xs grid grid-cols-2 md:grid-cols-3 gap-4">
                   <div>
-                    <span className="block text-[#8b949e] mb-0.5">{locale === 'ar' ? 'المنتج التام الناتج:' : 'Finished Output product:'}</span>
-                    <span className="font-bold text-[#f0f6fc]">{locale === 'ar' ? selectedFormulaDetails.formula.finished_name_ar : selectedFormulaDetails.formula.finished_name_en}</span>
+                    <span className="block text-[var(--text-muted)] mb-0.5">{locale === 'ar' ? 'المنتج التام الناتج:' : 'Finished Output product:'}</span>
+                    <span className="font-bold text-[var(--text-bright)]">{locale === 'ar' ? selectedFormulaDetails.formula.finished_name_ar : selectedFormulaDetails.formula.finished_name_en}</span>
                   </div>
                   <div>
-                    <span className="block text-[#8b949e] mb-0.5">{locale === 'ar' ? 'الوجبة القياسية بالمعادلة:' : 'Yield Standard Yield:'}</span>
+                    <span className="block text-[var(--text-muted)] mb-0.5">{locale === 'ar' ? 'الوجبة القياسية بالمعادلة:' : 'Yield Standard Yield:'}</span>
                     <span className="font-bold font-mono text-emerald-400">{selectedFormulaDetails.formula.production_quantity} {selectedFormulaDetails.formula.base_unit}</span>
                   </div>
                 </div>
 
-                <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] text-xs">
+                <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)] text-xs">
                   <table className="w-full">
-                    <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+                    <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                       <tr>
                         <th className="py-2 px-3 text-right">{locale === 'ar' ? 'اسم المادة الخام' : 'Ingredient Raw Material'}</th>
                         <th className="py-2 px-3 text-center w-28">{locale === 'ar' ? 'الكمية القياسية' : 'Standard Qty'}</th>
@@ -496,21 +496,21 @@ export default function ManufacturingManager() {
             ) : null}
           </div>
 
-          <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] space-y-4">
-            <h3 className="text-sm font-bold text-[#f0f6fc] border-b border-[#30363d] pb-2 flex items-center gap-1.5">
+          <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] space-y-4">
+            <h3 className="text-sm font-bold text-[var(--text-bright)] border-b border-[var(--border-base)] pb-2 flex items-center gap-1.5">
               <Play size={16} className="text-teal-400" />
               <span>{locale === 'ar' ? 'بيانات تشغيل الوجبة والكميات' : 'Production Parameters'}</span>
             </h3>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'معادلة التركيبة (BOM) المطلوبة' : 'BOM Formula'}
               </label>
               <select
                 required
                 value={opFormulaId}
                 onChange={(e) => setOpFormulaId(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               >
                 <option value="">{locale === 'ar' ? '-- اختر التركيبة --' : '-- Choose Recipe Formula --'}</option>
                 {formulas.map(f => (
@@ -522,7 +522,7 @@ export default function ManufacturingManager() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'الكمية المستهدفة لإنتاجها تام الصنع' : 'Target Quantity to Produce'}
               </label>
               <input
@@ -532,12 +532,12 @@ export default function ManufacturingManager() {
                 required
                 value={opQty}
                 onChange={(e) => setOpQty(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'تاريخ تشغيل التصنيع' : 'Production Date'}
               </label>
               <input
@@ -545,19 +545,19 @@ export default function ManufacturingManager() {
                 required
                 value={opDate}
                 onChange={(e) => setOpDate(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'ملاحظات وتفاصيل عملية التشغيل' : 'Operation Notes'}
               </label>
               <textarea
                 value={opNotes}
                 onChange={(e) => setOpNotes(e.target.value)}
                 rows={2}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               />
             </div>
 
@@ -577,9 +577,9 @@ export default function ManufacturingManager() {
 
       {/* Tab 3: Logs */}
       {!loading && activeTab === 'logs' && (
-        <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+        <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
           <table className="w-full text-sm">
-            <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+            <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
               <tr>
                 <th className="py-2.5 px-3 text-right">{locale === 'ar' ? 'كود التشغيل' : 'Operation ID'}</th>
                 <th className="py-2.5 px-3 text-right">{locale === 'ar' ? 'المعادلة المستخدمة' : 'BOM Formula'}</th>
@@ -593,20 +593,20 @@ export default function ManufacturingManager() {
             <tbody className="divide-y divide-[#21262d] font-mono text-xs">
               {operations.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-[#8b949e] italic font-sans">
+                  <td colSpan={7} className="p-8 text-center text-[var(--text-muted)] italic font-sans">
                     {locale === 'ar' ? 'لا توجد حركات تصنيع مرحلة بعد.' : 'No manufacturing runs posted.'}
                   </td>
                 </tr>
               ) : (
                 operations.map((op) => (
-                  <tr key={op.id} className="hover:bg-[#161b22]/30 transition-all">
+                  <tr key={op.id} className="hover:bg-[var(--bg-surface)]/30 transition-all">
                     <td className="p-3 text-right font-bold text-teal-400">MFG-{op.id}</td>
-                    <td className="p-3 text-right font-sans text-[#f0f6fc]">
+                    <td className="p-3 text-right font-sans text-[var(--text-bright)]">
                       {locale === 'ar' ? op.formula_name_ar : op.formula_name_en}
                     </td>
                     <td className="p-3 text-right font-sans">
                       <span className="font-semibold block font-mono text-teal-400">{op.product_code}</span>
-                      <span className="text-[10px] text-[#8b949e] block">
+                      <span className="text-[10px] text-[var(--text-muted)] block">
                         {locale === 'ar' ? op.product_name_ar : op.product_name_en}
                       </span>
                     </td>
@@ -614,7 +614,7 @@ export default function ManufacturingManager() {
                       {op.quantity_produced} {op.base_unit}
                     </td>
                     <td className="p-3 text-center font-mono">{op.operation_date}</td>
-                    <td className="p-3 text-right text-xs font-sans text-[#8b949e] max-w-xs truncate">
+                    <td className="p-3 text-right text-xs font-sans text-[var(--text-muted)] max-w-xs truncate">
                       {op.notes || '-'}
                     </td>
                     <td className="p-3 text-center font-sans text-teal-400 font-medium">{op.created_by}</td>
@@ -629,9 +629,9 @@ export default function ManufacturingManager() {
       {/* FORMULA MODAL */}
       {showFormulaModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto no-print">
-          <form onSubmit={handleSaveFormula} className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-2xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-md font-bold text-[#f0f6fc] flex items-center gap-2">
+          <form onSubmit={handleSaveFormula} className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-2xl w-full shadow-2xl animate-scaleIn flex flex-col my-8">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-md font-bold text-[var(--text-bright)] flex items-center gap-2">
                 <Layers size={18} className="text-teal-400" />
                 <span>
                   {editingFormulaId 
@@ -642,7 +642,7 @@ export default function ManufacturingManager() {
               <button 
                 type="button"
                 onClick={() => setShowFormulaModal(false)}
-                className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer"
               >
                 &times;
               </button>
@@ -651,7 +651,7 @@ export default function ManufacturingManager() {
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                     {locale === 'ar' ? 'اسم المعادلة بالعربية' : 'Formula Name (Arabic)'} <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -659,12 +659,12 @@ export default function ManufacturingManager() {
                     required
                     value={formNameAr}
                     onChange={(e) => setFormNameAr(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                     {locale === 'ar' ? 'اسم المعادلة بالإنجليزية' : 'Formula Name (English)'} <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -672,19 +672,19 @@ export default function ManufacturingManager() {
                     required
                     value={formNameEn}
                     onChange={(e) => setFormNameEn(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                     {locale === 'ar' ? 'المنتج النهائي المصنع (تام)' : 'Target Finished Product'} <span className="text-red-400">*</span>
                   </label>
                   <select
                     required
                     value={formFinishedProductId}
                     onChange={(e) => setFormFinishedProductId(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                   >
                     <option value="">{locale === 'ar' ? '-- اختر الصنف تام الصنع --' : '-- Choose Finished Product --'}</option>
                     {products.map(p => (
@@ -694,7 +694,7 @@ export default function ManufacturingManager() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                     {locale === 'ar' ? 'الوجبة المنتجة القياسية (الكمية)' : 'Standard Yield Quantity'} <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -704,24 +704,24 @@ export default function ManufacturingManager() {
                     required
                     value={formProductionQty}
                     onChange={(e) => setFormProductionQty(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'وصف أو ملاحظات التركيبة' : 'Recipe/Formula Description'}
                 </label>
                 <textarea
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   rows={2}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 />
               </div>
 
-              <div className="border-t border-[#30363d] pt-4 space-y-3">
+              <div className="border-t border-[var(--border-base)] pt-4 space-y-3">
                 <div className="flex justify-between items-center">
                   <h4 className="text-xs font-bold text-teal-400 uppercase">
                     {locale === 'ar' ? 'المواد الخام والمكونات الأساسية' : 'Raw Materials Ingredients'}
@@ -729,7 +729,7 @@ export default function ManufacturingManager() {
                   <button
                     type="button"
                     onClick={handleAddIngredient}
-                    className="flex items-center gap-1 px-2.5 py-1 border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] rounded-lg text-xs text-[#8b949e] hover:text-[#f0f6fc] cursor-pointer font-semibold"
+                    className="flex items-center gap-1 px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--text-bright)] cursor-pointer font-semibold"
                   >
                     <Plus size={12} />
                     <span>{locale === 'ar' ? 'إضافة مادة خام' : 'Add Material'}</span>
@@ -744,7 +744,7 @@ export default function ManufacturingManager() {
                           required
                           value={item.rawProductId}
                           onChange={(e) => handleIngredientChange(idx, 'rawProductId', e.target.value)}
-                          className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none cursor-pointer"
+                          className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none cursor-pointer"
                         >
                           <option value="">{locale === 'ar' ? '-- اختر المادة الخام --' : '-- Choose Raw Material --'}</option>
                           {products.map(p => (
@@ -762,7 +762,7 @@ export default function ManufacturingManager() {
                           placeholder={locale === 'ar' ? 'الكمية' : 'Qty'}
                           value={item.quantity}
                           onChange={(e) => handleIngredientChange(idx, 'quantity', e.target.value)}
-                          className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none font-mono text-center"
+                          className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none font-mono text-center"
                         />
                       </div>
 
@@ -780,11 +780,11 @@ export default function ManufacturingManager() {
               </div>
             </div>
 
-            <div className="p-4 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+            <div className="p-4 border-t border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
               <button
                 type="button"
                 onClick={() => setShowFormulaModal(false)}
-                className="px-4 py-2 border border-[#30363d] rounded-lg text-xs text-[#8b949e] hover:bg-[#21262d] cursor-pointer"
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] cursor-pointer"
               >
                 {locale === 'ar' ? 'إلغاء' : 'Cancel'}
               </button>

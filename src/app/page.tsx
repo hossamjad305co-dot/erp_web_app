@@ -19,8 +19,8 @@ import {
 const TabSkeleton = () => (
   <div className="flex items-center justify-center h-64 w-full">
     <div className="animate-pulse flex flex-col items-center gap-3">
-      <div className="h-8 w-8 rounded-full bg-[#21262d]"></div>
-      <div className="h-3 w-32 rounded bg-[#21262d]"></div>
+      <div className="h-8 w-8 rounded-full bg-[var(--bg-hover)]"></div>
+      <div className="h-3 w-32 rounded bg-[var(--bg-hover)]"></div>
     </div>
   </div>
 );
@@ -1253,7 +1253,7 @@ function DashboardPageContent() {
             handleLinkClickInner(tab);
           }}
           className={`group sidebar-link w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all cursor-pointer text-start z-10 font-sans focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] ${
-            isActive ? 'text-[var(--color-primary)] font-semibold bg-[var(--color-primary-light)] border-l-2 border-[var(--color-primary)]' : 'text-[#8b949e] hover:text-[#f0f6fc] hover:bg-[#21262d]/40'
+            isActive ? 'text-[var(--color-primary)] font-semibold bg-[var(--color-primary-light)] border-l-2 border-[var(--color-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)] hover:bg-[var(--bg-hover)]/40'
           }`}
         >
           <div className="flex items-center gap-3 truncate">
@@ -1266,7 +1266,7 @@ function DashboardPageContent() {
             <button
               type="button"
               onClick={(e) => togglePinTab(e, tab)}
-              className={`p-1 rounded hover:bg-[#30363d] text-xs transition-all focus:outline-none ${
+              className={`p-1 rounded hover:bg-[var(--bg-hover)] text-xs transition-all focus:outline-none ${
                 isPinned ? 'text-teal-400 opacity-100' : 'text-gray-600 opacity-0 group-hover:opacity-100 hover:text-teal-400'
               }`}
               style={{ opacity: isPinned ? 1 : undefined }}
@@ -1889,11 +1889,11 @@ function DashboardPageContent() {
             loadingProducts ? (
               <DirectorySkeleton />
             ) : (
-              <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
-              <div className="flex items-center justify-between border-b border-[#30363d] pb-4">
+              <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
+              <div className="flex items-center justify-between border-b border-[var(--border-base)] pb-4">
                 <div>
-                  <h2 className="text-xl font-bold text-[#f0f6fc]">{locale === 'ar' ? 'دليل إدارة المنتجات والأصناف' : 'Products Stock Directory'}</h2>
-                  <p className="text-xs text-[#8b949e] mt-1">{locale === 'ar' ? 'إضافة المنتجات والباركود وتسعير الشراء والبيع والتحقق من الكميات المتوفرة' : 'Manage safety stock limits, barcodes, cost prices, and wholesale levels'}</p>
+                  <h2 className="text-xl font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'دليل إدارة المنتجات والأصناف' : 'Products Stock Directory'}</h2>
+                  <p className="text-xs text-[var(--text-muted)] mt-1">{locale === 'ar' ? 'إضافة المنتجات والباركود وتسعير الشراء والبيع والتحقق من الكميات المتوفرة' : 'Manage safety stock limits, barcodes, cost prices, and wholesale levels'}</p>
                 </div>
                 {hasPermission('Products', 'add') && (
                   <button
@@ -1913,7 +1913,7 @@ function DashboardPageContent() {
 
               {/* Search */}
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8b949e]">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
                   <Search size={18} />
                 </div>
                 <input
@@ -1921,14 +1921,14 @@ function DashboardPageContent() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={locale === 'ar' ? 'البحث برمز المنتج أو اسم الصنف...' : 'Search by code or barcode...'}
-                  className="w-full pl-10 pr-4 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full pl-10 pr-4 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 />
               </div>
 
               {/* List */}
-              <div className="border border-[#30363d] rounded-lg overflow-x-auto bg-[#0d1117]">
+              <div className="border border-[var(--border-base)] rounded-lg overflow-x-auto bg-[var(--bg-base)]">
                 <table className="w-full text-sm">
-                  <thead className="bg-[#161b22] text-[#8b949e]">
+                  <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                     <tr>
                       <th className="py-2 px-3 text-start">{locale === 'ar' ? 'رمز المنتج' : 'Code'}</th>
                       <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الباركود' : 'Barcode'}</th>
@@ -1942,7 +1942,7 @@ function DashboardPageContent() {
                   </thead>
                   <tbody className="divide-y divide-[#21262d]">
                     {filteredProducts.map(p => (
-                      <tr key={p.id} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                      <tr key={p.id} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono text-xs">
                         <td className="p-3 text-start font-bold text-teal-400">
                           <button
                             onClick={() => handleOpenTraceability(p.id)}
@@ -1951,16 +1951,16 @@ function DashboardPageContent() {
                             {p.code}
                           </button>
                         </td>
-                        <td className="p-3 text-start text-[#8b949e]">{p.barcode || '-'}</td>
-                        <td className="p-3 text-start text-[#f0f6fc] font-sans font-medium text-sm text-start">
+                        <td className="p-3 text-start text-[var(--text-muted)]">{p.barcode || '-'}</td>
+                        <td className="p-3 text-start text-[var(--text-bright)] font-sans font-medium text-sm text-start">
                           <button
                             onClick={() => handleOpenTraceability(p.id)}
-                            className="hover:underline text-[#f0f6fc] font-semibold focus:outline-none cursor-pointer text-start"
+                            className="hover:underline text-[var(--text-bright)] font-semibold focus:outline-none cursor-pointer text-start"
                           >
                             {locale === 'ar' ? p.name_ar : p.name_en}
                           </button>
                         </td>
-                        <td className="p-3 text-start text-[#8b949e] font-sans">
+                        <td className="p-3 text-start text-[var(--text-muted)] font-sans">
                           {p.base_unit} ({p.conversion_factor || 1} {p.purchase_unit})
                         </td>
                         <td className="p-3 text-start">{Number(p.purchase_price).toFixed(2)} ₪</td>
@@ -1991,7 +1991,7 @@ function DashboardPageContent() {
               </div>
 
               {/* Pagination Controls */}
-              <div className="flex items-center justify-between pt-4 border-t border-[#30363d] text-xs text-[#8b949e]">
+              <div className="flex items-center justify-between pt-4 border-t border-[var(--border-base)] text-xs text-[var(--text-muted)]">
                 <div>
                   {locale === 'ar' ? (
                     <span>عرض {itemsList.length} من {productTotal} أصناف</span>
@@ -2004,7 +2004,7 @@ function DashboardPageContent() {
                     type="button"
                     disabled={productPage === 1 || loadingProducts}
                     onClick={() => setProductPage(p => Math.max(1, p - 1))}
-                    className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+                    className="px-3 py-1.5 rounded border border-[var(--border-base)] hover:bg-[var(--bg-hover)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[var(--text-base)]"
                   >
                     {locale === 'ar' ? 'السابق' : 'Previous'}
                   </button>
@@ -2015,7 +2015,7 @@ function DashboardPageContent() {
                     type="button"
                     disabled={productPage >= Math.ceil(productTotal / productPageSize) || loadingProducts}
                     onClick={() => setProductPage(p => p + 1)}
-                    className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+                    className="px-3 py-1.5 rounded border border-[var(--border-base)] hover:bg-[var(--bg-hover)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[var(--text-base)]"
                   >
                     {locale === 'ar' ? 'التالي' : 'Next'}
                   </button>
@@ -2025,107 +2025,107 @@ function DashboardPageContent() {
               {/* Inline Add Product Modal */}
               {showProductModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
-                    <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-                      <h3 className="text-md font-bold text-[#f0f6fc]">
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+                    <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+                      <h3 className="text-md font-bold text-[var(--text-bright)]">
                         {locale === 'ar' ? 'إضافة منتج / صنف جديد للمستودع' : 'Add New Product item'}
                       </h3>
-                      <button onClick={() => setShowProductModal(false)} className="text-[#8b949e] text-xl">&times;</button>
+                      <button onClick={() => setShowProductModal(false)} className="text-[var(--text-muted)] text-xl">&times;</button>
                     </div>
                     <form onSubmit={handleCreateProduct} className="p-6 space-y-4 text-start">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'} <span className="text-rose-500">*</span></label>
-                          <input type="text" autoFocus required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'} <span className="text-rose-500">*</span></label>
+                          <input type="text" autoFocus required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الباركود' : 'Barcode'}</label>
-                          <input type="text" value={prodBarcode} onChange={(e) => setProdBarcode(e.target.value)} placeholder="622..." className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (عربي)' : 'Name (Arabic)'} <span className="text-rose-500">*</span></label>
-                          <input type="text" required value={prodNameAr} onChange={(e) => setProdNameAr(e.target.value)} placeholder="حلاوة طحينية" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'} <span className="text-rose-500">*</span></label>
-                          <input type="text" required value={prodNameEn} onChange={(e) => setProdNameEn(e.target.value)} placeholder="Halawa" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الباركود' : 'Barcode'}</label>
+                          <input type="text" value={prodBarcode} onChange={(e) => setProdBarcode(e.target.value)} placeholder="622..." className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الوحدة الأساسية (الحبة)' : 'Base Unit (Piece)'}</label>
-                          <input type="text" required value={prodBaseUnit} onChange={(e) => setProdBaseUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اسم الصنف (عربي)' : 'Name (Arabic)'} <span className="text-rose-500">*</span></label>
+                          <input type="text" required value={prodNameAr} onChange={(e) => setProdNameAr(e.target.value)} placeholder="حلاوة طحينية" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة الشراء (الكرتونة)' : 'Purchase Unit (Carton)'}</label>
-                          <input type="text" required value={prodPurchaseUnit} onChange={(e) => setProdPurchaseUnit(e.target.value)} placeholder="كرتونة / Carton" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'} <span className="text-rose-500">*</span></label>
+                          <input type="text" required value={prodNameEn} onChange={(e) => setProdNameEn(e.target.value)} placeholder="Halawa" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الوحدة الأساسية (الحبة)' : 'Base Unit (Piece)'}</label>
+                          <input type="text" required value={prodBaseUnit} onChange={(e) => setProdBaseUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وحدة الشراء (الكرتونة)' : 'Purchase Unit (Carton)'}</label>
+                          <input type="text" required value={prodPurchaseUnit} onChange={(e) => setProdPurchaseUnit(e.target.value)} placeholder="كرتونة / Carton" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Sales Unit'}</label>
-                          <input type="text" required value={prodSalesUnit} onChange={(e) => setProdSalesUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Sales Unit'}</label>
+                          <input type="text" required value={prodSalesUnit} onChange={(e) => setProdSalesUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'عدد القطع بالكرتونة' : 'Pieces per Carton'}</label>
-                          <input type="number" required value={prodConversionFactor} onChange={(e) => setProdConversionFactor(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'عدد القطع بالكرتونة' : 'Pieces per Carton'}</label>
+                          <input type="number" required value={prodConversionFactor} onChange={(e) => setProdConversionFactor(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رصيد أول المدة (حبة)' : 'Opening Qty (Pcs)'}</label>
-                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رصيد أول المدة (حبة)' : 'Opening Qty (Pcs)'}</label>
+                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر شراء الكرتونة' : 'Purchase Carton Price'}</label>
-                          <input type="number" required value={prodPurchaseCartonPrice} onChange={(e) => setProdPurchaseCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر شراء الكرتونة' : 'Purchase Carton Price'}</label>
+                          <input type="number" required value={prodPurchaseCartonPrice} onChange={(e) => setProdPurchaseCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع الكرتونة' : 'Sale Carton Price'}</label>
-                          <input type="number" required value={prodSaleCartonPrice} onChange={(e) => setProdSaleCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر بيع الكرتونة' : 'Sale Carton Price'}</label>
+                          <input type="number" required value={prodSaleCartonPrice} onChange={(e) => setProdSaleCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر تكلفة القطعة المفردة' : 'Cost per Single Piece'}</label>
-                          <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر تكلفة القطعة المفردة' : 'Cost per Single Piece'}</label>
+                          <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع القطعة (تجزئة)' : 'Retail Price per Piece'}</label>
-                          <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر بيع القطعة (تجزئة)' : 'Retail Price per Piece'}</label>
+                          <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع الجملة' : 'Wholesale Price per Piece'}</label>
-                          <input type="number" required value={prodWholesale} onChange={(e) => setProdWholesale(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر بيع الجملة' : 'Wholesale Price per Piece'}</label>
+                          <input type="number" required value={prodWholesale} onChange={(e) => setProdWholesale(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة الشراء الافتراضية' : 'Default Purchase Unit'}</label>
-                          <select value={prodDefaultPurchaseUnit} onChange={(e) => setProdDefaultPurchaseUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وحدة الشراء الافتراضية' : 'Default Purchase Unit'}</label>
+                          <select value={prodDefaultPurchaseUnit} onChange={(e) => setProdDefaultPurchaseUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                             <option value="piece">{locale === 'ar' ? 'قطعة / Piece' : 'Piece'}</option>
                             <option value="carton">{locale === 'ar' ? 'كرتونة / Carton' : 'Carton'}</option>
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Default Sale Unit'}</label>
-                          <select value={prodDefaultSaleUnit} onChange={(e) => setProdDefaultSaleUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Default Sale Unit'}</label>
+                          <select value={prodDefaultSaleUnit} onChange={(e) => setProdDefaultSaleUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                             <option value="piece">{locale === 'ar' ? 'قطعة / Piece' : 'Piece'}</option>
                             <option value="carton">{locale === 'ar' ? 'كرتونة / Carton' : 'Carton'}</option>
                           </select>
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
-                        <button type="button" disabled={formSubmitting} onClick={() => setShowProductModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] disabled:opacity-50">{t('cancel')}</button>
+                      <div className="pt-4 border-t border-[var(--border-base)] flex justify-end gap-3">
+                        <button type="button" disabled={formSubmitting} onClick={() => setShowProductModal(false)} className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] disabled:opacity-50">{t('cancel')}</button>
                         <button type="submit" disabled={formSubmitting} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
                           {formSubmitting ? t('loading') : t('save')}
                         </button>
@@ -2138,107 +2138,107 @@ function DashboardPageContent() {
               {/* Inline Edit Product Modal */}
               {showEditProductModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
-                    <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-                      <h3 className="text-md font-bold text-[#f0f6fc]">
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+                    <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+                      <h3 className="text-md font-bold text-[var(--text-bright)]">
                         {locale === 'ar' ? 'تعديل المنتج / الصنف' : 'Edit Product item'}
                       </h3>
-                      <button onClick={() => { setShowEditProductModal(false); setEditingProductId(null); }} className="text-[#8b949e] text-xl">&times;</button>
+                      <button onClick={() => { setShowEditProductModal(false); setEditingProductId(null); }} className="text-[var(--text-muted)] text-xl">&times;</button>
                     </div>
                     <form onSubmit={handleEditProductSubmit} className="p-6 space-y-4 text-start">
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'} <span className="text-rose-500">*</span></label>
-                          <input type="text" autoFocus required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رمز الصنف' : 'Product Code'} <span className="text-rose-500">*</span></label>
+                          <input type="text" autoFocus required value={prodCode} onChange={(e) => setProdCode(e.target.value)} placeholder="e.g. P1004" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الباركود' : 'Barcode'}</label>
-                          <input type="text" value={prodBarcode} onChange={(e) => setProdBarcode(e.target.value)} placeholder="622..." className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (عربي)' : 'Name (Arabic)'}</label>
-                          <input type="text" required value={prodNameAr} onChange={(e) => setProdNameAr(e.target.value)} placeholder="حلاوة طحينية" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'}</label>
-                          <input type="text" required value={prodNameEn} onChange={(e) => setProdNameEn(e.target.value)} placeholder="Halawa" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الباركود' : 'Barcode'}</label>
+                          <input type="text" value={prodBarcode} onChange={(e) => setProdBarcode(e.target.value)} placeholder="622..." className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الوحدة الأساسية (الحبة)' : 'Base Unit (Piece)'}</label>
-                          <input type="text" required value={prodBaseUnit} onChange={(e) => setProdBaseUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اسم الصنف (عربي)' : 'Name (Arabic)'}</label>
+                          <input type="text" required value={prodNameAr} onChange={(e) => setProdNameAr(e.target.value)} placeholder="حلاوة طحينية" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة الشراء (الكرتونة)' : 'Purchase Unit (Carton)'}</label>
-                          <input type="text" required value={prodPurchaseUnit} onChange={(e) => setProdPurchaseUnit(e.target.value)} placeholder="كرتونة / Carton" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اسم الصنف (إنجليزي)' : 'Name (English)'}</label>
+                          <input type="text" required value={prodNameEn} onChange={(e) => setProdNameEn(e.target.value)} placeholder="Halawa" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الوحدة الأساسية (الحبة)' : 'Base Unit (Piece)'}</label>
+                          <input type="text" required value={prodBaseUnit} onChange={(e) => setProdBaseUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وحدة الشراء (الكرتونة)' : 'Purchase Unit (Carton)'}</label>
+                          <input type="text" required value={prodPurchaseUnit} onChange={(e) => setProdPurchaseUnit(e.target.value)} placeholder="كرتونة / Carton" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Sales Unit'}</label>
-                          <input type="text" required value={prodSalesUnit} onChange={(e) => setProdSalesUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Sales Unit'}</label>
+                          <input type="text" required value={prodSalesUnit} onChange={(e) => setProdSalesUnit(e.target.value)} placeholder="حبة / Pcs" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'عدد القطع بالكرتونة' : 'Pieces per Carton'}</label>
-                          <input type="number" required value={prodConversionFactor} onChange={(e) => setProdConversionFactor(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'عدد القطع بالكرتونة' : 'Pieces per Carton'}</label>
+                          <input type="number" required value={prodConversionFactor} onChange={(e) => setProdConversionFactor(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الكمية المتوفرة (حبة)' : 'Current Stock (Pcs)'}</label>
-                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الكمية المتوفرة (حبة)' : 'Current Stock (Pcs)'}</label>
+                          <input type="number" required value={prodOpeningStock} onChange={(e) => setProdOpeningStock(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر شراء الكرتونة' : 'Purchase Carton Price'}</label>
-                          <input type="number" required value={prodPurchaseCartonPrice} onChange={(e) => setProdPurchaseCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر شراء الكرتونة' : 'Purchase Carton Price'}</label>
+                          <input type="number" required value={prodPurchaseCartonPrice} onChange={(e) => setProdPurchaseCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع الكرتونة' : 'Sale Carton Price'}</label>
-                          <input type="number" required value={prodSaleCartonPrice} onChange={(e) => setProdSaleCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none font-mono" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر بيع الكرتونة' : 'Sale Carton Price'}</label>
+                          <input type="number" required value={prodSaleCartonPrice} onChange={(e) => setProdSaleCartonPrice(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-3 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر تكلفة القطعة المفردة' : 'Cost per Single Piece'}</label>
-                          <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر تكلفة القطعة المفردة' : 'Cost per Single Piece'}</label>
+                          <input type="number" required value={prodCost} onChange={(e) => setProdCost(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع القطعة (تجزئة)' : 'Retail Price per Piece'}</label>
-                          <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر بيع القطعة (تجزئة)' : 'Retail Price per Piece'}</label>
+                          <input type="number" required value={prodRetail} onChange={(e) => setProdRetail(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سعر بيع الجملة' : 'Wholesale Price per Piece'}</label>
-                          <input type="number" required value={prodWholesale} onChange={(e) => setProdWholesale(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سعر بيع الجملة' : 'Wholesale Price per Piece'}</label>
+                          <input type="number" required value={prodWholesale} onChange={(e) => setProdWholesale(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة الشراء الافتراضية' : 'Default Purchase Unit'}</label>
-                          <select value={prodDefaultPurchaseUnit} onChange={(e) => setProdDefaultPurchaseUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وحدة الشراء الافتراضية' : 'Default Purchase Unit'}</label>
+                          <select value={prodDefaultPurchaseUnit} onChange={(e) => setProdDefaultPurchaseUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                             <option value="piece">{locale === 'ar' ? 'قطعة / Piece' : 'Piece'}</option>
                             <option value="carton">{locale === 'ar' ? 'كرتونة / Carton' : 'Carton'}</option>
                           </select>
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Default Sale Unit'}</label>
-                          <select value={prodDefaultSaleUnit} onChange={(e) => setProdDefaultSaleUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none">
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'وحدة البيع الافتراضية' : 'Default Sale Unit'}</label>
+                          <select value={prodDefaultSaleUnit} onChange={(e) => setProdDefaultSaleUnit(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none">
                             <option value="piece">{locale === 'ar' ? 'قطعة / Piece' : 'Piece'}</option>
                             <option value="carton">{locale === 'ar' ? 'كرتونة / Carton' : 'Carton'}</option>
                           </select>
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
-                        <button type="button" disabled={formSubmitting} onClick={() => { setShowEditProductModal(false); setEditingProductId(null); }} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] disabled:opacity-50">{t('cancel')}</button>
+                      <div className="pt-4 border-t border-[var(--border-base)] flex justify-end gap-3">
+                        <button type="button" disabled={formSubmitting} onClick={() => { setShowEditProductModal(false); setEditingProductId(null); }} className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] disabled:opacity-50">{t('cancel')}</button>
                         <button type="submit" disabled={formSubmitting} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
                           {formSubmitting ? t('loading') : t('save')}
                         </button>
@@ -2258,22 +2258,22 @@ function DashboardPageContent() {
             loadingPartners ? (
               <DirectorySkeleton />
             ) : (
-              <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[#30363d] pb-4 gap-4">
+              <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[var(--border-base)] pb-4 gap-4">
                 <div>
-                  <h2 className="text-xl font-bold text-[#f0f6fc]">
+                  <h2 className="text-xl font-bold text-[var(--text-bright)]">
                     {partnerTypeFilter === 'customer' ? (locale === 'ar' ? 'دليل إدارة العملاء' : 'Customers Ledger') : (locale === 'ar' ? 'دليل إدارة الموردين' : 'Suppliers Ledger')}
                   </h2>
-                  <p className="text-xs text-[#8b949e] mt-1">
+                  <p className="text-xs text-[var(--text-muted)] mt-1">
                     {locale === 'ar' ? 'تهيئة وتفصيل بيانات الشركاء التجاريين وحدود الائتمان ومتابعة ديونهم الإجمالية' : 'View credit limit payment terms, details, and totals balances'}
                   </p>
                 </div>
                 <div className="flex gap-3">
-                  <div className="flex rounded-lg border border-[#30363d] p-0.5 bg-[#0d1117]">
-                    <button onClick={() => setPartnerTypeFilter('customer')} className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${partnerTypeFilter === 'customer' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e]'}`}>
+                  <div className="flex rounded-lg border border-[var(--border-base)] p-0.5 bg-[var(--bg-base)]">
+                    <button onClick={() => setPartnerTypeFilter('customer')} className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${partnerTypeFilter === 'customer' ? 'bg-teal-400 text-[#0d1117]' : 'text-[var(--text-muted)]'}`}>
                       {locale === 'ar' ? 'العملاء' : 'Customers'}
                     </button>
-                    <button onClick={() => setPartnerTypeFilter('supplier')} className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${partnerTypeFilter === 'supplier' ? 'bg-teal-400 text-[#0d1117]' : 'text-[#8b949e]'}`}>
+                    <button onClick={() => setPartnerTypeFilter('supplier')} className={`px-3 py-1 text-xs rounded-md transition-all cursor-pointer font-semibold ${partnerTypeFilter === 'supplier' ? 'bg-teal-400 text-[#0d1117]' : 'text-[var(--text-muted)]'}`}>
                       {locale === 'ar' ? 'الموردين' : 'Suppliers'}
                     </button>
                   </div>
@@ -2291,7 +2291,7 @@ function DashboardPageContent() {
 
               {/* Search */}
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8b949e]">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
                   <Search size={18} />
                 </div>
                 <input
@@ -2299,14 +2299,14 @@ function DashboardPageContent() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={locale === 'ar' ? 'البحث برمز الحساب أو اسم الشريك...' : 'Search by code or name...'}
-                  className="w-full pl-10 pr-4 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full pl-10 pr-4 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 />
               </div>
 
               {/* List */}
-              <div className="border border-[#30363d] rounded-lg overflow-x-auto bg-[#0d1117]">
+              <div className="border border-[var(--border-base)] rounded-lg overflow-x-auto bg-[var(--bg-base)]">
                 <table className="w-full text-sm">
-                  <thead className="bg-[#161b22] text-[#8b949e]">
+                  <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                     <tr>
                       <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الرمز' : 'Code'}</th>
                       <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الاسم الكامل' : 'Name'}</th>
@@ -2318,11 +2318,11 @@ function DashboardPageContent() {
                   </thead>
                   <tbody className="divide-y divide-[#21262d]">
                     {filteredPartners.map(p => (
-                      <tr key={p.id} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                      <tr key={p.id} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono text-xs">
                         <td className="p-3 text-start font-bold text-teal-400">{p.code}</td>
-                        <td className="p-3 text-start text-[#f0f6fc] font-sans font-medium text-sm">{p.name}</td>
-                        <td className="p-3 text-start text-[#8b949e]">{p.phone || '-'}</td>
-                        <td className="p-3 text-start text-[#8b949e] font-sans">{p.address || '-'}</td>
+                        <td className="p-3 text-start text-[var(--text-bright)] font-sans font-medium text-sm">{p.name}</td>
+                        <td className="p-3 text-start text-[var(--text-muted)]">{p.phone || '-'}</td>
+                        <td className="p-3 text-start text-[var(--text-muted)] font-sans">{p.address || '-'}</td>
                         <td className="p-3 text-start font-bold text-teal-400">{p.current_balance.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</td>
                         <td className="p-3 text-center flex items-center justify-center gap-2">
                           {hasPermission('Partners', 'edit') && (
@@ -2349,7 +2349,7 @@ function DashboardPageContent() {
               </div>
 
               {/* Pagination Controls */}
-              <div className="flex items-center justify-between pt-4 border-t border-[#30363d] text-xs text-[#8b949e]">
+              <div className="flex items-center justify-between pt-4 border-t border-[var(--border-base)] text-xs text-[var(--text-muted)]">
                 <div>
                   {locale === 'ar' ? (
                     <span>عرض {partnersList.length} من {partnerTotal} شركاء</span>
@@ -2362,7 +2362,7 @@ function DashboardPageContent() {
                     type="button"
                     disabled={partnerPage === 1 || loadingPartners}
                     onClick={() => setPartnerPage(p => Math.max(1, p - 1))}
-                    className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+                    className="px-3 py-1.5 rounded border border-[var(--border-base)] hover:bg-[var(--bg-hover)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[var(--text-base)]"
                   >
                     {locale === 'ar' ? 'السابق' : 'Previous'}
                   </button>
@@ -2373,7 +2373,7 @@ function DashboardPageContent() {
                     type="button"
                     disabled={partnerPage >= Math.ceil(partnerTotal / partnerPageSize) || loadingPartners}
                     onClick={() => setPartnerPage(p => p + 1)}
-                    className="px-3 py-1.5 rounded border border-[#30363d] hover:bg-[#21262d] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[#c9d1d9]"
+                    className="px-3 py-1.5 rounded border border-[var(--border-base)] hover:bg-[var(--bg-hover)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer font-semibold text-[var(--text-base)]"
                   >
                     {locale === 'ar' ? 'التالي' : 'Next'}
                   </button>
@@ -2383,46 +2383,46 @@ function DashboardPageContent() {
               {/* Partner Modal */}
               {showPartnerModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
-                    <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-                      <h3 className="text-md font-bold text-[#f0f6fc]">
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+                    <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+                      <h3 className="text-md font-bold text-[var(--text-bright)]">
                         {partnerTypeFilter === 'customer' 
                           ? (locale === 'ar' ? 'إضافة عميل جديد للدليل' : 'Add New Customer Profile')
                           : (locale === 'ar' ? 'إضافة مورد جديد للدليل' : 'Add New Supplier Profile')}
                       </h3>
-                      <button onClick={() => setShowPartnerModal(false)} className="text-[#8b949e] text-xl">&times;</button>
+                      <button onClick={() => setShowPartnerModal(false)} className="text-[var(--text-muted)] text-xl">&times;</button>
                     </div>
                     <form onSubmit={handleCreatePartner} className="p-6 space-y-4 text-start">
                       <div>
-                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'} <span className="text-rose-500">*</span></label>
-                        <input type="text" autoFocus required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'} <span className="text-rose-500">*</span></label>
+                        <input type="text" autoFocus required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'} <span className="text-rose-500">*</span></label>
-                        <input type="text" required value={partName} onChange={(e) => setPartName(e.target.value)} placeholder={locale === 'ar' ? 'شركة الاستيراد المميزة' : 'Partner business name'} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'} <span className="text-rose-500">*</span></label>
+                        <input type="text" required value={partName} onChange={(e) => setPartName(e.target.value)} placeholder={locale === 'ar' ? 'شركة الاستيراد المميزة' : 'Partner business name'} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رقم الهاتف' : 'Phone'}</label>
-                          <input type="text" value={partPhone} onChange={(e) => setPartPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رقم الهاتف' : 'Phone'}</label>
+                          <input type="text" value={partPhone} onChange={(e) => setPartPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العنوان الجغرافي' : 'Address'}</label>
-                          <input type="text" value={partAddress} onChange={(e) => setPartAddress(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'العنوان الجغرافي' : 'Address'}</label>
+                          <input type="text" value={partAddress} onChange={(e) => setPartAddress(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       {partnerTypeFilter === 'customer' && (
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سقف الائتمان المدين المسموح' : 'Credit Limit (ILS)'}</label>
-                          <input type="number" value={partLimit} onChange={(e) => setPartLimit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سقف الائتمان المدين المسموح' : 'Credit Limit (ILS)'}</label>
+                          <input type="number" value={partLimit} onChange={(e) => setPartLimit(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       )}
 
-                      <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
-                        <button type="button" disabled={formSubmitting} onClick={() => setShowPartnerModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] disabled:opacity-50">{t('cancel')}</button>
+                      <div className="pt-4 border-t border-[var(--border-base)] flex justify-end gap-3">
+                        <button type="button" disabled={formSubmitting} onClick={() => setShowPartnerModal(false)} className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] disabled:opacity-50">{t('cancel')}</button>
                         <button type="submit" disabled={formSubmitting} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
                           {formSubmitting ? t('loading') : t('save')}
                         </button>
@@ -2435,46 +2435,46 @@ function DashboardPageContent() {
               {/* Edit Partner Modal */}
               {showEditPartnerModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
-                    <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-                      <h3 className="text-md font-bold text-[#f0f6fc]">
+                  <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+                    <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+                      <h3 className="text-md font-bold text-[var(--text-bright)]">
                         {partnerTypeFilter === 'customer' 
                           ? (locale === 'ar' ? 'تعديل العميل' : 'Edit Customer Profile')
                           : (locale === 'ar' ? 'تعديل المورد' : 'Edit Supplier Profile')}
                       </h3>
-                      <button onClick={() => { setShowEditPartnerModal(false); setEditingPartnerId(null); }} className="text-[#8b949e] text-xl">&times;</button>
+                      <button onClick={() => { setShowEditPartnerModal(false); setEditingPartnerId(null); }} className="text-[var(--text-muted)] text-xl">&times;</button>
                     </div>
                     <form onSubmit={handleEditPartnerSubmit} className="p-6 space-y-4 text-start">
                       <div>
-                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'} <span className="text-rose-500">*</span></label>
-                        <input type="text" autoFocus required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رمز الحساب الفرعي' : 'Partner Code'} <span className="text-rose-500">*</span></label>
+                        <input type="text" autoFocus required value={partCode} onChange={(e) => setPartCode(e.target.value)} placeholder="e.g. C1002 / S1002" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'} <span className="text-rose-500">*</span></label>
-                        <input type="text" required value={partName} onChange={(e) => setPartName(e.target.value)} placeholder={locale === 'ar' ? 'شركة الاستيراد المميزة' : 'Partner business name'} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                        <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'} <span className="text-rose-500">*</span></label>
+                        <input type="text" required value={partName} onChange={(e) => setPartName(e.target.value)} placeholder={locale === 'ar' ? 'شركة الاستيراد المميزة' : 'Partner business name'} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'رقم الهاتف' : 'Phone'}</label>
-                          <input type="text" value={partPhone} onChange={(e) => setPartPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'رقم الهاتف' : 'Phone'}</label>
+                          <input type="text" value={partPhone} onChange={(e) => setPartPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'العنوان الجغرافي' : 'Address'}</label>
-                          <input type="text" value={partAddress} onChange={(e) => setPartAddress(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'العنوان الجغرافي' : 'Address'}</label>
+                          <input type="text" value={partAddress} onChange={(e) => setPartAddress(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       </div>
 
                       {partnerTypeFilter === 'customer' && (
                         <div>
-                          <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'سقف الائتمان المدين المسموح' : 'Credit Limit (ILS)'}</label>
-                          <input type="number" value={partLimit} onChange={(e) => setPartLimit(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none" />
+                          <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'سقف الائتمان المدين المسموح' : 'Credit Limit (ILS)'}</label>
+                          <input type="number" value={partLimit} onChange={(e) => setPartLimit(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none" />
                         </div>
                       )}
 
-                      <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3">
-                        <button type="button" disabled={formSubmitting} onClick={() => { setShowEditPartnerModal(false); setEditingPartnerId(null); }} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] disabled:opacity-50">{t('cancel')}</button>
+                      <div className="pt-4 border-t border-[var(--border-base)] flex justify-end gap-3">
+                        <button type="button" disabled={formSubmitting} onClick={() => { setShowEditPartnerModal(false); setEditingPartnerId(null); }} className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] disabled:opacity-50">{t('cancel')}</button>
                         <button type="submit" disabled={formSubmitting} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
                           {formSubmitting ? t('loading') : t('save')}
                         </button>
@@ -2490,11 +2490,11 @@ function DashboardPageContent() {
         </div>
       </main>
       {/* Mobile Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 h-16 bg-[#161b22] border-t border-[#30363d] flex items-center justify-around md:hidden no-print z-40 px-2">
+      <div className="fixed bottom-0 left-0 right-0 h-16 bg-[var(--bg-surface)] border-t border-[var(--border-base)] flex items-center justify-around md:hidden no-print z-40 px-2">
         <button
           onClick={() => startTransition(() => setActiveTab('dashboard'))}
           className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
-            activeTab === 'dashboard' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+            activeTab === 'dashboard' ? 'text-teal-400 font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
           }`}
         >
           <LayoutDashboard size={20} />
@@ -2504,7 +2504,7 @@ function DashboardPageContent() {
         <button
           onClick={() => startTransition(() => setActiveTab('invoices'))}
           className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
-            activeTab === 'invoices' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+            activeTab === 'invoices' ? 'text-teal-400 font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
           }`}
         >
           <Receipt size={20} />
@@ -2514,7 +2514,7 @@ function DashboardPageContent() {
         <button
           onClick={() => startTransition(() => setActiveTab('products'))}
           className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
-            activeTab === 'products' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+            activeTab === 'products' ? 'text-teal-400 font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
           }`}
         >
           <Package size={20} />
@@ -2525,7 +2525,7 @@ function DashboardPageContent() {
           <button
             onClick={() => startTransition(() => setActiveTab('settings'))}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
-              activeTab === 'settings' ? 'text-teal-400 font-bold' : 'text-[#8b949e] hover:text-[#f0f6fc]'
+              activeTab === 'settings' ? 'text-teal-400 font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
             }`}
           >
             <Settings size={20} />

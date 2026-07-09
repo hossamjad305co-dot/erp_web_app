@@ -54,13 +54,13 @@ export default function FilterBuilder({
   return (
     <div className="bg-surface border border-base p-4 rounded-xl space-y-4 text-start font-sans">
       <div className="flex justify-between items-center">
-        <h4 className="text-xs font-bold text-[#8b949e] uppercase tracking-wider">
+        <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
           {locale === 'ar' ? 'منشئ التصفية المتقدمة' : 'Advanced Filter Builder'}
         </h4>
         <button
           type="button"
           onClick={addCondition}
-          className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-base bg-hover text-bright hover:bg-[#30363d] cursor-pointer"
+          className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-base bg-hover text-bright hover:bg-[var(--bg-hover)] cursor-pointer"
         >
           <Plus size={14} className="text-primary" />
           <span>{locale === 'ar' ? 'إضافة شرط' : 'Add Condition'}</span>
@@ -74,7 +74,7 @@ export default function FilterBuilder({
       ) : (
         <div className="space-y-3">
           {conditions.map((cond, idx) => (
-            <div key={idx} className="flex flex-wrap items-center gap-2 bg-[#0d1117]/50 p-2.5 rounded-lg border border-base">
+            <div key={idx} className="flex flex-wrap items-center gap-2 bg-[var(--bg-base)]/50 p-2.5 rounded-lg border border-base">
               {/* Column Select */}
               <select
                 value={cond.field}

@@ -314,16 +314,16 @@ export default function EmployeesManager() {
   };
 
   return (
-    <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
+    <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
       {/* Title Header */}
-      <div className="border-b border-[#30363d] pb-4 flex items-center justify-between">
+      <div className="border-b border-[var(--border-base)] pb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Users className="text-teal-400" size={24} />
           <div>
-            <h2 className="text-xl font-bold text-[#f0f6fc]">
+            <h2 className="text-xl font-bold text-[var(--text-bright)]">
               {locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances Management'}
             </h2>
-            <p className="text-xs text-[#8b949e] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1">
               {locale === 'ar' 
                 ? 'إضافة وتعديل ملفات الموظفين، متابعة الدوام والأجور، وتسجيل سلف الموظفين والترحيل التلقائي' 
                 : 'Manage employee profiles, salaries, and record advances with double-entry integration'}
@@ -342,7 +342,7 @@ export default function EmployeesManager() {
           </button>
           <button
             onClick={handleOpenAdvModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#30363d] hover:border-[#8b949e] bg-[#0d1117] text-[#f0f6fc] text-xs font-semibold cursor-pointer transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-base)] hover:border-[var(--text-muted)] bg-[var(--bg-base)] text-[var(--text-bright)] text-xs font-semibold cursor-pointer transition-all"
           >
             <PlusCircle size={14} className="text-teal-400" />
             {locale === 'ar' ? 'صرف سلفة' : 'New Advance'}
@@ -364,11 +364,11 @@ export default function EmployeesManager() {
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-[#30363d] gap-2">
+      <div className="flex border-b border-[var(--border-base)] gap-2">
         <button
           onClick={() => { setActiveTab('employees'); setProfileEmp(null); }}
           className={`px-4 py-2 text-xs font-bold border-b-2 cursor-pointer transition-all ${
-            activeTab === 'employees' && !profileEmp ? 'border-teal-400 text-teal-400' : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc]'
+            activeTab === 'employees' && !profileEmp ? 'border-teal-400 text-teal-400' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)]'
           }`}
         >
           {locale === 'ar' ? 'كادر الموظفين' : 'Employees List'}
@@ -376,7 +376,7 @@ export default function EmployeesManager() {
         <button
           onClick={() => { setActiveTab('advances'); setProfileEmp(null); }}
           className={`px-4 py-2 text-xs font-bold border-b-2 cursor-pointer transition-all ${
-            activeTab === 'advances' && !profileEmp ? 'border-teal-400 text-teal-400' : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc]'
+            activeTab === 'advances' && !profileEmp ? 'border-teal-400 text-teal-400' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)]'
           }`}
         >
           {locale === 'ar' ? 'سجل السلف' : 'Advances Log'}
@@ -395,27 +395,27 @@ export default function EmployeesManager() {
             {/* Search Bar */}
             <form onSubmit={handleSearch} className="flex gap-2">
               <div className="relative flex-1">
-                <Search className="absolute left-2.5 top-2.5 text-[#8b949e]" size={14} />
+                <Search className="absolute left-2.5 top-2.5 text-[var(--text-muted)]" size={14} />
                 <input
                   type="text"
                   placeholder={locale === 'ar' ? 'البحث بالاسم، الكود، القسم أو المسمى الوظيفي...' : 'Search by name, code, dept or position...'}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full pl-8 pr-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-1.5 border border-[#30363d] bg-[#161b22] hover:bg-[#30363d] text-[#f0f6fc] rounded-lg text-xs font-semibold cursor-pointer"
+                className="px-4 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-bright)] rounded-lg text-xs font-semibold cursor-pointer"
               >
                 {locale === 'ar' ? 'بحث' : 'Search'}
               </button>
             </form>
 
             {/* Employees Table */}
-            <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+            <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
               <table className="w-full text-xs text-start">
-                <thead className="bg-[#161b22] text-[#8b949e]">
+                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                   <tr>
                     <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'الرمز' : 'Code'}</th>
                     <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'الاسم' : 'Name'}</th>
@@ -429,26 +429,26 @@ export default function EmployeesManager() {
                 <tbody className="divide-y divide-[#21262d]">
                   {employees.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-[#8b949e]">
+                      <td colSpan={7} className="py-8 text-center text-[var(--text-muted)]">
                         {locale === 'ar' ? 'لا يوجد موظفون مسجلون حالياً' : 'No employees registered yet'}
                       </td>
                     </tr>
                   ) : (
                     employees.map(emp => (
-                      <tr key={emp.id} className="hover:bg-[#161b22]/40 transition-all">
+                      <tr key={emp.id} className="hover:bg-[var(--bg-surface)]/40 transition-all">
                         <td className="p-3 font-semibold text-teal-400 font-mono">{emp.code}</td>
-                        <td className="p-3 font-bold text-[#f0f6fc]">
+                        <td className="p-3 font-bold text-[var(--text-bright)]">
                           {locale === 'ar' ? emp.name_ar : emp.name_en}
                         </td>
-                        <td className="p-3 text-[#8b949e]">
+                        <td className="p-3 text-[var(--text-muted)]">
                           {emp.department || '-'} / {emp.position || '-'}
                         </td>
-                        <td className="p-3 text-[#f0f6fc]">
+                        <td className="p-3 text-[var(--text-bright)]">
                           {locale === 'ar' 
                             ? (emp.salary_type === 'Monthly' ? 'شهري' : emp.salary_type === 'Daily' ? 'يومي' : 'ساعي')
                             : emp.salary_type}
                         </td>
-                        <td className="p-3 text-end font-mono text-[#f0f6fc] font-semibold">
+                        <td className="p-3 text-end font-mono text-[var(--text-bright)] font-semibold">
                           {Number(emp.basic_salary || 0).toFixed(2)} ₪
                         </td>
                         <td className="p-3 text-center">
@@ -497,9 +497,9 @@ export default function EmployeesManager() {
         ) : (
           /* Advances List Tab */
           <div className="space-y-4">
-            <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+            <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
               <table className="w-full text-xs text-start">
-                <thead className="bg-[#161b22] text-[#8b949e]">
+                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                   <tr>
                     <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'الموظف' : 'Employee'}</th>
                     <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'تاريخ السلفة' : 'Advance Date'}</th>
@@ -513,7 +513,7 @@ export default function EmployeesManager() {
                 <tbody className="divide-y divide-[#21262d]">
                   {advances.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-[#8b949e]">
+                      <td colSpan={7} className="py-8 text-center text-[var(--text-muted)]">
                         {locale === 'ar' ? 'لا يوجد سلف مسجلة حالياً' : 'No advances logged yet'}
                       </td>
                     </tr>
@@ -521,15 +521,15 @@ export default function EmployeesManager() {
                     advances.map(adv => {
                       const balance = adv.amount - adv.settled_amount;
                       return (
-                        <tr key={adv.id} className="hover:bg-[#161b22]/40 transition-all">
+                        <tr key={adv.id} className="hover:bg-[var(--bg-surface)]/40 transition-all">
                           <td className="p-3">
-                            <span className="font-bold text-[#f0f6fc]">
+                            <span className="font-bold text-[var(--text-bright)]">
                               {locale === 'ar' ? adv.name_ar : adv.name_en}
                             </span>
-                            <span className="block text-[10px] text-[#8b949e] font-mono">{adv.employee_code}</span>
+                            <span className="block text-[10px] text-[var(--text-muted)] font-mono">{adv.employee_code}</span>
                           </td>
-                          <td className="p-3 font-mono text-[#8b949e]">{adv.advance_date}</td>
-                          <td className="p-3 text-end font-mono text-[#f0f6fc] font-semibold">
+                          <td className="p-3 font-mono text-[var(--text-muted)]">{adv.advance_date}</td>
+                          <td className="p-3 text-end font-mono text-[var(--text-bright)] font-semibold">
                             {Number(adv.amount || 0).toFixed(2)} ₪
                           </td>
                           <td className="p-3 text-end font-mono text-emerald-400">
@@ -549,7 +549,7 @@ export default function EmployeesManager() {
                                 : adv.status}
                             </span>
                           </td>
-                          <td className="p-3 text-[#8b949e] max-w-[200px] truncate" title={adv.notes}>
+                          <td className="p-3 text-[var(--text-muted)] max-w-[200px] truncate" title={adv.notes}>
                             {adv.notes || '-'}
                           </td>
                         </tr>
@@ -566,35 +566,35 @@ export default function EmployeesManager() {
         <div className="space-y-6">
           <div className="grid grid-cols-3 gap-6">
             {/* Left: General Card Info */}
-            <div className="col-span-1 border border-[#30363d] bg-[#0d1117] p-5 rounded-xl flex flex-col items-center text-center space-y-4">
+            <div className="col-span-1 border border-[var(--border-base)] bg-[var(--bg-base)] p-5 rounded-xl flex flex-col items-center text-center space-y-4">
               <div className="w-24 h-24 rounded-full border border-teal-500 flex items-center justify-center bg-teal-500/5 text-teal-400 font-bold text-3xl">
                 {profileEmp.name_ar.slice(0, 1)}
               </div>
               <div>
-                <h3 className="text-md font-bold text-[#f0f6fc]">{locale === 'ar' ? profileEmp.name_ar : profileEmp.name_en}</h3>
+                <h3 className="text-md font-bold text-[var(--text-bright)]">{locale === 'ar' ? profileEmp.name_ar : profileEmp.name_en}</h3>
                 <p className="text-xs text-teal-400 font-semibold font-mono mt-1">{profileEmp.code}</p>
-                <p className="text-xs text-[#8b949e] mt-1">{profileEmp.position || '-'} ({profileEmp.department || '-'})</p>
+                <p className="text-xs text-[var(--text-muted)] mt-1">{profileEmp.position || '-'} ({profileEmp.department || '-'})</p>
               </div>
 
-              <div className="w-full pt-4 border-t border-[#30363d] space-y-2.5 text-xs text-start">
+              <div className="w-full pt-4 border-t border-[var(--border-base)] space-y-2.5 text-xs text-start">
                 <div className="flex justify-between">
-                  <span className="text-[#8b949e]">{locale === 'ar' ? 'نوع الراتب:' : 'Salary Type:'}</span>
-                  <span className="font-semibold text-[#f0f6fc]">{profileEmp.salary_type}</span>
+                  <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'نوع الراتب:' : 'Salary Type:'}</span>
+                  <span className="font-semibold text-[var(--text-bright)]">{profileEmp.salary_type}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#8b949e]">{locale === 'ar' ? 'الراتب الأساسي:' : 'Basic Salary:'}</span>
+                  <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'الراتب الأساسي:' : 'Basic Salary:'}</span>
                   <span className="font-bold text-teal-400">{Number(profileEmp.basic_salary || 0).toFixed(2)} ₪</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#8b949e]">{locale === 'ar' ? 'البدلات / الحوافز:' : 'Allowances:'}</span>
+                  <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'البدلات / الحوافز:' : 'Allowances:'}</span>
                   <span className="font-semibold text-emerald-400">+{Number(profileEmp.allowances || 0).toFixed(2)} ₪</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#8b949e]">{locale === 'ar' ? 'الاستقطاعات:' : 'Deductions:'}</span>
+                  <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'الاستقطاعات:' : 'Deductions:'}</span>
                   <span className="font-semibold text-red-400">-{Number(profileEmp.deductions || 0).toFixed(2)} ₪</span>
                 </div>
-                <div className="flex justify-between border-t border-[#30363d] pt-2 font-bold text-sm">
-                  <span className="text-[#f0f6fc]">{locale === 'ar' ? 'صافي الراتب المتوقع:' : 'Net Expected:'}</span>
+                <div className="flex justify-between border-t border-[var(--border-base)] pt-2 font-bold text-sm">
+                  <span className="text-[var(--text-bright)]">{locale === 'ar' ? 'صافي الراتب المتوقع:' : 'Net Expected:'}</span>
                   <span className="text-teal-400">{(Number(profileEmp.basic_salary || 0) + Number(profileEmp.allowances || 0) - Number(profileEmp.deductions || 0)).toFixed(2)} ₪</span>
                 </div>
               </div>
@@ -602,35 +602,35 @@ export default function EmployeesManager() {
 
             {/* Right: Advances and details */}
             <div className="col-span-2 space-y-4">
-              <div className="border border-[#30363d] bg-[#0d1117] p-5 rounded-xl space-y-3">
-                <h4 className="text-sm font-bold text-teal-400 border-b border-[#30363d] pb-2 flex justify-between">
+              <div className="border border-[var(--border-base)] bg-[var(--bg-base)] p-5 rounded-xl space-y-3">
+                <h4 className="text-sm font-bold text-teal-400 border-b border-[var(--border-base)] pb-2 flex justify-between">
                   <span>{locale === 'ar' ? 'تفاصيل الموظف الأساسية' : 'Employee Basic Details'}</span>
-                  <span className="font-mono text-xs text-[#8b949e]">{locale === 'ar' ? 'تعيين في: ' : 'Hired: '} {profileEmp.hire_date || '-'}</span>
+                  <span className="font-mono text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'تعيين في: ' : 'Hired: '} {profileEmp.hire_date || '-'}</span>
                 </h4>
                 
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   <div className="space-y-1">
-                    <span className="block text-[#8b949e]">{locale === 'ar' ? 'الهوية الوطنية / الإقامة:' : 'National ID:'}</span>
-                    <span className="font-semibold text-[#f0f6fc]">{profileEmp.national_id || '-'}</span>
+                    <span className="block text-[var(--text-muted)]">{locale === 'ar' ? 'الهوية الوطنية / الإقامة:' : 'National ID:'}</span>
+                    <span className="font-semibold text-[var(--text-bright)]">{profileEmp.national_id || '-'}</span>
                   </div>
                   <div className="space-y-1">
-                    <span className="block text-[#8b949e]">{locale === 'ar' ? 'رقم الهاتف:' : 'Phone Number:'}</span>
-                    <span className="font-semibold text-[#f0f6fc]">{profileEmp.phone || '-'}</span>
+                    <span className="block text-[var(--text-muted)]">{locale === 'ar' ? 'رقم الهاتف:' : 'Phone Number:'}</span>
+                    <span className="font-semibold text-[var(--text-bright)]">{profileEmp.phone || '-'}</span>
                   </div>
                   <div className="col-span-2 space-y-1">
-                    <span className="block text-[#8b949e]">{locale === 'ar' ? 'العنوان:' : 'Address:'}</span>
-                    <span className="font-semibold text-[#f0f6fc]">{profileEmp.address || '-'}</span>
+                    <span className="block text-[var(--text-muted)]">{locale === 'ar' ? 'العنوان:' : 'Address:'}</span>
+                    <span className="font-semibold text-[var(--text-bright)]">{profileEmp.address || '-'}</span>
                   </div>
                   <div className="col-span-2 space-y-1">
-                    <span className="block text-[#8b949e]">{locale === 'ar' ? 'ملاحظات:' : 'Notes:'}</span>
-                    <span className="font-semibold text-[#8b949e] italic">{profileEmp.notes || '-'}</span>
+                    <span className="block text-[var(--text-muted)]">{locale === 'ar' ? 'ملاحظات:' : 'Notes:'}</span>
+                    <span className="font-semibold text-[var(--text-muted)] italic">{profileEmp.notes || '-'}</span>
                   </div>
                 </div>
               </div>
 
               {/* Advances list for this employee */}
-              <div className="border border-[#30363d] bg-[#0d1117] p-5 rounded-xl space-y-3">
-                <div className="flex justify-between items-center border-b border-[#30363d] pb-2">
+              <div className="border border-[var(--border-base)] bg-[var(--bg-base)] p-5 rounded-xl space-y-3">
+                <div className="flex justify-between items-center border-b border-[var(--border-base)] pb-2">
                   <h4 className="text-sm font-bold text-teal-400">
                     {locale === 'ar' ? 'كشف سلف الموظف' : 'Advances Statement'}
                   </h4>
@@ -642,7 +642,7 @@ export default function EmployeesManager() {
 
                 <div className="max-h-[200px] overflow-y-auto">
                   <table className="w-full text-xs text-start">
-                    <thead className="bg-[#161b22] text-[#8b949e]">
+                    <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                       <tr>
                         <th className="py-2 px-3 text-start">{locale === 'ar' ? 'تاريخ السلفة' : 'Date'}</th>
                         <th className="py-2 px-3 text-end">{locale === 'ar' ? 'قيمة السلفة' : 'Amount'}</th>
@@ -653,15 +653,15 @@ export default function EmployeesManager() {
                     <tbody className="divide-y divide-[#21262d]">
                       {profileAdvances.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="py-4 text-center text-[#8b949e]">
+                          <td colSpan={4} className="py-4 text-center text-[var(--text-muted)]">
                             {locale === 'ar' ? 'لا يوجد سلف مسجلة لهذا الموظف' : 'No advances logged for this employee'}
                           </td>
                         </tr>
                       ) : (
                         profileAdvances.map(adv => (
-                          <tr key={adv.id} className="hover:bg-[#161b22]/30">
-                            <td className="p-2 font-mono text-[#8b949e]">{adv.advance_date}</td>
-                            <td className="p-2 text-end font-mono text-[#f0f6fc]">{Number(adv.amount || 0).toFixed(2)} ₪</td>
+                          <tr key={adv.id} className="hover:bg-[var(--bg-surface)]/30">
+                            <td className="p-2 font-mono text-[var(--text-muted)]">{adv.advance_date}</td>
+                            <td className="p-2 text-end font-mono text-[var(--text-bright)]">{Number(adv.amount || 0).toFixed(2)} ₪</td>
                             <td className="p-2 text-end font-mono text-emerald-400">{Number(adv.settled_amount || 0).toFixed(2)} ₪</td>
                             <td className="p-2 text-center">
                               <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
@@ -684,7 +684,7 @@ export default function EmployeesManager() {
           <div className="flex justify-end">
             <button
               onClick={() => setProfileEmp(null)}
-              className="px-4 py-1.5 border border-[#30363d] hover:border-[#8b949e] bg-[#0d1117] text-[#f0f6fc] rounded-lg text-xs font-semibold cursor-pointer"
+              className="px-4 py-1.5 border border-[var(--border-base)] hover:border-[var(--text-muted)] bg-[var(--bg-base)] text-[var(--text-bright)] rounded-lg text-xs font-semibold cursor-pointer"
             >
               {locale === 'ar' ? 'عودة للقائمة' : 'Back to List'}
             </button>
@@ -695,112 +695,112 @@ export default function EmployeesManager() {
       {/* Employee Modal */}
       {showEmpModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-xl border border-[#30363d] bg-[#161b22] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="border-b border-[#30363d] p-4 flex justify-between items-center bg-[#0d1117]">
-              <h3 className="font-bold text-[#f0f6fc]">
+          <div className="w-full max-w-2xl rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="border-b border-[var(--border-base)] p-4 flex justify-between items-center bg-[var(--bg-base)]">
+              <h3 className="font-bold text-[var(--text-bright)]">
                 {editMode 
                   ? (locale === 'ar' ? `تعديل بيانات الموظف: ${selectedEmp?.name_ar}` : `Edit Employee: ${selectedEmp?.name_en}`)
                   : (locale === 'ar' ? 'إضافة موظف جديد' : 'Add New Employee')}
               </h3>
-              <button onClick={() => setShowEmpModal(false)} className="text-[#8b949e] hover:text-[#f0f6fc] cursor-pointer">✕</button>
+              <button onClick={() => setShowEmpModal(false)} className="text-[var(--text-muted)] hover:text-[var(--text-bright)] cursor-pointer">✕</button>
             </div>
 
             <form onSubmit={handleSaveEmployee} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'كود الموظف' : 'Employee Code'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'كود الموظف' : 'Employee Code'}</label>
                   <input
                     type="text"
                     required
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'رقم الهوية الوطنية' : 'National ID'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'رقم الهوية الوطنية' : 'National ID'}</label>
                   <input
                     type="text"
                     value={nationalId}
                     onChange={(e) => setNationalId(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'الاسم باللغة العربية' : 'Name in Arabic'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'الاسم باللغة العربية' : 'Name in Arabic'}</label>
                   <input
                     type="text"
                     required
                     value={nameAr}
                     onChange={(e) => setNameAr(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'الاسم باللغة الإنجليزية' : 'Name in English'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'الاسم باللغة الإنجليزية' : 'Name in English'}</label>
                   <input
                     type="text"
                     required
                     value={nameEn}
                     onChange={(e) => setNameEn(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'رقم الهاتف' : 'Phone Number'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'رقم الهاتف' : 'Phone Number'}</label>
                   <input
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'العنوان' : 'Address'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'العنوان' : 'Address'}</label>
                   <input
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'القسم' : 'Department'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'القسم' : 'Department'}</label>
                   <input
                     type="text"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'المسمى الوظيفي' : 'Position'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'المسمى الوظيفي' : 'Position'}</label>
                   <input
                     type="text"
                     value={position}
                     onChange={(e) => setPosition(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ التعيين' : 'Hire Date'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ التعيين' : 'Hire Date'}</label>
                   <input
                     type="date"
                     value={hireDate}
                     onChange={(e) => setHireDate(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'نوع الراتب' : 'Salary Type'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'نوع الراتب' : 'Salary Type'}</label>
                   <select
                     value={salaryType}
                     onChange={(e) => setSalaryType(e.target.value as any)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   >
                     <option value="Monthly">{locale === 'ar' ? 'شهري / Monthly' : 'Monthly'}</option>
                     <option value="Daily">{locale === 'ar' ? 'يومي / Daily' : 'Daily'}</option>
@@ -809,54 +809,54 @@ export default function EmployeesManager() {
                 </div>
 
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'الراتب الأساسي' : 'Basic Salary'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'الراتب الأساسي' : 'Basic Salary'}</label>
                   <input
                     type="number"
                     step="0.01"
                     required
                     value={basicSalary}
                     onChange={(e) => setBasicSalary(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'الراتب الأسبوعي (للبصمة)' : 'Weekly Salary (Fingerprint)'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'الراتب الأسبوعي (للبصمة)' : 'Weekly Salary (Fingerprint)'}</label>
                   <input
                     type="number"
                     step="0.01"
                     required
                     value={weeklySalary}
                     onChange={(e) => setWeeklySalary(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'البدلات / الحوافز المستمرة' : 'Constant Allowances'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'البدلات / الحوافز المستمرة' : 'Constant Allowances'}</label>
                   <input
                     type="number"
                     step="0.01"
                     value={allowances}
                     onChange={(e) => setAllowances(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'الاستقطاعات المستمرة' : 'Constant Deductions'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'الاستقطاعات المستمرة' : 'Constant Deductions'}</label>
                   <input
                     type="number"
                     step="0.01"
                     value={deductions}
                     onChange={(e) => setDeductions(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'الحالة الوظيفية' : 'Job Status'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'الحالة الوظيفية' : 'Job Status'}</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as any)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   >
                     <option value="Active">{locale === 'ar' ? 'على رأس العمل / Active' : 'Active'}</option>
                     <option value="Suspended">{locale === 'ar' ? 'موقوف مؤقتاً / Suspended' : 'Suspended'}</option>
@@ -866,20 +866,20 @@ export default function EmployeesManager() {
               </div>
 
               <div>
-                <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'ملاحظات وتفاصيل إضافية' : 'Notes & Details'}</label>
+                <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'ملاحظات وتفاصيل إضافية' : 'Notes & Details'}</label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={3}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                 ></textarea>
               </div>
 
-              <div className="pt-4 border-t border-[#30363d] flex justify-end gap-2 bg-[#0d1117]/40 p-4 rounded-xl">
+              <div className="pt-4 border-t border-[var(--border-base)] flex justify-end gap-2 bg-[var(--bg-base)]/40 p-4 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setShowEmpModal(false)}
-                  className="px-4 py-2 border border-[#30363d] hover:border-[#8b949e] bg-[#0d1117] text-[#f0f6fc] rounded-lg cursor-pointer font-semibold"
+                  className="px-4 py-2 border border-[var(--border-base)] hover:border-[var(--text-muted)] bg-[var(--bg-base)] text-[var(--text-bright)] rounded-lg cursor-pointer font-semibold"
                 >
                   {locale === 'ar' ? 'إلغاء' : 'Cancel'}
                 </button>
@@ -899,22 +899,22 @@ export default function EmployeesManager() {
       {/* Advance Modal */}
       {showAdvModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-xl border border-[#30363d] bg-[#161b22] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="border-b border-[#30363d] p-4 flex justify-between items-center bg-[#0d1117]">
-              <h3 className="font-bold text-[#f0f6fc]">
+          <div className="w-full max-w-md rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="border-b border-[var(--border-base)] p-4 flex justify-between items-center bg-[var(--bg-base)]">
+              <h3 className="font-bold text-[var(--text-bright)]">
                 {locale === 'ar' ? 'تسجيل وصرف سلفة جديدة' : 'Record New Employee Advance'}
               </h3>
-              <button onClick={() => setShowAdvModal(false)} className="text-[#8b949e] hover:text-[#f0f6fc] cursor-pointer">✕</button>
+              <button onClick={() => setShowAdvModal(false)} className="text-[var(--text-muted)] hover:text-[var(--text-bright)] cursor-pointer">✕</button>
             </div>
 
             <form onSubmit={handleSaveAdvance} className="p-6 space-y-4 text-xs text-start">
               <div>
-                <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'حدد الموظف المستفيد' : 'Select Employee'}</label>
+                <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'حدد الموظف المستفيد' : 'Select Employee'}</label>
                 <select
                   required
                   value={advEmployeeId}
                   onChange={(e) => setAdvEmployeeId(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                 >
                   {employees.map(emp => (
                     <option key={emp.id} value={emp.id}>
@@ -926,37 +926,37 @@ export default function EmployeesManager() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ الصرف' : 'Payment Date'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ الصرف' : 'Payment Date'}</label>
                   <input
                     type="date"
                     required
                     value={advDate}
                     onChange={(e) => setAdvDate(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'قيمة السلفة' : 'Advance Amount'}</label>
+                  <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'قيمة السلفة' : 'Advance Amount'}</label>
                   <input
                     type="number"
                     step="0.01"
                     required
                     value={advAmount}
                     onChange={(e) => setAdvAmount(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] font-mono focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[#8b949e] mb-1 font-semibold">
+                <label className="block text-[var(--text-muted)] mb-1 font-semibold">
                   {locale === 'ar' ? 'طريقة الصرف (من الصندوق/البنك)' : 'Disbursement Method (Cash/Bank)'}
                 </label>
                 <select
                   required
                   value={paidFromAccount}
                   onChange={(e) => setPaidFromAccount(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                 >
                   {cashAccounts.map(acc => (
                     <option key={acc.account_code} value={acc.account_code}>
@@ -964,7 +964,7 @@ export default function EmployeesManager() {
                     </option>
                   ))}
                 </select>
-                <p className="text-[10px] text-[#8b949e] mt-1 italic">
+                <p className="text-[10px] text-[var(--text-muted)] mt-1 italic">
                   {locale === 'ar' 
                     ? '* سيقوم النظام بترحيل قيد يومية تلقائي: مدين (حساب السلف) ودائن (حساب الصندوق المختار)'
                     : '* The system will auto-post JV: Debit (Advances Account) and Credit (Selected Cashbox)'}
@@ -972,21 +972,21 @@ export default function EmployeesManager() {
               </div>
 
               <div>
-                <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'البيان / ملاحظات' : 'Description / Notes'}</label>
+                <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'البيان / ملاحظات' : 'Description / Notes'}</label>
                 <textarea
                   value={advNotes}
                   onChange={(e) => setAdvNotes(e.target.value)}
                   rows={2}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-[#f0f6fc] focus:outline-none"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-[var(--text-bright)] focus:outline-none"
                   placeholder={locale === 'ar' ? 'سلفة على راتب شهر...' : 'Advance on salary for month...'}
                 ></textarea>
               </div>
 
-              <div className="pt-4 border-t border-[#30363d] flex justify-end gap-2 bg-[#0d1117]/40 p-4 rounded-xl">
+              <div className="pt-4 border-t border-[var(--border-base)] flex justify-end gap-2 bg-[var(--bg-base)]/40 p-4 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setShowAdvModal(false)}
-                  className="px-4 py-2 border border-[#30363d] hover:border-[#8b949e] bg-[#0d1117] text-[#f0f6fc] rounded-lg cursor-pointer font-semibold"
+                  className="px-4 py-2 border border-[var(--border-base)] hover:border-[var(--text-muted)] bg-[var(--bg-base)] text-[var(--text-bright)] rounded-lg cursor-pointer font-semibold"
                 >
                   {locale === 'ar' ? 'إلغاء' : 'Cancel'}
                 </button>

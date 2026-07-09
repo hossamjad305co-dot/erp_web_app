@@ -90,7 +90,7 @@ export default function CustomReportBuilder({
             placeholder={locale === 'ar' ? 'اسم التقرير المخصص...' : 'Custom report name...'}
             value={reportName}
             onChange={(e) => setReportName(e.target.value)}
-            className="bg-[#0d1117] border border-base text-bright text-xs px-3 py-1.5 rounded-lg focus:outline-none focus:border-primary"
+            className="bg-[var(--bg-base)] border border-base text-bright text-xs px-3 py-1.5 rounded-lg focus:outline-none focus:border-primary"
           />
           <button
             onClick={saveReport}
@@ -106,7 +106,7 @@ export default function CustomReportBuilder({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Step 1: Base table selection */}
         <div className="space-y-4">
-          <h4 className="text-xs font-bold text-[#8b949e] uppercase tracking-wider">
+          <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
             {locale === 'ar' ? '1. حدد الجدول الأساسي' : '1. Select Base Table'}
           </h4>
           <select
@@ -115,7 +115,7 @@ export default function CustomReportBuilder({
               setSelectedTable(e.target.value);
               setSelectedFields([]);
             }}
-            className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-2 rounded-lg focus:outline-none focus:border-primary"
+            className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-2 rounded-lg focus:outline-none focus:border-primary"
           >
             {Object.keys(TABLES_SCHEMA).map(t => (
               <option key={t} value={t}>{t.toUpperCase()}</option>
@@ -125,10 +125,10 @@ export default function CustomReportBuilder({
 
         {/* Step 2: Columns Selection */}
         <div className="space-y-4">
-          <h4 className="text-xs font-bold text-[#8b949e] uppercase tracking-wider">
+          <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
             {locale === 'ar' ? '2. اختر حقول البيانات' : '2. Select Fields'}
           </h4>
-          <div className="bg-[#0d1117]/30 border border-base rounded-lg p-3 max-h-[220px] overflow-y-auto space-y-2">
+          <div className="bg-[var(--bg-base)]/30 border border-base rounded-lg p-3 max-h-[220px] overflow-y-auto space-y-2">
             {TABLES_SCHEMA[selectedTable]?.map(field => {
               const isChecked = selectedFields.includes(field);
               return (
@@ -148,7 +148,7 @@ export default function CustomReportBuilder({
 
         {/* Step 3: Joins & Custom filter */}
         <div className="space-y-4">
-          <h4 className="text-xs font-bold text-[#8b949e] uppercase tracking-wider">
+          <h4 className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">
             {locale === 'ar' ? '3. العلاقات والتصفية' : '3. Joins & Filters'}
           </h4>
           
@@ -160,7 +160,7 @@ export default function CustomReportBuilder({
                 placeholder="e.g. current_stock > 10"
                 value={filterClause}
                 onChange={(e) => setFilterClause(e.target.value)}
-                className="w-full bg-[#0d1117] border border-base text-bright text-xs px-2.5 py-2 rounded-lg focus:outline-none"
+                className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-2 rounded-lg focus:outline-none"
               />
             </div>
 
@@ -178,7 +178,7 @@ export default function CustomReportBuilder({
 
               <div className="space-y-2 max-h-[120px] overflow-y-auto">
                 {joins.map((join, idx) => (
-                  <div key={idx} className="flex items-center gap-1 bg-[#0d1117] p-1.5 rounded border border-base">
+                  <div key={idx} className="flex items-center gap-1 bg-[var(--bg-base)] p-1.5 rounded border border-base">
                     <select
                       value={join.table}
                       onChange={(e) => handleUpdateJoin(idx, 'table', e.target.value)}
@@ -213,7 +213,7 @@ export default function CustomReportBuilder({
         <button
           onClick={executeBuilder}
           disabled={selectedFields.length === 0}
-          className="flex items-center gap-1.5 bg-[#0d1117] hover:bg-[#161b22] text-bright border border-base text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer disabled:opacity-30 disabled:pointer-events-none"
+          className="flex items-center gap-1.5 bg-[var(--bg-base)] hover:bg-[var(--bg-surface)] text-bright border border-base text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer disabled:opacity-30 disabled:pointer-events-none"
         >
           <Play size={14} className="text-primary animate-pulse" />
           <span>{locale === 'ar' ? 'تشغيل وتوليد التقرير' : 'Compile & Execute'}</span>

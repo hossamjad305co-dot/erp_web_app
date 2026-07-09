@@ -47,8 +47,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {/* Toast Container */}
       <div className="fixed bottom-20 md:bottom-5 right-5 left-5 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none no-print">
         {toasts.map((toast) => {
-          let bgColor = 'bg-[#161b22]/95 border-[#30363d]';
-          let textColor = 'text-[#f0f6fc]';
+          let bgColor = 'bg-[var(--bg-surface)]/95 border-[var(--border-base)]';
+          let textColor = 'text-[var(--text-bright)]';
           let symbol = 'i';
           let symbolBg = 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
           let accentColor = 'var(--color-primary)';

@@ -170,7 +170,7 @@ export default function BIDashboard({
               <div className="space-y-2">
                 <span className="text-[10px] text-muted uppercase tracking-wider block font-bold">{locale === 'ar' ? 'المفضلة' : 'Favorites'}</span>
                 {favorites.map(fav => (
-                  <div key={fav.id} className="flex justify-between items-center bg-[#0d1117]/30 p-2.5 rounded-lg border border-base hover:bg-hover transition-colors">
+                  <div key={fav.id} className="flex justify-between items-center bg-[var(--bg-base)]/30 p-2.5 rounded-lg border border-base hover:bg-hover transition-colors">
                     <button
                       onClick={() => onOpenReport(fav.target_id)}
                       className="text-xs text-bright font-semibold hover:underline bg-transparent border-none cursor-pointer"

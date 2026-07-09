@@ -294,16 +294,16 @@ export default function PayrollManager() {
   };
 
   return (
-    <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start print:border-none print:bg-white print:text-black print:p-0">
+    <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start print:border-none print:bg-white print:text-black print:p-0">
       {/* Title Header */}
-      <div className="border-b border-[#30363d] pb-4 flex items-center justify-between print:hidden">
+      <div className="border-b border-[var(--border-base)] pb-4 flex items-center justify-between print:hidden">
         <div className="flex items-center gap-2">
           <CreditCard className="text-teal-400" size={24} />
           <div>
-            <h2 className="text-xl font-bold text-[#f0f6fc]">
+            <h2 className="text-xl font-bold text-[var(--text-bright)]">
               {locale === 'ar' ? 'مسيرات وجدول الرواتب والأجور' : 'Payroll & Salary Sheets'}
             </h2>
-            <p className="text-xs text-[#8b949e] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1">
               {locale === 'ar' 
                 ? 'توليد الرواتب الشهرية، احتساب الإضافي والحوافز، تصفية السلف المستحقة تلقائياً وترحيل القيود للدفتر العام' 
                 : 'Process monthly payroll runs, manage allowances, automatically settle advances, and post double-entry journals'}
@@ -316,7 +316,7 @@ export default function PayrollManager() {
           <button
             onClick={() => { setActiveTab('run'); setSelectedRun(null); setEditingRunId(null); setDraftItems([]); }}
             className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-              activeTab === 'run' && !selectedRun ? 'bg-teal-400 text-[#0d1117]' : 'border border-[#30363d] bg-[#0d1117] text-[#f0f6fc]'
+              activeTab === 'run' && !selectedRun ? 'bg-teal-400 text-[#0d1117]' : 'border border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-bright)]'
             }`}
           >
             <Calculator size={14} />
@@ -325,7 +325,7 @@ export default function PayrollManager() {
           <button
             onClick={() => { setActiveTab('archives'); setSelectedRun(null); }}
             className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-              activeTab === 'archives' && !selectedRun ? 'bg-teal-400 text-[#0d1117]' : 'border border-[#30363d] bg-[#0d1117] text-[#f0f6fc]'
+              activeTab === 'archives' && !selectedRun ? 'bg-teal-400 text-[#0d1117]' : 'border border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-bright)]'
             }`}
           >
             <FileText size={14} />
@@ -351,12 +351,12 @@ export default function PayrollManager() {
       {selectedRun ? (
         <>
           <div className="space-y-6 print:hidden">
-            <div className="flex justify-between items-center border-b border-[#30363d] pb-4">
+            <div className="flex justify-between items-center border-b border-[var(--border-base)] pb-4">
               <div>
-                <h3 className="text-lg font-bold text-[#f0f6fc]">
+                <h3 className="text-lg font-bold text-[var(--text-bright)]">
                   {locale === 'ar' ? `كشف رواتب الفترة: ${selectedRun.period_name}` : `Payroll Sheet for: ${selectedRun.period_name}`}
                 </h3>
-                <p className="text-xs text-[#8b949e] font-mono mt-1">
+                <p className="text-xs text-[var(--text-muted)] font-mono mt-1">
                   {locale === 'ar' ? 'تاريخ التشغيل: ' : 'Run Date: '} {selectedRun.run_date}
                 </p>
               </div>
@@ -376,14 +376,14 @@ export default function PayrollManager() {
                 )}
                 <button
                   onClick={handlePrint}
-                  className="px-3 py-1 border border-[#30363d] hover:border-[#8b949e] bg-[#0d1117] text-[#f0f6fc] rounded text-xs font-semibold cursor-pointer flex items-center gap-1"
+                  className="px-3 py-1 border border-[var(--border-base)] hover:border-[var(--text-muted)] bg-[var(--bg-base)] text-[var(--text-bright)] rounded text-xs font-semibold cursor-pointer flex items-center gap-1"
                 >
                   <Printer size={13} />
                   {locale === 'ar' ? 'طباعة الكشف' : 'Print Sheet'}
                 </button>
                 <button
                   onClick={() => setSelectedRun(null)}
-                  className="px-3 py-1 border border-[#30363d] hover:border-[#8b949e] bg-[#0d1117] text-[#f0f6fc] rounded text-xs font-semibold cursor-pointer"
+                  className="px-3 py-1 border border-[var(--border-base)] hover:border-[var(--text-muted)] bg-[var(--bg-base)] text-[var(--text-bright)] rounded text-xs font-semibold cursor-pointer"
                 >
                   {locale === 'ar' ? 'إغلاق' : 'Close'}
                 </button>
@@ -391,9 +391,9 @@ export default function PayrollManager() {
             </div>
 
             {/* Details Table */}
-            <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+            <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
               <table className="w-full text-[11px] text-start">
-                <thead className="bg-[#161b22] text-[#8b949e]">
+                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                   <tr>
                     <th className="py-2 px-3 text-start">{locale === 'ar' ? 'كود' : 'Code'}</th>
                     <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الموظف' : 'Employee'}</th>
@@ -408,11 +408,11 @@ export default function PayrollManager() {
                 </thead>
                 <tbody className="divide-y divide-[#21262d]">
                   {archiveItems.map(item => (
-                    <tr key={item.id} className="hover:bg-[#161b22]/30">
-                      <td className="p-2 font-mono text-[#8b949e]">{item.employee_code}</td>
-                      <td className="p-2 font-bold text-[#f0f6fc]">
+                    <tr key={item.id} className="hover:bg-[var(--bg-surface)]/30">
+                      <td className="p-2 font-mono text-[var(--text-muted)]">{item.employee_code}</td>
+                      <td className="p-2 font-bold text-[var(--text-bright)]">
                         {locale === 'ar' ? item.name_ar : item.name_en}
-                        <span className="block text-[9px] text-[#8b949e] font-normal">{item.position || '-'} ({item.department || '-'})</span>
+                        <span className="block text-[9px] text-[var(--text-muted)] font-normal">{item.position || '-'} ({item.department || '-'})</span>
                       </td>
                       <td className="p-2 text-end font-mono">{Number(item.basic_salary || 0).toFixed(2)} ₪</td>
                       <td className="p-2 text-end font-mono text-emerald-400">+{Number(item.allowances || 0).toFixed(2)} ₪</td>
@@ -424,7 +424,7 @@ export default function PayrollManager() {
                     </tr>
                   ))}
                   {/* Total row */}
-                  <tr className="bg-[#161b22]/60 font-bold border-t-2 border-[#30363d]">
+                  <tr className="bg-[var(--bg-surface)]/60 font-bold border-t-2 border-[var(--border-base)]">
                     <td colSpan={2} className="p-2 text-start">{locale === 'ar' ? 'المجموع الإجمالي' : 'Grand Totals'}</td>
                     <td className="p-2 text-end font-mono">{Number(selectedRun.total_basic || 0).toFixed(2)} ₪</td>
                     <td className="p-2 text-end font-mono text-emerald-400" colSpan={3}>+{Number(selectedRun.total_allowances || 0).toFixed(2)} ₪</td>
@@ -568,32 +568,32 @@ export default function PayrollManager() {
       ) : activeTab === 'run' ? (
         /* Run Payroll tab work space */
         <div className="space-y-6">
-          <div className="border border-[#30363d] bg-[#0d1117] p-5 rounded-xl space-y-4">
-            <h3 className="text-sm font-bold text-teal-400 border-b border-[#30363d] pb-2">
+          <div className="border border-[var(--border-base)] bg-[var(--bg-base)] p-5 rounded-xl space-y-4">
+            <h3 className="text-sm font-bold text-teal-400 border-b border-[var(--border-base)] pb-2">
               {locale === 'ar' ? 'محددات فترة الراتب والأجور' : 'Payroll Period Selector'}
             </h3>
             
             <div className="grid grid-cols-3 gap-4 text-xs">
               <div>
-                <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'فترة الراتب (YYYY-MM)' : 'Payroll Period (YYYY-MM)'}</label>
+                <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'فترة الراتب (YYYY-MM)' : 'Payroll Period (YYYY-MM)'}</label>
                 <input
                   type="text"
                   required
                   value={periodName}
                   onChange={(e) => setPeriodName(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-[#f0f6fc] font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-[var(--text-bright)] font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
                   placeholder="e.g. 2026-06"
                 />
               </div>
 
               <div>
-                <label className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ الترحيل والتشغيل' : 'Run/Posting Date'}</label>
+                <label className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ الترحيل والتشغيل' : 'Run/Posting Date'}</label>
                 <input
                   type="date"
                   required
                   value={runDate}
                   onChange={(e) => setRunDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
 
@@ -612,13 +612,13 @@ export default function PayrollManager() {
 
           {draftItems.length > 0 && (
             <div className="space-y-4 animate-in fade-in duration-200">
-              <h4 className="text-sm font-bold text-teal-400 border-b border-[#30363d] pb-1">
+              <h4 className="text-sm font-bold text-teal-400 border-b border-[var(--border-base)] pb-1">
                 {locale === 'ar' ? 'تعديل مسير الرواتب المولد' : 'Salary Adjustments Sheet'}
               </h4>
 
-              <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] overflow-x-auto">
+              <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)] overflow-x-auto">
                 <table className="w-full text-xs text-start min-w-[800px]">
-                  <thead className="bg-[#161b22] text-[#8b949e]">
+                  <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                     <tr>
                       <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'الموظف' : 'Employee'}</th>
                       <th className="py-2.5 px-3 text-end">{locale === 'ar' ? 'الأساسي' : 'Basic'}</th>
@@ -632,12 +632,12 @@ export default function PayrollManager() {
                   </thead>
                   <tbody className="divide-y divide-[#21262d]">
                     {draftItems.map((item, index) => (
-                      <tr key={item.employeeId} className="hover:bg-[#161b22]/30">
+                      <tr key={item.employeeId} className="hover:bg-[var(--bg-surface)]/30">
                         <td className="p-3">
-                          <span className="font-bold text-[#f0f6fc]">{locale === 'ar' ? item.nameAr : item.nameEn}</span>
-                          <span className="block text-[10px] text-[#8b949e] font-mono">{item.employeeCode}</span>
+                          <span className="font-bold text-[var(--text-bright)]">{locale === 'ar' ? item.nameAr : item.nameEn}</span>
+                          <span className="block text-[10px] text-[var(--text-muted)] font-mono">{item.employeeCode}</span>
                         </td>
-                        <td className="p-3 text-end font-mono text-[#f0f6fc]">{Number(item.basicSalary || 0).toFixed(2)} ₪</td>
+                        <td className="p-3 text-end font-mono text-[var(--text-bright)]">{Number(item.basicSalary || 0).toFixed(2)} ₪</td>
                         <td className="p-3 text-end font-mono text-emerald-400">+{Number(item.allowances || 0).toFixed(2)} ₪</td>
                         
                         {/* Overtime input */}
@@ -647,7 +647,7 @@ export default function PayrollManager() {
                             step="0.01"
                             value={item.overtime || ''}
                             onChange={(e) => handleDraftItemChange(index, 'overtime', Number(e.target.value) || 0)}
-                            className="w-full px-2 py-1 text-center font-mono border border-[#30363d] bg-[#161b22] text-[#f0f6fc] rounded"
+                            className="w-full px-2 py-1 text-center font-mono border border-[var(--border-base)] bg-[var(--bg-surface)] text-[var(--text-bright)] rounded"
                             placeholder="0.0"
                           />
                         </td>
@@ -659,7 +659,7 @@ export default function PayrollManager() {
                             step="0.01"
                             value={item.bonuses || ''}
                             onChange={(e) => handleDraftItemChange(index, 'bonuses', Number(e.target.value) || 0)}
-                            className="w-full px-2 py-1 text-center font-mono border border-[#30363d] bg-[#161b22] text-[#f0f6fc] rounded"
+                            className="w-full px-2 py-1 text-center font-mono border border-[var(--border-base)] bg-[var(--bg-surface)] text-[var(--text-bright)] rounded"
                             placeholder="0.0"
                           />
                         </td>
@@ -671,7 +671,7 @@ export default function PayrollManager() {
                             step="0.01"
                             value={item.advancesDeducted || ''}
                             onChange={(e) => handleDraftItemChange(index, 'advancesDeducted', Number(e.target.value) || 0)}
-                            className="w-full px-2 py-1 text-center font-mono border border-[#30363d] bg-[#161b22] text-[#f0f6fc] rounded text-red-400"
+                            className="w-full px-2 py-1 text-center font-mono border border-[var(--border-base)] bg-[var(--bg-surface)] text-[var(--text-bright)] rounded text-red-400"
                             placeholder="0.0"
                           />
                         </td>
@@ -683,7 +683,7 @@ export default function PayrollManager() {
                             step="0.01"
                             value={item.otherDeductions || ''}
                             onChange={(e) => handleDraftItemChange(index, 'otherDeductions', Number(e.target.value) || 0)}
-                            className="w-full px-2 py-1 text-center font-mono border border-[#30363d] bg-[#161b22] text-[#f0f6fc] rounded text-red-400"
+                            className="w-full px-2 py-1 text-center font-mono border border-[var(--border-base)] bg-[var(--bg-surface)] text-[var(--text-bright)] rounded text-red-400"
                             placeholder="0.0"
                           />
                         </td>
@@ -696,11 +696,11 @@ export default function PayrollManager() {
               </div>
 
               {/* Action Save Draft buttons */}
-              <div className="flex justify-end gap-2 bg-[#0d1117] p-4 rounded-xl border border-[#30363d]">
+              <div className="flex justify-end gap-2 bg-[var(--bg-base)] p-4 rounded-xl border border-[var(--border-base)]">
                 <button
                   type="button"
                   onClick={() => setDraftItems([])}
-                  className="px-4 py-2 border border-[#30363d] hover:border-[#8b949e] bg-[#0d1117] text-[#f0f6fc] rounded-lg text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 border border-[var(--border-base)] hover:border-[var(--text-muted)] bg-[var(--bg-base)] text-[var(--text-bright)] rounded-lg text-xs font-semibold cursor-pointer"
                 >
                   {locale === 'ar' ? 'إلغاء المسودة' : 'Discard Draft'}
                 </button>
@@ -720,9 +720,9 @@ export default function PayrollManager() {
       ) : (
         /* Archives logs list workspace */
         <div className="space-y-4">
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+          <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
             <table className="w-full text-xs text-start">
-              <thead className="bg-[#161b22] text-[#8b949e]">
+              <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
                 <tr>
                   <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'الفترة' : 'Period'}</th>
                   <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'تاريخ التشغيل' : 'Run Date'}</th>
@@ -737,16 +737,16 @@ export default function PayrollManager() {
               <tbody className="divide-y divide-[#21262d]">
                 {runs.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-[#8b949e]">
+                    <td colSpan={8} className="py-8 text-center text-[var(--text-muted)]">
                       {locale === 'ar' ? 'لا يوجد سجل رواتب مؤرشف حالياً' : 'No payroll runs archived yet'}
                     </td>
                   </tr>
                 ) : (
                   runs.map(run => (
-                    <tr key={run.id} className="hover:bg-[#161b22]/40 transition-all">
+                    <tr key={run.id} className="hover:bg-[var(--bg-surface)]/40 transition-all">
                       <td className="p-3 font-bold text-teal-400 font-mono">{run.period_name}</td>
-                      <td className="p-3 text-[#8b949e] font-mono">{run.run_date}</td>
-                      <td className="p-3 text-end font-mono text-[#f0f6fc]">{Number(run.total_basic || 0).toFixed(2)} ₪</td>
+                      <td className="p-3 text-[var(--text-muted)] font-mono">{run.run_date}</td>
+                      <td className="p-3 text-end font-mono text-[var(--text-bright)]">{Number(run.total_basic || 0).toFixed(2)} ₪</td>
                       <td className="p-3 text-end font-mono text-emerald-400">+{Number(run.total_allowances || 0).toFixed(2)} ₪</td>
                       <td className="p-3 text-end font-mono text-red-400">-{Number(run.total_deductions || 0).toFixed(2)} ₪</td>
                       <td className="p-3 text-end font-mono text-teal-400 font-bold">{Number(run.total_net || 0).toFixed(2)} ₪</td>

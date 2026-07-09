@@ -537,7 +537,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
   return (
     <div className="space-y-6">
       {/* Sub Tabs Header */}
-      <div className="flex items-center justify-between border-b border-[#30363d] pb-2 no-print">
+      <div className="flex items-center justify-between border-b border-[var(--border-base)] pb-2 no-print">
         <div className="flex gap-4">
           <button
             onClick={() => {
@@ -547,7 +547,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
             className={`pb-2 px-1 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
               activeSubTab === 'list' 
                 ? 'border-teal-400 text-teal-400' 
-                : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)]'
             }`}
           >
             {locale === 'ar' ? 'سجل القيود المحاسبية' : 'Journal Entries Review'}
@@ -558,7 +558,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
             className={`pb-2 px-1 text-sm font-semibold border-b-2 transition-all cursor-pointer ${
               activeSubTab === 'form' 
                 ? 'border-teal-400 text-teal-400' 
-                : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)]'
             }`}
           >
             {editMode 
@@ -570,12 +570,12 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
 
       {/* 1. LIST VIEW */}
       {activeSubTab === 'list' && (
-        <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start no-print">
+        <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start no-print">
           <div>
-            <h2 className="text-xl font-bold text-[#f0f6fc]">
+            <h2 className="text-xl font-bold text-[var(--text-bright)]">
               {locale === 'ar' ? 'مراجعة وتدقيق القيود اليومية' : 'Journal Entries Registry'}
             </h2>
-            <p className="text-xs text-[#8b949e] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1">
               {locale === 'ar' 
                 ? 'استعراض القيود اليدوية والتلقائية والبحث بالرقم أو القيمة أو حساب القيد' 
                 : 'Review manual and automatic entries, search details, check balances'}
@@ -583,52 +583,52 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
           </div>
 
           {/* Filtering Widgets */}
-          <div className="bg-[#0d1117] p-4 rounded-xl border border-[#30363d] grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+          <div className="bg-[var(--bg-base)] p-4 rounded-xl border border-[var(--border-base)] grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'من تاريخ' : 'From Date'}
               </label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'إلى تاريخ' : 'To Date'}
               </label>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                 {locale === 'ar' ? 'البحث عن قيد' : 'Search Entries'}
               </label>
               <div className="relative">
-                <Search size={16} className="absolute left-3 top-2.5 text-[#8b949e]" />
+                <Search size={16} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={locale === 'ar' ? 'رقم القيد، المرجع، الشرح، الرمز، القيمة...' : 'JV No, reference, account, value...'}
-                  className="w-full pl-9 pr-3 py-1.5 border border-[#30363d] bg-[#161b22] rounded-lg text-sm text-[#f0f6fc] focus:outline-none"
+                  className="w-full pl-9 pr-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Registry Table */}
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+          <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
             <table className="w-full text-sm">
-              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+              <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                 <tr>
                   <th className="py-2 px-3 text-start w-32">{locale === 'ar' ? 'رقم الحركة' : 'JV ID'}</th>
                   <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'التاريخ' : 'Date'}</th>
@@ -642,21 +642,21 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
               <tbody className="divide-y divide-[#21262d]">
                 {loading && journalEntries.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center p-8 italic text-[#8b949e]">
+                    <td colSpan={7} className="text-center p-8 italic text-[var(--text-muted)]">
                       {t('loading')}
                     </td>
                   </tr>
                 ) : journalEntries.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center p-8 italic text-[#8b949e]">
+                    <td colSpan={7} className="text-center p-8 italic text-[var(--text-muted)]">
                       {locale === 'ar' ? 'لا يوجد قيود يومية مسجلة تطابق الفلاتر المحددة.' : 'No journal entry logs found for this filter.'}
                     </td>
                   </tr>
                 ) : (
                   journalEntries.map((entry) => (
-                    <tr key={entry.journal_id} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                    <tr key={entry.journal_id} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono text-xs">
                       <td className="p-3 text-start font-bold text-teal-400">{entry.journal_id}</td>
-                      <td className="p-3 text-start text-[#f0f6fc]">{entry.entry_date.split(' ')[0]}</td>
+                      <td className="p-3 text-start text-[var(--text-bright)]">{entry.entry_date.split(' ')[0]}</td>
                       <td className="p-3 text-start">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                           entry.ref_type === 'Manual' 
@@ -668,8 +668,8 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                            entry.ref_type === 'Voucher' ? (locale === 'ar' ? 'سند نقدية' : 'Voucher') : entry.ref_type}
                         </span>
                       </td>
-                      <td className="p-3 text-start text-[#8b949e]">{entry.ref_no || '-'}</td>
-                      <td className="p-3 text-start text-[#f0f6fc] font-sans truncate max-w-[200px]" title={entry.description}>
+                      <td className="p-3 text-start text-[var(--text-muted)]">{entry.ref_no || '-'}</td>
+                      <td className="p-3 text-start text-[var(--text-bright)] font-sans truncate max-w-[200px]" title={entry.description}>
                         {entry.description}
                       </td>
                       <td className="p-3 text-start font-bold text-emerald-400">
@@ -678,7 +678,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                       <td className="p-3 text-center flex items-center justify-center gap-1.5 font-sans">
                         <button
                           onClick={() => setSelectedJvId(entry.journal_id)}
-                          className="p-1 rounded bg-[#161b22] border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] transition-all cursor-pointer"
+                          className="p-1 rounded bg-[var(--bg-surface)] border border-[var(--border-base)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-bright)] transition-all cursor-pointer"
                           title={locale === 'ar' ? 'عرض السند' : 'View Voucher'}
                         >
                           <Eye size={14} />
@@ -723,16 +723,16 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
 
       {/* 2. FORM VIEW (ADD / EDIT) */}
       {activeSubTab === 'form' && (
-        <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start no-print">
+        <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start no-print">
           {/* Header */}
-          <div className="border-b border-[#30363d] pb-4 flex items-center justify-between">
+          <div className="border-b border-[var(--border-base)] pb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold text-[#f0f6fc]">
+              <h2 className="text-xl font-bold text-[var(--text-bright)]">
                 {editMode 
                   ? (locale === 'ar' ? `تعديل القيد اليومي رقم: ${editJournalId}` : `Edit Journal Entry: ${editJournalId}`) 
                   : (locale === 'ar' ? 'إدخال قيد محاسبي يدوي' : 'Manual Journal Entry Posting')}
               </h2>
-              <p className="text-xs text-[#8b949e] mt-1">
+              <p className="text-xs text-[var(--text-muted)] mt-1">
                 {locale === 'ar' ? 'إدخال التسويات المالية المباشرة وتوزيع المدين والدائن على شجرة الحسابات' : 'Direct general ledger adjustments and journal entry lines'}
               </p>
             </div>
@@ -763,7 +763,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
           <form onSubmit={handlePostJV} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'تاريخ الاستحقاق والقيد' : 'Posting Date'}
                 </label>
                 <input
@@ -771,12 +771,12 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   required
                   value={entryDate}
                   onChange={(e) => setEntryDate(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'البيان العام للقيد المحاسبي' : 'General Description'}
                 </label>
                 <input
@@ -785,15 +785,15 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder={locale === 'ar' ? 'مثال: تسوية فروقات مخزون أو أرباح...' : 'e.g. Year-end adjustment or equity splits'}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
             </div>
 
             {/* Lines Grid Table */}
-            <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+            <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
               <table className="w-full text-sm">
-                <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+                <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                   <tr>
                     <th className="py-2 px-3 text-start w-1/3">{locale === 'ar' ? 'الحساب المالي' : 'Account'}</th>
                     <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'مدين (+)' : 'Debit (+)'}</th>
@@ -804,13 +804,13 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                 </thead>
                 <tbody className="divide-y divide-[#21262d]">
                   {lines.map((line, idx) => (
-                    <tr key={idx} className="hover:bg-[#161b22]/30 transition-all">
+                    <tr key={idx} className="hover:bg-[var(--bg-surface)]/30 transition-all">
                       <td className="p-2">
                         <select
                           value={line.accountCode}
                           required
                           onChange={(e) => handleLineChange(idx, 'accountCode', e.target.value)}
-                          className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
+                          className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
                         >
                           <option value="">{locale === 'ar' ? '-- اختر الحساب --' : '-- Choose Account --'}</option>
                           {accounts.map(acc => (
@@ -828,7 +828,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                           value={line.debit || ''}
                           onChange={(e) => handleLineChange(idx, 'debit', e.target.value)}
                           placeholder="0.00"
-                          className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none text-right font-mono"
+                          className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono"
                         />
                       </td>
                       <td className="p-2">
@@ -839,7 +839,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                           value={line.credit || ''}
                           onChange={(e) => handleLineChange(idx, 'credit', e.target.value)}
                           placeholder="0.00"
-                          className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none text-right font-mono"
+                          className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono"
                         />
                       </td>
                       <td className="p-2">
@@ -848,7 +848,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                           value={line.notes}
                           onChange={(e) => handleLineChange(idx, 'notes', e.target.value)}
                           placeholder={locale === 'ar' ? 'ملاحظة للسطر...' : 'Line details...'}
-                          className="w-full px-2 py-1 border border-[#30363d] bg-[#0d1117] rounded text-sm text-[#f0f6fc] focus:outline-none"
+                          className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none"
                         />
                       </td>
                       <td className="p-2 text-center">
@@ -867,11 +867,11 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
               </table>
 
               {/* Add Line button */}
-              <div className="p-3 bg-[#161b22]/50 border-t border-[#30363d] text-start">
+              <div className="p-3 bg-[var(--bg-surface)]/50 border-t border-[var(--border-base)] text-start">
                 <button
                   type="button"
                   onClick={addLine}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] transition-all cursor-pointer"
                 >
                   <Plus size={14} />
                   <span>{locale === 'ar' ? 'إضافة سطر حساب' : 'Add Ledger Row'}</span>
@@ -880,18 +880,18 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
             </div>
 
             {/* Balancing Summary & Submission */}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-lg bg-[#0d1117] border border-[#30363d]">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)]">
               <div className="grid grid-cols-3 gap-6 text-center font-mono w-full md:w-auto">
                 <div className="text-start">
-                  <span className="block text-xs text-[#8b949e]">{locale === 'ar' ? 'مجموع المدين' : 'Total Debit'}</span>
+                  <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'مجموع المدين' : 'Total Debit'}</span>
                   <span className="text-md font-bold text-emerald-400">{totalDebits.toFixed(2)} ₪</span>
                 </div>
                 <div className="text-start">
-                  <span className="block text-xs text-[#8b949e]">{locale === 'ar' ? 'مجموع الدائن' : 'Total Credit'}</span>
+                  <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'مجموع الدائن' : 'Total Credit'}</span>
                   <span className="text-md font-bold text-teal-400">{totalCredits.toFixed(2)} ₪</span>
                 </div>
                 <div className="text-start">
-                  <span className="block text-xs text-[#8b949e]">{locale === 'ar' ? 'الفارق' : 'Balance Diff'}</span>
+                  <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'الفارق' : 'Balance Diff'}</span>
                   <span className={`text-md font-bold ${isBalanced ? 'text-emerald-400' : 'text-red-400 animate-pulse'}`}>
                     {difference.toFixed(2)} ₪
                   </span>
@@ -902,7 +902,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                 <button
                   type="button"
                   onClick={handleCancelForm}
-                  className="px-5 py-2 rounded-lg border border-[#30363d] text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer"
+                  className="px-5 py-2 rounded-lg border border-[var(--border-base)] text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
                 >
                   {t('cancel')}
                 </button>
@@ -912,7 +912,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   className={`px-6 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                     isBalanced 
                       ? 'bg-teal-400 hover:bg-teal-300 text-[#0d1117]' 
-                      : 'bg-[#21262d] text-[#8b949e] border border-[#30363d] cursor-not-allowed opacity-50'
+                      : 'bg-[var(--bg-hover)] text-[var(--text-muted)] border border-[var(--border-base)] cursor-not-allowed opacity-50'
                   }`}
                 >
                   {loading ? t('loading') : t('save')}
@@ -926,15 +926,15 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
       {/* 3. DETAIL VIEW MODAL */}
       {selectedJvId && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-3xl w-full overflow-hidden shadow-2xl animate-scaleIn flex flex-col max-h-[90vh]">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-md font-bold text-[#f0f6fc] flex items-center gap-2">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-3xl w-full overflow-hidden shadow-2xl animate-scaleIn flex flex-col max-h-[90vh]">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-md font-bold text-[var(--text-bright)] flex items-center gap-2">
                 <ArrowRightLeft size={18} className="text-teal-400" />
                 <span>{locale === 'ar' ? `تفاصيل السند المحاسبي: ${selectedJvId}` : `JV Details: ${selectedJvId}`}</span>
               </h3>
               <button 
                 onClick={() => setSelectedJvId(null)}
-                className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -942,44 +942,44 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
 
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {loadingDetail || !detailedJv ? (
-                <div className="py-12 text-center text-[#8b949e] italic">{t('loading')}</div>
+                <div className="py-12 text-center text-[var(--text-muted)] italic">{t('loading')}</div>
               ) : (
                 <div className="space-y-6 text-start">
                   
                   {/* Printable Area Wrapper */}
                   <div ref={printRef} className="p-2 text-start">
                     {/* Header info */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[#0d1117]/80 p-4 rounded-xl border border-[#30363d] text-xs">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[var(--bg-base)]/80 p-4 rounded-xl border border-[var(--border-base)] text-xs">
                       <div>
-                        <span className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'رقم السند:' : 'Voucher No:'}</span>
-                        <span className="font-bold text-[#f0f6fc] font-mono">{detailedJv.journal_id}</span>
+                        <span className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'رقم السند:' : 'Voucher No:'}</span>
+                        <span className="font-bold text-[var(--text-bright)] font-mono">{detailedJv.journal_id}</span>
                       </div>
                       <div>
-                        <span className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ السند:' : 'Posting Date:'}</span>
-                        <span className="font-medium text-[#f0f6fc] font-mono">{detailedJv.entry_date.split(' ')[0]}</span>
+                        <span className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ السند:' : 'Posting Date:'}</span>
+                        <span className="font-medium text-[var(--text-bright)] font-mono">{detailedJv.entry_date.split(' ')[0]}</span>
                       </div>
                       <div>
-                        <span className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'المرجع والنوع:' : 'Ref & Type:'}</span>
-                        <span className="font-medium text-[#f0f6fc]">
+                        <span className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'المرجع والنوع:' : 'Ref & Type:'}</span>
+                        <span className="font-medium text-[var(--text-bright)]">
                           {detailedJv.ref_type} {detailedJv.ref_no ? `(${detailedJv.ref_no})` : ''}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[#8b949e] mb-1 font-semibold">{locale === 'ar' ? 'المحاسب المسؤول:' : 'Prepared By:'}</span>
+                        <span className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'المحاسب المسؤول:' : 'Prepared By:'}</span>
                         <span className="font-medium text-teal-400">{detailedJv.authorized_operator}</span>
                       </div>
                     </div>
 
                     {/* General description */}
-                    <div className="p-3 bg-[#0d1117]/40 rounded-lg border border-[#30363d] text-xs">
-                      <span className="font-semibold text-[#8b949e] block mb-1">{locale === 'ar' ? 'البيان العام:' : 'General Description:'}</span>
-                      <p className="text-[#f0f6fc] text-sm">{detailedJv.description}</p>
+                    <div className="p-3 bg-[var(--bg-base)]/40 rounded-lg border border-[var(--border-base)] text-xs">
+                      <span className="font-semibold text-[var(--text-muted)] block mb-1">{locale === 'ar' ? 'البيان العام:' : 'General Description:'}</span>
+                      <p className="text-[var(--text-bright)] text-sm">{detailedJv.description}</p>
                     </div>
 
                     {/* Table of lines */}
-                    <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] mt-4">
+                    <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)] mt-4">
                       <table className="w-full text-xs">
-                        <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+                        <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                           <tr>
                             <th className="py-2 px-3 text-start w-32">{locale === 'ar' ? 'حساب مالي' : 'Account Code'}</th>
                             <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم الحساب' : 'Account Name'}</th>
@@ -990,9 +990,9 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                         </thead>
                         <tbody className="divide-y divide-[#21262d] text-start font-mono">
                           {detailedJv.lines.map((line) => (
-                            <tr key={line.id} className="hover:bg-[#161b22]/30 transition-all">
+                            <tr key={line.id} className="hover:bg-[var(--bg-surface)]/30 transition-all">
                               <td className="p-2.5 text-start font-bold text-teal-400">{line.account_code}</td>
-                              <td className="p-2.5 text-start font-sans text-[#f0f6fc]">
+                              <td className="p-2.5 text-start font-sans text-[var(--text-bright)]">
                                 {locale === 'ar' ? line.name_ar : line.name_en}
                               </td>
                               <td className="p-2.5 text-right font-bold text-emerald-400">
@@ -1001,12 +1001,12 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                               <td className="p-2.5 text-right font-bold text-teal-400">
                                 {line.credit > 0 ? line.credit.toFixed(2) + ' ₪' : '-'}
                               </td>
-                              <td className="p-2.5 text-start font-sans text-[#8b949e]">{line.notes || '-'}</td>
+                              <td className="p-2.5 text-start font-sans text-[var(--text-muted)]">{line.notes || '-'}</td>
                             </tr>
                           ))}
                           
                           {/* Totals row */}
-                          <tr className="bg-[#161b22] font-bold text-[#f0f6fc] border-t border-[#30363d]">
+                          <tr className="bg-[var(--bg-surface)] font-bold text-[var(--text-bright)] border-t border-[var(--border-base)]">
                             <td colSpan={2} className="p-3 text-start font-sans">
                               {locale === 'ar' ? 'الإجمالي المتوازن' : 'Total Balanced'}
                             </td>
@@ -1040,10 +1040,10 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
               )}
             </div>
 
-            <div className="p-4 border-t border-[#30363d] flex items-center justify-between bg-[#161b22] no-print">
+            <div className="p-4 border-t border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-surface)] no-print">
               <button
                 onClick={() => setSelectedJvId(null)}
-                className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer"
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
               >
                 {locale === 'ar' ? 'إغلاق' : 'Close'}
               </button>
@@ -1060,7 +1060,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                 <button
                   onClick={handlePrint} // Trigger print where user can save as PDF directly
                   disabled={loadingDetail || !detailedJv}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-sm text-[#8b949e] transition-all cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-sm text-[var(--text-muted)] transition-all cursor-pointer disabled:opacity-50"
                 >
                   <FileDown size={16} />
                   <span>{locale === 'ar' ? 'حفظ PDF' : 'Save PDF'}</span>
@@ -1074,15 +1074,15 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
       {/* 4. DELETION MODAL */}
       {showDeleteModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print font-sans">
-          <div className="bg-[#161b22] border border-red-500/30 rounded-xl max-w-md w-full overflow-hidden shadow-2xl animate-scaleIn flex flex-col">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+          <div className="bg-[var(--bg-surface)] border border-red-500/30 rounded-xl max-w-md w-full overflow-hidden shadow-2xl animate-scaleIn flex flex-col">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
               <h3 className="text-md font-bold text-red-400 flex items-center gap-2">
                 <Trash2 size={18} />
                 <span>{locale === 'ar' ? `حذف القيد اليومي: ${deleteJvId}` : `Delete Journal Entry: ${deleteJvId}`}</span>
               </h3>
               <button 
                 onClick={() => setShowDeleteModal(false)}
-                className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer"
+                className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -1098,7 +1098,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   </div>
 
                   <div className="space-y-2">
-                    <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-[#30363d] bg-[#0d1117] cursor-pointer hover:bg-[#161b22] transition-all">
+                    <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] cursor-pointer hover:bg-[var(--bg-surface)] transition-all">
                       <input
                         type="radio"
                         name="deleteOption"
@@ -1108,16 +1108,16 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                         className="mt-1 accent-teal-400"
                       />
                       <div>
-                        <span className="block text-xs font-semibold text-[#f0f6fc]">
+                        <span className="block text-xs font-semibold text-[var(--text-bright)]">
                           {locale === 'ar' ? 'حذف القيد المحاسبي فقط' : 'Delete journal entry only'}
                         </span>
-                        <span className="block text-[10px] text-[#8b949e] mt-0.5 font-sans">
+                        <span className="block text-[10px] text-[var(--text-muted)] mt-0.5 font-sans">
                           {locale === 'ar' ? 'يحذف القيد اليومي فقط، ويفصل الارتباط مع السند المصدر دون حذفه.' : 'Removes the journal entry but keeps the source transaction intact.'}
                         </span>
                       </div>
                     </label>
 
-                    <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-[#30363d] bg-[#0d1117] cursor-pointer hover:bg-[#161b22] transition-all">
+                    <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] cursor-pointer hover:bg-[var(--bg-surface)] transition-all">
                       <input
                         type="radio"
                         name="deleteOption"
@@ -1127,10 +1127,10 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                         className="mt-1 accent-teal-400"
                       />
                       <div>
-                        <span className="block text-xs font-semibold text-[#f0f6fc]">
+                        <span className="block text-xs font-semibold text-[var(--text-bright)]">
                           {locale === 'ar' ? 'حذف المستند المصدر بالكامل (موصى به)' : 'Delete full source transaction (Recommended)'}
                         </span>
-                        <span className="block text-[10px] text-[#8b949e] mt-0.5 font-sans">
+                        <span className="block text-[10px] text-[var(--text-muted)] mt-0.5 font-sans">
                           {locale === 'ar' ? 'يحذف القيد والمستند المصدر المرتبط معه، ويعيد حسابات الأرصدة والمخازن لطبيعتها.' : 'Soft-deletes both the JV and the source document, reverting customer/supplier balances and inventory.'}
                         </span>
                       </div>
@@ -1146,7 +1146,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1.5">
                   {locale === 'ar' ? 'سبب الحذف (مطلوب)' : 'Deletion Reason (Required)'}
                 </label>
                 <textarea
@@ -1155,15 +1155,15 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   value={deleteReason}
                   onChange={(e) => setDeleteReason(e.target.value)}
                   placeholder={locale === 'ar' ? 'يرجى كتابة سبب الحذف هنا للتدقيق والمتابعة...' : 'Enter the deletion reason...'}
-                  className="w-full px-3 py-2 border border-[#30363d] bg-[#0d1117] rounded-lg text-xs text-[#f0f6fc] focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full px-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
             </div>
 
-            <div className="p-4 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+            <div className="p-4 border-t border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
               <button
                 onClick={() => setShowDeleteModal(false)}
-                className="px-4 py-2 border border-[#30363d] rounded-lg text-xs text-[#8b949e] hover:bg-[#21262d] transition-all cursor-pointer"
+                className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] transition-all cursor-pointer"
               >
                 {locale === 'ar' ? 'إلغاء' : 'Cancel'}
               </button>

@@ -146,14 +146,14 @@ export default function OpeningBalancesSetup() {
   };
 
   return (
-    <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
+    <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
       {/* Header bar */}
-      <div className="border-b border-[#30363d] pb-4 flex items-center justify-between">
+      <div className="border-b border-[var(--border-base)] pb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-[#f0f6fc]">
+          <h2 className="text-xl font-bold text-[var(--text-bright)]">
             {locale === 'ar' ? 'تهيئة الأرصدة الافتتاحية للحسابات' : 'Setup Account Opening Balances'}
           </h2>
-          <p className="text-xs text-[#8b949e] mt-1">
+          <p className="text-xs text-[var(--text-muted)] mt-1">
             {locale === 'ar' 
               ? 'مراجعة وتعديل أرصدة البداية للمستودعات والصناديق وتحديد رأس مال الشركة' 
               : 'Review and modify opening ledger values, adjust capital, and confirm setup.'}
@@ -163,7 +163,7 @@ export default function OpeningBalancesSetup() {
         <button
           onClick={fetchAccounts}
           disabled={loading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] transition-all cursor-pointer disabled:opacity-50"
         >
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           <span>{locale === 'ar' ? 'تحديث البيانات' : 'Reload'}</span>
@@ -187,12 +187,12 @@ export default function OpeningBalancesSetup() {
       <form onSubmit={handleSaveBalances} className="space-y-6">
         
         {/* Controls Option Card */}
-        <div className="p-4 bg-[#0d1117] border border-[#30363d] rounded-xl grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div className="p-4 bg-[var(--bg-base)] border border-[var(--border-base)] rounded-xl grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
           <div className="text-start">
-            <h3 className="text-sm font-semibold text-[#f0f6fc]">
+            <h3 className="text-sm font-semibold text-[var(--text-bright)]">
               {locale === 'ar' ? 'معالجة حساب رأس المال (3001)' : 'Seeded Capital Account Control (3001)'}
             </h3>
-            <p className="text-xs text-[#8b949e] mt-0.5">
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
               {locale === 'ar' 
                 ? 'موازنة الدائن والمدين تلقائياً في رأس المال أو إدخاله بشكل يدوي بالكامل' 
                 : 'Recalculate balancing capital automatically or specify it manually.'}
@@ -200,19 +200,19 @@ export default function OpeningBalancesSetup() {
           </div>
 
           <div className="flex flex-col gap-3 md:items-end">
-            <label className="flex items-center gap-2 cursor-pointer text-sm text-[#f0f6fc]">
+            <label className="flex items-center gap-2 cursor-pointer text-sm text-[var(--text-bright)]">
               <input
                 type="checkbox"
                 checked={useAutoCapital}
                 onChange={(e) => setUseAutoCapital(e.target.checked)}
-                className="w-4 h-4 rounded border-[#30363d] text-teal-400 focus:ring-teal-500 bg-[#0d1117]"
+                className="w-4 h-4 rounded border-[var(--border-base)] text-teal-400 focus:ring-teal-500 bg-[var(--bg-base)]"
               />
               <span>{locale === 'ar' ? 'موازنة وحساب رأس المال تلقائياً' : 'Balance/Compute Capital automatically'}</span>
             </label>
 
             {!useAutoCapital && (
               <div className="w-full max-w-[200px]">
-                <label className="block text-[10px] text-[#8b949e] mb-1 text-start">
+                <label className="block text-[10px] text-[var(--text-muted)] mb-1 text-start">
                   {locale === 'ar' ? 'رأس المال اليدوي (ILS)' : 'Manual Capital (ILS)'}
                 </label>
                 <input
@@ -220,7 +220,7 @@ export default function OpeningBalancesSetup() {
                   step="0.01"
                   value={manualCapitalValue}
                   onChange={(e) => setManualCapitalValue(e.target.value)}
-                  className="w-full px-2.5 py-1 border border-[#30363d] bg-[#161b22] rounded text-sm text-[#f0f6fc] text-right font-mono"
+                  className="w-full px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-sm text-[var(--text-bright)] text-right font-mono"
                 />
               </div>
             )}
@@ -228,9 +228,9 @@ export default function OpeningBalancesSetup() {
         </div>
 
         {/* Ledger list */}
-        <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+        <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
           <table className="w-full text-sm">
-            <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+            <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
               <tr>
                 <th className="py-2 px-3 text-start w-28">{locale === 'ar' ? 'رمز الحساب' : 'Code'}</th>
                 <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم الحساب' : 'Account Name'}</th>
@@ -245,9 +245,9 @@ export default function OpeningBalancesSetup() {
                 const currentVal = isCapital ? activeCapitalValue : (editedBalances[acc.account_code] || '0');
 
                 return (
-                  <tr key={acc.account_code} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                  <tr key={acc.account_code} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono text-xs">
                     <td className="p-3 text-start font-bold text-teal-400">{acc.account_code}</td>
-                    <td className="p-3 text-start font-sans font-medium text-sm text-[#f0f6fc]">
+                    <td className="p-3 text-start font-sans font-medium text-sm text-[var(--text-bright)]">
                       {locale === 'ar' ? acc.name_ar : acc.name_en}
                     </td>
                     <td className="p-3 text-start font-sans">
@@ -259,12 +259,12 @@ export default function OpeningBalancesSetup() {
                         {acc.nature === 'Debit' ? (locale === 'ar' ? 'مدين' : 'Debit') : (locale === 'ar' ? 'دائن' : 'Credit')}
                       </span>
                     </td>
-                    <td className="p-3 text-start font-sans text-[#8b949e]">{acc.account_type}</td>
+                    <td className="p-3 text-start font-sans text-[var(--text-muted)]">{acc.account_type}</td>
                     <td className="p-3 text-right">
                       {isCapital ? (
                         <div className="text-right font-bold text-teal-400 px-3 py-1 font-mono text-sm">
                           {activeCapitalValue.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
-                          {useAutoCapital && <span className="text-[9px] text-[#8b949e] font-sans ml-1">({locale === 'ar' ? 'تلقائي' : 'auto'})</span>}
+                          {useAutoCapital && <span className="text-[9px] text-[var(--text-muted)] font-sans ml-1">({locale === 'ar' ? 'تلقائي' : 'auto'})</span>}
                         </div>
                       ) : (
                         <input
@@ -272,7 +272,7 @@ export default function OpeningBalancesSetup() {
                           step="0.01"
                           value={currentVal}
                           onChange={(e) => handleBalanceChange(acc.account_code, e.target.value)}
-                          className="w-32 px-2 py-1 border border-[#30363d] bg-[#161b22]/50 hover:bg-[#161b22] focus:bg-[#0d1117] rounded text-xs text-[#f0f6fc] text-right font-mono focus:outline-none focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all"
+                          className="w-32 px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] focus:bg-[var(--bg-base)] rounded text-xs text-[var(--text-bright)] text-right font-mono focus:outline-none focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all"
                         />
                       )}
                     </td>
@@ -284,18 +284,18 @@ export default function OpeningBalancesSetup() {
         </div>
 
         {/* Balancing Totals & Submit */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-lg bg-[#0d1117] border border-[#30363d]">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)]">
           <div className="grid grid-cols-3 gap-6 text-center font-mono w-full md:w-auto">
             <div className="text-start">
-              <span className="block text-xs text-[#8b949e]">{locale === 'ar' ? 'مجموع المدين (الأصول)' : 'Total Debit (Assets)'}</span>
+              <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'مجموع المدين (الأصول)' : 'Total Debit (Assets)'}</span>
               <span className="text-md font-bold text-emerald-400">{totalDebits.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</span>
             </div>
             <div className="text-start">
-              <span className="block text-xs text-[#8b949e]">{locale === 'ar' ? 'مجموع الدائن (الالتزامات)' : 'Total Credit (Liabilities)'}</span>
+              <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'مجموع الدائن (الالتزامات)' : 'Total Credit (Liabilities)'}</span>
               <span className="text-md font-bold text-teal-400">{totalCredits.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</span>
             </div>
             <div className="text-start">
-              <span className="block text-xs text-[#8b949e]">{locale === 'ar' ? 'فارق التوازن' : 'Balancing Difference'}</span>
+              <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'فارق التوازن' : 'Balancing Difference'}</span>
               <span className={`text-md font-bold ${isBalanced ? 'text-emerald-400' : 'text-red-400 animate-pulse'}`}>
                 {difference.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
               </span>
@@ -309,7 +309,7 @@ export default function OpeningBalancesSetup() {
               className={`flex items-center gap-1.5 px-6 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                 isBalanced 
                   ? 'bg-teal-400 hover:bg-teal-300 text-[#0d1117]' 
-                  : 'bg-[#21262d] text-[#8b949e] border border-[#30363d] cursor-not-allowed opacity-50'
+                  : 'bg-[var(--bg-hover)] text-[var(--text-muted)] border border-[var(--border-base)] cursor-not-allowed opacity-50'
               }`}
             >
               <Save size={16} />

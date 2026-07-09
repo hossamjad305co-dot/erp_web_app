@@ -427,12 +427,12 @@ export default function UserManagement() {
   return (
     <div className="space-y-6">
       {/* Sub Tabs Navigation */}
-      <div className="flex items-center justify-between border-b border-[#30363d] pb-2 no-print">
+      <div className="flex items-center justify-between border-b border-[var(--border-base)] pb-2 no-print">
         <div className="flex gap-4">
           <button
             onClick={() => setActiveTab('users')}
             className={`pb-2 px-1 text-sm font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'users' ? 'border-teal-400 text-teal-400' : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc]'
+              activeTab === 'users' ? 'border-teal-400 text-teal-400' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)]'
             }`}
           >
             <Users size={16} />
@@ -442,7 +442,7 @@ export default function UserManagement() {
           <button
             onClick={() => setActiveTab('permissions')}
             className={`pb-2 px-1 text-sm font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'permissions' ? 'border-teal-400 text-teal-400' : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc]'
+              activeTab === 'permissions' ? 'border-teal-400 text-teal-400' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)]'
             }`}
           >
             <Shield size={16} />
@@ -452,7 +452,7 @@ export default function UserManagement() {
           <button
             onClick={() => setActiveTab('audit')}
             className={`pb-2 px-1 text-sm font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'audit' ? 'border-teal-400 text-teal-400' : 'border-transparent text-[#8b949e] hover:text-[#f0f6fc]'
+              activeTab === 'audit' ? 'border-teal-400 text-teal-400' : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)]'
             }`}
           >
             <History size={16} />
@@ -463,13 +463,13 @@ export default function UserManagement() {
 
       {/* 1. USERS LIST VIEW */}
       {activeTab === 'users' && (
-        <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[#30363d] pb-4 gap-4">
+        <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[var(--border-base)] pb-4 gap-4">
             <div>
-              <h2 className="text-xl font-bold text-[#f0f6fc]">
+              <h2 className="text-xl font-bold text-[var(--text-bright)]">
                 {locale === 'ar' ? 'حسابات مستخدمي النظام' : 'System User Accounts'}
               </h2>
-              <p className="text-xs text-[#8b949e] mt-1">
+              <p className="text-xs text-[var(--text-muted)] mt-1">
                 {locale === 'ar' 
                   ? 'تهيئة وتفصيل بيانات موظفي النظام، تحديد المسميات الوظيفية، إعادة تعيين كلمات المرور وتعليق الحسابات' 
                   : 'Manage system operator credentials, assign roles, reset password hashes and locks'}
@@ -487,20 +487,20 @@ export default function UserManagement() {
 
           {/* Search bar */}
           <div className="relative">
-            <Search size={16} className="absolute left-3 top-2.5 text-[#8b949e]" />
+            <Search size={16} className="absolute left-3 top-2.5 text-[var(--text-muted)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={locale === 'ar' ? 'ابحث باسم المستخدم، الاسم الكامل، المسمى الوظيفي...' : 'Search by username, fullname, role...'}
-              className="w-full pl-9 pr-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500"
+              className="w-full pl-9 pr-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500"
             />
           </div>
 
           {/* Users Table */}
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+          <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
             <table className="w-full text-sm">
-              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+              <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                 <tr>
                   <th className="py-2 px-3 text-start">{locale === 'ar' ? 'اسم المستخدم' : 'Username'}</th>
                   <th className="py-2 px-3 text-start">{locale === 'ar' ? 'الاسم الكامل' : 'Full Name'}</th>
@@ -515,23 +515,23 @@ export default function UserManagement() {
               <tbody className="divide-y divide-[#21262d]">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="text-center p-8 italic text-[#8b949e]">
+                    <td colSpan={8} className="text-center p-8 italic text-[var(--text-muted)]">
                       {locale === 'ar' ? 'لا يوجد حسابات مطابقة للبحث.' : 'No users match criteria.'}
                     </td>
                   </tr>
                 ) : (
                   filteredUsers.map(u => (
-                    <tr key={u.id} className="hover:bg-[#161b22]/30 transition-all font-mono text-xs">
+                    <tr key={u.id} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono text-xs">
                       <td className="p-3 text-start font-bold text-teal-400">{u.username}</td>
-                      <td className="p-3 text-start text-[#f0f6fc] font-sans font-medium text-sm">{u.fullname}</td>
+                      <td className="p-3 text-start text-[var(--text-bright)] font-sans font-medium text-sm">{u.fullname}</td>
                       <td className="p-3 text-start font-sans">
-                        <span className="px-2 py-0.5 rounded text-[10px] bg-[#21262d] text-[#8b949e] border border-[#30363d]">
+                        <span className="px-2 py-0.5 rounded text-[10px] bg-[var(--bg-hover)] text-[var(--text-muted)] border border-[var(--border-base)]">
                           {u.role}
                         </span>
                       </td>
-                      <td className="p-3 text-start text-[#8b949e]">{u.phone || '-'}</td>
-                      <td className="p-3 text-start text-[#8b949e] font-sans">{u.email || '-'}</td>
-                      <td className="p-3 text-start text-[#8b949e]">
+                      <td className="p-3 text-start text-[var(--text-muted)]">{u.phone || '-'}</td>
+                      <td className="p-3 text-start text-[var(--text-muted)] font-sans">{u.email || '-'}</td>
+                      <td className="p-3 text-start text-[var(--text-muted)]">
                         {u.last_login ? u.last_login.split('T')[0] : '-'}
                       </td>
                       <td className="p-3 text-start font-sans">
@@ -546,7 +546,7 @@ export default function UserManagement() {
                       <td className="p-3 text-center flex items-center justify-center gap-1.5 font-sans">
                         <button
                           onClick={() => handleStartEdit(u)}
-                          className="p-1 rounded bg-[#161b22] border border-[#30363d] text-[#8b949e] hover:text-[#f0f6fc] transition-all cursor-pointer"
+                          className="p-1 rounded bg-[var(--bg-surface)] border border-[var(--border-base)] text-[var(--text-muted)] hover:text-[var(--text-bright)] transition-all cursor-pointer"
                           title={locale === 'ar' ? 'تعديل الملف الشخصي' : 'Edit profile'}
                         >
                           <Edit size={14} />
@@ -589,13 +589,13 @@ export default function UserManagement() {
 
       {/* 2. PERMISSIONS MATRIX TAB */}
       {activeTab === 'permissions' && (
-        <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[#30363d] pb-4 gap-4">
+        <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-[var(--border-base)] pb-4 gap-4">
             <div>
-              <h2 className="text-xl font-bold text-[#f0f6fc]">
+              <h2 className="text-xl font-bold text-[var(--text-bright)]">
                 {locale === 'ar' ? 'مصفوفة وتعديل الصلاحيات والأذونات' : 'Role-based Permissions Matrix'}
               </h2>
-              <p className="text-xs text-[#8b949e] mt-1">
+              <p className="text-xs text-[var(--text-muted)] mt-1">
                 {locale === 'ar' 
                   ? 'اختر مسمى وظيفي لتعديل صلاحيات العرض، الإضافة، التعديل، الحذف، الطباعة والتصدير' 
                   : 'Configure feature permissions per user role across accounting modules'}
@@ -620,10 +620,10 @@ export default function UserManagement() {
           <div className="flex flex-col md:flex-row gap-6">
             {/* Left selector */}
             <div className="w-full md:w-64 space-y-2 shrink-0">
-              <span className="block text-xs font-semibold text-[#8b949e] uppercase mb-1">
+              <span className="block text-xs font-semibold text-[var(--text-muted)] uppercase mb-1">
                 {locale === 'ar' ? 'المسمى الوظيفي المستهدف' : 'Select Role'}
               </span>
-              <div className="flex flex-col rounded-lg border border-[#30363d] bg-[#0d1117] overflow-hidden">
+              <div className="flex flex-col rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] overflow-hidden">
                 {systemRoles.map(r => (
                   <button
                     key={r}
@@ -636,7 +636,7 @@ export default function UserManagement() {
                     className={`px-4 py-2 text-start text-xs font-semibold transition-all border-b border-[#21262d] last:border-b-0 cursor-pointer ${
                       selectedMatrixRole === r 
                         ? 'bg-teal-500/10 text-teal-400 border-r-2 border-teal-400' 
-                        : 'text-[#8b949e] hover:bg-[#161b22]'
+                        : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface)]'
                     }`}
                   >
                     {r}
@@ -647,9 +647,9 @@ export default function UserManagement() {
 
             {/* Right matrix grid */}
             <div className="flex-1 space-y-4">
-              <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
+              <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)]">
                 <table className="w-full text-xs">
-                  <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d]">
+                  <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)]">
                     <tr>
                       <th className="py-2.5 px-3 text-start">{locale === 'ar' ? 'الموديل المالي' : 'Feature Module'}</th>
                       <th className="py-2.5 px-3 text-center">{locale === 'ar' ? 'عرض' : 'View'}</th>
@@ -664,8 +664,8 @@ export default function UserManagement() {
                     {editedPermissions.map(perm => {
                       const modLabel = modulesList.find(m => m.value === perm.module_name);
                       return (
-                        <tr key={perm.module_name} className="hover:bg-[#161b22]/30 transition-all font-mono">
-                          <td className="p-3 text-start font-sans font-medium text-sm text-[#f0f6fc]">
+                        <tr key={perm.module_name} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono">
+                          <td className="p-3 text-start font-sans font-medium text-sm text-[var(--text-bright)]">
                             {locale === 'ar' ? modLabel?.labelAr : modLabel?.labelEn}
                           </td>
                           {['can_view', 'can_add', 'can_edit', 'can_delete', 'can_print', 'can_export'].map((actKey) => {
@@ -679,7 +679,7 @@ export default function UserManagement() {
                                   className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all focus:outline-none border ${
                                     isAllowed 
                                       ? 'bg-teal-500/10 text-teal-400 border-teal-500/20' 
-                                      : 'bg-[#21262d]/40 text-[#484f58] border-transparent hover:border-[#30363d]'
+                                      : 'bg-[var(--bg-hover)]/40 text-[#484f58] border-transparent hover:border-[var(--border-base)]'
                                   } ${selectedMatrixRole === 'Administrator' ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'}`}
                                 >
                                   {isAllowed ? <Check size={14} /> : <X size={14} />}
@@ -713,13 +713,13 @@ export default function UserManagement() {
 
       {/* 3. AUDIT CONTROL LOGS TAB */}
       {activeTab === 'audit' && (
-        <div className="p-6 rounded-xl border border-[#30363d] bg-[#161b22] shadow-lg space-y-6 text-start">
-          <div className="border-b border-[#30363d] pb-4 flex items-center justify-between">
+        <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start">
+          <div className="border-b border-[var(--border-base)] pb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold text-[#f0f6fc]">
+              <h2 className="text-xl font-bold text-[var(--text-bright)]">
                 {locale === 'ar' ? 'سجل الرقابة وتدقيق عمليات المستخدمين' : 'Security & System Audit Logs'}
               </h2>
-              <p className="text-xs text-[#8b949e] mt-1">
+              <p className="text-xs text-[var(--text-muted)] mt-1">
                 {locale === 'ar' 
                   ? 'تعقب ومراقبة حركات الإداريين والمحاسبين المسجلة في قاعدة البيانات' 
                   : 'Track and audit user configuration logs, password resets, database migrations'}
@@ -728,16 +728,16 @@ export default function UserManagement() {
             
             <button
               onClick={fetchAuditLogs}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#30363d] bg-[#161b22] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] transition-all cursor-pointer"
             >
               <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
               <span>{locale === 'ar' ? 'تحديث السجل' : 'Refresh Logs'}</span>
             </button>
           </div>
 
-          <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] max-h-[500px] overflow-y-auto scrollbar">
+          <div className="border border-[var(--border-base)] rounded-lg overflow-hidden bg-[var(--bg-base)] max-h-[500px] overflow-y-auto scrollbar">
             <table className="w-full text-xs">
-              <thead className="bg-[#161b22] text-[#8b949e] border-b border-[#30363d] sticky top-0 z-10">
+              <thead className="bg-[var(--bg-surface)] text-[var(--text-muted)] border-b border-[var(--border-base)] sticky top-0 z-10">
                 <tr>
                   <th className="py-2.5 px-3 text-start w-40">{locale === 'ar' ? 'التاريخ والوقت' : 'Timestamp'}</th>
                   <th className="py-2.5 px-3 text-start w-32">{locale === 'ar' ? 'المشغّل / المحاسب' : 'Operator'}</th>
@@ -748,21 +748,21 @@ export default function UserManagement() {
               <tbody className="divide-y divide-[#21262d] font-mono">
                 {auditLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="text-center p-8 italic text-[#8b949e] font-sans">
+                    <td colSpan={4} className="text-center p-8 italic text-[var(--text-muted)] font-sans">
                       {locale === 'ar' ? 'لا توجد حركات مسجلة حالياً.' : 'No audit records logged yet.'}
                     </td>
                   </tr>
                 ) : (
                   auditLogs.map(log => (
-                    <tr key={log.id} className="hover:bg-[#161b22]/30 transition-all">
-                      <td className="p-3 text-start text-[#8b949e]">{log.created_at.replace('T', ' ').substring(0, 19)}</td>
+                    <tr key={log.id} className="hover:bg-[var(--bg-surface)]/30 transition-all">
+                      <td className="p-3 text-start text-[var(--text-muted)]">{log.created_at.replace('T', ' ').substring(0, 19)}</td>
                       <td className="p-3 text-start font-bold text-teal-400 font-sans">{log.operator}</td>
                       <td className="p-3 text-start">
                         <span className="px-2 py-0.5 rounded text-[10px] bg-teal-500/10 text-teal-400 border border-teal-500/20 font-sans font-semibold">
                           {log.action_type}
                         </span>
                       </td>
-                      <td className="p-3 text-start text-[#f0f6fc] font-sans">{log.details}</td>
+                      <td className="p-3 text-start text-[var(--text-bright)] font-sans">{log.details}</td>
                     </tr>
                   ))
                 )}
@@ -775,14 +775,14 @@ export default function UserManagement() {
       {/* MODAL: ADD / EDIT USER */}
       {showUserModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-md font-bold text-[#f0f6fc]">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-lg w-full overflow-hidden shadow-2xl animate-scaleIn">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-md font-bold text-[var(--text-bright)]">
                 {editMode 
                   ? (locale === 'ar' ? `تعديل ملف المستخدم: ${username}` : `Edit User Details: ${username}`)
                   : (locale === 'ar' ? 'إنشاء حساب مستخدم جديد' : 'Create New User Account')}
               </h3>
-              <button onClick={() => setShowUserModal(false)} className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer">&times;</button>
+              <button onClick={() => setShowUserModal(false)} className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer">&times;</button>
             </div>
 
             {error && (
@@ -802,33 +802,33 @@ export default function UserManagement() {
             <form onSubmit={handleUserSubmit} className="p-6 space-y-4 text-start">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الاسم الكامل للموظف' : 'Full Name'}</label>
-                  <input type="text" required value={fullname} onChange={(e) => setFullname(e.target.value)} placeholder="مثال: أحمد محمد" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الاسم الكامل للموظف' : 'Full Name'}</label>
+                  <input type="text" required value={fullname} onChange={(e) => setFullname(e.target.value)} placeholder="مثال: أحمد محمد" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500" />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'اسم المستخدم للدخول' : 'Username'}</label>
-                  <input type="text" required disabled={editMode} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. ahmed_m" className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono disabled:opacity-55" />
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'اسم المستخدم للدخول' : 'Username'}</label>
+                  <input type="text" required disabled={editMode} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g. ahmed_m" className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono disabled:opacity-55" />
                 </div>
               </div>
 
               {!editMode && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'كلمة المرور' : 'Password'}</label>
-                    <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                    <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'كلمة المرور' : 'Password'}</label>
+                    <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm Password'}</label>
-                    <input type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                    <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'تأكيد كلمة المرور' : 'Confirm Password'}</label>
+                    <input type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500" />
                   </div>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'المسمى الوظيفي / الصلاحية' : 'User Role'}</label>
-                  <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'المسمى الوظيفي / الصلاحية' : 'User Role'}</label>
+                  <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500">
                     {systemRoles.map(r => (
                       <option key={r} value={r}>{r}</option>
                     ))}
@@ -836,8 +836,8 @@ export default function UserManagement() {
                 </div>
                 
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'حالة الحساب' : 'Account Status'}</label>
-                  <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500">
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'حالة الحساب' : 'Account Status'}</label>
+                  <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500">
                     <option value="Active">{locale === 'ar' ? 'نشط / فعال' : 'Active'}</option>
                     <option value="Suspended">{locale === 'ar' ? 'معلق / Suspended' : 'Suspended'}</option>
                   </select>
@@ -846,18 +846,18 @@ export default function UserManagement() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'الهاتف' : 'Phone'}</label>
-                  <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'الهاتف' : 'Phone'}</label>
+                  <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'البريد الإلكتروني' : 'Email Address'}</label>
-                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono" />
+                  <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'البريد الإلكتروني' : 'Email Address'}</label>
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">{locale === 'ar' ? 'ملاحظات' : 'Notes'}</label>
-                <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500" />
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">{locale === 'ar' ? 'ملاحظات' : 'Notes'}</label>
+                <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500" />
               </div>
 
               <div className="flex items-center gap-2">
@@ -866,15 +866,15 @@ export default function UserManagement() {
                   id="force-pwd-chg"
                   checked={forcePasswordChange}
                   onChange={(e) => setForcePasswordChange(e.target.checked)}
-                  className="w-4 h-4 rounded border-[#30363d] text-teal-400 focus:ring-teal-500 bg-[#0d1117]"
+                  className="w-4 h-4 rounded border-[var(--border-base)] text-teal-400 focus:ring-teal-500 bg-[var(--bg-base)]"
                 />
-                <label htmlFor="force-pwd-chg" className="text-xs text-[#8b949e] cursor-pointer">
+                <label htmlFor="force-pwd-chg" className="text-xs text-[var(--text-muted)] cursor-pointer">
                   {locale === 'ar' ? 'إلزام المستخدم بتغيير كلمة المرور في أول تسجيل دخول' : 'Force password change on next login'}
                 </label>
               </div>
 
-              <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3 bg-[#161b22]">
-                <button type="button" onClick={() => setShowUserModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] hover:bg-[#21262d]">{t('cancel')}</button>
+              <div className="pt-4 border-t border-[var(--border-base)] flex justify-end gap-3 bg-[var(--bg-surface)]">
+                <button type="button" onClick={() => setShowUserModal(false)} className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)]">{t('cancel')}</button>
                 <button type="submit" disabled={loading} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer disabled:opacity-50">{loading ? t('loading') : t('save')}</button>
               </div>
             </form>
@@ -885,13 +885,13 @@ export default function UserManagement() {
       {/* MODAL: RESET PASSWORD */}
       {showResetModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#161b22] border border-[#30363d] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn">
-            <div className="p-4 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
-              <h3 className="text-md font-bold text-[#f0f6fc] flex items-center gap-1.5">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-base)] rounded-xl max-w-sm w-full overflow-hidden shadow-2xl animate-scaleIn">
+            <div className="p-4 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
+              <h3 className="text-md font-bold text-[var(--text-bright)] flex items-center gap-1.5">
                 <Key size={16} className="text-teal-400" />
                 <span>{locale === 'ar' ? `تصفير كلمة مرور: ${selectedUser?.username}` : `Reset Password: ${selectedUser?.username}`}</span>
               </h3>
-              <button onClick={() => setShowResetModal(false)} className="text-[#8b949e] hover:text-[#f0f6fc] text-xl cursor-pointer">&times;</button>
+              <button onClick={() => setShowResetModal(false)} className="text-[var(--text-muted)] hover:text-[var(--text-bright)] text-xl cursor-pointer">&times;</button>
             </div>
 
             {error && (
@@ -910,7 +910,7 @@ export default function UserManagement() {
 
             <form onSubmit={handleResetPasswordSubmit} className="p-6 space-y-4 text-start">
               <div>
-                <label className="block text-xs font-semibold text-[#8b949e] mb-1">
+                <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
                   {locale === 'ar' ? 'كلمة المرور الجديدة' : 'New Password'}
                 </label>
                 <input
@@ -919,7 +919,7 @@ export default function UserManagement() {
                   value={resetPasswordVal}
                   onChange={(e) => setResetPasswordVal(e.target.value)}
                   placeholder={locale === 'ar' ? 'أدخل كلمة مرور جديدة وقوية' : 'Enter a secure password'}
-                  className="w-full px-3 py-1.5 border border-[#30363d] bg-[#0d1117] rounded-lg text-sm text-[#f0f6fc] focus:outline-none focus:ring-1 focus:ring-teal-500"
+                  className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500"
                 />
               </div>
 
@@ -929,15 +929,15 @@ export default function UserManagement() {
                   id="reset-force-pwd"
                   checked={resetForceVal}
                   onChange={(e) => setResetForceVal(e.target.checked)}
-                  className="w-4 h-4 rounded border-[#30363d] text-teal-400 focus:ring-teal-500 bg-[#0d1117]"
+                  className="w-4 h-4 rounded border-[var(--border-base)] text-teal-400 focus:ring-teal-500 bg-[var(--bg-base)]"
                 />
-                <label htmlFor="reset-force-pwd" className="text-xs text-[#8b949e] cursor-pointer">
+                <label htmlFor="reset-force-pwd" className="text-xs text-[var(--text-muted)] cursor-pointer">
                   {locale === 'ar' ? 'إلزام بتغيير الباسورد عند الدخول القادم' : 'Force change on next login'}
                 </label>
               </div>
 
-              <div className="pt-4 border-t border-[#30363d] flex justify-end gap-3 bg-[#161b22]">
-                <button type="button" onClick={() => setShowResetModal(false)} className="px-4 py-2 border border-[#30363d] rounded-lg text-sm text-[#8b949e] hover:bg-[#21262d]">{t('cancel')}</button>
+              <div className="pt-4 border-t border-[var(--border-base)] flex justify-end gap-3 bg-[var(--bg-surface)]">
+                <button type="button" onClick={() => setShowResetModal(false)} className="px-4 py-2 border border-[var(--border-base)] rounded-lg text-sm text-[var(--text-muted)] hover:bg-[var(--bg-hover)]">{t('cancel')}</button>
                 <button type="submit" disabled={loading} className="px-4 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-[#0d1117] text-sm font-semibold transition-all cursor-pointer disabled:opacity-50">
                   {loading ? t('loading') : (locale === 'ar' ? 'تصفير الحساب' : 'Reset password')}
                 </button>
