@@ -461,15 +461,21 @@ export class ReportEngine {
     let accountMeta: any = null;
 
     if (accountCode) {
-      // 1. Get account opening balance and nature
+      // 1. Get account opening balance and nature with exchange rate
       const accDetails = await dbService.query<any>(
-        `SELECT account_code, name_ar, name_en, account_type, nature, currency, opening_balance FROM accounts WHERE account_code = ? AND company_id = ?`,
+        `SELECT a.account_code, a.name_ar, a.name_en, a.account_type, a.nature, a.currency, a.opening_balance,
+                COALESCE(c.exchange_rate, 1.0) as exchange_rate
+         FROM accounts a
+         LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+         WHERE a.account_code = ? AND a.company_id = ?`,
         [accountCode, companyId]
       );
 
       if (accDetails.length > 0) {
         accountMeta = accDetails[0];
-        const { nature, opening_balance } = accDetails[0];
+        const { nature, opening_balance, exchange_rate } = accDetails[0];
+        const rate = parseFloat(exchange_rate || 1.0);
+        const openingBalanceILS = (opening_balance || 0) * rate;
         
         // 2. Fetch all debits and credits BEFORE the start date
         const priorTotals = await dbService.query<any>(
@@ -485,7 +491,7 @@ export class ReportEngine {
         
         const isDebit = nature.toLowerCase().includes('debit');
         const priorBalance = (isDebit ? (debitsBefore - creditsBefore) : (creditsBefore - debitsBefore));
-        openingBalance = opening_balance + priorBalance;
+        openingBalance = openingBalanceILS + priorBalance;
 
         // 3. Compute running balance for each row
         let currentBalance = openingBalance;
@@ -542,10 +548,12 @@ export class ReportEngine {
   // 9. Trial Balance
   private static async getTrialBalance(companyId: number): Promise<ReportOutput> {
     const sql = `
-      SELECT account_code, name_ar, name_en, account_type, nature, opening_balance, current_balance 
-      FROM accounts
-      WHERE company_id = ? AND deleted_at IS NULL
-      ORDER BY account_code
+      SELECT a.account_code, a.name_ar, a.name_en, a.account_type, a.nature, a.opening_balance,
+             (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as current_balance
+      FROM accounts a
+      LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+      WHERE a.company_id = ? AND a.deleted_at IS NULL
+      ORDER BY a.account_code
     `;
     const accounts = await dbService.query<any>(sql, [companyId]);
     
@@ -601,19 +609,31 @@ export class ReportEngine {
   private static async getProfitLoss(companyId: number, start: string, end: string): Promise<ReportOutput> {
     // 1. Get sales revenue (accounts under Revenue type)
     const revenues = await dbService.query<any>(
-      `SELECT name_ar, current_balance FROM accounts WHERE company_id = ? AND account_type = 'Revenue' AND deleted_at IS NULL`,
+      `SELECT a.name_ar, 
+              (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as current_balance 
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.account_type = 'Revenue' AND a.deleted_at IS NULL`,
       [companyId]
     );
 
     // 2. Get cost of sales (COGS account 5003)
     const cogsRows = await dbService.query<any>(
-      `SELECT name_ar, current_balance FROM accounts WHERE company_id = ? AND account_code = '5003' AND deleted_at IS NULL`,
+      `SELECT a.name_ar, 
+              (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as current_balance 
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.account_code = '5003' AND a.deleted_at IS NULL`,
       [companyId]
     );
 
     // 3. Get operating expenses (type Expense except COGS)
     const expenses = await dbService.query<any>(
-      `SELECT name_ar, current_balance FROM accounts WHERE company_id = ? AND account_type = 'Expense' AND account_code != '5003' AND deleted_at IS NULL`,
+      `SELECT a.name_ar, 
+              (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as current_balance 
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.account_type = 'Expense' AND a.account_code != '5003' AND a.deleted_at IS NULL`,
       [companyId]
     );
 
@@ -656,25 +676,52 @@ export class ReportEngine {
   private static async getBalanceSheet(companyId: number): Promise<ReportOutput> {
     // Assets
     const assets = await dbService.query<any>(
-      `SELECT name_ar, current_balance FROM accounts WHERE company_id = ? AND account_type = 'Asset' AND current_balance != 0 AND deleted_at IS NULL`,
+      `SELECT a.name_ar, 
+              (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as current_balance
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.account_type = 'Asset' AND a.deleted_at IS NULL
+         AND ABS(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) > 0.001`,
       [companyId]
     );
 
     // Liabilities
     const liabilities = await dbService.query<any>(
-      `SELECT name_ar, current_balance FROM accounts WHERE company_id = ? AND account_type = 'Liability' AND current_balance != 0 AND deleted_at IS NULL`,
+      `SELECT a.name_ar, 
+              (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as current_balance
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.account_type = 'Liability' AND a.deleted_at IS NULL
+         AND ABS(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) > 0.001`,
       [companyId]
     );
 
     // Equity
     const equities = await dbService.query<any>(
-      `SELECT name_ar, current_balance FROM accounts WHERE company_id = ? AND account_type = 'Equity' AND current_balance != 0 AND deleted_at IS NULL`,
+      `SELECT a.name_ar, 
+              (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as current_balance
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.account_type = 'Equity' AND a.deleted_at IS NULL
+         AND ABS(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) > 0.001`,
       [companyId]
     );
 
     // Calculate YTD Net Profit for equity incorporation
-    const revSum = await dbService.query<any>(`SELECT SUM(current_balance) as val FROM accounts WHERE company_id = ? AND account_type = 'Revenue' AND deleted_at IS NULL`, [companyId]);
-    const expSum = await dbService.query<any>(`SELECT SUM(current_balance) as val FROM accounts WHERE company_id = ? AND account_type = 'Expense' AND deleted_at IS NULL`, [companyId]);
+    const revSum = await dbService.query<any>(
+      `SELECT SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as val 
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.account_type = 'Revenue' AND a.deleted_at IS NULL`, 
+      [companyId]
+    );
+    const expSum = await dbService.query<any>(
+      `SELECT SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as val 
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.account_type = 'Expense' AND a.deleted_at IS NULL`, 
+      [companyId]
+    );
     const netProfitYTD = (revSum[0].val || 0) - (expSum[0].val || 0);
 
     let totalAssets = 0;
@@ -1166,13 +1213,14 @@ export class ReportEngine {
     // 3. Accounts stats (Cash, Receivables, Payables, Revenue, Expense)
     const accountsStats = await dbService.query<any>(
       `SELECT 
-        SUM(CASE WHEN account_code IN ('1001', '1002') THEN current_balance ELSE 0 END) as cash_bal,
-        SUM(CASE WHEN account_code = '1200' THEN current_balance ELSE 0 END) as rec_bal,
-        SUM(CASE WHEN account_code = '2100' THEN current_balance ELSE 0 END) as pay_bal,
-        SUM(CASE WHEN account_type = 'Revenue' THEN current_balance ELSE 0 END) as total_rev,
-        SUM(CASE WHEN account_type = 'Expense' THEN current_balance ELSE 0 END) as total_exp
-       FROM accounts
-       WHERE company_id = ? AND status = 'Active' AND deleted_at IS NULL`,
+        SUM(CASE WHEN a.account_code IN ('1001', '1002') THEN (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) ELSE 0 END) as cash_bal,
+        SUM(CASE WHEN a.account_code = '1200' THEN (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) ELSE 0 END) as rec_bal,
+        SUM(CASE WHEN a.account_code = '2100' THEN (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) ELSE 0 END) as pay_bal,
+        SUM(CASE WHEN a.account_type = 'Revenue' THEN (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) ELSE 0 END) as total_rev,
+        SUM(CASE WHEN a.account_type = 'Expense' THEN (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) ELSE 0 END) as total_exp
+       FROM accounts a
+       LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+       WHERE a.company_id = ? AND a.status = 'Active' AND a.deleted_at IS NULL`,
       [companyId]
     );
 

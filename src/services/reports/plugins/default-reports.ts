@@ -755,28 +755,30 @@ export const profitLossPluginV1: ReportPlugin = {
   buildSql(companyId: number) {
     const sql = `
       SELECT 'Operating Revenues / المبيعات والإيرادات التشغيلية' as item, NULL as account_code, NULL as account_type, 
-             (SELECT COALESCE(SUM(current_balance), 0) FROM accounts WHERE company_id = ? AND account_type = 'Revenue' AND deleted_at IS NULL) as amount, 
+             (SELECT COALESCE(SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)), 0) FROM accounts a LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id WHERE a.company_id = ? AND a.account_type = 'Revenue' AND a.deleted_at IS NULL) as amount, 
              1 as sort_order, 1 as is_header
              
       UNION ALL
       
-      SELECT '  ' || name_ar as item, account_code, account_type, current_balance as amount, 
+      SELECT '  ' || a.name_ar as item, a.account_code, a.account_type, (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as amount, 
              2 as sort_order, 0 as is_header
-      FROM accounts
-      WHERE company_id = ? AND account_type = 'Revenue' AND deleted_at IS NULL
+      FROM accounts a
+      LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+      WHERE a.company_id = ? AND a.account_type = 'Revenue' AND a.deleted_at IS NULL
       
       UNION ALL
       
-      SELECT 'Cost of Goods Sold (COGS) / تكلفة البضاعة المباعة' as item, account_code, account_type, -current_balance as amount, 
+      SELECT 'Cost of Goods Sold (COGS) / تكلفة البضاعة المباعة' as item, a.account_code, a.account_type, -(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as amount, 
              3 as sort_order, 0 as is_header
-      FROM accounts
-      WHERE company_id = ? AND account_code = '5003' AND deleted_at IS NULL
+      FROM accounts a
+      LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+      WHERE a.company_id = ? AND a.account_code = '5003' AND a.deleted_at IS NULL
       
       UNION ALL
       
       SELECT 'Gross Profit / مجمل الربح' as item, NULL as account_code, NULL as account_type,
-             ((SELECT COALESCE(SUM(current_balance), 0) FROM accounts WHERE company_id = ? AND account_type = 'Revenue' AND deleted_at IS NULL) -
-              (SELECT COALESCE(SUM(current_balance), 0) FROM accounts WHERE company_id = ? AND account_code = '5003' AND deleted_at IS NULL)) as amount,
+             ((SELECT COALESCE(SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)), 0) FROM accounts a LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id WHERE a.company_id = ? AND a.account_type = 'Revenue' AND a.deleted_at IS NULL) -
+              (SELECT COALESCE(SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)), 0) FROM accounts a LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id WHERE a.company_id = ? AND a.account_code = '5003' AND a.deleted_at IS NULL)) as amount,
              4 as sort_order, 1 as is_header
              
       UNION ALL
@@ -858,49 +860,61 @@ export const balanceSheetPluginV1: ReportPlugin = {
       
       UNION ALL
       
-      SELECT 'Assets' as section, name_ar as name, current_balance as amount, 2 as sort_order, 0 as is_header
-      FROM accounts
-      WHERE company_id = ? AND account_type = 'Asset' AND current_balance != 0 AND deleted_at IS NULL
+      SELECT 'Assets' as section, a.name_ar as name, 
+             (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as amount, 
+             2 as sort_order, 0 as is_header
+      FROM accounts a
+      LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+      WHERE a.company_id = ? AND a.account_type = 'Asset' AND a.deleted_at IS NULL
+        AND ABS(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) > 0.001
       
       UNION ALL
       
       SELECT 'Total Assets / إجمالي الأصول' as section, '' as name, 
-             (SELECT COALESCE(SUM(current_balance), 0) FROM accounts WHERE company_id = ? AND account_type = 'Asset' AND deleted_at IS NULL) as amount, 
+             (SELECT COALESCE(SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)), 0) FROM accounts a LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id WHERE a.company_id = ? AND a.account_type = 'Asset' AND a.deleted_at IS NULL) as amount, 
              3 as sort_order, 1 as is_header
-             
+              
       UNION ALL
       
       SELECT 'LIABILITIES / الالتزامات' as section, '' as name, 0.0 as amount, 4 as sort_order, 1 as is_header
       
       UNION ALL
       
-      SELECT 'Liabilities' as section, name_ar as name, current_balance as amount, 5 as sort_order, 0 as is_header
-      FROM accounts
-      WHERE company_id = ? AND account_type = 'Liability' AND current_balance != 0 AND deleted_at IS NULL
+      SELECT 'Liabilities' as section, a.name_ar as name, 
+             (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as amount, 
+             5 as sort_order, 0 as is_header
+      FROM accounts a
+      LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+      WHERE a.company_id = ? AND a.account_type = 'Liability' AND a.deleted_at IS NULL
+        AND ABS(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) > 0.001
       
       UNION ALL
       
       SELECT 'Total Liabilities / إجمالي الالتزامات' as section, '' as name,
-             (SELECT COALESCE(SUM(current_balance), 0) FROM accounts WHERE company_id = ? AND account_type = 'Liability' AND deleted_at IS NULL) as amount,
+             (SELECT COALESCE(SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)), 0) FROM accounts a LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id WHERE a.company_id = ? AND a.account_type = 'Liability' AND a.deleted_at IS NULL) as amount,
              6 as sort_order, 1 as is_header
-             
+              
       UNION ALL
       
       SELECT 'EQUITY / حقوق الملكية' as section, '' as name, 0.0 as amount, 7 as sort_order, 1 as is_header
       
       UNION ALL
       
-      SELECT 'Equity' as section, name_ar as name, current_balance as amount, 8 as sort_order, 0 as is_header
-      FROM accounts
-      WHERE company_id = ? AND account_type = 'Equity' AND current_balance != 0 AND deleted_at IS NULL
+      SELECT 'Equity' as section, a.name_ar as name, 
+             (COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) as amount, 
+             8 as sort_order, 0 as is_header
+      FROM accounts a
+      LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id
+      WHERE a.company_id = ? AND a.account_type = 'Equity' AND a.deleted_at IS NULL
+        AND ABS(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)) > 0.001
       
       UNION ALL
       
       SELECT 'Equity' as section, 'صافي أرباح العام الحالي YTD' as name,
-             ((SELECT COALESCE(SUM(current_balance), 0) FROM accounts WHERE company_id = ? AND account_type = 'Revenue' AND deleted_at IS NULL) -
-              (SELECT COALESCE(SUM(current_balance), 0) FROM accounts WHERE company_id = ? AND account_type = 'Expense' AND deleted_at IS NULL)) as amount,
+             ((SELECT COALESCE(SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)), 0) FROM accounts a LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id WHERE a.company_id = ? AND a.account_type = 'Revenue' AND a.deleted_at IS NULL) -
+              (SELECT COALESCE(SUM(COALESCE(a.opening_balance * c.exchange_rate, a.opening_balance) + (a.current_balance - a.opening_balance)), 0) FROM accounts a LEFT JOIN currencies c ON a.currency = c.currency_code AND a.company_id = c.company_id WHERE a.company_id = ? AND a.account_type = 'Expense' AND a.deleted_at IS NULL)) as amount,
              9 as sort_order, 0 as is_header
-             
+              
       UNION ALL
       
       SELECT 'Total Equity / إجمالي حقوق الملكية' as section, '' as name,
