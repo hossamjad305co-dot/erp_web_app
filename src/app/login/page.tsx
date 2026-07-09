@@ -108,36 +108,36 @@ export default function LoginPage() {
         <span>{locale === 'ar' ? 'English' : 'عربي'}</span>
       </button>
 
-      <div className="max-w-md w-full space-y-8 bg-[var(--bg-surface)]/80 border border-[var(--border-base)] p-8 rounded-2xl shadow-2xl backdrop-blur-lg animate-loginFadeIn relative z-10">
+      <div className="max-w-md w-full space-y-6 bg-[var(--bg-surface)] border border-[var(--border-base)] p-8 rounded-xl shadow-lg animate-loginFadeIn relative z-10">
         <div>
           {/* ERP Logo / Header */}
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-[var(--color-primary)]/10 flex items-center justify-center border border-[var(--color-primary)]/20 text-[var(--color-primary)] shadow-inner">
-            <LockIcon size={28} className="stroke-[2.5]" />
+          <div className="mx-auto h-12 w-12 rounded-lg bg-[var(--color-primary-light)] flex items-center justify-center border border-[var(--color-primary)]/20 text-[var(--color-primary)] shadow-sm">
+            <LockIcon size={24} className="stroke-[2]" />
           </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold tracking-tight text-[var(--text-bright)]">
+          <h2 className="mt-4 text-center text-2xl font-bold tracking-tight text-[var(--text-bright)]">
             {t('appName')}
           </h2>
-          <p className="mt-2 text-center text-sm text-[var(--text-muted)]">
+          <p className="mt-1 text-center text-xs text-[var(--text-muted)]">
             {locale === 'ar' ? 'تسجيل الدخول إلى لوحة التحكم' : 'Sign in to access your dashboard'}
           </p>
         </div>
 
         {error && (
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center gap-3 text-red-400 text-sm animate-pulse text-start">
-            <AlertIcon size={18} className="flex-shrink-0" />
+          <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center gap-3 text-red-400 text-xs text-start">
+            <AlertIcon size={16} className="flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <form className="mt-8 space-y-6" onSubmit={handleLogin}>
+        <form className="mt-6 space-y-5" onSubmit={handleLogin}>
           <div className="space-y-4">
             <div>
-              <label htmlFor="username-input" className="block text-xs font-semibold text-[var(--text-muted)] mb-1.5 text-start uppercase tracking-wider">
+              <label htmlFor="username-input" className="block text-[11px] font-bold text-[var(--text-muted)] mb-1 text-start uppercase tracking-wider">
                 {locale === 'ar' ? 'اسم المستخدم' : 'Username'}
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
-                  <UserIcon size={18} />
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
+                  <UserIcon size={16} />
                 </div>
                 <input
                   ref={usernameRef}
@@ -149,19 +149,19 @@ export default function LoginPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="appearance-none rounded-xl relative block w-full pl-11 pr-4 py-2.5 border border-[var(--border-base)] bg-[var(--bg-base)] placeholder-[var(--text-muted)] text-[var(--text-base)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent text-sm transition-all shadow-sm"
+                  className="appearance-none rounded-lg relative block w-full pl-9 pr-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] placeholder-[var(--text-muted)] text-[var(--text-base)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] focus:border-transparent text-xs transition-all shadow-sm"
                   placeholder={locale === 'ar' ? 'أدخل اسم المستخدم (مثال: admin)' : 'Enter username (e.g. admin)'}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password-input" className="block text-xs font-semibold text-[var(--text-muted)] mb-1.5 text-start uppercase tracking-wider">
+              <label htmlFor="password-input" className="block text-[11px] font-bold text-[var(--text-muted)] mb-1 text-start uppercase tracking-wider">
                 {locale === 'ar' ? 'كلمة المرور' : 'Password'}
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[var(--text-muted)]">
-                  <LockIcon size={18} />
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--text-muted)]">
+                  <LockIcon size={16} />
                 </div>
                 <input
                   id="password-input"
@@ -171,7 +171,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="appearance-none rounded-xl relative block w-full pl-11 pr-4 py-2.5 border border-[var(--border-base)] bg-[var(--bg-base)] placeholder-[var(--text-muted)] text-[var(--text-base)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent text-sm transition-all shadow-sm"
+                  className="appearance-none rounded-lg relative block w-full pl-9 pr-3 py-2 border border-[var(--border-base)] bg-[var(--bg-base)] placeholder-[var(--text-muted)] text-[var(--text-base)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)] focus:border-transparent text-xs transition-all shadow-sm"
                   placeholder={locale === 'ar' ? 'أدخل كلمة المرور (مثال: admin123)' : 'Enter password (e.g. admin123)'}
                 />
               </div>
@@ -182,7 +182,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="group relative w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent text-sm font-semibold rounded-xl text-[var(--bg-base)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--color-primary)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-[var(--color-primary)]/10"
+              className="group relative w-full flex justify-center items-center gap-2 py-2 px-3 border border-transparent text-xs font-semibold rounded-lg text-[var(--bg-base)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] focus:outline-none focus:ring-1 focus:ring-offset-1 focus:ring-[var(--color-primary)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow"
             >
               {loading ? (
                 <>
@@ -196,9 +196,9 @@ export default function LoginPage() {
           </div>
         </form>
 
-        <div className="pt-4 border-t border-[var(--border-base)] text-center text-xs text-[var(--text-muted)]">
-          <p className="font-medium">{locale === 'ar' ? 'نظام البركة للمحاسبة والمستودعات' : 'Al-Barakah Accounting & ERP System'}</p>
-          <p className="mt-1 text-[var(--text-muted)] opacity-70">{locale === 'ar' ? 'للمساعدة تواصل مع مسؤول النظام' : 'Contact your system administrator for access'}</p>
+        <div className="pt-3.5 border-t border-[var(--border-base)] text-center text-[10px] text-[var(--text-muted)]">
+          <p className="font-semibold">{locale === 'ar' ? 'نظام البركة للمحاسبة والمستودعات' : 'Al-Barakah Accounting & ERP System'}</p>
+          <p className="mt-0.5 text-[var(--text-muted)] opacity-70">{locale === 'ar' ? 'للمساعدة تواصل مع مسؤول النظام' : 'Contact your system administrator for access'}</p>
         </div>
       </div>
     </div>

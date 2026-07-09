@@ -121,6 +121,7 @@ function DashboardPageContent() {
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
   const [pinnedTabs, setPinnedTabs] = useState<string[]>(['dashboard']);
   const [recentTabs, setRecentTabs] = useState<string[]>([]);
   const [globalSearchVal, setGlobalSearchVal] = useState('');
@@ -1251,8 +1252,8 @@ function DashboardPageContent() {
             e.preventDefault();
             handleLinkClickInner(tab);
           }}
-          className={`group sidebar-link magnetic-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all cursor-pointer text-start z-10 font-sans focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] ${motionClass} ${
-            isActive ? 'text-[var(--color-primary)] font-bold bg-[var(--color-primary-light)] border-l-2 border-[var(--color-primary)]' : 'text-[#8b949e] hover:text-[#f0f6fc] hover:bg-[#21262d]/40'
+          className={`group sidebar-link w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all cursor-pointer text-start z-10 font-sans focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] ${
+            isActive ? 'text-[var(--color-primary)] font-semibold bg-[var(--color-primary-light)] border-l-2 border-[var(--color-primary)]' : 'text-[#8b949e] hover:text-[#f0f6fc] hover:bg-[#21262d]/40'
           }`}
         >
           <div className="flex items-center gap-3 truncate">
@@ -1280,8 +1281,32 @@ function DashboardPageContent() {
       );
     };
 
+    const renderCategoryHeader = (catId: string, labelAr: string, labelEn: string, catTabs: string[]) => {
+      if (sidebarCollapsed && !onItemClick) return null;
+      const hasVisibleTabs = catTabs.some(t => visibleTabs.includes(t));
+      if (!hasVisibleTabs) return null;
+      const isCollapsed = !!collapsedCategories[catId];
+      const label = locale === 'ar' ? labelAr : labelEn;
+      return (
+        <button
+          type="button"
+          onClick={() => setCollapsedCategories(prev => ({ ...prev, [catId]: !prev[catId] }))}
+          className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider text-start hover:text-[var(--text-bright)] transition-colors focus:outline-none mb-1 mt-3.5 select-none"
+        >
+          <span>{label}</span>
+          <svg className={`w-2.5 h-2.5 transition-transform duration-200 ${isCollapsed ? (locale === 'ar' ? 'rotate-90' : '-rotate-90') : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      );
+    };
+
+    const isCategoryVisible = (catId: string) => {
+      return !collapsedCategories[catId] || sidebarCollapsed || !!onItemClick;
+    };
+
     return (
-      <div className="sidebar-links-container relative space-y-5">
+      <div className="sidebar-links-container relative space-y-4">
         
         {/* Pinned Links Section */}
         {pinnedTabs.length > 0 && visibleTabs.some(t => pinnedTabs.includes(t)) && (
@@ -1319,83 +1344,83 @@ function DashboardPageContent() {
         {!sidebarCollapsed && <div className="border-t border-[var(--border-base)] opacity-30 my-2" />}
 
         {/* Main Navigation Tab Groups */}
-        <div className="space-y-4">
+        <div className="space-y-1">
           
           {/* General Tab */}
           {renderNavLink('dashboard', <LayoutDashboard size={18} />, t('dashboard'))}
 
           {/* Finance & Ledger Tab Group */}
-          {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && (
+          {renderCategoryHeader('finance', 'المحاسبة والتقارير', 'Finance & Ledger', ['accounts', 'opening-balances', 'journals', 'reports', 'assets', 'vouchers'])}
+          {isCategoryVisible('finance') && (
             <div className="space-y-1">
-              {(!sidebarCollapsed || onItemClick) && (
-                <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
-                  {locale === 'ar' ? 'المحاسبة والتقارير' : 'Finance & Ledger'}
-                </span>
+              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && (
+                <>
+                  {renderNavLink('accounts', <FolderTree size={18} />, t('chartOfAccounts'))}
+                  {renderNavLink('opening-balances', <FileSpreadsheet size={18} />, locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances')}
+                  {renderNavLink('journals', <BookOpen size={18} />, t('journalEntries'))}
+                  {renderNavLink('reports', <FileSpreadsheet size={18} />, locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics')}
+                  {renderNavLink('assets', <Building2 size={18} />, locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets')}
+                  {renderNavLink('vouchers', <Wallet size={18} />, locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)')}
+                </>
               )}
-              {renderNavLink('accounts', <FolderTree size={18} />, t('chartOfAccounts'))}
-              {renderNavLink('opening-balances', <FileSpreadsheet size={18} />, locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances')}
-              {renderNavLink('journals', <BookOpen size={18} />, t('journalEntries'))}
-              {renderNavLink('reports', <FileSpreadsheet size={18} />, locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics')}
-              {renderNavLink('assets', <Building2 size={18} />, locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets')}
-              {renderNavLink('vouchers', <Wallet size={18} />, locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)')}
             </div>
           )}
 
           {/* Operational Tab Group */}
-          {(user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Waiter') && (
+          {renderCategoryHeader('operations', 'العمليات والمدخلات', 'Operations Directory', ['cashier', 'tables', 'manufacturing', 'treasurer', 'products', 'waste', 'partners', 'sales_register', 'purchase_register', 'invoices'])}
+          {isCategoryVisible('operations') && (
             <div className="space-y-1">
-              {(!sidebarCollapsed || onItemClick) && (
-                <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
-                  {locale === 'ar' ? 'العمليات والمدخلات' : 'Operations Directory'}
-                </span>
+              {(user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Waiter') && (
+                <>
+                  {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && 
+                    renderNavLink('cashier', <CreditCard size={18} />, locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface')
+                  }
+                  {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && 
+                    renderNavLink('tables', <UtensilsCrossed size={18} className="text-amber-400" />, locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables')
+                  }
+                  {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && 
+                    renderNavLink('manufacturing', <Layers size={18} className="text-teal-400" />, locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)')
+                  }
+                  {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && 
+                    renderNavLink('treasurer', <Wallet size={18} />, locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox')
+                  }
+                  {renderNavLink('products', <Package size={18} />, t('products'))}
+                  {(user.role === 'Administrator' || user.role === 'Warehouse') && 
+                    renderNavLink('waste', <Trash2 size={18} />, locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs')
+                  }
+                  {renderNavLink('partners', <Users size={18} />, locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory')}
+                  {renderNavLink('sales_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المبيعات' : 'Sales Register')}
+                  {renderNavLink('purchase_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register')}
+                  {renderNavLink('invoices', <Receipt size={18} />, locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry')}
+                </>
               )}
-              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && 
-                renderNavLink('cashier', <CreditCard size={18} />, locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface')
-              }
-              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && 
-                renderNavLink('tables', <UtensilsCrossed size={18} className="text-amber-400" />, locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables')
-              }
-              {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && 
-                renderNavLink('manufacturing', <Layers size={18} className="text-teal-400" />, locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)')
-              }
-              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && 
-                renderNavLink('treasurer', <Wallet size={18} />, locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox')
-              }
-              {renderNavLink('products', <Package size={18} />, t('products'))}
-              {(user.role === 'Administrator' || user.role === 'Warehouse') && 
-                renderNavLink('waste', <Trash2 size={18} />, locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs')
-              }
-              {renderNavLink('partners', <Users size={18} />, locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory')}
-              {renderNavLink('sales_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المبيعات' : 'Sales Register')}
-              {renderNavLink('purchase_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register')}
-              {renderNavLink('invoices', <Receipt size={18} />, locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry')}
             </div>
           )}
 
           {/* Human Resources Tab Group */}
-          {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') && (
+          {renderCategoryHeader('hr', 'الموارد البشرية والرواتب', 'Human Resources', ['employees', 'attendance-payroll', 'payroll'])}
+          {isCategoryVisible('hr') && (
             <div className="space-y-1">
-              {(!sidebarCollapsed || onItemClick) && (
-                <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
-                  {locale === 'ar' ? 'الموارد البشرية والرواتب' : 'Human Resources'}
-                </span>
+              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') && (
+                <>
+                  {renderNavLink('employees', <Users size={18} />, locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances')}
+                  {renderNavLink('attendance-payroll', <Calendar size={18} />, locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll')}
+                  {renderNavLink('payroll', <CreditCard size={18} />, locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs')}
+                </>
               )}
-              {renderNavLink('employees', <Users size={18} />, locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances')}
-              {renderNavLink('attendance-payroll', <Calendar size={18} />, locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll')}
-              {renderNavLink('payroll', <CreditCard size={18} />, locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs')}
             </div>
           )}
 
           {/* System Settings, Warehouses & Backups */}
-          {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Warehouse') && (
+          {renderCategoryHeader('system', 'إدارة النظام والمستودعات', 'System & Warehouses', ['warehouses', 'settings'])}
+          {isCategoryVisible('system') && (
             <div className="space-y-1">
-              {(!sidebarCollapsed || onItemClick) && (
-                <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
-                  {locale === 'ar' ? 'إدارة النظام والمستودعات' : 'System & Warehouses'}
-                </span>
+              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Warehouse') && (
+                <>
+                  {renderNavLink('warehouses', <Building2 size={18} />, locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches')}
+                  {user.role === 'Administrator' && renderNavLink('settings', <Settings size={18} />, t('settings'))}
+                </>
               )}
-              {renderNavLink('warehouses', <Building2 size={18} />, locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches')}
-              {user.role === 'Administrator' && renderNavLink('settings', <Settings size={18} />, t('settings'))}
             </div>
           )}
 
@@ -1409,21 +1434,21 @@ function DashboardPageContent() {
   const filteredPartners = partnersList;
 
   return (
-    <div className="min-h-full flex flex-col md:flex-row bg-[#0d1117] text-[#c9d1d9]">
+    <div className="min-h-full flex flex-col md:flex-row bg-[var(--bg-base)] text-[var(--text-base)]">
       {/* Mobile Top Header */}
-      <header className="flex md:hidden h-16 border-b border-[#30363d] bg-[#161b22] px-4 items-center justify-between no-print shrink-0 w-full">
+      <header className="flex md:hidden h-16 border-b border-[var(--border-base)] bg-[var(--bg-surface)] px-4 items-center justify-between no-print shrink-0 w-full">
         <button
           onClick={() => setShowMobileSidebar(true)}
-          className="p-1.5 rounded-lg border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] transition-all cursor-pointer"
+          className="p-1.5 rounded-lg border border-[var(--border-base)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-bright)] transition-all cursor-pointer"
         >
           <Menu size={20} />
         </button>
-        <div className="text-sm font-bold text-teal-400 flex items-center gap-2">
+        <div className="text-sm font-bold text-[var(--color-primary)] flex items-center gap-2">
           <span>{user.companyName}</span>
         </div>
         <button
           onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#30363d] hover:bg-[#21262d] text-xs text-[#8b949e] transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--border-base)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] transition-all cursor-pointer"
         >
           <Globe size={14} />
           <span>{locale === 'ar' ? 'English' : 'عربي'}</span>
@@ -1439,18 +1464,18 @@ function DashboardPageContent() {
             onClick={() => setShowMobileSidebar(false)}
           />
           {/* Drawer Content */}
-          <aside className="relative w-80 max-w-[80vw] h-full bg-[#161b22] border-r border-[#30363d] flex flex-col z-50 animate-drawer">
-            <div className="p-6 border-b border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+          <aside className="relative w-80 max-w-[80vw] h-full bg-[var(--bg-surface)] border-r border-[var(--border-base)] flex flex-col z-50 animate-drawer">
+            <div className="p-6 border-b border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
               <div className="flex items-center gap-3">
                 <AlrazzaqLogo className="w-8 h-8" />
                 <div className="text-start">
-                  <h1 className="text-sm font-bold text-[#f0f6fc]">نظام البركة ERP</h1>
-                  <p className="text-[10px] text-teal-400 font-bold">{user.companyName}</p>
+                  <h1 className="text-sm font-bold text-[var(--text-bright)]">نظام البركة ERP</h1>
+                  <p className="text-[10px] text-[var(--color-primary)] font-bold">{user.companyName}</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowMobileSidebar(false)}
-                className="p-1.5 rounded-lg border border-[#30363d] hover:bg-[#21262d] text-[#8b949e] hover:text-[#f0f6fc] transition-all cursor-pointer"
+                className="p-1.5 rounded-lg border border-[var(--border-base)] hover:bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-bright)] transition-all cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -1462,17 +1487,17 @@ function DashboardPageContent() {
             </nav>
 
             {/* Profile footer in drawer */}
-            <div className="p-4 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117]">
+            <div className="p-4 border-t border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)]">
               <div className="text-start">
-                <p className="text-xs font-semibold text-[#f0f6fc]">{user.fullname}</p>
-                <p className="text-[10px] text-[#8b949e]">{user.role}</p>
+                <p className="text-xs font-semibold text-[var(--text-bright)]">{user.fullname}</p>
+                <p className="text-[10px] text-[var(--text-muted)]">{user.role}</p>
               </div>
               <button
                 onClick={() => {
                   setShowMobileSidebar(false);
                   handleLogout();
                 }}
-                className="p-1.5 rounded-lg border border-[#30363d] hover:bg-red-500/10 hover:text-red-400 text-[#8b949e] transition-all cursor-pointer"
+                className="p-1.5 rounded-lg border border-[var(--border-base)] hover:bg-red-500/10 hover:text-red-400 text-[var(--text-muted)] transition-all cursor-pointer"
                 title={t('logout')}
               >
                 <LogOut size={16} />
@@ -1480,23 +1505,23 @@ function DashboardPageContent() {
             </div>
 
             {/* Copyright Footer */}
-            <div className="px-4 py-3 text-center text-[10px] text-[#8b949e] border-t border-[#30363d] bg-[#0d1117]/50 select-none space-y-0.5">
+            <div className="px-4 py-3 text-center text-[10px] text-[var(--text-muted)] border-t border-[var(--border-base)] bg-[var(--bg-base)]/50 select-none space-y-0.5">
               <p>{locale === 'ar' ? '© جميع الحقوق محفوظة' : '© All Rights Reserved'}</p>
-              <p className="font-bold text-[#f0f6fc]">{locale === 'ar' ? 'نظام البركة المحاسبي' : 'Al-Barakah Accounting System'}</p>
-              <p className="text-[9px] text-[#484f58]">{locale === 'ar' ? 'تطوير: شركة الرزاق الاستثمارية' : 'Developed by: Al-Razzaq Investment Company'}</p>
+              <p className="font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'نظام البركة المحاسبي' : 'Al-Barakah Accounting System'}</p>
+              <p className="text-[9px] text-[var(--text-muted)] opacity-60">{locale === 'ar' ? 'تطوير: شركة الرزاق الاستثمارية' : 'Developed by: Al-Razzaq Investment Company'}</p>
             </div>
           </aside>
         </div>
       )}
 
       {/* Desktop Sidebar Navigation */}
-      <aside className={`hidden md:flex flex-col no-print shrink-0 bg-[#161b22] border-r border-[#30363d] transition-all duration-300 ${sidebarCollapsed ? 'w-16' : 'w-64'}`}>
-        <div className="p-6 border-b border-[#30363d] flex items-center gap-3 bg-[#0d1117] h-16 shrink-0 overflow-hidden">
+      <aside className={`hidden md:flex flex-col no-print shrink-0 bg-[var(--bg-surface)] border-r border-[var(--border-base)] transition-all duration-300 ${sidebarCollapsed ? 'w-16' : 'w-64'}`}>
+        <div className="p-6 border-b border-[var(--border-base)] flex items-center gap-3 bg-[var(--bg-base)] h-16 shrink-0 overflow-hidden">
           <AlrazzaqLogo className="w-8 h-8 shrink-0" />
           {!sidebarCollapsed && (
             <div className="text-start truncate">
-              <h1 className="text-sm font-bold text-[#f0f6fc] truncate">{locale === 'ar' ? 'نظام البركة ERP' : 'Al-Barakah ERP'}</h1>
-              <p className="text-[9px] text-teal-400 font-bold truncate">{user.companyName}</p>
+              <h1 className="text-sm font-bold text-[var(--text-bright)] truncate">{locale === 'ar' ? 'نظام البركة ERP' : 'Al-Barakah ERP'}</h1>
+              <p className="text-[9px] text-[var(--color-primary)] font-bold truncate">{user.companyName}</p>
             </div>
           )}
         </div>
@@ -1507,12 +1532,12 @@ function DashboardPageContent() {
         </nav>
 
         {/* User Footer Profile */}
-        <div className="p-3.5 border-t border-[#30363d] flex items-center justify-between bg-[#0d1117] h-14 shrink-0 overflow-hidden">
+        <div className="p-3.5 border-t border-[var(--border-base)] flex items-center justify-between bg-[var(--bg-base)] h-14 shrink-0 overflow-hidden">
           <div className="text-start truncate">
             {!sidebarCollapsed && (
               <>
-                <p className="text-xs font-semibold text-[#f0f6fc] truncate">{user.fullname}</p>
-                <p className="text-[9px] text-[#8b949e] truncate">{user.role}</p>
+                <p className="text-xs font-semibold text-[var(--text-bright)] truncate">{user.fullname}</p>
+                <p className="text-[9px] text-[var(--text-muted)] truncate">{user.role}</p>
               </>
             )}
             {sidebarCollapsed && (
@@ -1524,7 +1549,7 @@ function DashboardPageContent() {
           {!sidebarCollapsed && (
             <button
               onClick={handleLogout}
-              className="p-1.5 rounded-lg border border-[#30363d] hover:bg-red-500/10 hover:text-red-400 text-[#8b949e] transition-all cursor-pointer focus:outline-none"
+              className="p-1.5 rounded-lg border border-[var(--border-base)] hover:bg-red-500/10 hover:text-red-400 text-[var(--text-muted)] transition-all cursor-pointer focus:outline-none"
               title={t('logout')}
             >
               <LogOut size={14} />
@@ -1534,10 +1559,10 @@ function DashboardPageContent() {
 
         {/* Copyright Footer */}
         {!sidebarCollapsed && (
-          <div className="px-4 py-3.5 text-center text-[9px] text-[#8b949e] border-t border-[#30363d] bg-[#0d1117]/50 select-none space-y-0.5 shrink-0 overflow-hidden">
+          <div className="px-4 py-3.5 text-center text-[9px] text-[var(--text-muted)] border-t border-[var(--border-base)] bg-[var(--bg-base)]/50 select-none space-y-0.5 shrink-0 overflow-hidden">
             <p>{locale === 'ar' ? '© جميع الحقوق محفوظة' : '© All Rights Reserved'}</p>
-            <p className="font-bold text-[#f0f6fc]">{locale === 'ar' ? 'نظام البركة المحاسبي' : 'Al-Barakah Accounting System'}</p>
-            <p className="text-[8px] text-[#484f58]">{locale === 'ar' ? 'تطوير: شركة الرزاق الاستثمارية' : 'Developed by: Al-Razzaq Investment Company'}</p>
+            <p className="font-bold text-[var(--text-bright)]">{locale === 'ar' ? 'نظام البركة المحاسبي' : 'Al-Barakah Accounting System'}</p>
+            <p className="text-[8px] text-[var(--text-muted)] opacity-60">{locale === 'ar' ? 'تطوير: شركة الرزاق الاستثمارية' : 'Developed by: Al-Razzaq Investment Company'}</p>
           </div>
         )}
       </aside>
