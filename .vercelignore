@@ -6,4 +6,4 @@ node_modules
 database/postgres.zip
 database/pg_temp
 database/sqlite.db
-backups
+/backups
