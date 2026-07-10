@@ -664,9 +664,9 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
       const data = await res.json();
       if (res.ok && data.settings) {
         setStoreName(data.settings['Store Name'] || '');
-        setTaxRate(data.settings['Tax Rate'] || '0.16');
+        setTaxRate(parseFloat(data.settings['Tax Rate'] || '0.16').toString());
         setAutoBackup(data.settings['Auto-Backup on Close'] || 'Yes');
-        setUsdRate(data.usdExchangeRate ? String(data.usdExchangeRate) : '3.7');
+        setUsdRate(data.usdExchangeRate ? parseFloat(data.usdExchangeRate).toString() : '3.7');
         setAllowNegativeStock(data.settings['Allow Negative Stock'] || 'No');
         
         // Mappings
@@ -692,7 +692,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         setCompanyTaxNumber(data.settings['Company Tax Number'] || '');
         setCompanyCRNumber(data.settings['Company CR Number'] || '');
         setCompanyDefaultCurrency(data.settings['Company Default Currency'] || 'ILS');
-        setCompanyVatRate(data.settings['Company VAT Rate'] || '0.16');
+        setCompanyVatRate(parseFloat(data.settings['Company VAT Rate'] || '0.16').toString());
         setCompanyInvoiceNotes(data.settings['Company Invoice Notes'] || '');
         setCompanyReportFooterText(data.settings['Company Report Footer Text'] || '');
 
@@ -1196,29 +1196,36 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
         </div>
       )}
 
-      {/* Sub-tabs selector */}
-      <div className="flex flex-wrap border-b border-[var(--border-base)] gap-2 pb-1">
-        {subTabs.map(tab => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => { setActiveSubTab(tab.id as any); setError(''); setSuccess(''); }}
-              className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold border-b-2 cursor-pointer transition-all ${
-                activeSubTab === tab.id 
-                  ? 'border-teal-400 text-teal-400 bg-teal-400/5' 
-                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-bright)] hover:bg-[var(--bg-hover)]/30'
-              }`}
-            >
-              <Icon size={14} />
-              <span>{locale === 'ar' ? tab.labelAr : tab.labelEn}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Dynamic Category Sidebar & Layout */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
+        {/* Left-hand Navigation Sidebar */}
+        <div className="md:col-span-1 flex flex-col space-y-1 bg-[var(--bg-base)]/40 p-3.5 rounded-xl border border-[var(--border-base)]">
+          <span className="text-[10px] font-extrabold text-[var(--text-muted)] uppercase tracking-wider px-2 pb-2 border-b border-[var(--border-base)] mb-1.5">
+            {locale === 'ar' ? 'تصنيفات الإدارة' : 'Settings Registry'}
+          </span>
+          {subTabs.map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeSubTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => { setActiveSubTab(tab.id as any); setError(''); setSuccess(''); }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer text-start ${
+                  isActive 
+                    ? 'bg-teal-400/10 text-teal-400 border border-teal-500/20 font-extrabold' 
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-bright)] hover:bg-[var(--bg-hover)]/30 border border-transparent'
+                }`}
+              >
+                <Icon size={14} className={isActive ? 'text-teal-400' : 'text-[var(--text-muted)]'} />
+                <span className="truncate">{locale === 'ar' ? tab.labelAr : tab.labelEn}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* General & Account Settings Tab */}
-      {activeSubTab === 'general' && (
+        {/* Right-hand Dynamic Canvas Content */}
+        <div className="md:col-span-3 bg-[var(--bg-base)]/10 p-6 rounded-xl border border-[var(--border-base)] min-h-[500px] shadow-sm">
+          {activeSubTab === 'general' && (
         <form onSubmit={handleSaveSettings} className="space-y-6 max-w-2xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="col-span-2">
@@ -2673,6 +2680,9 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
           </div>
         </div>
       )}
+        </div>
+      </div>
+
       {selectedAuditLog && (
         <AuditLogPreviewModal
           log={selectedAuditLog}

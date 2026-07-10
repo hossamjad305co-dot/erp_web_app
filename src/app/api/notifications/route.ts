@@ -276,7 +276,7 @@ export async function GET(req: NextRequest) {
 
     const rows = await db.query<any>(
       `SELECT * FROM notifications 
-       WHERE company_id = ? 
+       WHERE company_id = ? AND deleted_at IS NULL
        ORDER BY created_at DESC`,
       [user.companyId]
     );
@@ -306,8 +306,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: 'Notification marked as read / تم فتح تفاصيل الإشعار' });
     }
 
+    if (action === 'dismiss') {
+      if (user.role !== 'Admin' && user.role !== 'Manager') {
+        return NextResponse.json({ message: 'Unauthorized: Only administrators or managers can dismiss alerts. / غير مصرح: للمشرفين والمدراء فقط.' }, { status: 403 });
+      }
+      await db.execute('UPDATE notifications SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND company_id = ?', [id, user.companyId]);
+      return NextResponse.json({ message: 'Notification dismissed / تم استبعاد التنبيه بنجاح' });
+    }
+
     if (action === 'read_all') {
-      await db.execute('UPDATE notifications SET is_read = 1 WHERE company_id = ?', [user.companyId]);
+      await db.execute('UPDATE notifications SET is_read = 1 WHERE company_id = ? AND deleted_at IS NULL', [user.companyId]);
       return NextResponse.json({ message: 'All notifications marked as read' });
     }
 

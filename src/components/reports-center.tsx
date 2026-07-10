@@ -778,6 +778,27 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
     );
   };
 
+  // Auto-run report whenever selected report or global filters change
+  useEffect(() => {
+    if (activeTab === 'report' && selectedReportId) {
+      handleExecuteReport(selectedReportId);
+    }
+  }, [
+    selectedReportId,
+    activeTab,
+    startDate,
+    endDate,
+    branch,
+    currency,
+    warehouse,
+    accountCode,
+    customerId,
+    supplierId,
+    productId,
+    costCenter,
+    project
+  ]);
+
   return (
     <div 
       dir={locale === 'ar' ? 'rtl' : 'ltr'} 
@@ -1190,6 +1211,17 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                       className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-3 py-1.5 rounded-lg focus:outline-none"
                     />
                   </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'الفرع' : 'Branch'}</label>
+                    <select
+                      value={branch}
+                      onChange={(e) => setBranch(e.target.value)}
+                      className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg focus:outline-none"
+                    >
+                      <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                      {branches.map(b => <option key={b.id} value={b.id}>{locale === 'ar' ? b.nameAr : b.nameEn}</option>)}
+                    </select>
+                  </div>
 
                   {/* Account Filter */}
                   {isFilterSupported('account') && (
@@ -1266,20 +1298,7 @@ export default function ReportsCenter({ prefilledAccountCode, clearPrefilled }: 
                     </div>
                   )}
 
-                  {/* Branch Filter */}
-                  {isFilterSupported('branch') && (
-                    <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'الفرع' : 'Branch'}</label>
-                      <select
-                        value={branch}
-                        onChange={(e) => setBranch(e.target.value)}
-                        className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
-                      >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
-                        {branches.map(b => <option key={b.id} value={b.id}>{locale === 'ar' ? b.nameAr : b.nameEn}</option>)}
-                      </select>
-                    </div>
-                  )}
+
 
                   {/* Currency Filter */}
                   {isFilterSupported('currency') && (

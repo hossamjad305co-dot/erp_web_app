@@ -179,11 +179,23 @@ export async function GET(req: NextRequest) {
       [Number(productId), user.companyId]
     );
 
+    // Fetch warehouse-specific stock breakdown
+    const warehouseStock = await db.query<any>(
+      `SELECT w.id as warehouse_id, w.warehouse_code, w.warehouse_name_ar, w.warehouse_name_en,
+              COALESCE(pws.quantity_on_hand, 0) as quantity_on_hand
+       FROM warehouses w
+       LEFT JOIN product_warehouse_stock pws ON pws.warehouse_id = w.id AND pws.product_id = ?
+       WHERE w.company_id = ? AND w.is_active = 1
+       ORDER BY w.warehouse_code ASC`,
+      [Number(productId), user.companyId]
+    );
+
     return NextResponse.json({
       product,
       movements,
       customerAnalysis,
-      supplierAnalysis
+      supplierAnalysis,
+      warehouseStock
     });
 
   } catch (err) {

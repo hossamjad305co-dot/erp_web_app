@@ -809,7 +809,7 @@ export default function InvoiceDetailsModal({ invoiceNo, type, onClose, onEdit }
                 </div>
                 <div className="text-end font-mono">
                   <h3 className="text-sm font-bold text-gray-800">JV-{selectedJv.journal_id}</h3>
-                  <p>{selectedJv.entry_date.split(' ')[0]}</p>
+                  <p>{selectedJv.entry_date.split(/[T ]/)[0]}</p>
                 </div>
               </div>
 

@@ -6,19 +6,19 @@
 - Local:         http://localhost:3001
 - Network:       http://192.168.208.1:3001
 - Environments: .env.local, .env
-✓ Ready in 899ms
+✓ Ready in 1953ms
 ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
 
 ○ Compiling / ...
- GET / 200 in 7.8s (next.js: 6.8s, proxy.ts: 499ms, application-code: 469ms)
- POST /api/auth/login 200 in 1308ms (next.js: 309ms, proxy.ts: 27ms, application-code: 972ms)
- POST /api/invoices/sales 200 in 4.6s (next.js: 66ms, proxy.ts: 9ms, application-code: 4.5s)
- POST /api/invoices/sales 200 in 3.2s (next.js: 6ms, proxy.ts: 5ms, application-code: 3.2s)
- POST /api/invoices/sales 400 in 451ms (next.js: 6ms, proxy.ts: 6ms, application-code: 440ms)
- POST /api/invoices/purchase 200 in 2.6s (next.js: 63ms, proxy.ts: 4ms, application-code: 2.5s)
- POST /api/vouchers/receipt 200 in 1476ms (next.js: 64ms, proxy.ts: 6ms, application-code: 1405ms)
- POST /api/vouchers/payment 200 in 1496ms (next.js: 61ms, proxy.ts: 5ms, application-code: 1431ms)
- POST /api/invoices/purchase 200 in 3.8s (next.js: 7ms, proxy.ts: 6ms, application-code: 3.8s)
+ GET / 200 in 6.5s (next.js: 5.3s, proxy.ts: 292ms, application-code: 889ms)
+ POST /api/auth/login 200 in 1409ms (next.js: 325ms, proxy.ts: 15ms, application-code: 1069ms)
+ POST /api/invoices/sales 200 in 5.4s (next.js: 809ms, proxy.ts: 10ms, application-code: 4.5s)
+ POST /api/invoices/sales 200 in 3.2s (next.js: 6ms, proxy.ts: 7ms, application-code: 3.2s)
+ POST /api/invoices/sales 400 in 451ms (next.js: 10ms, proxy.ts: 6ms, application-code: 436ms)
+ POST /api/invoices/purchase 200 in 2.9s (next.js: 353ms, proxy.ts: 7ms, application-code: 2.6s)
+ POST /api/vouchers/receipt 200 in 1685ms (next.js: 285ms, proxy.ts: 7ms, application-code: 1393ms)
+ POST /api/vouchers/payment 200 in 1668ms (next.js: 283ms, proxy.ts: 6ms, application-code: 1378ms)
+ POST /api/invoices/purchase 200 in 3.8s (next.js: 6ms, proxy.ts: 5ms, application-code: 3.7s)
 API Error in vouchers/jv/route.ts: Error: Accounting entry is unbalanced. Total Debit (100) must equal Total Credit (99).
     at AccountingEngine.postJournalEntry (src\services\accounting-engine.ts:70:13)
     at POST (src\app\api\vouchers\jv\route.ts:231:46)
@@ -29,15 +29,15 @@ API Error in vouchers/jv/route.ts: Error: Accounting entry is unbalanced. Total 
   71 |     }
   72 |
   73 |     const db = txClient || dbService;
- POST /api/vouchers/jv 500 in 255ms (next.js: 62ms, proxy.ts: 5ms, application-code: 188ms)
- POST /api/vouchers/jv 200 in 1066ms (next.js: 5ms, proxy.ts: 3ms, application-code: 1057ms)
- POST /api/vouchers/revalue 200 in 2.1s (next.js: 54ms, proxy.ts: 3ms, application-code: 2.1s)
- POST /api/vouchers/revalue 200 in 2.1s (next.js: 5ms, proxy.ts: 5ms, application-code: 2.1s)
- POST /api/vouchers/revalue 200 in 537ms (next.js: 4ms, proxy.ts: 5ms, application-code: 527ms)
- POST /api/payroll 200 in 274ms (next.js: 72ms, proxy.ts: 4ms, application-code: 197ms)
- POST /api/payroll 200 in 364ms (next.js: 6ms, proxy.ts: 3ms, application-code: 356ms)
- POST /api/payroll 200 in 1668ms (next.js: 4ms, proxy.ts: 6ms, application-code: 1658ms)
- POST /api/assets 200 in 6.8s (next.js: 62ms, proxy.ts: 4ms, application-code: 6.7s)
+ POST /api/vouchers/jv 500 in 713ms (next.js: 344ms, proxy.ts: 5ms, application-code: 364ms)
+ POST /api/vouchers/jv 200 in 1043ms (next.js: 11ms, proxy.ts: 8ms, application-code: 1025ms)
+ POST /api/vouchers/revalue 200 in 2.3s (next.js: 258ms, proxy.ts: 4ms, application-code: 2.1s)
+ POST /api/vouchers/revalue 200 in 2.1s (next.js: 6ms, proxy.ts: 5ms, application-code: 2.1s)
+ POST /api/vouchers/revalue 200 in 555ms (next.js: 8ms, proxy.ts: 5ms, application-code: 541ms)
+ POST /api/payroll 200 in 552ms (next.js: 353ms, proxy.ts: 5ms, application-code: 193ms)
+ POST /api/payroll 200 in 413ms (next.js: 43ms, proxy.ts: 8ms, application-code: 362ms)
+ POST /api/payroll 200 in 1646ms (next.js: 5ms, proxy.ts: 4ms, application-code: 1636ms)
+ POST /api/assets 200 in 6.8s (next.js: 293ms, proxy.ts: 5ms, application-code: 6.5s)
 API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-001 before any write.
     at POST (src\app\api\invoices\sales\route.ts:184:13)
   182 |
@@ -47,7 +47,7 @@ API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-001 before any w
   185 |     }
   186 |
   187 |     let journalId: string | null = null;
- POST /api/invoices/sales 500 in 701ms (next.js: 4ms, proxy.ts: 5ms, application-code: 692ms)
+ POST /api/invoices/sales 500 in 808ms (next.js: 6ms, proxy.ts: 6ms, application-code: 796ms)
 API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-002 after document header creation.
     at POST (src\app\api\invoices\sales\route.ts:232:15)
   230 |
@@ -57,7 +57,7 @@ API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-002 after docume
   233 |       }
   234 |
   235 |       // 3. Write items and execute stock deduction movements
- POST /api/invoices/sales 500 in 1044ms (next.js: 5ms, proxy.ts: 4ms, application-code: 1035ms)
+ POST /api/invoices/sales 500 in 1130ms (next.js: 6ms, proxy.ts: 5ms, application-code: 1118ms)
 API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-003 after journal header creation.
     at AccountingEngine.postJournalEntry (src\services\accounting-engine.ts:103:15)
     at async POST (src\app\api\invoices\sales\route.ts:344:19)
@@ -68,7 +68,7 @@ API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-003 after journa
   104 |       }
   105 |
   106 |       // 3. Process each line
- POST /api/invoices/sales 500 in 2.1s (next.js: 4ms, proxy.ts: 3ms, application-code: 2.1s)
+ POST /api/invoices/sales 500 in 2.1s (next.js: 6ms, proxy.ts: 4ms, application-code: 2.1s)
 API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-004 after first journal line.
     at AccountingEngine.postJournalEntry (src\services\accounting-engine.ts:159:17)
     at async POST (src\app\api\invoices\sales\route.ts:344:19)
@@ -79,7 +79,7 @@ API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-004 after first 
   160 |         }
   161 |       }
   162 |
- POST /api/invoices/sales 500 in 2.3s (next.js: 4ms, proxy.ts: 3ms, application-code: 2.3s)
+ POST /api/invoices/sales 500 in 2.3s (next.js: 6ms, proxy.ts: 6ms, application-code: 2.3s)
 API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-005 after inventory movement creation.
     at InventoryEngine.recordMovement (src\services\inventory-engine.ts:164:15)
     at async POST (src\app\api\invoices\sales\route.ts:254:9)
@@ -90,7 +90,7 @@ API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-005 after invent
   165 |       }
   166 |
   167 |       // 6. Update product_warehouse_stock
- POST /api/invoices/sales 500 in 1486ms (next.js: 5ms, proxy.ts: 3ms, application-code: 1478ms)
+ POST /api/invoices/sales 500 in 1509ms (next.js: 4ms, proxy.ts: 4ms, application-code: 1501ms)
 API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-006 after warehouse stock update.
     at InventoryEngine.recordMovement (src\services\inventory-engine.ts:176:15)
     at async POST (src\app\api\invoices\sales\route.ts:254:9)
@@ -101,7 +101,7 @@ API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-006 after wareho
   177 |       }
   178 |
   179 |       // 7. Update product's global current stock atomically
- POST /api/invoices/sales 500 in 1546ms (next.js: 4ms, proxy.ts: 3ms, application-code: 1540ms)
+ POST /api/invoices/sales 500 in 1583ms (next.js: 5ms, proxy.ts: 4ms, application-code: 1573ms)
 API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-007 after cashbox transaction.
     at POST (src\app\api\invoices\sales\route.ts:385:17)
   383 |
@@ -111,7 +111,7 @@ API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-007 after cashbo
   386 |         }
   387 |
   388 |         // Fetch Customer info for JV notes
- POST /api/invoices/sales 500 in 3.5s (next.js: 4ms, proxy.ts: 3ms, application-code: 3.4s)
+ POST /api/invoices/sales 500 in 3.5s (next.js: 6ms, proxy.ts: 5ms, application-code: 3.5s)
 API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-008 immediately before COMMIT.
     at POST (src\app\api\invoices\sales\route.ts:453:15)
   451 |
@@ -121,4 +121,4 @@ API Error in invoices/sales/route.ts: Error: Test Failure: ATOM-008 immediately 
   454 |       }
   455 |
   456 |       await db.commit();
- POST /api/invoices/sales 500 in 4.6s (next.js: 4ms, proxy.ts: 3ms, application-code: 4.6s)
+ POST /api/invoices/sales 500 in 4.8s (next.js: 28ms, proxy.ts: 9ms, application-code: 4.7s)

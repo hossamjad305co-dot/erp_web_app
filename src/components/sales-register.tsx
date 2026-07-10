@@ -49,6 +49,16 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
   // Filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const savedFilter = localStorage.getItem('sales-register-status-filter');
+      if (savedFilter) {
+        setStatusFilter(savedFilter);
+        localStorage.removeItem('sales-register-status-filter');
+      }
+    }
+  }, []);
   const [typeFilter, setTypeFilter] = useState('');
   const [userFilter, setUserFilter] = useState('');
   const [startDate, setStartDate] = useState('');

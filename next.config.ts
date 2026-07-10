@@ -52,11 +52,19 @@ const nextConfig: NextConfig = {
 
   // Apply security headers to all routes
   async headers() {
+    const headers = [...securityHeaders];
+    if (process.env.NODE_ENV !== 'production') {
+      // Remove HSTS on localhost to prevent automatic HTTPS redirects in local development browsers
+      const hstsIndex = headers.findIndex(h => h.key === "Strict-Transport-Security");
+      if (hstsIndex > -1) {
+        headers.splice(hstsIndex, 1);
+      }
+    }
     return [
       {
         // Apply to all routes
         source: "/(.*)",
-        headers: securityHeaders,
+        headers,
       },
     ];
   },

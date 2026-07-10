@@ -230,6 +230,40 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
   const difference = Math.abs(totalDebits - totalCredits);
   const isBalanced = difference < 0.01 && totalDebits > 0;
 
+  const handleAutoBalance = () => {
+    const diff = totalDebits - totalCredits;
+    if (Math.abs(diff) < 0.01) return;
+    const balanceAmount = Math.abs(diff);
+    
+    // Check if we can find an empty account row to fill instead of creating a new row
+    const emptyRowIndex = lines.findIndex(l => !l.accountCode && !l.debit && !l.credit);
+    if (emptyRowIndex > -1) {
+      const updated = [...lines];
+      updated[emptyRowIndex].debit = diff < 0 ? balanceAmount : 0;
+      updated[emptyRowIndex].credit = diff > 0 ? balanceAmount : 0;
+      updated[emptyRowIndex].notes = locale === 'ar' ? 'موازنة تلقائية' : 'Auto balanced';
+      setLines(updated);
+    } else {
+      setLines([...lines, {
+        accountCode: '',
+        debit: diff < 0 ? balanceAmount : 0,
+        credit: diff > 0 ? balanceAmount : 0,
+        notes: locale === 'ar' ? 'موازنة تلقائية' : 'Auto balanced'
+      }]);
+    }
+  };
+
+  useEffect(() => {
+    const handleShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        handleAutoBalance();
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [lines, totalDebits, totalCredits, locale]);
+
   const handlePostJV = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -336,7 +370,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
         const jv = data.journalEntry;
         setEditMode(true);
         setEditJournalId(jv.journal_id);
-        setEntryDate(jv.entry_date.split(' ')[0]);
+        setEntryDate(jv.entry_date.split(/[T ]/)[0]);
         setDescription(jv.description);
         setLines(jv.lines.map((l: any) => ({
           accountCode: l.account_code,
@@ -656,7 +690,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   journalEntries.map((entry) => (
                     <tr key={entry.journal_id} className="hover:bg-[var(--bg-surface)]/30 transition-all font-mono text-xs">
                       <td className="p-3 text-start font-bold text-teal-400">{entry.journal_id}</td>
-                      <td className="p-3 text-start text-[var(--text-bright)]">{entry.entry_date.split(' ')[0]}</td>
+                      <td className="p-3 text-start text-[var(--text-bright)]">{entry.entry_date.split(/[T ]/)[0]}</td>
                       <td className="p-3 text-start">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                           entry.ref_type === 'Manual' 
@@ -806,19 +840,33 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   {lines.map((line, idx) => (
                     <tr key={idx} className="hover:bg-[var(--bg-surface)]/30 transition-all">
                       <td className="p-2">
-                        <select
+                        <input
+                          type="text"
                           value={line.accountCode}
                           required
                           onChange={(e) => handleLineChange(idx, 'accountCode', e.target.value)}
-                          className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
-                        >
-                          <option value="">{locale === 'ar' ? '-- اختر الحساب --' : '-- Choose Account --'}</option>
+                          list={`accounts-list-${idx}`}
+                          placeholder={locale === 'ar' ? 'ابحث برمز أو اسم الحساب...' : 'Search code or name...'}
+                          className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"
+                        />
+                        <datalist id={`accounts-list-${idx}`}>
                           {accounts.map(acc => (
                             <option key={acc.account_code} value={acc.account_code}>
                               {acc.account_code} - {locale === 'ar' ? acc.name_ar : acc.name_en}
                             </option>
                           ))}
-                        </select>
+                        </datalist>
+                        {(() => {
+                          const matched = accounts.find(a => a.account_code === line.accountCode);
+                          if (matched) {
+                            return (
+                              <span className="text-[10px] text-teal-400 block mt-0.5 truncate font-sans px-1">
+                                {locale === 'ar' ? matched.name_ar : matched.name_en}
+                              </span>
+                            );
+                          }
+                          return null;
+                        })()}
                       </td>
                       <td className="p-2">
                         <input
@@ -866,16 +914,26 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                 </tbody>
               </table>
 
-              {/* Add Line button */}
-              <div className="p-3 bg-[var(--bg-surface)]/50 border-t border-[var(--border-base)] text-start">
+              {/* Add Line & Auto-Balance buttons */}
+              <div className="p-3 bg-[var(--bg-surface)]/50 border-t border-[var(--border-base)] text-start flex flex-wrap gap-3">
                 <button
                   type="button"
                   onClick={addLine}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-base)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-muted)] transition-all cursor-pointer font-semibold"
                 >
                   <Plus size={14} />
                   <span>{locale === 'ar' ? 'إضافة سطر حساب' : 'Add Ledger Row'}</span>
                 </button>
+
+                {difference >= 0.01 && (
+                  <button
+                    type="button"
+                    onClick={handleAutoBalance}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-xs text-teal-400 transition-all cursor-pointer font-semibold animate-pulse"
+                  >
+                    <span>{locale === 'ar' ? '⚖️ موازنة القيد تلقائياً (Ctrl + B)' : '⚖️ Auto-Balance (Ctrl + B)'}</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -956,7 +1014,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                       </div>
                       <div>
                         <span className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'تاريخ السند:' : 'Posting Date:'}</span>
-                        <span className="font-medium text-[var(--text-bright)] font-mono">{detailedJv.entry_date.split(' ')[0]}</span>
+                        <span className="font-medium text-[var(--text-bright)] font-mono">{detailedJv.entry_date.split(/[T ]/)[0]}</span>
                       </div>
                       <div>
                         <span className="block text-[var(--text-muted)] mb-1 font-semibold">{locale === 'ar' ? 'المرجع والنوع:' : 'Ref & Type:'}</span>
