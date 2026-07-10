@@ -7,6 +7,19 @@
   --font-english: 'Inter', sans-serif;
   --font-size-base: 14px;
 
+  /* Primitive Gray Scale */
+  --neutral-50: #f8fafc;
+  --neutral-100: #f1f5f9;
+  --neutral-200: #e2e8f0;
+  --neutral-300: #cbd5e1;
+  --neutral-400: #94a3b8;
+  --neutral-500: #64748b;
+  --neutral-600: #475569;
+  --neutral-700: #334155;
+  --neutral-800: #1e293b;
+  --neutral-900: #0f172a;
+  --neutral-950: #020617;
+
   /* Brand Colors */
   --color-primary: #14b8a6;
   --color-primary-hover: #0d9488;
@@ -20,6 +33,10 @@
   --color-danger: #ef4444;
   --color-info: #3b82f6;
 
+  /* Disabled State */
+  --color-disabled-bg: var(--neutral-800);
+  --color-disabled-fg: var(--neutral-500);
+
   /* Color variables - Dark Theme (Default) */
   --bg-base: #0d1117;
   --bg-surface: #161b22;
@@ -29,6 +46,27 @@
   --text-base: #c9d1d9;
   --text-muted: #8b949e;
   --text-bright: #f0f6fc;
+
+  /* Layout Spacing (Strict 4px/8px increments) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Border Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Elevation Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+  /* Focus Indicator */
+  --focus-ring: 2px solid var(--color-primary);
 }
 
 /* Light Theme Variables overrides */
@@ -46,6 +84,10 @@
   --color-danger: #dc2626;
   --color-info: #2563eb;
 
+  /* Disabled State Light */
+  --color-disabled-bg: var(--neutral-100);
+  --color-disabled-fg: var(--neutral-400);
+
   --bg-base: #f6f8fa;
   --bg-surface: #ffffff;
   --bg-hover: #eaeef2;
@@ -54,6 +96,63 @@
   --text-base: #24292f;
   --text-muted: #57606a;
   --text-bright: #1f2328;
+}
+
+/* Typography Scale Classes */
+.text-display {
+  font-size: 1.875rem; /* 30px */
+  font-weight: 700;
+  line-height: 2.25rem;
+}
+.text-h1 {
+  font-size: 1.5rem; /* 24px */
+  font-weight: 600;
+  line-height: 2rem;
+}
+.text-h2 {
+  font-size: 1.125rem; /* 18px */
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+.text-h3 {
+  font-size: 0.875rem; /* 14px */
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+.text-title {
+  font-size: 1rem; /* 16px */
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+.text-subtitle {
+  font-size: 0.875rem; /* 14px */
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1.25rem;
+}
+.text-body {
+  font-size: 0.8125rem; /* 13px */
+  font-weight: 400;
+  line-height: 1.125rem;
+}
+.text-caption {
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1rem;
+}
+.text-label {
+  font-size: 0.75rem; /* 12px */
+  font-weight: 600;
+  line-height: 1rem;
+}
+.text-numeric {
+  font-family: monospace;
+  font-variant-numeric: tabular-nums;
+}
+.text-code {
+  font-family: monospace;
+  letter-spacing: -0.025em;
 }
 
 html {
@@ -96,21 +195,29 @@ body {
 /* Layout density spacing overrides */
 [data-layout-density="compact"] input,
 [data-layout-density="compact"] select,
-[data-layout-density="compact"] button,
 [data-layout-density="compact"] td,
 [data-layout-density="compact"] th {
   padding-top: 0.25rem !important;
   padding-bottom: 0.25rem !important;
+  font-size: 0.75rem !important;
 }
 
-[data-layout-density="compact"] .p-6 {
-  padding: 1rem !important;
+[data-layout-density="comfortable"] input,
+[data-layout-density="comfortable"] select,
+[data-layout-density="comfortable"] td,
+[data-layout-density="comfortable"] th {
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;
+  font-size: 0.8125rem !important;
 }
 
-[data-layout-density="compact"] .space-y-6 > :not([hidden]) ~ :not([hidden]) {
-  --tw-space-y-reverse: 0;
-  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse))) !important;
-  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse)) !important;
+[data-layout-density="spacious"] input,
+[data-layout-density="spacious"] select,
+[data-layout-density="spacious"] td,
+[data-layout-density="spacious"] th {
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
+  font-size: 0.875rem !important;
 }
 
 /* --- THEME SELECTORS MAPPINGS --- */

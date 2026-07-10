@@ -12,6 +12,12 @@ interface Partner {
   id: number;
   code: string;
   name: string;
+  phone?: string;
+  address?: string;
+  tax_number?: string;
+  credit_limit?: number;
+  payment_terms?: string;
+  current_balance?: number;
 }
 
 interface Product {
@@ -437,6 +443,55 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     setItems([...items, { productId: 0, quantity: 1, unitPrice: 0, unitUsed: '', code: '', name: '', warehouseId: defaultWarehouseId }]);
   };
 
+  const handleKeyDownOnCell = (e: React.KeyboardEvent, idx: number, field: string) => {
+    if (e.ctrlKey && e.key === 'Enter') {
+      e.preventDefault();
+      addItemRow();
+      setTimeout(() => {
+        const nextSelect = document.querySelector(`#item-row-${items.length} .item-product-select`) as HTMLSelectElement;
+        nextSelect?.focus();
+      }, 100);
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (field === 'product') {
+        const el = document.querySelector(`#item-row-${idx} .item-warehouse-select`) as HTMLSelectElement;
+        el?.focus();
+      } else if (field === 'warehouse') {
+        const el = document.querySelector(`#item-row-${idx} .item-qty-input`) as HTMLInputElement;
+        el?.focus();
+      } else if (field === 'quantity') {
+        const el = (document.querySelector(`#item-row-${idx} .item-unit-select`) || document.querySelector(`#item-row-${idx} .item-price-input`)) as HTMLElement;
+        el?.focus();
+      } else if (field === 'unit') {
+        const el = document.querySelector(`#item-row-${idx} .item-price-input`) as HTMLInputElement;
+        el?.focus();
+      } else if (field === 'price') {
+        if (idx === items.length - 1) {
+          addItemRow();
+          setTimeout(() => {
+            const el = document.querySelector(`#item-row-${idx + 1} .item-product-select`) as HTMLSelectElement;
+            el?.focus();
+          }, 100);
+        } else {
+          const el = document.querySelector(`#item-row-${idx + 1} .item-product-select`) as HTMLSelectElement;
+          el?.focus();
+        }
+      }
+    } else if (e.key === 'Tab' && !e.shiftKey) {
+      if (field === 'price' && idx === items.length - 1) {
+        e.preventDefault();
+        addItemRow();
+        setTimeout(() => {
+          const el = document.querySelector(`#item-row-${idx + 1} .item-product-select`) as HTMLSelectElement;
+          el?.focus();
+        }, 100);
+      }
+    }
+  };
+
   const removeItemRow = (index: number) => {
     if (items.length <= 1) return;
     setItems(items.filter((_, i) => i !== index));
@@ -842,6 +897,8 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
     );
   }
 
+  const selectedPartner = partners.find(p => String(p.id) === String(partnerId));
+
   return (
     <>
       <div className="p-6 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-lg space-y-6 text-start no-print">
@@ -1142,13 +1199,14 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                   {items.map((item, idx) => {
                     const rowPadding = density === 'comfortable' ? 'p-2' : density === 'compact' ? 'p-1.5' : 'p-1';
                     return (
-                      <tr key={idx} className="hover:bg-[var(--bg-hover)]/30 transition-all">
+                      <tr key={idx} id={`item-row-${idx}`} className="hover:bg-[var(--bg-hover)]/30 transition-all">
                         <td className={rowPadding}>
                           <select
                             value={item.productId}
                             required
                             onChange={(e) => handleProductSelect(idx, Number(e.target.value))}
-                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer ${
+                            onKeyDown={(e) => handleKeyDownOnCell(e, idx, 'product')}
+                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] cursor-pointer item-product-select ${
                               submitted && item.productId === 0 ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
                             }`}
                           >
@@ -1168,7 +1226,8 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                             value={item.warehouseId || ''}
                             required
                             onChange={(e) => handleItemChange(idx, 'warehouseId', Number(e.target.value))}
-                            className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                            onKeyDown={(e) => handleKeyDownOnCell(e, idx, 'warehouse')}
+                            className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer item-warehouse-select"
                           >
                             {warehouses.map(w => (
                               <option key={w.id} value={w.id}>
@@ -1185,7 +1244,8 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                             required
                             value={item.quantity}
                             onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
-                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono ${
+                            onKeyDown={(e) => handleKeyDownOnCell(e, idx, 'quantity')}
+                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono item-qty-input ${
                               submitted && (Number(item.quantity) <= 0 || !item.quantity) ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
                             }`}
                           />
@@ -1199,7 +1259,8 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                                 <select
                                   value={item.unitUsed}
                                   onChange={(e) => handleUnitChange(idx, e.target.value)}
-                                  className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer"
+                                  onKeyDown={(e) => handleKeyDownOnCell(e, idx, 'unit')}
+                                  className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer item-unit-select"
                                 >
                                   <option value={prod.base_unit}>{prod.base_unit}</option>
                                   {secondaryUnit !== prod.base_unit && (
@@ -1214,7 +1275,8 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                                 readOnly
                                 value={item.unitUsed}
                                 placeholder="UoM"
-                                className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-muted)] focus:outline-none text-center bg-opacity-30"
+                                onKeyDown={(e) => handleKeyDownOnCell(e, idx, 'unit')}
+                                className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-muted)] focus:outline-none text-center bg-opacity-30 item-unit-input"
                               />
                             );
                           })()}
@@ -1226,8 +1288,9 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                             required
                             value={item.unitPrice || ''}
                             onChange={(e) => handleItemChange(idx, 'unitPrice', e.target.value)}
+                            onKeyDown={(e) => handleKeyDownOnCell(e, idx, 'price')}
                             placeholder="0.00"
-                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono ${
+                            className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono item-price-input ${
                               submitted && (!item.unitPrice || Number(item.unitPrice) < 0) ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
                             }`}
                           />
@@ -1301,6 +1364,75 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
 
         {/* Right Sticky Column */}
         <div className="lg:sticky lg:top-20 space-y-6 h-fit">
+          {/* Partner Intelligence Context Card */}
+          {selectedPartner && (
+            <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-start space-y-4 animate-fadeIn">
+              <h3 className="text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-[var(--border-base)] pb-2 flex items-center justify-between">
+                <span>{locale === 'ar' ? 'معلومات شريك الأعمال' : 'Partner Intelligence'}</span>
+                <span className="text-[10px] font-mono bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-base)] text-[var(--text-bright)]">
+                  {selectedPartner.code}
+                </span>
+              </h3>
+              
+              <div className="text-xs space-y-2.5 font-sans">
+                <div>
+                  <p className="font-semibold text-sm text-[var(--text-bright)]">{selectedPartner.name}</p>
+                  {selectedPartner.phone && <p className="text-[11px] text-[var(--text-muted)] mt-0.5">📞 {selectedPartner.phone}</p>}
+                  {selectedPartner.address && <p className="text-[11px] text-[var(--text-muted)]">📍 {selectedPartner.address}</p>}
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border-base)]">
+                  <div>
+                    <span className="text-[10px] text-[var(--text-muted)] block">{locale === 'ar' ? 'الرصيد الحالي:' : 'Current Balance:'}</span>
+                    <span className={`font-mono font-bold text-xs ${
+                      Number(selectedPartner.current_balance || 0) > 0 
+                        ? (invoiceType === 'Sales' ? 'text-rose-400' : 'text-emerald-400') 
+                        : 'text-[var(--text-bright)]'
+                    }`}>
+                      {Number(selectedPartner.current_balance || 0).toFixed(2)} ₪
+                    </span>
+                  </div>
+                  {invoiceType === 'Sales' && (
+                    <div>
+                      <span className="text-[10px] text-[var(--text-muted)] block">{locale === 'ar' ? 'حد الائتمان:' : 'Credit Limit:'}</span>
+                      <span className="font-mono font-bold text-xs text-[var(--text-bright)]">
+                        {Number(selectedPartner.credit_limit || 0).toFixed(2)} ₪
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {invoiceType === 'Sales' && selectedPartner.credit_limit && (
+                  <div className="pt-2 border-t border-[var(--border-base)]">
+                    <div className="flex justify-between items-center text-[11px]">
+                      <span>{locale === 'ar' ? 'الائتمان المتبقي:' : 'Remaining Credit:'}</span>
+                      <span className={`font-mono font-bold ${
+                        (Number(selectedPartner.credit_limit) - Number(selectedPartner.current_balance || 0) - grandTotal) < 0
+                          ? 'text-red-400 font-extrabold animate-pulse'
+                          : 'text-[var(--text-bright)]'
+                      }`}>
+                        {(Number(selectedPartner.credit_limit) - Number(selectedPartner.current_balance || 0) - grandTotal).toFixed(2)} ₪
+                      </span>
+                    </div>
+                    {(Number(selectedPartner.credit_limit) - Number(selectedPartner.current_balance || 0) - grandTotal) < 0 && (
+                      <div className="mt-1.5 p-2 rounded bg-red-500/10 border border-red-500/20 text-red-400 text-[10px] font-bold flex items-center gap-1.5">
+                        <ShieldAlert size={12} className="flex-shrink-0 animate-bounce" />
+                        <span>{locale === 'ar' ? 'لقد تجاوز العميل حد الائتمان المسموح به!' : 'Customer has exceeded credit limit!'}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+                
+                {selectedPartner.payment_terms && (
+                  <div className="pt-2 border-t border-[var(--border-base)] text-[10px] text-[var(--text-muted)]">
+                    <span>{locale === 'ar' ? 'شروط الدفع المتفق عليها:' : 'Agreement Terms:'} </span>
+                    <span className="font-bold text-[var(--text-bright)]">{selectedPartner.payment_terms}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Payment Section (Always visible, fields vary by Type) */}
           <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] text-start space-y-4">
             <h3 className="text-xs font-bold text-[var(--color-primary)] uppercase tracking-wider border-b border-[var(--border-base)] pb-2">

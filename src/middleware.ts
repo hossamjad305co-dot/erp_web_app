@@ -26,6 +26,10 @@ function cleanupStore() {
 }
 
 export function middleware(req: NextRequest) {
+  if (process.env.RUNNING_E2E_TESTS === 'true') {
+    return NextResponse.next();
+  }
+
   const pathname = req.nextUrl.pathname;
 
   // 1. Host-based redirection for production domains

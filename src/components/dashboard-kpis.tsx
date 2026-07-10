@@ -103,6 +103,7 @@ export default function DashboardKPIs() {
   const [recentTx, setRecentTx] = useState<RecentTx[]>([]);
   const [stockAlerts, setStockAlerts] = useState<StockAlert[]>([]);
   const [expiryAlerts, setExpiryAlerts] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [chartData, setChartData] = useState<any[]>([]);
   const [chartYear, setChartYear] = useState<number>(new Date().getFullYear());
   const [chartRangeType, setChartRangeType] = useState<'year' | 'month' | 'custom'>('year');
@@ -262,13 +263,14 @@ export default function DashboardKPIs() {
       const year = new Date().getFullYear();
       const startDate = `${year}-01-01`;
 
-      const [cashRes, alertsRes] = await Promise.all([
+      const [cashRes, alertsRes, notifRes] = await Promise.all([
         fetch('/api/reports?type=cashbox', { 
           method: 'POST', 
           headers: { 'Content-Type': 'application/json' }, 
           body: JSON.stringify({ startDate, endDate: `${year}-12-31` }) 
         }),
-        fetch('/api/waste?type=alerts')
+        fetch('/api/waste?type=alerts'),
+        fetch('/api/notifications')
       ]);
 
       if (cashRes.ok) {
@@ -280,8 +282,31 @@ export default function DashboardKPIs() {
         setStockAlerts((alertsData.lowStock || []).slice(0, 5));
         setExpiryAlerts((alertsData.alerts || []).slice(0, 5));
       }
+      if (notifRes.ok) {
+        const notifData = await notifRes.json();
+        setNotifications(notifData.notifications || []);
+      }
     } catch (err) {
       console.error('Failed to load secondary dashboard data:', err);
+    }
+  };
+
+  const handleDismissAlert = async (id: string) => {
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'dismiss', id })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(locale === 'ar' ? 'تم استبعاد التنبيه.' : 'Alert dismissed.', 'success');
+        fetchSecondaryDashboardData();
+      } else {
+        showToast(data.message || 'Error', 'error');
+      }
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -428,20 +453,20 @@ export default function DashboardKPIs() {
         endDate = today;
         break;
       case 'cash':
-        reportType = 'cashbox';
-        startDate = firstDayOfYear;
-        endDate = today;
-        break;
+        window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'treasurer' } }));
+        return;
       case 'receivables':
-        reportType = 'trial_balance';
-        startDate = firstDayOfYear;
-        endDate = today;
-        break;
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('sales-register-status-filter', 'Unpaid');
+        }
+        window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'sales_register' } }));
+        return;
       case 'payables':
-        reportType = 'trial_balance';
-        startDate = firstDayOfYear;
-        endDate = today;
-        break;
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('sales-register-status-filter', 'Unpaid');
+        }
+        window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'purchase_register' } }));
+        return;
       case 'expenses':
         reportType = 'expenses';
         startDate = firstDayOfYear;
@@ -997,132 +1022,175 @@ export default function DashboardKPIs() {
       {/* Warnings & Backup Status row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print animate-fadeIn animate-delay-350">
         
-        {/* Safety Stock and Expirations combined warnings card */}
-        <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start max-h-[350px]">
-          <div className="flex items-center gap-2 border-b border-[var(--border-base)] pb-2.5 mb-3 text-red-400">
-            <AlertTriangle size={16} />
-            <h4 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider">
-              {locale === 'ar' ? 'تنبيهات نواقص المخزون ونهاية الصلاحية' : 'Combined Stock & Expiry Alerts'}
-            </h4>
-          </div>
-          
-          <div className="flex-1 space-y-2 overflow-y-auto pr-1 scrollbar-thin">
-            {loading ? (
-              <div className="space-y-2">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-10 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] animate-pulse"></div>
-                ))}
-              </div>
-            ) : stockAlerts.length === 0 && expiryAlerts.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] italic mt-4 text-center">
-                {locale === 'ar' ? 'لا يوجد تنبيهات مخزنية حالياً.' : 'No active alerts logged.'}
-              </p>
-            ) : (
-              <>
-                {/* Stock alerts */}
-                {stockAlerts.map(item => (
-                  <div key={`stock-${item.code}`} className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
-                    <div>
-                      <p className="font-semibold text-[var(--text-bright)]">{locale === 'ar' ? item.name_ar : item.code}</p>
-                      <p className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? `رمز: ${item.code}` : `Code: ${item.code}`}</p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded text-[10px] bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold font-mono">
-                      {locale === 'ar' ? `المتوفر: ${item.current_stock}` : `Stock: ${item.current_stock}`}
-                    </span>
-                  </div>
-                ))}
-
-                {/* Expiry alerts */}
-                {expiryAlerts.map((alert, idx) => (
-                  <div key={`exp-${idx}`} className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
-                    <div>
-                      <p className="font-semibold text-[var(--text-bright)]">{locale === 'ar' ? alert.name_ar : alert.name_en}</p>
-                      <p className="text-[10px] text-[var(--text-muted)]">{locale === 'ar' ? `دفعة: ${alert.batch_no}` : `Batch: ${alert.batch_no}`}</p>
-                    </div>
-                    <div className="text-end">
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold border ${
-                        alert.status === 'Expired' ? 'bg-red-500/10 text-red-400 border-red-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                      }`}>
-                        {alert.status}
-                      </span>
-                      <p className="text-[9px] text-[var(--text-muted)] font-mono mt-1">{alert.expiry_date}</p>
-                    </div>
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Backups manager Status card */}
-        <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start justify-between min-h-[180px]">
-          <div>
-            <div className="flex items-center gap-2 border-b border-[var(--border-base)] pb-2.5 mb-3 text-[var(--color-primary)]">
-              <Database size={16} />
+        {/* Left Column (2/3 width): Action Required Inbox */}
+        <div className="lg:col-span-2 flex flex-col p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm text-start min-h-[350px]">
+          <div className="flex items-center justify-between border-b border-[var(--border-base)] pb-2.5 mb-3">
+            <div className="flex items-center gap-2 text-red-400">
+              <AlertTriangle size={16} />
               <h4 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider">
-                {locale === 'ar' ? 'حالة الأمان والنسخ الاحتياطي' : 'Database Backups status'}
+                {locale === 'ar' ? 'صندوق الإجراءات المطلوبة والتنبيهات' : 'Action Required Inbox'}
               </h4>
             </div>
-            <div className="text-xs space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'آخر حماية للنظام:' : 'Latest Database Backup:'}</span>
-                <span className="font-bold text-[var(--text-bright)] font-mono text-[10px] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-base)]">{lastBackup}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'حالة قواعد البيانات:' : 'Database Integrity:'}</span>
-                <span className="flex items-center gap-1 text-emerald-400 font-semibold font-sans">
-                  <ShieldCheck size={14} />
-                  <span>{locale === 'ar' ? 'سليمة ومتصلة' : 'Connected & Safe'}</span>
-                </span>
-              </div>
-            </div>
+            {notifications.length > 0 && (
+              <span className="bg-red-500/10 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded border border-red-500/20">
+                {locale === 'ar' ? `${notifications.length} تنبيهات نشطة` : `${notifications.length} Active Alerts`}
+              </span>
+            )}
           </div>
-
-          <div className="pt-3 border-t border-[var(--border-base)] mt-2 flex justify-end">
-            <button
-              onClick={handleCreateBackup}
-              disabled={creatingBackup}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-xs font-bold transition-all cursor-pointer disabled:opacity-50 font-semibold focus:outline-none"
-            >
-              <RefreshCw size={12} className={creatingBackup ? 'animate-spin' : ''} />
-              <span>{creatingBackup ? t('loading') : (locale === 'ar' ? 'أخذ نسخة احتياطية فورية' : 'Backup Database')}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Recent Cash transactions list card */}
-        <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start max-h-[350px]">
-          <div className="flex items-center gap-2 border-b border-[var(--border-base)] pb-2.5 mb-3 text-[var(--color-primary)]">
-            <Wallet size={16} />
-            <h4 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider">
-              {locale === 'ar' ? 'آخر الحركات المالية بالصندوق' : 'Recent Cashbox operations'}
-            </h4>
-          </div>
-          <div className="flex-1 space-y-2 overflow-y-auto pr-1 scrollbar-thin">
+          
+          <div className="flex-1 space-y-2.5 overflow-y-auto pr-1 scrollbar-thin max-h-[280px]">
             {loading ? (
               <div className="space-y-2">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-10 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] animate-pulse"></div>
+                  <div key={i} className="h-14 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] animate-pulse"></div>
                 ))}
               </div>
-            ) : recentTx.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] italic mt-4 text-center">
-                {locale === 'ar' ? 'لم يتم تسجيل أي عمليات نقدية مؤخراً.' : 'No recent transactions logged.'}
+            ) : notifications.length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)] italic mt-8 text-center">
+                {locale === 'ar' ? 'لا توجد تنبيهات تتطلب اتخاذ إجراء حالياً.' : 'No urgent alerts require actions.'}
               </p>
             ) : (
-              recentTx.map(tx => (
-                <div key={tx.ref_no} className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)] text-xs">
-                  <div>
-                    <p className="font-semibold text-[var(--text-bright)]">{tx.notes}</p>
-                    <p className="text-[10px] text-[var(--text-muted)] font-mono">{tx.transaction_date.split('T')[0]}</p>
+              notifications.map((notif) => {
+                let severityColor = 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+                if (notif.severity === 'Critical') severityColor = 'bg-red-500/10 text-red-400 border-red-500/20 font-bold';
+                else if (notif.severity === 'High') severityColor = 'bg-orange-500/10 text-orange-400 border-orange-500/20';
+                else if (notif.severity === 'Medium') severityColor = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+
+                return (
+                  <div key={notif.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)] gap-3 text-xs">
+                    <div className="space-y-1 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`px-1.5 py-0.5 rounded text-[8px] border font-bold uppercase tracking-wider ${severityColor}`}>
+                          {notif.severity || 'Info'}
+                        </span>
+                        <span className="font-bold text-[var(--text-bright)]">
+                          {locale === 'ar' ? notif.title_ar : notif.title_en}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                        {locale === 'ar' ? notif.message_ar : notif.message_en}
+                      </p>
+                    </div>
+                    
+                    <div className="flex items-center gap-1.5 self-end sm:self-center">
+                      {notif.type === 'Low Stock' && (
+                        <button
+                          onClick={() => {
+                            window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'invoices', invoiceInitialType: 'Purchase' } }));
+                          }}
+                          className="px-2.5 py-1 bg-[var(--color-primary-light)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--bg-base)] text-[10px] font-bold rounded transition-all cursor-pointer border border-[var(--color-primary)]/20"
+                        >
+                          {locale === 'ar' ? 'طلب شراء' : 'Create PO'}
+                        </button>
+                      )}
+                      {notif.type === 'Credit Limit Warning' && (
+                        <button
+                          onClick={() => {
+                            window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'partners' } }));
+                          }}
+                          className="px-2.5 py-1 bg-[var(--color-primary-light)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--bg-base)] text-[10px] font-bold rounded transition-all cursor-pointer border border-[var(--color-primary)]/20"
+                        >
+                          {locale === 'ar' ? 'الشريك' : 'View Partner'}
+                        </button>
+                      )}
+                      {(notif.type === 'Customer Receivable' || notif.type === 'Supplier Payable') && (
+                        <button
+                          onClick={() => {
+                            window.dispatchEvent(new CustomEvent('open-invoice', { detail: { invoiceNo: notif.target_id, type: notif.type === 'Customer Receivable' ? 'Sales' : 'Purchase' } }));
+                          }}
+                          className="px-2.5 py-1 bg-[var(--color-primary-light)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--bg-base)] text-[10px] font-bold rounded transition-all cursor-pointer border border-[var(--color-primary)]/20"
+                        >
+                          {locale === 'ar' ? 'الفاتورة' : 'View Inv'}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDismissAlert(notif.id)}
+                        className="px-2.5 py-1 bg-transparent hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-400 text-[10px] font-bold rounded border border-transparent hover:border-red-500/20 transition-all cursor-pointer"
+                      >
+                        {locale === 'ar' ? 'تجاهل' : 'Dismiss'}
+                      </button>
+                    </div>
                   </div>
-                  <div className={`font-bold font-mono ${tx.transaction_type === 'Receipt' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {tx.transaction_type === 'Receipt' ? '+' : '-'} {Number(tx.amount_ils).toFixed(2)}
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
+        </div>
+
+        {/* Right Column (1/3 width): Stack of Backups and Cashbox */}
+        <div className="space-y-6 flex flex-col">
+          
+          {/* Backups manager Status card */}
+          <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start justify-between min-h-[170px]">
+            <div>
+              <div className="flex items-center gap-2 border-b border-[var(--border-base)] pb-2.5 mb-3 text-[var(--color-primary)]">
+                <Database size={16} />
+                <h4 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider">
+                  {locale === 'ar' ? 'حالة الأمان والنسخ الاحتياطي' : 'Database Backups status'}
+                </h4>
+              </div>
+              <div className="text-xs space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'آخر حماية للنظام:' : 'Latest Database Backup:'}</span>
+                  <span className="font-bold text-[var(--text-bright)] font-mono text-[10px] bg-[var(--bg-base)] px-2 py-1 rounded border border-[var(--border-base)]">{lastBackup}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'حالة قواعد البيانات:' : 'Database Integrity:'}</span>
+                  <span className="flex items-center gap-1 text-emerald-400 font-semibold font-sans">
+                    <ShieldCheck size={14} />
+                    <span>{locale === 'ar' ? 'سليمة ومتصلة' : 'Connected & Safe'}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[var(--border-base)] mt-2 flex justify-end">
+              <button
+                onClick={handleCreateBackup}
+                disabled={creatingBackup}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-xs font-bold transition-all cursor-pointer disabled:opacity-50 font-semibold focus:outline-none"
+              >
+                <RefreshCw size={12} className={creatingBackup ? 'animate-spin' : ''} />
+                <span>{creatingBackup ? t('loading') : (locale === 'ar' ? 'أخذ نسخة احتياطية فورية' : 'Backup Database')}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Recent Cash transactions list card */}
+          <div className="p-5 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow-sm flex flex-col text-start min-h-[170px] max-h-[220px]">
+            <div className="flex items-center gap-2 border-b border-[var(--border-base)] pb-2.5 mb-3 text-[var(--color-primary)]">
+              <Wallet size={16} />
+              <h4 className="text-xs font-bold text-[var(--text-bright)] uppercase tracking-wider">
+                {locale === 'ar' ? 'آخر الحركات المالية بالصندوق' : 'Recent Cashbox operations'}
+              </h4>
+            </div>
+            <div className="flex-1 space-y-2 overflow-y-auto pr-1 scrollbar-thin">
+              {loading ? (
+                <div className="space-y-2">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="h-10 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] animate-pulse"></div>
+                  ))}
+                </div>
+              ) : recentTx.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)] italic mt-4 text-center">
+                  {locale === 'ar' ? 'لم يتم تسجيل أي عمليات نقدية مؤخراً.' : 'No recent transactions logged.'}
+                </p>
+              ) : (
+                recentTx.map(tx => (
+                  <div key={tx.ref_no} className="flex items-center justify-between p-2 rounded-lg bg-[var(--bg-base)] border border-[var(--border-base)] text-[11px]">
+                    <div>
+                      <p className="font-semibold text-[var(--text-bright)] truncate max-w-[120px]">{tx.notes}</p>
+                      <p className="text-[9px] text-[var(--text-muted)] font-mono">{tx.transaction_date.split('T')[0]}</p>
+                    </div>
+                    <div className={`font-bold font-mono ${tx.transaction_type === 'Receipt' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                      {tx.transaction_type === 'Receipt' ? '+' : '-'} {Number(tx.amount_ils).toFixed(2)} ₪
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
         </div>
 
       </div>

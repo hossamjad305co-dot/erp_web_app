@@ -44,6 +44,12 @@ export default function CashierDashboard() {
   const { locale, t } = useTranslation();
   const { showToast } = useToast();
 
+  const getCurrencySymbol = (curr: string) => {
+    if (curr === 'USD') return '$';
+    if (curr === 'JOD') return 'JD';
+    return '₪';
+  };
+
   // Directory lists
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -126,12 +132,23 @@ export default function CashierDashboard() {
     return sum;
   }, 0) : 0;
   const grandTotal = Math.max(0, subtotal - discountVal + taxAmount);
+
+  const [posCurrency, setPosCurrency] = useState<'ILS' | 'USD' | 'JOD'>('ILS');
+  const [exchangeRate, setExchangeRate] = useState(1.0);
+
+  useEffect(() => {
+    if (posCurrency === 'USD') setExchangeRate(3.7);
+    else if (posCurrency === 'JOD') setExchangeRate(5.2);
+    else setExchangeRate(1.0);
+  }, [posCurrency]);
+
+  const convertedGrandTotal = grandTotal / exchangeRate;
   
   useEffect(() => {
     if (paymentMethod !== 'Mixed') {
-      setPaidAmount(grandTotal.toFixed(2));
+      setPaidAmount(convertedGrandTotal.toFixed(2));
     }
-  }, [grandTotal, paymentMethod]);
+  }, [convertedGrandTotal, paymentMethod]);
 
   const fetchDirectoryData = async () => {
     try {
@@ -353,13 +370,13 @@ export default function CashierDashboard() {
         invoiceDate: new Date().toISOString().split('T')[0],
         customerId: Number(selectedCustomerId),
         paymentType: paymentMethod,
-        currency: 'ILS',
-        exchangeRate: 1.0,
-        subtotal,
-        discount: discountVal,
-        tax: taxAmount,
+        currency: posCurrency,
+        exchangeRate,
+        subtotal: subtotal / exchangeRate,
+        discount: discountVal / exchangeRate,
+        tax: taxAmount / exchangeRate,
         taxRate,
-        grandTotal,
+        grandTotal: convertedGrandTotal,
         paidAmount: paidAmt,
         paymentAccount: paymentMethod === 'Bank' ? '1002' : '1001',
         paymentDate: new Date().toISOString().split('T')[0],
@@ -367,7 +384,7 @@ export default function CashierDashboard() {
         items: cart.map(item => ({
           productId: item.product.id,
           quantity: item.quantity,
-          unitPrice: item.unitPrice,
+          unitPrice: item.unitPrice / exchangeRate,
           unitUsed: item.unitUsed || item.product.sales_unit
         })),
         keepChange: keepChangeInBalance ? 1 : 0
@@ -407,8 +424,8 @@ export default function CashierDashboard() {
     }
   };
 
-  const changeAmt = Math.max(0, (Number(paidAmount) || 0) - grandTotal);
-  const remainingAmt = Math.max(0, grandTotal - (Number(paidAmount) || 0));
+  const changeAmt = Math.max(0, (Number(paidAmount) || 0) - convertedGrandTotal);
+  const remainingAmt = Math.max(0, convertedGrandTotal - (Number(paidAmount) || 0));
 
   return (
     <div className="space-y-6 text-start" style={{ direction: locale === 'ar' ? 'rtl' : 'ltr' }}>
@@ -477,26 +494,26 @@ export default function CashierDashboard() {
                         </span>
                       </td>
                       <td className="p-3 text-center">
-                        <div className="flex items-center justify-center gap-1">
+                        <div className="flex items-center justify-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.product.id, item.quantity - 1)}
-                            className="p-1 rounded bg-[var(--bg-hover)] text-[var(--text-base)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                            className="w-8 h-8 rounded-lg flex items-center justify-center bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold border border-rose-500/20 text-sm transition-all cursor-pointer select-none"
                           >
-                            <Minus size={12} />
+                            <Minus size={14} />
                           </button>
                           <input
                             type="number"
                             value={item.quantity}
                             onChange={(e) => updateCartQty(item.product.id, Number(e.target.value) || 1)}
-                            className="w-12 text-center bg-[var(--bg-base)] border border-[var(--border-base)] rounded text-[var(--text-bright)] font-bold py-0.5 text-xs focus:outline-none"
+                            className="w-14 h-8 text-center bg-[var(--bg-base)] border border-[var(--border-base)] rounded-lg text-[var(--text-bright)] font-bold text-xs focus:outline-none font-mono"
                           />
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.product.id, item.quantity + 1)}
-                            className="p-1 rounded bg-[var(--bg-hover)] text-[var(--text-base)] hover:bg-[var(--bg-hover)] cursor-pointer"
+                            className="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/20 text-sm transition-all cursor-pointer select-none"
                           >
-                            <Plus size={12} />
+                            <Plus size={14} />
                           </button>
                         </div>
                       </td>
@@ -624,10 +641,33 @@ export default function CashierDashboard() {
               </div>
             </div>
 
+            {/* Currency Selector */}
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-muted)] mb-1">
+                {locale === 'ar' ? 'عملة المعاملة' : 'Transaction Currency'}
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(['ILS', 'USD', 'JOD'] as const).map(curr => (
+                  <button
+                    key={curr}
+                    type="button"
+                    onClick={() => setPosCurrency(curr)}
+                    className={`py-1 rounded-lg border text-xs font-mono font-bold transition-all cursor-pointer ${
+                      posCurrency === curr
+                        ? 'border-teal-400 bg-teal-400/10 text-teal-400'
+                        : 'border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-[var(--text-bright)]'
+                    }`}
+                  >
+                    {curr}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="p-3 bg-[var(--bg-base)] rounded-lg border border-[var(--border-base)] text-xs space-y-2 font-mono">
               <div className="flex justify-between">
                 <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? 'المجموع الفرعي:' : 'Subtotal:'}</span>
-                <span className="font-bold text-[var(--text-bright)]">{subtotal.toFixed(2)} ₪</span>
+                <span className="font-bold text-[var(--text-bright)]">{(subtotal / exchangeRate).toFixed(2)} {getCurrencySymbol(posCurrency)}</span>
               </div>
               <div className="flex justify-between items-center gap-4">
                 <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? 'خصم إضافي:' : 'Extra Discount:'}</span>
@@ -651,12 +691,12 @@ export default function CashierDashboard() {
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--text-muted)] font-sans">{locale === 'ar' ? `ضريبة القيمة المضافة (${(taxRate*100).toFixed(0)}%):` : `VAT (${(taxRate*100).toFixed(0)}%):`}</span>
-                <span className="font-bold text-[var(--text-bright)]">{taxAmount.toFixed(2)} ₪</span>
+                <span className="font-bold text-[var(--text-bright)]">{(taxAmount / exchangeRate).toFixed(2)} {getCurrencySymbol(posCurrency)}</span>
               </div>
               <div className="border-t border-[var(--border-base)] my-1"></div>
               <div className="flex justify-between text-sm font-bold">
                 <span className="text-[var(--color-primary)] font-sans">{locale === 'ar' ? 'المجموع النهائي:' : 'Net Total:'}</span>
-                <span className="text-[var(--color-primary)]">{grandTotal.toFixed(2)} ₪</span>
+                <span className="text-[var(--color-primary)]">{convertedGrandTotal.toFixed(2)} {getCurrencySymbol(posCurrency)}</span>
               </div>
             </div>
 
@@ -669,7 +709,7 @@ export default function CashierDashboard() {
                   ref={paidAmountRef}
                   type="number"
                   step="0.01"
-                  disabled={paymentMethod !== 'Mixed'}
+                  disabled={paymentMethod === 'Bank'}
                   value={paidAmount}
                   onChange={(e) => setPaidAmount(e.target.value)}
                   className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
@@ -686,10 +726,38 @@ export default function CashierDashboard() {
                     ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' 
                     : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
                 }`}>
-                  {remainingAmt > 0 ? remainingAmt.toFixed(2) : changeAmt.toFixed(2)} ₪
+                  {remainingAmt > 0 ? remainingAmt.toFixed(2) : changeAmt.toFixed(2)} {getCurrencySymbol(posCurrency)}
                 </div>
               </div>
             </div>
+
+            {/* Quick Cash Presets depending on transaction currency */}
+            {paymentMethod !== 'Bank' && (
+              <div className="space-y-1.5 pt-1">
+                <label className="block text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                  {locale === 'ar' ? 'فئات النقد السريعة' : 'Quick Cash Denominations'}
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {(posCurrency === 'USD' ? [10, 20, 50, 100] : posCurrency === 'JOD' ? [5, 10, 20, 50] : [20, 50, 100, 200]).map(val => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setPaidAmount(String(val))}
+                      className="px-2.5 py-1 text-xs font-mono font-bold rounded-lg border border-teal-500/20 bg-teal-500/5 hover:bg-teal-500/10 text-teal-400 cursor-pointer transition-all"
+                    >
+                      {getCurrencySymbol(posCurrency)}{val}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setPaidAmount('')}
+                    className="px-2 py-1 text-[10px] rounded-lg border border-[var(--border-base)] bg-[var(--bg-base)] text-[var(--text-muted)] hover:text-rose-400 cursor-pointer transition-all"
+                  >
+                    {locale === 'ar' ? 'مسح' : 'Clear'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {changeAmt > 0 && selectedCustomerId && selectedCustomerId !== '1' && (
               <div className="flex items-center gap-2 p-2 bg-[var(--bg-base)] border border-[var(--border-base)] rounded-lg">

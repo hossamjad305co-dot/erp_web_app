@@ -81,7 +81,7 @@ async function run() {
   try {
     // 1. Visit Login
     console.log('Navigating to login page...');
-    await page.goto(`${baseUrl}/login`, { waitUntil: 'networkidle2' });
+    await page.goto(`${baseUrl}/login`, { waitUntil: 'load' });
     
     // Login
     console.log('Logging in...');
@@ -98,7 +98,7 @@ async function run() {
     }
     
     // Wait for main page navigation
-    await page.waitForNavigation({ waitUntil: 'networkidle2' });
+    await page.waitForNavigation({ waitUntil: 'load' });
     console.log('Login successful, on main app dashboard.');
 
     // 2. Iterate over all tabs
@@ -108,7 +108,7 @@ async function run() {
       console.log(`\nTesting tab: ${tab}...`);
       
       const tabUrl = `${baseUrl}/?tab=${tab}`;
-      await page.goto(tabUrl, { waitUntil: 'networkidle2' });
+      await page.goto(tabUrl, { waitUntil: 'load' });
       
       // Let it settle for a bit
       await new Promise(r => setTimeout(r, 2000));

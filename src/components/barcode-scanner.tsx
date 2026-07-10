@@ -98,11 +98,18 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
   }, [onScan]);
 
   // Handle manual submit
-  const handleManualSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleManualSubmit = () => {
     if (manualInput.trim()) {
       onScan(manualInput.trim());
       setManualInput('');
+    }
+  };
+
+  const handleManualKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      handleManualSubmit();
     }
   };
 
@@ -202,7 +209,7 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
         </span>
       </div>
 
-      <form onSubmit={handleManualSubmit} className="flex gap-2">
+      <div className="flex gap-2">
         <div className="relative flex-1">
           <input
             id="manual-barcode-input"
@@ -211,6 +218,7 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
             autoFocus={autoFocus}
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
+            onKeyDown={handleManualKeyDown}
             className="w-full pl-8 pr-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-xs text-[var(--text-bright)] focus:outline-none focus:ring-1 focus:ring-teal-500 font-mono"
           />
           <Keyboard size={14} className="absolute left-2.5 top-2.5 text-[var(--text-muted)]" />
@@ -223,7 +231,7 @@ export default function BarcodeScanner({ onScan, placeholder, autoFocus = false 
         >
           <Camera size={16} />
         </button>
-      </form>
+      </div>
 
       <p className="text-[10px] text-[var(--text-muted)]">
         {locale === 'ar' 

@@ -12,7 +12,8 @@ import { DirectorySkeleton } from '@/components/skeletons';
 import { 
   LayoutDashboard, FolderTree, BookOpen, FileSpreadsheet, Plus, 
   Package, Users, Receipt, Wallet, Database, Settings, LogOut, Globe, Search,
-  Trash2, CreditCard, Building2, X, Menu, UtensilsCrossed, Layers, Calendar
+  Trash2, CreditCard, Building2, X, Menu, UtensilsCrossed, Layers, Calendar,
+  History as HistoryIcon, Printer as PrinterIcon
 } from 'lucide-react';
 
 // --- Skeleton loader shown while a lazy component is loading ---
@@ -108,6 +109,7 @@ function DashboardPageContent() {
   
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [settingsSubTab, setSettingsSubTab] = useState<string>('general');
   const [isMounted, setIsMounted] = useState(false);
   const [ledgerAccountCode, setLedgerAccountCode] = useState('');
   const [loading, setLoading] = useState(true);
@@ -546,6 +548,9 @@ function DashboardPageContent() {
       const tab = params.get('tab') || 'dashboard';
       startTransition(() => {
         setActiveTab(tab);
+        if (tab.startsWith('settings_')) {
+          setSettingsSubTab(tab.replace('settings_', ''));
+        }
       });
 
       const prodId = params.get('productId');
@@ -567,6 +572,9 @@ function DashboardPageContent() {
     const initialTab = params.get('tab');
     if (initialTab) {
       setActiveTab(initialTab);
+      if (initialTab.startsWith('settings_')) {
+        setSettingsSubTab(initialTab.replace('settings_', ''));
+      }
     }
     const prodId = params.get('productId');
     if (prodId) {
@@ -636,7 +644,7 @@ function DashboardPageContent() {
   }, [activeTab, productPage, searchQuery]);
 
   useEffect(() => {
-    if (activeTab === 'partners') fetchPartners(true);
+    if (activeTab === 'partners' || activeTab === 'partners_customers' || activeTab === 'partners_suppliers') fetchPartners(true);
   }, [activeTab, partnerTypeFilter, partnerPage, searchQuery]);
 
   const fetchNotifications = async () => {
@@ -1131,6 +1139,28 @@ function DashboardPageContent() {
   };
 
   const handleLinkClick = (tab: string) => {
+    let targetTab = tab;
+    if (tab === 'invoices_sales') {
+      targetTab = 'invoices';
+      setInvoiceInitialType('Sales');
+    } else if (tab === 'invoices_purchase') {
+      targetTab = 'invoices';
+      setInvoiceInitialType('Purchase');
+    } else if (tab === 'partners_customers') {
+      targetTab = 'partners';
+      setPartnerTypeFilter('customer');
+    } else if (tab === 'partners_suppliers') {
+      targetTab = 'partners';
+      setPartnerTypeFilter('supplier');
+    } else if (tab.startsWith('settings_')) {
+      targetTab = 'settings';
+      const sub = tab.replace('settings_', '');
+      setSettingsSubTab(sub);
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('switch-settings-subtab', { detail: { subTab: sub } }));
+      }, 50);
+    }
+    
     startTransition(() => {
       setActiveTab(tab);
     });
@@ -1142,6 +1172,90 @@ function DashboardPageContent() {
   }
 
   if (!user) return null;
+
+  const getBreadcrumbCategory = (tab: string) => {
+    if (tab === 'dashboard') return locale === 'ar' ? 'الرئيسية' : 'Overview';
+    if (['invoices_sales', 'sales_register', 'partners_customers'].includes(tab)) return locale === 'ar' ? 'المبيعات' : 'Sales & Receivables';
+    if (['invoices_purchase', 'purchase_register', 'partners_suppliers'].includes(tab)) return locale === 'ar' ? 'المشتريات' : 'Purchases & Payables';
+    if (['accounts', 'opening-balances', 'journals', 'assets', 'reports'].includes(tab)) return locale === 'ar' ? 'المحاسبة والمالية' : 'Accounting & Finance';
+    if (['treasurer', 'vouchers'].includes(tab)) return locale === 'ar' ? 'النقدية والبنوك' : 'Cash & Banking';
+    if (['products', 'warehouses', 'waste'].includes(tab)) return locale === 'ar' ? 'المخازن والمستودعات' : 'Inventory & Warehouses';
+    if (tab === 'manufacturing') return locale === 'ar' ? 'التصنيع والإنتاج' : 'Manufacturing';
+    if (['cashier', 'tables'].includes(tab)) return locale === 'ar' ? 'نقاط البيع والمطعم' : 'POS & Restaurant';
+    if (['employees', 'attendance-payroll', 'payroll'].includes(tab)) return locale === 'ar' ? 'الموظفون والرواتب' : 'Employees & Payroll';
+    if (tab.startsWith('settings_') || tab === 'settings') return locale === 'ar' ? 'إدارة النظام' : 'Administration';
+    return locale === 'ar' ? 'النظام' : 'System';
+  };
+
+  const getTabLabel = (tab: string) => {
+    switch (tab) {
+      case 'dashboard': return locale === 'ar' ? 'لوحة التحكم' : 'Dashboard';
+      case 'accounts': return locale === 'ar' ? 'شجرة الحسابات' : 'Chart of Accounts';
+      case 'opening-balances': return locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances';
+      case 'journals': return locale === 'ar' ? 'القيود اليومية' : 'Journal Entries';
+      case 'reports': return locale === 'ar' ? 'التقارير المالية' : 'Financial Reports';
+      case 'assets': return locale === 'ar' ? 'الأصول الثابتة' : 'Fixed Assets';
+      case 'vouchers': return locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers';
+      case 'cashier': return locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface';
+      case 'tables': return locale === 'ar' ? 'طاولة الصالة' : 'Restaurant Tables';
+      case 'manufacturing': return locale === 'ar' ? 'التصنيع والإنتاج' : 'Manufacturing';
+      case 'treasurer': return locale === 'ar' ? 'حساب أمين الصندوق' : 'Treasurer Cashbox';
+      case 'products': return locale === 'ar' ? 'المنتجات والمخزون' : 'Products & Stock';
+      case 'waste': return locale === 'ar' ? 'التوالف والفاقد' : 'Waste & Damage Logs';
+      case 'partners_customers': return locale === 'ar' ? 'دليل العملاء' : 'Customers Ledger';
+      case 'partners_suppliers': return locale === 'ar' ? 'دليل الموردين' : 'Suppliers Ledger';
+      case 'sales_register': return locale === 'ar' ? 'سجل المبيعات' : 'Sales Register';
+      case 'purchase_register': return locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register';
+      case 'invoices_sales': return locale === 'ar' ? 'فاتورة مبيعات جديدة' : 'New Sales Invoice';
+      case 'invoices_purchase': return locale === 'ar' ? 'فاتورة مشتريات جديدة' : 'New Purchase Invoice';
+      case 'employees': return locale === 'ar' ? 'دليل الموظفين والسلف' : 'Employees & Advances';
+      case 'attendance-payroll': return locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll';
+      case 'payroll': return locale === 'ar' ? 'مسيرات الرواتب' : 'Payroll Runs';
+      case 'warehouses': return locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches';
+      case 'settings_general': return locale === 'ar' ? 'الإعدادات العامة' : 'General Settings';
+      case 'settings_users': return locale === 'ar' ? 'المستخدمين والصلاحيات' : 'Users & Permissions';
+      case 'settings_backups': return locale === 'ar' ? 'أرشفة البيانات والنسخ الاحتياطي' : 'Backups & Restore';
+      case 'settings_recycle_bin': return locale === 'ar' ? 'سلة المحذوفات' : 'Recycle Bin';
+      case 'settings_audit_logs': return locale === 'ar' ? 'سجل العمليات والرقابة' : 'Audit Logs';
+      case 'settings_print_logs': return locale === 'ar' ? 'سجل الطباعة والرقابة' : 'Print Logs';
+      default: return tab;
+    }
+  };
+
+  const getTabDescription = (tab: string) => {
+    switch (tab) {
+      case 'dashboard': return locale === 'ar' ? 'نظرة عامة على مؤشرات الأداء والتحليلات المالية للمؤسسة' : 'Overview of critical business performance indicators and financials';
+      case 'accounts': return locale === 'ar' ? 'شجرة الحسابات ودليل الحسابات العام والأرصدة' : 'General ledger accounts tree and balances structure';
+      case 'opening-balances': return locale === 'ar' ? 'تهيئة وإدخال الأرصدة الافتتاحية للحسابات' : 'Configure and post initial opening balances';
+      case 'journals': return locale === 'ar' ? 'تسجيل القيود اليومية اليدوية وتدقيقها في الدفاتر' : 'Record and audit manual journal entries';
+      case 'reports': return locale === 'ar' ? 'استعراض وعرض التقارير الختامية والميزانية العمومية' : 'Financial statements, trials balances, and business insights';
+      case 'assets': return locale === 'ar' ? 'إدارة الأصول الثابتة وحساب إهلاك الأصول وجداول الاستهلاك' : 'Manage fixed assets, depreciations schedules, and asset transactions';
+      case 'vouchers': return locale === 'ar' ? 'سندات القبض المالي وسندات الصرف والمدفوعات' : 'Receipt and payment vouchers for cash transactions';
+      case 'cashier': return locale === 'ar' ? 'شاشة البيع المباشر ونقاط البيع السريعة' : 'Point of sale interface for checkout operations';
+      case 'tables': return locale === 'ar' ? 'توزيع وإدارة طاولات صالة الطعام وتتبع الطلبات المفتوحة' : 'Restaurant tables layout design and orders tracking';
+      case 'manufacturing': return locale === 'ar' ? 'إعداد فواتير التصنيع وتركيب المنتجات والمواد الخام' : 'Bills of materials (BOM) and production runs execution';
+      case 'treasurer': return locale === 'ar' ? 'تتبع رصيد حركة أمين الصندوق المالي والخزائن' : 'Treasurer cash drawer balances and shift tracking';
+      case 'products': return locale === 'ar' ? 'دليل الأصناف والمنتجات والأسعار وحركة المخازن' : 'Products catalog, prices, and stock movements history';
+      case 'waste': return locale === 'ar' ? 'تسجيل التوالف وفواقد المخزون وتصفيات العجز' : 'Record expired or damaged inventory and waste logs';
+      case 'partners_customers': return locale === 'ar' ? 'دليل إدارة العملاء وأرصدة الديون وحدود الائتمان' : 'Manage customers database, outstanding debts, and credit limits';
+      case 'partners_suppliers': return locale === 'ar' ? 'دليل إدارة الموردين والمستحقات والالتزامات المالية' : 'Manage suppliers database, payables balance, and contact logs';
+      case 'sales_register': return locale === 'ar' ? 'سجل تتبع فواتير المبيعات وحالة الدفع والتحصيل' : 'Audit list of sales invoices, payment status, and creators';
+      case 'purchase_register': return locale === 'ar' ? 'سجل تتبع فواتير المشتريات والمدفوعات والمستوردات' : 'Audit list of purchase invoices and vendor balances';
+      case 'invoices_sales': return locale === 'ar' ? 'تحرير فاتورة مبيعات جديدة للعملاء مع احتساب الضريبة' : 'Issue sales invoices, tax details, and print options';
+      case 'invoices_purchase': return locale === 'ar' ? 'تحرير فاتورة مشتريات جديدة من الموردين وتسجيل المستودعات' : 'Record purchase invoices, stock receipts, and payment logs';
+      case 'employees': return locale === 'ar' ? 'إدارة الموظفين والعهد والسلف الشخصية وتراكماتها' : 'Manage employees profile and advances balances';
+      case 'attendance-payroll': return locale === 'ar' ? 'استيراد سجلات الحضور واحتساب الاستقطاعات والرواتب' : 'Import attendance logs and calculate monthly salaries';
+      case 'payroll': return locale === 'ar' ? 'إصدار مسيرات الرواتب ودفع المستحقات الشهرية للموظفين' : 'Review payroll runs history and salaries payments';
+      case 'warehouses': return locale === 'ar' ? 'إدارة الفروع والمستودعات وتوزيع كميات المخزون بينها' : 'Manage warehouses, branches, and stock distributions';
+      case 'settings_general': return locale === 'ar' ? 'تهيئة إعدادات النظام وشعار الشركة والعملة والبادئات' : 'Configure system general options, logo, currency, and prefixes';
+      case 'settings_users': return locale === 'ar' ? 'إدارة حسابات المستخدمين وصلاحياتهم الفردية' : 'Manage system users profiles and roles permissions';
+      case 'settings_backups': return locale === 'ar' ? 'أرشفة البيانات والنسخ الاحتياطي اليدوي والتلقائي واستعادتها' : 'Execute database backups and restore procedures';
+      case 'settings_recycle_bin': return locale === 'ar' ? 'استعراض السجلات المحذوفة واستعادتها أو إتلافها نهائياً' : 'Restore deleted transactions and audit soft deletes';
+      case 'settings_audit_logs': return locale === 'ar' ? 'سجل الحركات والأحداث الأمنية والعمليات لمستخدمي النظام' : 'Security audit trail of user actions and operations';
+      case 'settings_print_logs': return locale === 'ar' ? 'سجل تتبع عمليات طباعة الفواتير والمستندات والتقارير' : 'Audit logs of printed invoices and financial reports';
+      default: return '';
+    }
+  };
 
   const renderNavLinks = (onItemClick?: () => void) => {
     const handleLinkClickInner = (tab: string) => {
@@ -1173,7 +1287,7 @@ function DashboardPageContent() {
       if (user.role === 'Administrator' || user.role === 'Warehouse') {
         visibleTabs.push('waste');
       }
-      visibleTabs.push('partners', 'sales_register', 'purchase_register', 'invoices');
+      visibleTabs.push('partners_customers', 'partners_suppliers', 'sales_register', 'purchase_register', 'invoices_sales', 'invoices_purchase');
     }
     
     if (user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') {
@@ -1184,7 +1298,7 @@ function DashboardPageContent() {
       visibleTabs.push('warehouses');
     }
     if (user.role === 'Administrator') {
-      visibleTabs.push('settings');
+      visibleTabs.push('settings_general', 'settings_users', 'settings_backups', 'settings_recycle_bin', 'settings_audit_logs', 'settings_print_logs');
     }
 
     const hoveredIndex = hoveredTab ? visibleTabs.indexOf(hoveredTab) : -1;
@@ -1206,15 +1320,22 @@ function DashboardPageContent() {
         case 'treasurer': return { icon: <Wallet size={18} />, label: locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox' };
         case 'products': return { icon: <Package size={18} />, label: t('products') };
         case 'waste': return { icon: <Trash2 size={18} />, label: locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs' };
-        case 'partners': return { icon: <Users size={18} />, label: locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory' };
+        case 'partners_customers': return { icon: <Users size={18} />, label: locale === 'ar' ? 'دليل العملاء' : 'Customers Directory' };
+        case 'partners_suppliers': return { icon: <Users size={18} />, label: locale === 'ar' ? 'دليل الموردين' : 'Suppliers Directory' };
         case 'sales_register': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'سجل المبيعات' : 'Sales Register' };
         case 'purchase_register': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register' };
-        case 'invoices': return { icon: <Receipt size={18} />, label: locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry' };
+        case 'invoices_sales': return { icon: <Receipt size={18} />, label: locale === 'ar' ? 'فواتير المبيعات' : 'Sales Invoices' };
+        case 'invoices_purchase': return { icon: <Receipt size={18} />, label: locale === 'ar' ? 'فواتير المشتريات' : 'Purchase Invoices' };
         case 'employees': return { icon: <Users size={18} />, label: locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances' };
         case 'attendance-payroll': return { icon: <Calendar size={18} />, label: locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll' };
         case 'payroll': return { icon: <CreditCard size={18} />, label: locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs' };
         case 'warehouses': return { icon: <Building2 size={18} />, label: locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches' };
-        case 'settings': return { icon: <Settings size={18} />, label: t('settings') };
+        case 'settings_general': return { icon: <Settings size={18} />, label: locale === 'ar' ? 'الإعدادات العامة' : 'General Settings' };
+        case 'settings_users': return { icon: <Users size={18} />, label: locale === 'ar' ? 'المستخدمين والصلاحيات' : 'Users & Permissions' };
+        case 'settings_backups': return { icon: <Database size={18} />, label: locale === 'ar' ? 'نسخ احتياطي واستعادة' : 'Backups & Restore' };
+        case 'settings_recycle_bin': return { icon: <Trash2 size={18} />, label: locale === 'ar' ? 'سلة المحذوفات' : 'Recycle Bin' };
+        case 'settings_audit_logs': return { icon: <HistoryIcon size={18} />, label: locale === 'ar' ? 'سجل العمليات' : 'Audit Logs' };
+        case 'settings_print_logs': return { icon: <PrinterIcon size={18} />, label: locale === 'ar' ? 'سجل الطباعة' : 'Print Logs' };
         default: return null;
       }
     };
@@ -1240,6 +1361,7 @@ function DashboardPageContent() {
 
       return (
         <a
+          key={tab}
           href={`/?tab=${tab}`}
           ref={(el) => { refs.current[tab] = el; }}
           onMouseEnter={() => !onItemClick && setHoveredTab(tab)}
@@ -1344,83 +1466,137 @@ function DashboardPageContent() {
         {!sidebarCollapsed && <div className="border-t border-[var(--border-base)] opacity-30 my-2" />}
 
         {/* Main Navigation Tab Groups */}
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           
-          {/* General Tab */}
-          {renderNavLink('dashboard', <LayoutDashboard size={18} />, t('dashboard'))}
+          {/* Dashboard */}
+          {renderCategoryHeader('overview', 'لوحة التحكم', 'Dashboard', ['dashboard'])}
+          {isCategoryVisible('overview') && (
+            <div className="space-y-0.5">
+              {renderNavLink('dashboard', <LayoutDashboard size={18} />, t('dashboard'))}
+            </div>
+          )}
 
-          {/* Finance & Ledger Tab Group */}
-          {renderCategoryHeader('finance', 'المحاسبة والتقارير', 'Finance & Ledger', ['accounts', 'opening-balances', 'journals', 'reports', 'assets', 'vouchers'])}
-          {isCategoryVisible('finance') && (
-            <div className="space-y-1">
+          {/* Sales & Receivables */}
+          {renderCategoryHeader('sales', 'المبيعات والعملاء', 'Sales & Receivables', ['invoices_sales', 'sales_register', 'partners_customers'])}
+          {isCategoryVisible('sales') && (
+            <div className="space-y-0.5">
+              {renderNavLink('invoices_sales', <Receipt size={18} />, locale === 'ar' ? 'فواتير المبيعات' : 'Sales Invoices')}
+              {renderNavLink('sales_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المبيعات' : 'Sales Register')}
+              {renderNavLink('partners_customers', <Users size={18} />, locale === 'ar' ? 'دليل العملاء' : 'Customers Ledger')}
+            </div>
+          )}
+
+          {/* Purchases & Payables */}
+          {renderCategoryHeader('purchases', 'المشتريات والموردين', 'Purchases & Payables', ['invoices_purchase', 'purchase_register', 'partners_suppliers'])}
+          {isCategoryVisible('purchases') && (
+            <div className="space-y-0.5">
+              {renderNavLink('invoices_purchase', <Receipt size={18} />, locale === 'ar' ? 'فواتير المشتريات' : 'Purchase Invoices')}
+              {renderNavLink('purchase_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register')}
+              {renderNavLink('partners_suppliers', <Users size={18} />, locale === 'ar' ? 'دليل الموردين' : 'Suppliers Ledger')}
+            </div>
+          )}
+
+          {/* Accounting & Finance */}
+          {renderCategoryHeader('accounting', 'المحاسبة والمالية', 'Accounting & Finance', ['accounts', 'opening-balances', 'journals', 'assets', 'reports'])}
+          {isCategoryVisible('accounting') && (
+            <div className="space-y-0.5">
               {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && (
                 <>
                   {renderNavLink('accounts', <FolderTree size={18} />, t('chartOfAccounts'))}
                   {renderNavLink('opening-balances', <FileSpreadsheet size={18} />, locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances')}
                   {renderNavLink('journals', <BookOpen size={18} />, t('journalEntries'))}
-                  {renderNavLink('reports', <FileSpreadsheet size={18} />, locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics')}
-                  {renderNavLink('assets', <Building2 size={18} />, locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets')}
-                  {renderNavLink('vouchers', <Wallet size={18} />, locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)')}
+                  {renderNavLink('assets', <Building2 size={18} />, locale === 'ar' ? 'الأصول الثابتة' : 'Fixed Assets')}
+                  {renderNavLink('reports', <FileSpreadsheet size={18} />, locale === 'ar' ? 'التقارير المالية' : 'Financial Reports')}
                 </>
               )}
             </div>
           )}
 
-          {/* Operational Tab Group */}
-          {renderCategoryHeader('operations', 'العمليات والمدخلات', 'Operations Directory', ['cashier', 'tables', 'manufacturing', 'treasurer', 'products', 'waste', 'partners', 'sales_register', 'purchase_register', 'invoices'])}
-          {isCategoryVisible('operations') && (
-            <div className="space-y-1">
-              {(user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Waiter') && (
-                <>
-                  {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && 
-                    renderNavLink('cashier', <CreditCard size={18} />, locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface')
-                  }
-                  {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && 
-                    renderNavLink('tables', <UtensilsCrossed size={18} className="text-amber-400" />, locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables')
-                  }
-                  {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && 
-                    renderNavLink('manufacturing', <Layers size={18} className="text-teal-400" />, locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)')
-                  }
-                  {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && 
-                    renderNavLink('treasurer', <Wallet size={18} />, locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox')
-                  }
-                  {renderNavLink('products', <Package size={18} />, t('products'))}
-                  {(user.role === 'Administrator' || user.role === 'Warehouse') && 
-                    renderNavLink('waste', <Trash2 size={18} />, locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs')
-                  }
-                  {renderNavLink('partners', <Users size={18} />, locale === 'ar' ? 'الشركاء (عملاء وموردين)' : 'Partners Directory')}
-                  {renderNavLink('sales_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المبيعات' : 'Sales Register')}
-                  {renderNavLink('purchase_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register')}
-                  {renderNavLink('invoices', <Receipt size={18} />, locale === 'ar' ? 'فواتير البيع والشراء' : 'Invoices Entry')}
-                </>
-              )}
+          {/* Cash & Banking */}
+          {renderCategoryHeader('banking', 'النقدية والبنوك', 'Cash & Banking', ['treasurer', 'vouchers'])}
+          {isCategoryVisible('banking') && (
+            <div className="space-y-0.5">
+              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && 
+                renderNavLink('treasurer', <Wallet size={18} />, locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox')
+              }
+              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && 
+                renderNavLink('vouchers', <Wallet size={18} />, locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)')
+              }
             </div>
           )}
 
-          {/* Human Resources Tab Group */}
-          {renderCategoryHeader('hr', 'الموارد البشرية والرواتب', 'Human Resources', ['employees', 'attendance-payroll', 'payroll'])}
+          {/* Inventory & Warehouses */}
+          {renderCategoryHeader('inventory', 'المخازن والمستودعات', 'Inventory & Warehouses', ['products', 'warehouses', 'waste'])}
+          {isCategoryVisible('inventory') && (
+            <div className="space-y-0.5">
+              {renderNavLink('products', <Package size={18} />, locale === 'ar' ? 'المنتجات والمخزون' : 'Products & Stock')}
+              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Warehouse') && 
+                renderNavLink('warehouses', <Building2 size={18} />, locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches')
+              }
+              {(user.role === 'Administrator' || user.role === 'Warehouse') && 
+                renderNavLink('waste', <Trash2 size={18} />, locale === 'ar' ? 'التوالف والفاقد' : 'Waste & Damage Logs')
+              }
+            </div>
+          )}
+
+          {/* Manufacturing */}
+          {renderCategoryHeader('manufacturing', 'التصنيع والإنتاج', 'Manufacturing', ['manufacturing'])}
+          {isCategoryVisible('manufacturing') && (
+            <div className="space-y-0.5">
+              {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && 
+                renderNavLink('manufacturing', <Layers size={18} className="text-teal-400" />, locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)')
+              }
+            </div>
+          )}
+
+          {/* POS & Restaurant */}
+          {renderCategoryHeader('pos', 'نقاط البيع والمطعم', 'POS & Restaurant', ['cashier', 'tables'])}
+          {isCategoryVisible('pos') && (
+            <div className="space-y-0.5">
+              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && 
+                renderNavLink('cashier', <CreditCard size={18} />, locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface')
+              }
+              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && 
+                renderNavLink('tables', <UtensilsCrossed size={18} className="text-amber-400" />, locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables')
+              }
+            </div>
+          )}
+
+          {/* Employees & Payroll */}
+          {renderCategoryHeader('hr', 'الموظفون والرواتب', 'Employees & Payroll', ['employees', 'attendance-payroll', 'payroll'])}
           {isCategoryVisible('hr') && (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') && (
                 <>
-                  {renderNavLink('employees', <Users size={18} />, locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances')}
+                  {renderNavLink('employees', <Users size={18} />, locale === 'ar' ? 'الموظفين والسلف' : 'Employees & Advances')}
                   {renderNavLink('attendance-payroll', <Calendar size={18} />, locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll')}
-                  {renderNavLink('payroll', <CreditCard size={18} />, locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs')}
+                  {renderNavLink('payroll', <CreditCard size={18} />, locale === 'ar' ? 'مسيرات الرواتب' : 'Payroll Runs')}
                 </>
               )}
             </div>
           )}
 
-          {/* System Settings, Warehouses & Backups */}
-          {renderCategoryHeader('system', 'إدارة النظام والمستودعات', 'System & Warehouses', ['warehouses', 'settings'])}
-          {isCategoryVisible('system') && (
-            <div className="space-y-1">
-              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Warehouse') && (
+          {/* Administration */}
+          {renderCategoryHeader('admin', 'إدارة النظام', 'Administration', ['settings_users', 'settings_backups', 'settings_recycle_bin', 'settings_audit_logs', 'settings_print_logs'])}
+          {isCategoryVisible('admin') && (
+            <div className="space-y-0.5">
+              {user.role === 'Administrator' && (
                 <>
-                  {renderNavLink('warehouses', <Building2 size={18} />, locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches')}
-                  {user.role === 'Administrator' && renderNavLink('settings', <Settings size={18} />, t('settings'))}
+                  {renderNavLink('settings_users', <Users size={18} />, locale === 'ar' ? 'المستخدمين والصلاحيات' : 'Users & Permissions')}
+                  {renderNavLink('settings_backups', <Database size={18} />, locale === 'ar' ? 'نسخ احتياطي واستعادة' : 'Backups & Restore')}
+                  {renderNavLink('settings_recycle_bin', <Trash2 size={18} />, locale === 'ar' ? 'سلة المحذوفات' : 'Recycle Bin')}
+                  {renderNavLink('settings_audit_logs', <HistoryIcon size={18} />, locale === 'ar' ? 'سجل العمليات' : 'Audit Logs')}
+                  {renderNavLink('settings_print_logs', <PrinterIcon size={18} />, locale === 'ar' ? 'سجل الطباعة' : 'Print Logs')}
                 </>
               )}
+            </div>
+          )}
+
+          {/* Settings */}
+          {renderCategoryHeader('settings_group', 'الإعدادات العامة', 'Settings', ['settings_general'])}
+          {isCategoryVisible('settings_group') && (
+            <div className="space-y-0.5">
+              {user.role === 'Administrator' && renderNavLink('settings_general', <Settings size={18} />, locale === 'ar' ? 'الإعدادات العامة' : 'General Settings')}
             </div>
           )}
 
@@ -1852,6 +2028,26 @@ function DashboardPageContent() {
 
         {/* Central Workspace Tab Router */}
         <div key={activeTab} className="flex-1 p-6 overflow-y-auto scrollbar animate-pageTransition relative">
+          {/* Unified Breadcrumbs & Page Header */}
+          <div className="mb-6 border-b border-[var(--border-base)] pb-5 no-print">
+            <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)] font-mono uppercase tracking-wider mb-2">
+              <span>{locale === 'ar' ? 'الرئيسية' : 'Home'}</span>
+              <span className="text-[var(--text-muted)]/50">/</span>
+              <span>{getBreadcrumbCategory(activeTab)}</span>
+              <span className="text-[var(--text-muted)]/50">/</span>
+              <span className="text-[var(--color-primary)] font-semibold">{getTabLabel(activeTab)}</span>
+            </div>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl font-extrabold text-[var(--text-bright)] tracking-tight font-sans">
+                  {getTabLabel(activeTab)}
+                </h1>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1 max-w-2xl font-sans">
+                  {getTabDescription(activeTab)}
+                </p>
+              </div>
+            </div>
+          </div>
           {isLoading && variant === 'content' && (
             <LoadingOverlay variant="content" isVisible={true} />
           )}
@@ -1859,9 +2055,9 @@ function DashboardPageContent() {
             {activeTab === 'dashboard' && <DashboardKPIs />}
           {activeTab === 'accounts' && <AccountsTree onViewLedger={(code) => { setLedgerAccountCode(code); setActiveTab('reports'); }} />}
           {activeTab === 'journals' && <JournalEntry />}
-          {activeTab === 'invoices' && (
+          {(activeTab === 'invoices' || activeTab === 'invoices_sales' || activeTab === 'invoices_purchase') && (
             <InvoiceForm 
-              initialType={invoiceInitialType} 
+              initialType={activeTab === 'invoices_purchase' ? 'Purchase' : (activeTab === 'invoices_sales' ? 'Sales' : invoiceInitialType)} 
               editInvoiceNo={editInvoiceNo} 
               editInvoiceType={editInvoiceType} 
               onCancelEdit={handleCancelEditInvoice} 
@@ -1870,7 +2066,7 @@ function DashboardPageContent() {
           {activeTab === 'vouchers' && <CashVouchers />}
           {activeTab === 'reports' && <ReportsCenter prefilledAccountCode={ledgerAccountCode} clearPrefilled={() => setLedgerAccountCode('')} />}
           {activeTab === 'opening-balances' && <OpeningBalancesSetup />}
-          {activeTab === 'settings' && <SettingsPanel />}
+          {(activeTab === 'settings' || activeTab.startsWith('settings_')) && <SettingsPanel initialSubTab={settingsSubTab} />}
           {activeTab === 'warehouses' && <WarehousesManager />}
           {activeTab === 'employees' && <EmployeesManager />}
           {activeTab === 'payroll' && <PayrollManager />}
@@ -2254,7 +2450,7 @@ function DashboardPageContent() {
           )}
 
           {/* Inlined Partners Management directory tab */}
-          {activeTab === 'partners' && (
+          {(activeTab === 'partners' || activeTab === 'partners_customers' || activeTab === 'partners_suppliers') && (
             loadingPartners ? (
               <DirectorySkeleton />
             ) : (
@@ -2502,9 +2698,9 @@ function DashboardPageContent() {
         </button>
         
         <button
-          onClick={() => startTransition(() => setActiveTab('invoices'))}
+          onClick={() => startTransition(() => setActiveTab('invoices_sales'))}
           className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
-            activeTab === 'invoices' ? 'text-teal-400 font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
+            (activeTab === 'invoices' || activeTab.startsWith('invoices_')) ? 'text-teal-400 font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
           }`}
         >
           <Receipt size={20} />
@@ -2523,9 +2719,9 @@ function DashboardPageContent() {
 
         {user.role === 'Administrator' && (
           <button
-            onClick={() => startTransition(() => setActiveTab('settings'))}
+            onClick={() => startTransition(() => setActiveTab('settings_general'))}
             className={`flex flex-col items-center justify-center flex-1 py-1 transition-all cursor-pointer ${
-              activeTab === 'settings' ? 'text-teal-400 font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
+              (activeTab === 'settings' || activeTab.startsWith('settings_')) ? 'text-teal-400 font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)]'
             }`}
           >
             <Settings size={20} />
