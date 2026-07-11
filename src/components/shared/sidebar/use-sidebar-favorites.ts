@@ -1,29 +1,33 @@
-import { useState, useEffect, MouseEvent } from 'react';
+import { useState, MouseEvent } from 'react';
 
 export function useSidebarFavorites() {
-  const [pinnedTabs, setPinnedTabs] = useState<string[]>(['dashboard']);
-  const [recentTabs, setRecentTabs] = useState<string[]>([]);
-
-  useEffect(() => {
+  const [pinnedTabs, setPinnedTabs] = useState<string[]>(() => {
     if (typeof window !== 'undefined') {
-      const savedPinned = localStorage.getItem('alrazzaq-pinned-tabs');
-      if (savedPinned) {
+      const saved = localStorage.getItem('alrazzaq-pinned-tabs');
+      if (saved) {
         try {
-          setPinnedTabs(JSON.parse(savedPinned));
+          return JSON.parse(saved);
         } catch (e) {
           console.error('Failed to parse pinned tabs:', e);
         }
       }
-      const savedRecent = localStorage.getItem('alrazzaq-recent-tabs');
-      if (savedRecent) {
+    }
+    return ['dashboard'];
+  });
+
+  const [recentTabs, setRecentTabs] = useState<string[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('alrazzaq-recent-tabs');
+      if (saved) {
         try {
-          setRecentTabs(JSON.parse(savedRecent));
+          return JSON.parse(saved);
         } catch (e) {
           console.error('Failed to parse recent tabs:', e);
         }
       }
     }
-  }, []);
+    return [];
+  });
 
   const togglePinTab = (e: MouseEvent, tab: string) => {
     e.stopPropagation();

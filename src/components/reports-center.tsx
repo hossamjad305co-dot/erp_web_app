@@ -68,6 +68,7 @@ export default function ReportsCenter({
 }) {
   const { locale, t } = useTranslation();
   const { registerLoadingTask } = useLoading();
+  const lastExecutedQueryRef = useRef<string>('');
 
   // Navigation & Sub-modules Tabs
   const [activeTab, setActiveTab] = useState<'dashboard' | 'report' | 'pivot' | 'custom' | 'insights' | 'health'>('dashboard');
@@ -624,8 +625,37 @@ export default function ReportsCenter({
     overrideStart?: string,
     overrideEnd?: string,
     overrideCurrency?: string,
-    overrideBranch?: string
+    overrideBranch?: string,
+    force = false
   ) => {
+    const queryParams = JSON.stringify({
+      reportId: rId,
+      version: selectedVersion,
+      startDate: overrideStart !== undefined ? overrideStart : startDate,
+      endDate: overrideEnd !== undefined ? overrideEnd : endDate,
+      accountCode: overrideAccCode || accountCode || undefined,
+      customerId: customerId ? Number(customerId) : undefined,
+      supplierId: supplierId ? Number(supplierId) : undefined,
+      productId: productId ? Number(productId) : undefined,
+      currency: overrideCurrency !== undefined ? overrideCurrency : (currency || undefined),
+      warehouse: warehouse || undefined,
+      branch: overrideBranch !== undefined ? overrideBranch : (branch || undefined),
+      costCenter: costCenter || undefined,
+      project: project || undefined,
+      page,
+      pageSize,
+      sortBy: sortBy || undefined,
+      sortDir: sortDir || undefined,
+      advancedFilters: advancedConditions.length > 0 ? advancedConditions : undefined,
+      displayMode
+    });
+
+    if (!force && lastExecutedQueryRef.current === queryParams) {
+      console.log(`[ReportsCenter] Skipped duplicate query execution for report: ${rId}`);
+      return;
+    }
+    lastExecutedQueryRef.current = queryParams;
+
     setError('');
     setLoading(true);
     setReportData(null);
@@ -1466,7 +1496,7 @@ export default function ReportsCenter({
                 <div className="flex flex-wrap justify-between items-center pt-3 border-t border-base gap-2">
                   <div className="flex gap-2">
                     <button
-                      onClick={() => handleExecuteReport()}
+                      onClick={() => handleExecuteReport(undefined, undefined, undefined, undefined, undefined, undefined, true)}
                       disabled={loading}
                       className="flex items-center gap-1.5 bg-primary hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-xs font-bold px-4 py-2 rounded-lg cursor-pointer"
                     >
@@ -1590,7 +1620,7 @@ export default function ReportsCenter({
                     </div>
 
                     <button
-                      onClick={() => handleExecuteReport()}
+                      onClick={() => handleExecuteReport(undefined, undefined, undefined, undefined, undefined, undefined, true)}
                       disabled={loading}
                       className="flex items-center gap-2 bg-primary hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-xs font-extrabold px-6 py-2.5 rounded-lg cursor-pointer transition-all shadow-sm"
                     >

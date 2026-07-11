@@ -403,9 +403,11 @@ export default function DashboardKPIs() {
   };
 
   const handleKpiCardClick = (id: string) => {
-    const today = new Date().toISOString().split('T')[0];
-    const year = new Date().getFullYear();
-    const firstDayOfMonth = `${year}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
+    const tzOffset = new Date().getTimezoneOffset() * 60000;
+    const localDate = new Date(Date.now() - tzOffset);
+    const today = localDate.toISOString().split('T')[0];
+    const year = localDate.getFullYear();
+    const firstDayOfMonth = `${year}-${String(localDate.getMonth() + 1).padStart(2, '0')}-01`;
     const firstDayOfYear = `${year}-01-01`;
 
     let reportType = 'sales';
@@ -434,13 +436,13 @@ export default function DashboardKPIs() {
         endDate = today;
         break;
       case 'totalPaid':
-        reportType = 'cashbox';
-        startDate = firstDayOfYear;
+        reportType = 'sales';
+        startDate = '1970-01-01';
         endDate = today;
         break;
       case 'totalRemaining':
-        reportType = 'trial_balance';
-        startDate = firstDayOfYear;
+        reportType = 'sales';
+        startDate = '1970-01-01';
         endDate = today;
         break;
       case 'purchases':
@@ -457,17 +459,15 @@ export default function DashboardKPIs() {
         window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'treasurer' } }));
         return;
       case 'receivables':
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('sales-register-status-filter', 'Unpaid');
-        }
-        window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'sales_register' } }));
-        return;
+        reportType = 'customer_debts';
+        startDate = firstDayOfYear;
+        endDate = today;
+        break;
       case 'payables':
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('sales-register-status-filter', 'Unpaid');
-        }
-        window.dispatchEvent(new CustomEvent('switch-tab', { detail: { tab: 'purchase_register' } }));
-        return;
+        reportType = 'supplier_debts';
+        startDate = firstDayOfYear;
+        endDate = today;
+        break;
       case 'expenses':
         reportType = 'expenses';
         startDate = firstDayOfYear;

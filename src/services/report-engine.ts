@@ -94,7 +94,9 @@ export class ReportEngine {
     let sql = `
       SELECT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, 
              s.currency, s.exchange_rate, s.grand_total, s.paid_amount, s.remaining_amount, 
-             s.created_by, (s.grand_total * s.exchange_rate) as grand_total_ils
+             s.created_by, (s.grand_total * s.exchange_rate) as grand_total_ils,
+             (s.paid_amount * s.exchange_rate) as paid_amount_ils,
+             (s.remaining_amount * s.exchange_rate) as remaining_amount_ils
       FROM sales_invoices s 
       LEFT JOIN customers c ON s.customer_id = c.id
       WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
@@ -109,8 +111,12 @@ export class ReportEngine {
     const rows = await dbService.query<any>(sql, queryParams);
     
     let totalILS = 0;
+    let totalPaidILS = 0;
+    let totalRemainingILS = 0;
     for (const r of rows) {
-      totalILS += r.grand_total_ils || 0;
+      totalILS += Number(r.grand_total_ils || 0);
+      totalPaidILS += Number(r.paid_amount_ils || 0);
+      totalRemainingILS += Number(r.remaining_amount_ils || 0);
     }
 
     return {
@@ -124,12 +130,14 @@ export class ReportEngine {
         { key: 'currency', labelAr: 'العملة', labelEn: 'Currency' },
         { key: 'grand_total', labelAr: 'المجموع الأصلي', labelEn: 'Original Total', type: 'number' },
         { key: 'grand_total_ils', labelAr: 'المجموع بالشيكل', labelEn: 'Total (ILS)', type: 'currency' },
-        { key: 'paid_amount', labelAr: 'المدفوع', labelEn: 'Paid', type: 'number' },
-        { key: 'remaining_amount', labelAr: 'المتبقي', labelEn: 'Remaining', type: 'number' },
+        { key: 'paid_amount', labelAr: 'المدفوع الأصلي', labelEn: 'Original Paid', type: 'number' },
+        { key: 'paid_amount_ils', labelAr: 'المدفوع (شيكل)', labelEn: 'Paid (ILS)', type: 'currency' },
+        { key: 'remaining_amount', labelAr: 'المتبقي الأصلي', labelEn: 'Original Remaining', type: 'number' },
+        { key: 'remaining_amount_ils', labelAr: 'المتبقي (شيكل)', labelEn: 'Remaining (ILS)', type: 'currency' },
         { key: 'created_by', labelAr: 'الموظف', labelEn: 'User' }
       ],
       rows,
-      summary: { totalILS }
+      summary: { totalILS, totalPaidILS, totalRemainingILS }
     };
   }
 

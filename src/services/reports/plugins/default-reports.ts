@@ -43,8 +43,10 @@ export const salesReportPluginV1: ReportPlugin = {
     { key: 'currency', labelAr: 'العملة', labelEn: 'Currency', type: 'text' },
     { key: 'grand_total', labelAr: 'المجموع الأصلي', labelEn: 'Original Total', type: 'number' },
     { key: 'grand_total_ils', labelAr: 'المجموع بالشيكل', labelEn: 'Total (ILS)', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
-    { key: 'paid_amount', labelAr: 'المدفوع', labelEn: 'Paid', type: 'number' },
-    { key: 'remaining_amount', labelAr: 'المتبقي', labelEn: 'Remaining', type: 'number' },
+    { key: 'paid_amount', labelAr: 'المدفوع الأصلي', labelEn: 'Original Paid', type: 'number' },
+    { key: 'paid_amount_ils', labelAr: 'المدفوع (شيكل)', labelEn: 'Paid (ILS)', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'remaining_amount', labelAr: 'المتبقي الأصلي', labelEn: 'Original Remaining', type: 'number' },
+    { key: 'remaining_amount_ils', labelAr: 'المتبقي (شيكل)', labelEn: 'Remaining (ILS)', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
     { key: 'created_by', labelAr: 'الموظف', labelEn: 'User', type: 'text' }
   ],
   defaultSort: { key: 'invoice_date', direction: 'DESC' },
@@ -67,7 +69,9 @@ export const salesReportPluginV1: ReportPlugin = {
           SUM(s.paid_amount) as paid_amount,
           SUM(s.remaining_amount) as remaining_amount,
           'Multiple' as created_by,
-          SUM(s.grand_total * s.exchange_rate) as grand_total_ils
+          SUM(s.grand_total * s.exchange_rate) as grand_total_ils,
+          SUM(s.paid_amount * s.exchange_rate) as paid_amount_ils,
+          SUM(s.remaining_amount * s.exchange_rate) as remaining_amount_ils
         FROM sales_invoices s 
         LEFT JOIN customers c ON s.customer_id = c.id
       `;
@@ -91,7 +95,9 @@ export const salesReportPluginV1: ReportPlugin = {
     let sql = `
       SELECT DISTINCT s.invoice_no, s.invoice_date, c.name as customer_name, s.payment_type, 
              s.currency, s.exchange_rate, s.grand_total, s.paid_amount, s.remaining_amount, 
-             s.created_by, (s.grand_total * s.exchange_rate) as grand_total_ils
+             s.created_by, (s.grand_total * s.exchange_rate) as grand_total_ils,
+             (s.paid_amount * s.exchange_rate) as paid_amount_ils,
+             (s.remaining_amount * s.exchange_rate) as remaining_amount_ils
       FROM sales_invoices s 
       LEFT JOIN customers c ON s.customer_id = c.id
     `;
