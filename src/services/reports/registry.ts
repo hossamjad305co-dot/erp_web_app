@@ -34,6 +34,8 @@ import {
   inventoryValuationWarehousePluginV1
 } from './plugins/default-reports';
 
+import { VALID_REPORT_IDS } from './report-list';
+
 export class BIReportRegistry {
   private static plugins: Map<string, Map<string, ReportPlugin>> = new Map();
   private static initialized = false;
@@ -82,42 +84,8 @@ export class BIReportRegistry {
 
     const registeredIds = Array.from(this.plugins.keys());
     console.log(`[BIReportRegistry Self-Check] Registered ${registeredIds.length} plugin IDs: ${registeredIds.join(', ')}`);
-    
-    const uiReportIds = [
-      'trial_balance',
-      'general_ledger',
-      'profit_loss',
-      'balance_sheet',
-      'fixed_assets',
-      'inventory',
-      'low_stock',
-      'best_selling',
-      'profit_by_product',
-      'stock_card',
-      'waste',
-      'customer_statement',
-      'customer_debts',
-      'supplier_statement',
-      'supplier_debts',
-      'sales',
-      'sales_returns',
-      'purchase',
-      'purchase_returns',
-      'cashbox',
-      'expenses',
-      'cash_flow',
-      'vat_summary',
-      'vat_detail',
-      'journal_entries_report',
-      'comparative_trial_balance',
-      'comparative_balance_sheet',
-      'comparative_profit_loss',
-      'warehouse_stock',
-      'warehouse_movements',
-      'inventory_valuation_warehouse'
-    ];
 
-    const missingIds = uiReportIds.filter(id => !this.plugins.has(id));
+    const missingIds = VALID_REPORT_IDS.filter(id => !this.plugins.has(id));
     if (missingIds.length > 0) {
       console.error(`[BIReportRegistry Self-Check] WARNING: Missing registered plugins for UI-used report IDs: ${missingIds.join(', ')}`);
     } else {

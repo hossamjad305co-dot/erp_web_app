@@ -100,6 +100,7 @@ export default function DashboardKPIs() {
     todaySales: 0, monthSales: 0, totalPaid: 0, totalRemaining: 0, salesReturns: 0
   });
   const [loading, setLoading] = useState(true);
+  const [kpisError, setKpisError] = useState<string | null>(null);
   const [recentTx, setRecentTx] = useState<RecentTx[]>([]);
   const [stockAlerts, setStockAlerts] = useState<StockAlert[]>([]);
   const [expiryAlerts, setExpiryAlerts] = useState<any[]>([]);
@@ -127,8 +128,8 @@ export default function DashboardKPIs() {
     { id: 'purchases', titleAr: 'إجمالي المشتريات', titleEn: 'Total Purchases', visible: true, color: 'from-blue-500 to-indigo-600', icon: TrendingDown },
     { id: 'profit', titleAr: 'صافي الأرباح', titleEn: 'Net Profit YTD', visible: true, color: 'from-cyan-500 to-sky-600', icon: DollarSign },
     { id: 'cash', titleAr: 'رصيد الصندوق والبنك', titleEn: 'Cash & Bank Balances', visible: true, color: 'from-purple-500 to-violet-600', icon: Wallet },
-    { id: 'receivables', titleAr: 'خصم العملاء (مطلوبات)', titleEn: 'Receivables', visible: true, color: 'from-orange-500 to-pink-600', icon: ArrowUpRight },
-    { id: 'payables', titleAr: 'خصم الموردين (التزامات)', titleEn: 'Payables', visible: true, color: 'from-orange-500 to-pink-600', icon: ArrowDownLeft },
+    { id: 'receivables', titleAr: 'الذمم المدينة (حسابات العملاء)', titleEn: 'Receivables', visible: true, color: 'from-orange-500 to-pink-600', icon: ArrowUpRight },
+    { id: 'payables', titleAr: 'الذمم الدائنة (حسابات الموردين)', titleEn: 'Payables', visible: true, color: 'from-orange-500 to-pink-600', icon: ArrowDownLeft },
     { id: 'expenses', titleAr: 'إجمالي المصاريف التشغيلية', titleEn: 'Total Expenses', visible: true, color: 'from-amber-500 to-yellow-600', icon: TrendingDown }
   ]);
 
