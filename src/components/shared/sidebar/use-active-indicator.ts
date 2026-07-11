@@ -3,7 +3,7 @@ import { useState, useEffect, useRef, useCallback, CSSProperties } from 'react';
 export function useActiveIndicator(
   activeTab: string,
   sidebarCollapsed: boolean,
-  collapsedCategories: Record<string, boolean> | any,
+  collapsedCategories: Record<string, boolean>,
   pinnedTabs: string[],
   recentTabs: string[],
   showMobileSidebar?: boolean
@@ -41,7 +41,7 @@ export function useActiveIndicator(
         setMobileIndicatorStyle({ opacity: 0 });
       }
     }
-  }, [activeTab]);
+  }, [desktopContainerRef, mobileContainerRef]);
 
   useEffect(() => {
     // Run after DOM settles
