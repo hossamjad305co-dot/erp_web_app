@@ -46,9 +46,9 @@ interface AppShellProps {
   getSearchSuggestions: () => any[];
   handleSelectSuggestion: (sug: any) => void;
   handleNotificationClick: (item: any) => void;
-  renderNavLinks: (onItemClick?: () => void) => React.ReactNode;
   AlrazzaqLogo: React.FC<React.SVGProps<SVGSVGElement>>;
   t: (key: string) => string;
+  activeTab: string;
 }
 
 export const AppShell: React.FC<AppShellProps> = ({
@@ -79,9 +79,9 @@ export const AppShell: React.FC<AppShellProps> = ({
   getSearchSuggestions,
   handleSelectSuggestion,
   handleNotificationClick,
-  renderNavLinks,
   AlrazzaqLogo,
-  t
+  t,
+  activeTab
 }) => {
   return (
     <div className="min-h-full flex flex-col md:flex-row bg-[var(--bg-base)] text-[var(--text-base)]">
@@ -113,9 +113,10 @@ export const AppShell: React.FC<AppShellProps> = ({
         showMobileSidebar={showMobileSidebar}
         setShowMobileSidebar={setShowMobileSidebar}
         handleLogout={handleLogout}
-        renderNavLinks={renderNavLinks}
         AlrazzaqLogo={AlrazzaqLogo}
         t={t}
+        activeTab={activeTab}
+        handleLinkClick={handleLinkClick}
       />
 
       {/* Main Content Area */}

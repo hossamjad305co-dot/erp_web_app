@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { isValidReportId } from '@/services/reports/report-list';
+import { ReportNavigationRequest } from '@/types/report-navigation';
 
 interface EventListenersProps {
   setActiveTab: React.Dispatch<React.SetStateAction<string>>;
@@ -11,6 +13,9 @@ interface EventListenersProps {
   setPartnerTypeFilter: React.Dispatch<React.SetStateAction<'customer' | 'supplier'>>;
   setSelectedJournalId: React.Dispatch<React.SetStateAction<string | null>>;
   setInvoiceInitialType?: React.Dispatch<React.SetStateAction<'Sales' | 'Purchase'>>;
+  setNavigationRequest?: (req: ReportNavigationRequest | null) => void;
+  showToast?: (msg: string, type: 'success' | 'error' | 'info') => void;
+  locale: string;
 }
 
 export default function EventListeners({
@@ -24,6 +29,9 @@ export default function EventListeners({
   setPartnerTypeFilter,
   setSelectedJournalId,
   setInvoiceInitialType,
+  setNavigationRequest,
+  showToast,
+  locale,
 }: EventListenersProps) {
   useEffect(() => {
     const handleOpenInvoice = (e: any) => {
@@ -66,7 +74,7 @@ export default function EventListeners({
       }
     };
     const handleSwitchTab = (e: any) => {
-      const { tab } = e.detail || {};
+      const { tab, reportType, startDate, endDate, branchId, currencyCode } = e.detail || {};
       if (tab) {
         if (tab === 'sales_invoice') {
           if (setInvoiceInitialType) setInvoiceInitialType('Sales');
@@ -74,6 +82,36 @@ export default function EventListeners({
         } else if (tab === 'purchase_invoice') {
           if (setInvoiceInitialType) setInvoiceInitialType('Purchase');
           setActiveTab('invoices');
+        } else if (tab === 'reports' && reportType) {
+          // Early validation
+          if (isValidReportId(reportType)) {
+            if (setNavigationRequest) {
+              const reqId = typeof window !== 'undefined' && window.crypto && window.crypto.randomUUID
+                ? window.crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+              
+              setNavigationRequest({
+                requestId: reqId,
+                createdAt: new Date().toISOString(),
+                reportId: reportType,
+                startDate,
+                endDate,
+                branchId,
+                currencyCode
+              });
+            }
+            setActiveTab('reports');
+          } else {
+            console.error(`[Navigation] Rejected invalid report ID: ${reportType}`);
+            if (showToast) {
+              showToast(
+                locale === 'ar'
+                  ? `عذراً، التقرير المطلوب غير معرّف بالنظام (${reportType})`
+                  : `Sorry, the requested report is not registered in the system (${reportType})`,
+                'error'
+              );
+            }
+          }
         } else {
           setActiveTab(tab);
         }

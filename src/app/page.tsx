@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { AppShell } from '@/components/shared/app-shell';
+import { ReportNavigationRequest } from '@/types/report-navigation';
 import { WorkspaceHeader } from '@/components/shared/workspace-header';
 
 // --- Skeleton loader shown while a lazy component is loading ---
@@ -119,16 +120,9 @@ function DashboardPageContent() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotificationDropdown, setShowNotificationDropdown] = useState(false);
   const [showMobileSidebar, setShowMobileSidebar] = useState(false);
-  const [desktopIndicatorStyle, setDesktopIndicatorStyle] = useState<React.CSSProperties>({ opacity: 0 });
-  const [mobileIndicatorStyle, setMobileIndicatorStyle] = useState<React.CSSProperties>({ opacity: 0 });
-  const desktopRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
-  const mobileRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
-  const [hoveredTab, setHoveredTab] = useState<string | null>(null);
-
+  const [navigationRequest, setNavigationRequest] = useState<ReportNavigationRequest | null>(null);
+  const addRecentTab = (tab: string) => {};
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
-  const [pinnedTabs, setPinnedTabs] = useState<string[]>(['dashboard']);
-  const [recentTabs, setRecentTabs] = useState<string[]>([]);
   const [globalSearchVal, setGlobalSearchVal] = useState('');
   const [showGlobalSearchDropdown, setShowGlobalSearchDropdown] = useState(false);
   const [showUserProfileDropdown, setShowUserProfileDropdown] = useState(false);
@@ -139,20 +133,6 @@ function DashboardPageContent() {
     if (typeof window !== 'undefined') {
       const savedCollapsed = localStorage.getItem('alrazzaq-sidebar-collapsed');
       if (savedCollapsed) setSidebarCollapsed(savedCollapsed === 'true');
-      
-      const savedPinned = localStorage.getItem('alrazzaq-pinned-tabs');
-      if (savedPinned) {
-        try {
-          setPinnedTabs(JSON.parse(savedPinned));
-        } catch(e) {}
-      }
-
-      const savedRecent = localStorage.getItem('alrazzaq-recent-tabs');
-      if (savedRecent) {
-        try {
-          setRecentTabs(JSON.parse(savedRecent));
-        } catch(e) {}
-      }
     }
   }, []);
 
@@ -160,28 +140,6 @@ function DashboardPageContent() {
     const nextCollapsed = !sidebarCollapsed;
     setSidebarCollapsed(nextCollapsed);
     localStorage.setItem('alrazzaq-sidebar-collapsed', String(nextCollapsed));
-  };
-
-  const togglePinTab = (e: React.MouseEvent, tab: string) => {
-    e.stopPropagation();
-    e.preventDefault();
-    let nextPinned = [...pinnedTabs];
-    if (nextPinned.includes(tab)) {
-      if (tab === 'dashboard') return;
-      nextPinned = nextPinned.filter(t => t !== tab);
-    } else {
-      nextPinned.push(tab);
-    }
-    setPinnedTabs(nextPinned);
-    localStorage.setItem('alrazzaq-pinned-tabs', JSON.stringify(nextPinned));
-  };
-
-  const addRecentTab = (tab: string) => {
-    if (tab === 'dashboard') return;
-    let nextRecent = [tab, ...recentTabs.filter(t => t !== tab)];
-    if (nextRecent.length > 4) nextRecent = nextRecent.slice(0, 4);
-    setRecentTabs(nextRecent);
-    localStorage.setItem('alrazzaq-recent-tabs', JSON.stringify(nextRecent));
   };
 
   // Click outside to close dropdowns
@@ -592,55 +550,6 @@ function DashboardPageContent() {
       window.removeEventListener('popstate', handlePopState);
     };
   }, []);
-
-  useEffect(() => {
-    const activeEl = desktopRefs.current[activeTab];
-    if (activeEl) {
-      const container = activeEl.closest('.sidebar-links-container');
-      if (container) {
-        let top = 0;
-        let el: HTMLElement | null = activeEl;
-        while (el && el !== container) {
-          top += el.offsetTop;
-          el = el.offsetParent as HTMLElement | null;
-        }
-        setDesktopIndicatorStyle({
-          transform: `translateY(${top}px)`,
-          height: `${activeEl.offsetHeight}px`,
-          opacity: 1,
-        });
-      }
-    } else {
-      setDesktopIndicatorStyle({ opacity: 0 });
-    }
-  }, [activeTab, isMounted]);
-
-  useEffect(() => {
-    if (showMobileSidebar) {
-      const timer = setTimeout(() => {
-        const activeEl = mobileRefs.current[activeTab];
-        if (activeEl) {
-          const container = activeEl.closest('.sidebar-links-container');
-          if (container) {
-            let top = 0;
-            let el: HTMLElement | null = activeEl;
-            while (el && el !== container) {
-              top += el.offsetTop;
-              el = el.offsetParent as HTMLElement | null;
-            }
-            setMobileIndicatorStyle({
-              transform: `translateY(${top}px)`,
-              height: `${activeEl.offsetHeight}px`,
-              opacity: 1,
-            });
-          }
-        }
-      }, 100);
-      return () => clearTimeout(timer);
-    } else {
-      setMobileIndicatorStyle({ opacity: 0 });
-    }
-  }, [activeTab, showMobileSidebar]);
 
   useEffect(() => {
     if (activeTab === 'products') fetchProducts(true);
@@ -1260,353 +1169,7 @@ function DashboardPageContent() {
     }
   };
 
-  const renderNavLinks = (onItemClick?: () => void) => {
-    const handleLinkClickInner = (tab: string) => {
-      handleLinkClick(tab);
-      if (onItemClick) onItemClick();
-    };
-
-    // Calculate flat array of visible tabs based on user role to determine logical neighbor positioning
-    const visibleTabs: string[] = ['dashboard'];
-    
-    if (user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') {
-      visibleTabs.push('accounts', 'opening-balances', 'journals', 'reports', 'assets', 'vouchers');
-    }
-    
-    if (user.role === 'Administrator' || user.role === 'Data Entry' || user.role === 'Sales' || user.role === 'Warehouse' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Waiter') {
-      if (user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') {
-        visibleTabs.push('cashier');
-      }
-      if (user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') {
-        visibleTabs.push('tables');
-      }
-      if (user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') {
-        visibleTabs.push('manufacturing');
-      }
-      if (user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') {
-        visibleTabs.push('treasurer');
-      }
-      visibleTabs.push('products');
-      if (user.role === 'Administrator' || user.role === 'Warehouse') {
-        visibleTabs.push('waste');
-      }
-      visibleTabs.push('partners_customers', 'partners_suppliers', 'sales_register', 'purchase_register', 'invoices_sales', 'invoices_purchase');
-    }
-    
-    if (user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') {
-      visibleTabs.push('employees', 'attendance-payroll', 'payroll');
-    }
-    
-    if (user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Warehouse') {
-      visibleTabs.push('warehouses');
-    }
-    if (user.role === 'Administrator') {
-      visibleTabs.push('settings_general', 'settings_users', 'settings_backups', 'settings_recycle_bin', 'settings_audit_logs', 'settings_print_logs');
-    }
-
-    const hoveredIndex = hoveredTab ? visibleTabs.indexOf(hoveredTab) : -1;
-    const neighborBefore = hoveredIndex > 0 ? visibleTabs[hoveredIndex - 1] : null;
-    const neighborAfter = hoveredIndex >= 0 && hoveredIndex < visibleTabs.length - 1 ? visibleTabs[hoveredIndex + 1] : null;
-
-    const getTabInfo = (tab: string) => {
-      switch (tab) {
-        case 'dashboard': return { icon: <LayoutDashboard size={18} />, label: t('dashboard') };
-        case 'accounts': return { icon: <FolderTree size={18} />, label: t('chartOfAccounts') };
-        case 'opening-balances': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances' };
-        case 'journals': return { icon: <BookOpen size={18} />, label: t('journalEntries') };
-        case 'reports': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'التقارير المالية والتحليل' : 'Reports & Analytics' };
-        case 'assets': return { icon: <Building2 size={18} />, label: locale === 'ar' ? 'الأصول الثابتة والاستهلاكات' : 'Fixed Assets' };
-        case 'vouchers': return { icon: <Wallet size={18} />, label: locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)' };
-        case 'cashier': return { icon: <CreditCard size={18} />, label: locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface' };
-        case 'tables': return { icon: <UtensilsCrossed size={18} className="text-amber-400" />, label: locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables' };
-        case 'manufacturing': return { icon: <Layers size={18} className="text-teal-400" />, label: locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)' };
-        case 'treasurer': return { icon: <Wallet size={18} />, label: locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox' };
-        case 'products': return { icon: <Package size={18} />, label: t('products') };
-        case 'waste': return { icon: <Trash2 size={18} />, label: locale === 'ar' ? 'التوالف وفواقد المخزون' : 'Waste & Damage Logs' };
-        case 'partners_customers': return { icon: <Users size={18} />, label: locale === 'ar' ? 'دليل العملاء' : 'Customers Directory' };
-        case 'partners_suppliers': return { icon: <Users size={18} />, label: locale === 'ar' ? 'دليل الموردين' : 'Suppliers Directory' };
-        case 'sales_register': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'سجل المبيعات' : 'Sales Register' };
-        case 'purchase_register': return { icon: <FileSpreadsheet size={18} />, label: locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register' };
-        case 'invoices_sales': return { icon: <Receipt size={18} />, label: locale === 'ar' ? 'فواتير المبيعات' : 'Sales Invoices' };
-        case 'invoices_purchase': return { icon: <Receipt size={18} />, label: locale === 'ar' ? 'فواتير المشتريات' : 'Purchase Invoices' };
-        case 'employees': return { icon: <Users size={18} />, label: locale === 'ar' ? 'إدارة الموظفين والسلف' : 'Employees & Advances' };
-        case 'attendance-payroll': return { icon: <Calendar size={18} />, label: locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll' };
-        case 'payroll': return { icon: <CreditCard size={18} />, label: locale === 'ar' ? 'مسيرات وجداول الرواتب' : 'Payroll Runs' };
-        case 'warehouses': return { icon: <Building2 size={18} />, label: locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches' };
-        case 'settings_general': return { icon: <Settings size={18} />, label: locale === 'ar' ? 'الإعدادات العامة' : 'General Settings' };
-        case 'settings_users': return { icon: <Users size={18} />, label: locale === 'ar' ? 'المستخدمين والصلاحيات' : 'Users & Permissions' };
-        case 'settings_backups': return { icon: <Database size={18} />, label: locale === 'ar' ? 'نسخ احتياطي واستعادة' : 'Backups & Restore' };
-        case 'settings_recycle_bin': return { icon: <Trash2 size={18} />, label: locale === 'ar' ? 'سلة المحذوفات' : 'Recycle Bin' };
-        case 'settings_audit_logs': return { icon: <HistoryIcon size={18} />, label: locale === 'ar' ? 'سجل العمليات' : 'Audit Logs' };
-        case 'settings_print_logs': return { icon: <PrinterIcon size={18} />, label: locale === 'ar' ? 'سجل الطباعة' : 'Print Logs' };
-        default: return null;
-      }
-    };
-
-    const renderNavLink = (tab: string, icon: React.ReactNode, label: string, showPinIcon = true) => {
-      const isActive = activeTab === tab;
-      const refs = onItemClick ? mobileRefs : desktopRefs;
-      
-      const isHovered = hoveredTab === tab;
-      const isNeighborBefore = neighborBefore === tab;
-      const isNeighborAfter = neighborAfter === tab;
-      const isDimmed = hoveredTab !== null && !isHovered && !isNeighborBefore && !isNeighborAfter;
-
-      let motionClass = '';
-      if (hoveredTab !== null) {
-        if (isHovered) motionClass = 'dock-hovered';
-        else if (isNeighborBefore) motionClass = 'dock-neighbor-before';
-        else if (isNeighborAfter) motionClass = 'dock-neighbor-after';
-        else if (isDimmed) motionClass = 'dock-dimmed';
-      }
-
-      const isPinned = pinnedTabs.includes(tab);
-
-      return (
-        <a
-          key={tab}
-          href={`/?tab=${tab}`}
-          ref={(el) => { refs.current[tab] = el; }}
-          onMouseEnter={() => !onItemClick && setHoveredTab(tab)}
-          onMouseLeave={() => !onItemClick && setHoveredTab(null)}
-          title={sidebarCollapsed && !onItemClick ? label : undefined}
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || (e.button && e.button === 1)) {
-              return;
-            }
-            e.preventDefault();
-            handleLinkClickInner(tab);
-          }}
-          className={`group sidebar-link w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all cursor-pointer text-start z-10 font-sans focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] ${
-            isActive ? 'text-[var(--color-primary)] font-semibold bg-[var(--color-primary-light)] border-l-2 border-[var(--color-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-bright)] hover:bg-[var(--bg-hover)]/40'
-          }`}
-        >
-          <div className="flex items-center gap-3 truncate">
-            {icon}
-            {(!sidebarCollapsed || onItemClick) && <span className="truncate">{label}</span>}
-          </div>
-          
-          {/* Small Favorite/Pin Icon */}
-          {(!sidebarCollapsed || onItemClick) && showPinIcon && (
-            <button
-              type="button"
-              onClick={(e) => togglePinTab(e, tab)}
-              className={`p-1 rounded hover:bg-[var(--bg-hover)] text-xs transition-all focus:outline-none ${
-                isPinned ? 'text-teal-400 opacity-100' : 'text-gray-600 opacity-0 group-hover:opacity-100 hover:text-teal-400'
-              }`}
-              style={{ opacity: isPinned ? 1 : undefined }}
-              title={isPinned ? (locale === 'ar' ? 'إزالة من المفضلة' : 'Unpin tab') : (locale === 'ar' ? 'إضافة للمفضلة' : 'Pin tab')}
-            >
-              <svg className="w-3.5 h-3.5" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.907c.961 0 1.36 1.24.588 1.81l-3.97 2.883a1 1 0 00-.364 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.971-2.883a1 1 0 00-1.18 0l-3.97 2.883c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.364-1.118L2.98 10.1c-.773-.57-.375-1.81.588-1.81h4.908a1 1 0 00.95-.69l1.519-4.674z" />
-              </svg>
-            </button>
-          )}
-        </a>
-      );
-    };
-
-    const renderCategoryHeader = (catId: string, labelAr: string, labelEn: string, catTabs: string[]) => {
-      if (sidebarCollapsed && !onItemClick) return null;
-      const hasVisibleTabs = catTabs.some(t => visibleTabs.includes(t));
-      if (!hasVisibleTabs) return null;
-      const isCollapsed = !!collapsedCategories[catId];
-      const label = locale === 'ar' ? labelAr : labelEn;
-      return (
-        <button
-          type="button"
-          onClick={() => setCollapsedCategories(prev => ({ ...prev, [catId]: !prev[catId] }))}
-          className="w-full flex items-center justify-between px-3 py-1.5 text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider text-start hover:text-[var(--text-bright)] transition-colors focus:outline-none mb-1 mt-3.5 select-none"
-        >
-          <span>{label}</span>
-          <svg className={`w-2.5 h-2.5 transition-transform duration-200 ${isCollapsed ? (locale === 'ar' ? 'rotate-90' : '-rotate-90') : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-      );
-    };
-
-    const isCategoryVisible = (catId: string) => {
-      return !collapsedCategories[catId] || sidebarCollapsed || !!onItemClick;
-    };
-
-    return (
-      <div className="sidebar-links-container relative space-y-4">
-        
-        {/* Pinned Links Section */}
-        {pinnedTabs.length > 0 && visibleTabs.some(t => pinnedTabs.includes(t)) && (
-          <div className="space-y-1">
-            {(!sidebarCollapsed || onItemClick) && (
-              <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
-                {locale === 'ar' ? 'المفضلة' : 'Pinned'}
-              </span>
-            )}
-            {pinnedTabs.map(tab => {
-              if (!visibleTabs.includes(tab)) return null;
-              const info = getTabInfo(tab);
-              if (!info) return null;
-              return renderNavLink(tab, info.icon, info.label, true);
-            })}
-          </div>
-        )}
-
-        {/* Recent Links Section */}
-        {recentTabs.length > 0 && !sidebarCollapsed && (
-          <div className="space-y-1">
-            <span className="block text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1 text-start">
-              {locale === 'ar' ? 'الأخيرة' : 'Recent'}
-            </span>
-            {recentTabs.map(tab => {
-              if (!visibleTabs.includes(tab)) return null;
-              const info = getTabInfo(tab);
-              if (!info) return null;
-              return renderNavLink(tab, info.icon, info.label, false);
-            })}
-          </div>
-        )}
-
-        {/* Divider */}
-        {!sidebarCollapsed && <div className="border-t border-[var(--border-base)] opacity-30 my-2" />}
-
-        {/* Main Navigation Tab Groups */}
-        <div className="space-y-1.5">
-          
-          {/* Dashboard */}
-          {renderCategoryHeader('overview', 'لوحة التحكم', 'Dashboard', ['dashboard'])}
-          {isCategoryVisible('overview') && (
-            <div className="space-y-0.5">
-              {renderNavLink('dashboard', <LayoutDashboard size={18} />, t('dashboard'))}
-            </div>
-          )}
-
-          {/* Sales & Receivables */}
-          {renderCategoryHeader('sales', 'المبيعات والعملاء', 'Sales & Receivables', ['invoices_sales', 'sales_register', 'partners_customers'])}
-          {isCategoryVisible('sales') && (
-            <div className="space-y-0.5">
-              {renderNavLink('invoices_sales', <Receipt size={18} />, locale === 'ar' ? 'فواتير المبيعات' : 'Sales Invoices')}
-              {renderNavLink('sales_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المبيعات' : 'Sales Register')}
-              {renderNavLink('partners_customers', <Users size={18} />, locale === 'ar' ? 'دليل العملاء' : 'Customers Ledger')}
-            </div>
-          )}
-
-          {/* Purchases & Payables */}
-          {renderCategoryHeader('purchases', 'المشتريات والموردين', 'Purchases & Payables', ['invoices_purchase', 'purchase_register', 'partners_suppliers'])}
-          {isCategoryVisible('purchases') && (
-            <div className="space-y-0.5">
-              {renderNavLink('invoices_purchase', <Receipt size={18} />, locale === 'ar' ? 'فواتير المشتريات' : 'Purchase Invoices')}
-              {renderNavLink('purchase_register', <FileSpreadsheet size={18} />, locale === 'ar' ? 'سجل المشتريات' : 'Purchase Register')}
-              {renderNavLink('partners_suppliers', <Users size={18} />, locale === 'ar' ? 'دليل الموردين' : 'Suppliers Ledger')}
-            </div>
-          )}
-
-          {/* Accounting & Finance */}
-          {renderCategoryHeader('accounting', 'المحاسبة والمالية', 'Accounting & Finance', ['accounts', 'opening-balances', 'journals', 'assets', 'reports'])}
-          {isCategoryVisible('accounting') && (
-            <div className="space-y-0.5">
-              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && (
-                <>
-                  {renderNavLink('accounts', <FolderTree size={18} />, t('chartOfAccounts'))}
-                  {renderNavLink('opening-balances', <FileSpreadsheet size={18} />, locale === 'ar' ? 'الأرصدة الافتتاحية' : 'Opening Balances')}
-                  {renderNavLink('journals', <BookOpen size={18} />, t('journalEntries'))}
-                  {renderNavLink('assets', <Building2 size={18} />, locale === 'ar' ? 'الأصول الثابتة' : 'Fixed Assets')}
-                  {renderNavLink('reports', <FileSpreadsheet size={18} />, locale === 'ar' ? 'التقارير المالية' : 'Financial Reports')}
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Cash & Banking */}
-          {renderCategoryHeader('banking', 'النقدية والبنوك', 'Cash & Banking', ['treasurer', 'vouchers'])}
-          {isCategoryVisible('banking') && (
-            <div className="space-y-0.5">
-              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Accountant' || user.role === 'Owner') && 
-                renderNavLink('treasurer', <Wallet size={18} />, locale === 'ar' ? 'أمين الصندوق' : 'Treasurer Cashbox')
-              }
-              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner') && 
-                renderNavLink('vouchers', <Wallet size={18} />, locale === 'ar' ? 'سندات القبض والصرف' : 'Vouchers (Receipt/Payment)')
-              }
-            </div>
-          )}
-
-          {/* Inventory & Warehouses */}
-          {renderCategoryHeader('inventory', 'المخازن والمستودعات', 'Inventory & Warehouses', ['products', 'warehouses', 'waste'])}
-          {isCategoryVisible('inventory') && (
-            <div className="space-y-0.5">
-              {renderNavLink('products', <Package size={18} />, locale === 'ar' ? 'المنتجات والمخزون' : 'Products & Stock')}
-              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Warehouse') && 
-                renderNavLink('warehouses', <Building2 size={18} />, locale === 'ar' ? 'المستودعات والفروع' : 'Warehouses & Branches')
-              }
-              {(user.role === 'Administrator' || user.role === 'Warehouse') && 
-                renderNavLink('waste', <Trash2 size={18} />, locale === 'ar' ? 'التوالف والفاقد' : 'Waste & Damage Logs')
-              }
-            </div>
-          )}
-
-          {/* Manufacturing */}
-          {renderCategoryHeader('manufacturing', 'التصنيع والإنتاج', 'Manufacturing', ['manufacturing'])}
-          {isCategoryVisible('manufacturing') && (
-            <div className="space-y-0.5">
-              {(user.role === 'Administrator' || user.role === 'Warehouse' || user.role === 'Accountant' || user.role === 'Owner') && 
-                renderNavLink('manufacturing', <Layers size={18} className="text-teal-400" />, locale === 'ar' ? 'التصنيع والإنتاج (BOM)' : 'Manufacturing (BOM)')
-              }
-            </div>
-          )}
-
-          {/* POS & Restaurant */}
-          {renderCategoryHeader('pos', 'نقاط البيع والمطعم', 'POS & Restaurant', ['cashier', 'tables'])}
-          {isCategoryVisible('pos') && (
-            <div className="space-y-0.5">
-              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Accountant') && 
-                renderNavLink('cashier', <CreditCard size={18} />, locale === 'ar' ? 'واجهة الكاشير' : 'Cashier Interface')
-              }
-              {(user.role === 'Administrator' || user.role === 'Cashier' || user.role === 'Sales' || user.role === 'Waiter' || user.role === 'Accountant' || user.role === 'Owner') && 
-                renderNavLink('tables', <UtensilsCrossed size={18} className="text-amber-400" />, locale === 'ar' ? 'طاولات المطعم' : 'Restaurant Tables')
-              }
-            </div>
-          )}
-
-          {/* Employees & Payroll */}
-          {renderCategoryHeader('hr', 'الموظفون والرواتب', 'Employees & Payroll', ['employees', 'attendance-payroll', 'payroll'])}
-          {isCategoryVisible('hr') && (
-            <div className="space-y-0.5">
-              {(user.role === 'Administrator' || user.role === 'Accountant' || user.role === 'Owner' || user.role === 'Data Entry') && (
-                <>
-                  {renderNavLink('employees', <Users size={18} />, locale === 'ar' ? 'الموظفين والسلف' : 'Employees & Advances')}
-                  {renderNavLink('attendance-payroll', <Calendar size={18} />, locale === 'ar' ? 'استيراد البصمة واحتساب الرواتب' : 'Attendance & Payroll')}
-                  {renderNavLink('payroll', <CreditCard size={18} />, locale === 'ar' ? 'مسيرات الرواتب' : 'Payroll Runs')}
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Administration */}
-          {renderCategoryHeader('admin', 'إدارة النظام', 'Administration', ['settings_users', 'settings_backups', 'settings_recycle_bin', 'settings_audit_logs', 'settings_print_logs'])}
-          {isCategoryVisible('admin') && (
-            <div className="space-y-0.5">
-              {user.role === 'Administrator' && (
-                <>
-                  {renderNavLink('settings_users', <Users size={18} />, locale === 'ar' ? 'المستخدمين والصلاحيات' : 'Users & Permissions')}
-                  {renderNavLink('settings_backups', <Database size={18} />, locale === 'ar' ? 'نسخ احتياطي واستعادة' : 'Backups & Restore')}
-                  {renderNavLink('settings_recycle_bin', <Trash2 size={18} />, locale === 'ar' ? 'سلة المحذوفات' : 'Recycle Bin')}
-                  {renderNavLink('settings_audit_logs', <HistoryIcon size={18} />, locale === 'ar' ? 'سجل العمليات' : 'Audit Logs')}
-                  {renderNavLink('settings_print_logs', <PrinterIcon size={18} />, locale === 'ar' ? 'سجل الطباعة' : 'Print Logs')}
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Settings */}
-          {renderCategoryHeader('settings_group', 'الإعدادات العامة', 'Settings', ['settings_general'])}
-          {isCategoryVisible('settings_group') && (
-            <div className="space-y-0.5">
-              {user.role === 'Administrator' && renderNavLink('settings_general', <Settings size={18} />, locale === 'ar' ? 'الإعدادات العامة' : 'General Settings')}
-            </div>
-          )}
-
-        </div>
-      </div>
-    );
-  };
+  ;
 
   // Filter lists based on search (now done server-side)
   const filteredProducts = itemsList;
@@ -1640,7 +1203,7 @@ function DashboardPageContent() {
       getSearchSuggestions={getSearchSuggestions}
       handleSelectSuggestion={handleSelectSuggestion}
       handleNotificationClick={handleNotificationClick}
-      renderNavLinks={renderNavLinks}
+      activeTab={activeTab}
       AlrazzaqLogo={AlrazzaqLogo}
       t={t}
     >
@@ -1668,7 +1231,7 @@ function DashboardPageContent() {
             />
           )}
           {activeTab === 'vouchers' && <CashVouchers />}
-          {activeTab === 'reports' && <ReportsCenter prefilledAccountCode={ledgerAccountCode} clearPrefilled={() => setLedgerAccountCode('')} />}
+          {activeTab === 'reports' && <ReportsCenter prefilledAccountCode={ledgerAccountCode} clearPrefilled={() => setLedgerAccountCode('')} navigationRequest={navigationRequest} clearNavigationRequest={() => setNavigationRequest(null)} />}
           {activeTab === 'opening-balances' && <OpeningBalancesSetup />}
           {(activeTab === 'settings' || activeTab.startsWith('settings_')) && <SettingsPanel initialSubTab={settingsSubTab} />}
           {activeTab === 'warehouses' && <WarehousesManager />}
@@ -2434,6 +1997,9 @@ function DashboardPageContent() {
         setPartnerTypeFilter={setPartnerTypeFilter}
         setSelectedJournalId={setSelectedJournalId}
         setInvoiceInitialType={setInvoiceInitialType}
+        setNavigationRequest={setNavigationRequest}
+        showToast={showToast}
+        locale={locale}
       />
     </AppShell>
   );
