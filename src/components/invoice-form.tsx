@@ -1408,7 +1408,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                       <span>{locale === 'ar' ? 'الائتمان المتبقي:' : 'Remaining Credit:'}</span>
                       <span className={`font-mono font-bold ${
                         (Number(selectedPartner.credit_limit) - Number(selectedPartner.current_balance || 0) - grandTotal) < 0
-                          ? 'text-red-400 font-extrabold animate-pulse'
+                          ? 'text-red-400 font-extrabold'
                           : 'text-[var(--text-bright)]'
                       }`}>
                         {(Number(selectedPartner.credit_limit) - Number(selectedPartner.current_balance || 0) - grandTotal).toFixed(2)} ₪
@@ -1416,7 +1416,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                     </div>
                     {(Number(selectedPartner.credit_limit) - Number(selectedPartner.current_balance || 0) - grandTotal) < 0 && (
                       <div className="mt-1.5 p-2 rounded bg-red-500/10 border border-red-500/20 text-red-400 text-[10px] font-bold flex items-center gap-1.5">
-                        <ShieldAlert size={12} className="flex-shrink-0 animate-bounce" />
+                        <ShieldAlert size={12} className="flex-shrink-0" />
                         <span>{locale === 'ar' ? 'لقد تجاوز العميل حد الائتمان المسموح به!' : 'Customer has exceeded credit limit!'}</span>
                       </div>
                     )}

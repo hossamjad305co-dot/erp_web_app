@@ -296,7 +296,7 @@ export default function OpeningBalancesSetup() {
             </div>
             <div className="text-start">
               <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'فارق التوازن' : 'Balancing Difference'}</span>
-              <span className={`text-md font-bold ${isBalanced ? 'text-emerald-400' : 'text-red-400 animate-pulse'}`}>
+              <span className={`text-md font-bold ${isBalanced ? 'text-emerald-400' : 'text-red-400'}`}>
                 {difference.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
               </span>
             </div>
