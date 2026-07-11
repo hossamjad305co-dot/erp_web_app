@@ -929,7 +929,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   <button
                     type="button"
                     onClick={handleAutoBalance}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-xs text-teal-400 transition-all cursor-pointer font-semibold animate-pulse"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-500/30 bg-teal-500/10 hover:bg-teal-500/20 text-xs text-teal-400 transition-all cursor-pointer font-semibold"
                   >
                     <span>{locale === 'ar' ? '⚖️ موازنة القيد تلقائياً (Ctrl + B)' : '⚖️ Auto-Balance (Ctrl + B)'}</span>
                   </button>
@@ -950,7 +950,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                 </div>
                 <div className="text-start">
                   <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'الفارق' : 'Balance Diff'}</span>
-                  <span className={`text-md font-bold ${isBalanced ? 'text-emerald-400' : 'text-red-400 animate-pulse'}`}>
+                  <span className={`text-md font-bold ${isBalanced ? 'text-emerald-400' : 'text-red-400'}`}>
                     {difference.toFixed(2)} ₪
                   </span>
                 </div>
