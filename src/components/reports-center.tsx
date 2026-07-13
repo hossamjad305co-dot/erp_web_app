@@ -2,9 +2,11 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
+import { ERPFormatter } from '@/services/formatter';
 import { useLoading } from './loading-provider';
 import { ReportNavigationRequest } from '@/types/report-navigation';
-import { REPORT_METADATA, isValidReportId } from '@/services/reports/report-list';
+import { REPORT_METADATA, isValidReportId, REPORT_CATEGORIES, ReportCategoryIcon } from '@/services/reports/report-list';
+import { Scale, ShoppingBag, Percent, DollarSign, Users } from 'lucide-react';
 import { 
   Search, Printer, FileSpreadsheet, Play, Download, AlertCircle, 
   ArrowRightLeft, FileDown, X, RefreshCw, Eye, Pin, PinOff,
@@ -12,6 +14,21 @@ import {
   TrendingUp, Layers, HelpCircle, Activity, Sparkles, Database, Plus, Trash,
   BookOpen, Building2, Clock, Calendar, Check, Menu
 } from 'lucide-react';
+
+
+const CategoryIconMap: Record<ReportCategoryIcon, React.ComponentType<any>> = {
+  scale: Scale,
+  gl: BookOpen,
+  ar: Users,
+  ap: Users,
+  sales: TrendingUp,
+  purchases: ShoppingBag,
+  inventory: Layers,
+  cash: DollarSign,
+  assets: Building2,
+  expenses: Info,
+  tax: Percent
+};
 
 const currencies = ['ILS', 'USD', 'JOD', 'EUR'];
 const warehouses = [
@@ -464,19 +481,7 @@ export default function ReportsCenter({
   const [user, setUser] = useState<any>(null);
 
   // Category Configuration
-  const CATEGORIES = [
-    { key: 'FINANCIAL', labelAr: 'القوائم المالية الختامية', labelEn: 'Financial Statements', icon: 'Scale' },
-    { key: 'GL', labelAr: 'دفتر الأستاذ العام', labelEn: 'General Ledger & Trial Balance', icon: 'BookOpen' },
-    { key: 'AR', labelAr: 'حسابات ومستحقات العملاء', labelEn: 'Accounts Receivable', icon: 'Users' },
-    { key: 'AP', labelAr: 'حسابات ومستحقات الموردين', labelEn: 'Accounts Payable', icon: 'Users' },
-    { key: 'SALES', labelAr: 'تقارير المبيعات', labelEn: 'Sales Reports', icon: 'TrendingUp' },
-    { key: 'PURCHASES', labelAr: 'تقارير المشتريات', labelEn: 'Purchases Reports', icon: 'ShoppingBag' },
-    { key: 'INVENTORY', labelAr: 'المخزون والمنتجات', labelEn: 'Inventory Reports', icon: 'Layers' },
-    { key: 'BANKING', labelAr: 'البنوك والنقدية', labelEn: 'Banking & Cashbox', icon: 'DollarSign' },
-    { key: 'FIXED_ASSETS', labelAr: 'الأصول الثابتة والإهلاكات', labelEn: 'Fixed Assets', icon: 'Building2' },
-    { key: 'MANAGEMENT', labelAr: 'تقارير الإدارة والمصاريف', labelEn: 'Management Reports', icon: 'Info' },
-    { key: 'TAX', labelAr: 'الضرائب والضريبة المضافة', labelEn: 'Tax & VAT Reports', icon: 'Percent' }
-  ];
+  const CATEGORIES = REPORT_CATEGORIES;
 
   const [navigationError, setNavigationError] = useState<string | null>(null);
 
@@ -798,11 +803,11 @@ export default function ReportsCenter({
     if (!sidebarSearch.trim()) return list;
     
     return list.filter(r => 
-      r.labelAr.toLowerCase().includes(sidebarSearch.toLowerCase()) || 
-      r.labelEn.toLowerCase().includes(sidebarSearch.toLowerCase()) ||
+      r.name.ar.toLowerCase().includes(sidebarSearch.toLowerCase()) || 
+      r.name.en.toLowerCase().includes(sidebarSearch.toLowerCase()) ||
       r.id.toLowerCase().includes(sidebarSearch.toLowerCase()) ||
-      (r.descAr && r.descAr.toLowerCase().includes(sidebarSearch.toLowerCase())) ||
-      (r.descEn && r.descEn.toLowerCase().includes(sidebarSearch.toLowerCase()))
+      (r.description.ar && r.description.ar.toLowerCase().includes(sidebarSearch.toLowerCase())) ||
+      (r.description.en && r.description.en.toLowerCase().includes(sidebarSearch.toLowerCase()))
     );
   };
 
@@ -837,14 +842,14 @@ export default function ReportsCenter({
         <div className="p-4 border-b border-[var(--border-base)] space-y-3">
           <div className="flex items-center gap-2 text-primary">
             <Database size={20} className="animate-logo-rebrand" />
-            <span className="font-bold text-sm tracking-wider uppercase">BI Reporting Suite</span>
+            <span className="font-bold text-sm tracking-wider uppercase">{t('biReportingSuite')}</span>
           </div>
 
           <div className="relative">
             <Search size={14} className="absolute start-2.5 top-2.5 text-muted" />
             <input
               type="text"
-              placeholder={locale === 'ar' ? 'ابحث عن تقرير...' : 'Filter reports...'}
+              placeholder={t('searchReportsPlaceholder')}
               value={sidebarSearch}
               onChange={(e) => setSidebarSearch(e.target.value)}
               className="w-full bg-[var(--bg-base)] border border-[var(--border-base)] text-bright text-xs ps-8 pe-3 py-2 rounded-lg focus:outline-none focus:border-primary"
@@ -860,7 +865,7 @@ export default function ReportsCenter({
               activeTab === 'dashboard' ? 'bg-[var(--bg-hover)] text-primary border-s-2 border-primary' : 'text-muted'
             }`}
           >
-            <span>{locale === 'ar' ? 'لوحة القيادة وذكاء الأعمال' : 'Analytics Dashboard'}</span>
+            <span>{t('analyticsDashboard')}</span>
             <Activity size={14} />
           </button>
 
@@ -870,7 +875,7 @@ export default function ReportsCenter({
               <div className="flex items-center justify-between text-xs font-bold text-primary mb-1 px-1">
                 <div className="flex items-center gap-1.5">
                   <Pin size={12} className="fill-current text-primary" />
-                  <span>{locale === 'ar' ? 'التقارير المثبتة' : 'Pinned & Favorites'}</span>
+                  <span>{t('pinnedAndFavorites')}</span>
                 </div>
                 <span className="text-[10px] bg-primary/10 border border-primary/20 text-primary px-1.5 py-0.5 rounded">{favorites.length}</span>
               </div>
@@ -891,7 +896,7 @@ export default function ReportsCenter({
                         isActive ? 'text-primary font-bold' : 'text-muted hover:text-bright'
                       }`}
                     >
-                      {locale === 'ar' ? meta.labelAr : meta.labelEn}
+                      {locale === 'ar' ? meta.name.ar : meta.name.en}
                     </button>
                     <button
                       onClick={() => toggleFavorite(fav.target_id)}
@@ -911,7 +916,7 @@ export default function ReportsCenter({
               <div className="flex items-center justify-between text-xs font-bold text-secondary mb-1 px-1">
                 <div className="flex items-center gap-1.5">
                   <Clock size={12} />
-                  <span>{locale === 'ar' ? 'المفتوحة مؤخراً' : 'Recently Opened'}</span>
+                  <span>{t('recentlyOpened')}</span>
                 </div>
               </div>
               {recentReports.map(id => {
@@ -931,7 +936,7 @@ export default function ReportsCenter({
                       isActive ? 'text-secondary font-bold' : 'text-muted hover:text-bright'
                     }`}
                   >
-                    {locale === 'ar' ? meta.labelAr : meta.labelEn}
+                    {locale === 'ar' ? meta.name.ar : meta.name.en}
                   </button>
                 );
               })}
@@ -952,7 +957,7 @@ export default function ReportsCenter({
                 <div className="flex items-center justify-between text-xs font-bold text-accent mb-1 px-1">
                   <div className="flex items-center gap-1.5">
                     <TrendingUp size={12} />
-                    <span>{locale === 'ar' ? 'الأكثر استخداماً' : 'Frequently Used'}</span>
+                    <span>{t('frequentlyUsed')}</span>
                   </div>
                 </div>
                 {sortedFreq.map(id => {
@@ -972,7 +977,7 @@ export default function ReportsCenter({
                         isActive ? 'text-accent font-bold' : 'text-muted hover:text-bright'
                       }`}
                     >
-                      {locale === 'ar' ? meta.labelAr : meta.labelEn}
+                      {locale === 'ar' ? meta.name.ar : meta.name.en}
                     </button>
                   );
                 })}
@@ -994,11 +999,14 @@ export default function ReportsCenter({
                   className="w-full flex items-center justify-between p-2 rounded-lg text-xs font-bold text-muted hover:bg-[var(--bg-hover)] hover:text-bright transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
-                    <FolderOpen size={14} className="text-primary" />
+                    {(() => {
+                      const IconComponent = CategoryIconMap[cat.icon] || FolderOpen;
+                      return <IconComponent size={14} className="text-primary" />;
+                    })()}
                     <span>
                       {locale === 'ar' 
-                        ? `${cat.labelAr} (${filtered.length})` 
-                        : `${cat.labelEn} (${filtered.length})`}
+                        ? `${cat.name.ar} (${filtered.length})` 
+                        : `${cat.name.en} (${filtered.length})`}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -1016,9 +1024,9 @@ export default function ReportsCenter({
                       if (isDisabled) {
                         return (
                           <div key={rep.id} className="flex justify-between items-center text-xs p-1.5 text-muted opacity-45 cursor-not-allowed select-none ps-2">
-                            <span className="truncate">{locale === 'ar' ? rep.labelAr : rep.labelEn}</span>
+                            <span className="truncate">{locale === 'ar' ? rep.name.ar : rep.name.en}</span>
                             <span className="text-[9px] bg-[var(--bg-base)] border border-[var(--border-base)] px-1.5 py-0.5 rounded text-amber-500 font-bold shrink-0">
-                              {locale === 'ar' ? 'غير متوفر حالياً' : 'Not Available'}
+                              {t('notAvailable')}
                             </span>
                           </div>
                         );
@@ -1037,7 +1045,7 @@ export default function ReportsCenter({
                               isActive ? 'text-primary font-bold' : 'text-muted hover:text-bright'
                             }`}
                           >
-                            {locale === 'ar' ? rep.labelAr : rep.labelEn}
+                            {locale === 'ar' ? rep.name.ar : rep.name.en}
                           </button>
                           
                           <button
@@ -1064,7 +1072,7 @@ export default function ReportsCenter({
               activeTab === 'custom' ? 'bg-[var(--bg-hover)] text-primary' : 'text-muted'
             }`}
           >
-            <span>{locale === 'ar' ? 'منشئ التقارير المخصصة' : 'Custom Report Builder'}</span>
+            <span>{t('customReportBuilder')}</span>
             <Plus size={14} />
           </button>
           
@@ -1074,7 +1082,7 @@ export default function ReportsCenter({
               activeTab === 'insights' ? 'bg-[var(--bg-hover)] text-primary' : 'text-muted'
             }`}
           >
-            <span>{locale === 'ar' ? 'ذكاء وتحليلات الأعمال' : 'BI Insights Panel'}</span>
+            <span>{t('biInsightsPanel')}</span>
             <Sparkles size={14} />
           </button>
 
@@ -1085,7 +1093,7 @@ export default function ReportsCenter({
                 activeTab === 'health' ? 'bg-[var(--bg-hover)] text-primary' : 'text-muted'
               }`}
             >
-              <span>{locale === 'ar' ? 'مراقبة صحة النظام' : 'Report Health Monitor'}</span>
+              <span>{t('reportHealthMonitor')}</span>
               <Activity size={14} />
             </button>
           )}
@@ -1100,13 +1108,13 @@ export default function ReportsCenter({
             <button
               onClick={() => setShowSidebar(!showSidebar)}
               className="p-1.5 hover:bg-[var(--bg-hover)] rounded-lg text-muted hover:text-bright focus:outline-none transition-all cursor-pointer flex items-center justify-center"
-              title={locale === 'ar' ? 'عرض/إخفاء القائمة' : 'Toggle Sidebar'}
+              title={t('toggleSidebar')}
             >
               <Menu size={18} />
             </button>
             {activeTab === 'report' && selectedReportMeta ? (
               <span className="text-sm font-extrabold text-primary">
-                {locale === 'ar' ? `تقرير: ${selectedReportMeta.labelAr}` : `Report: ${selectedReportMeta.labelEn}`}
+                {locale === 'ar' ? `تقرير: ${selectedReportMeta.name.ar}` : `Report: ${selectedReportMeta.name.en}`}
               </span>
             ) : (
               <span className="text-sm font-bold text-bright capitalize">{activeTab} Workstation</span>
@@ -1122,14 +1130,14 @@ export default function ReportsCenter({
                   className="flex items-center gap-1 px-3 py-1.5 border border-[var(--border-base)] rounded-lg bg-[var(--bg-base)] text-muted hover:text-bright cursor-pointer"
                 >
                   <Sliders size={12} />
-                  <span>{locale === 'ar' ? 'الأعمدة' : 'Columns'}</span>
+                  <span>{t('columns')}</span>
                 </button>
                 <button
                   onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
                   className="flex items-center gap-1 px-3 py-1.5 border border-[var(--border-base)] rounded-lg bg-[var(--bg-base)] text-muted hover:text-bright cursor-pointer"
                 >
                   <Sliders size={12} />
-                  <span>{locale === 'ar' ? 'التصفية المتقدمة' : 'Filters'}</span>
+                  <span>{t('filters')}</span>
                 </button>
               </div>
             )}
@@ -1177,39 +1185,39 @@ export default function ReportsCenter({
                 {startDate && endDate && startDate > endDate && (
                   <div className="p-2.5 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-lg text-xs flex items-center gap-2">
                     <AlertCircle size={14} />
-                    <span>{locale === 'ar' ? 'تنبيه: تاريخ البداية لا يمكن أن يكون بعد تاريخ النهاية!' : 'Warning: Start Date cannot be after End Date!'}</span>
+                    <span>{t('warningDateRange')}</span>
                   </div>
                 )}
 
                 {/* Date Shortcuts & Presets Row */}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-base pb-3">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-muted font-bold mr-1">{locale === 'ar' ? 'فترات سريعة:' : 'Quick Dates:'}</span>
+                    <span className="text-xs text-muted font-bold mr-1">{t('quickDates')}</span>
                     {(['today', 'yesterday', 'this_week', 'this_month', 'last_month', 'this_year'] as const).map(preset => (
                       <button
                         key={preset}
                         onClick={() => handleDateShortcut(preset)}
                         className="px-2.5 py-1 text-[11px] border border-base bg-[var(--bg-base)] rounded hover:text-primary hover:border-primary transition-all cursor-pointer font-semibold"
                       >
-                        {preset === 'today' ? (locale === 'ar' ? 'اليوم' : 'Today') :
-                         preset === 'yesterday' ? (locale === 'ar' ? 'أمس' : 'Yesterday') :
-                         preset === 'this_week' ? (locale === 'ar' ? 'هذا الأسبوع' : 'This Week') :
-                         preset === 'this_month' ? (locale === 'ar' ? 'هذا الشهر' : 'This Month') :
-                         preset === 'last_month' ? (locale === 'ar' ? 'الشهر الماضي' : 'Last Month') :
-                         (locale === 'ar' ? 'هذا العام' : 'This Year')}
+                        {preset === 'today' ? (t('today')) :
+                         preset === 'yesterday' ? (t('yesterday')) :
+                         preset === 'this_week' ? (t('thisWeek')) :
+                         preset === 'this_month' ? (t('thisMonth')) :
+                         preset === 'last_month' ? (t('lastMonth')) :
+                         (t('thisYear'))}
                       </button>
                     ))}
                   </div>
 
                   {/* Filter Presets Management */}
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted font-bold">{locale === 'ar' ? 'النماذج المحفوظة:' : 'Presets:'}</span>
+                    <span className="text-xs text-muted font-bold">{t('savedPresets')}</span>
                     <select
                       value={selectedPresetKey}
                       onChange={(e) => handleApplyFilterPreset(e.target.value)}
                       className="text-xs bg-[var(--bg-base)] text-bright border border-base rounded-lg px-2 py-1 outline-none"
                     >
-                      <option value="">{locale === 'ar' ? '-- اختر نموذج --' : '-- Select Preset --'}</option>
+                      <option value="">{t('selectPreset')}</option>
                       {Object.keys(filterPresets).map(k => (
                         <option key={k} value={k}>{k}</option>
                       ))}
@@ -1218,7 +1226,7 @@ export default function ReportsCenter({
                     <div className="flex items-center gap-1.5 border-l border-base pl-2.5">
                       <input
                         type="text"
-                        placeholder={locale === 'ar' ? 'اسم النموذج الجديد...' : 'New preset name...'}
+                        placeholder={t('newPresetName')}
                         value={newPresetName}
                         onChange={(e) => setNewPresetName(e.target.value)}
                         className="bg-[var(--bg-base)] border border-base text-bright text-[11px] px-2 py-1 rounded focus:outline-none"
@@ -1227,7 +1235,7 @@ export default function ReportsCenter({
                         onClick={handleSaveFilterPreset}
                         className="px-2 py-1 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded text-[11px] font-bold cursor-pointer"
                       >
-                        {locale === 'ar' ? 'حفظ' : 'Save'}
+                        {t('save')}
                       </button>
                     </div>
                   </div>
@@ -1236,31 +1244,31 @@ export default function ReportsCenter({
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   {/* Parameter Fields */}
                   <div>
-                    <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'تاريخ البداية' : 'Start Date'}</label>
+                    <label className="block text-xs font-semibold text-muted mb-1">{t('startDate')}</label>
                     <input
                       type="date"
                       value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
+                      onChange={(e) => setStartDate(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                       className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-3 py-1.5 rounded-lg focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'تاريخ النهاية' : 'End Date'}</label>
+                    <label className="block text-xs font-semibold text-muted mb-1">{t('endDate')}</label>
                     <input
                       type="date"
                       value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
+                      onChange={(e) => setEndDate(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                       className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-3 py-1.5 rounded-lg focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'الفرع' : 'Branch'}</label>
+                    <label className="block text-xs font-semibold text-muted mb-1">{t('branch')}</label>
                     <select
                       value={branch}
                       onChange={(e) => setBranch(e.target.value)}
                       className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg focus:outline-none"
                     >
-                      <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                      <option value="">{t('all')}</option>
                       {branches.map(b => <option key={b.id} value={b.id}>{locale === 'ar' ? b.nameAr : b.nameEn}</option>)}
                     </select>
                   </div>
@@ -1268,13 +1276,13 @@ export default function ReportsCenter({
                   {/* Account Filter */}
                   {isFilterSupported('account') && (
                     <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'الحساب المحاسبي' : 'Account'}</label>
+                      <label className="block text-xs font-semibold text-muted mb-1">{t('account')}</label>
                       <select
                         value={accountCode}
                         onChange={(e) => setAccountCode(e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                        <option value="">{t('all')}</option>
                         {accounts.map(a => <option key={a.account_code} value={a.account_code}>{a.account_code} - {a.name_ar}</option>)}
                       </select>
                     </div>
@@ -1283,13 +1291,13 @@ export default function ReportsCenter({
                   {/* Customer Filter */}
                   {isFilterSupported('customer') && (
                     <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'العميل' : 'Customer'}</label>
+                      <label className="block text-xs font-semibold text-muted mb-1">{t('customer')}</label>
                       <select
                         value={customerId}
                         onChange={(e) => setCustomerId(e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                        <option value="">{t('all')}</option>
                         {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                       </select>
                     </div>
@@ -1298,13 +1306,13 @@ export default function ReportsCenter({
                   {/* Supplier Filter */}
                   {isFilterSupported('supplier') && (
                     <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'المورد' : 'Supplier'}</label>
+                      <label className="block text-xs font-semibold text-muted mb-1">{t('supplier')}</label>
                       <select
                         value={supplierId}
                         onChange={(e) => setSupplierId(e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                        <option value="">{t('all')}</option>
                         {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                       </select>
                     </div>
@@ -1313,13 +1321,13 @@ export default function ReportsCenter({
                   {/* Product Filter */}
                   {isFilterSupported('product') && (
                     <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'المنتج' : 'Product'}</label>
+                      <label className="block text-xs font-semibold text-muted mb-1">{t('product')}</label>
                       <select
                         value={productId}
                         onChange={(e) => setProductId(e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                        <option value="">{t('all')}</option>
                         {productsList.map(p => <option key={p.id} value={p.id}>{locale === 'ar' ? p.name_ar : p.name_en}</option>)}
                       </select>
                     </div>
@@ -1328,13 +1336,13 @@ export default function ReportsCenter({
                   {/* Warehouse Filter */}
                   {isFilterSupported('warehouse') && (
                     <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'المستودع' : 'Warehouse'}</label>
+                      <label className="block text-xs font-semibold text-muted mb-1">{t('warehouse')}</label>
                       <select
                         value={warehouse}
                         onChange={(e) => setWarehouse(e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                        <option value="">{t('all')}</option>
                         {warehousesList.map(w => <option key={w.id} value={w.id}>{locale === 'ar' ? w.warehouse_name_ar : w.warehouse_name_en}</option>)}
                       </select>
                     </div>
@@ -1345,13 +1353,13 @@ export default function ReportsCenter({
                   {/* Currency Filter */}
                   {isFilterSupported('currency') && (
                     <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'العملة' : 'Currency'}</label>
+                      <label className="block text-xs font-semibold text-muted mb-1">{t('currency')}</label>
                       <select
                         value={currency}
                         onChange={(e) => setCurrency(e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                        <option value="">{t('all')}</option>
                         {currencies.map(c => <option key={c} value={c}>{c}</option>)}
                       </select>
                     </div>
@@ -1360,13 +1368,13 @@ export default function ReportsCenter({
                   {/* Cost Center Filter */}
                   {isFilterSupported('costCenter') && (
                     <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'مركز التكلفة' : 'Cost Center'}</label>
+                      <label className="block text-xs font-semibold text-muted mb-1">{t('costCenter')}</label>
                       <select
                         value={costCenter}
                         onChange={(e) => setCostCenter(e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                        <option value="">{t('all')}</option>
                         {costCenters.map(cc => <option key={cc.id} value={cc.id}>{locale === 'ar' ? cc.nameAr : cc.nameEn}</option>)}
                       </select>
                     </div>
@@ -1375,13 +1383,13 @@ export default function ReportsCenter({
                   {/* Project Filter */}
                   {isFilterSupported('project') && (
                     <div>
-                      <label className="block text-xs font-semibold text-muted mb-1">{locale === 'ar' ? 'المشروع' : 'Project'}</label>
+                      <label className="block text-xs font-semibold text-muted mb-1">{t('project')}</label>
                       <select
                         value={project}
                         onChange={(e) => setProject(e.target.value)}
                         className="w-full bg-[var(--bg-base)] border border-base text-bright text-xs px-2.5 py-1.5 rounded-lg"
                       >
-                        <option value="">{locale === 'ar' ? '-- الكل --' : '-- All --'}</option>
+                        <option value="">{t('all')}</option>
                         {projects.map(p => <option key={p.id} value={p.id}>{locale === 'ar' ? p.nameAr : p.nameEn}</option>)}
                       </select>
                     </div>
@@ -1410,7 +1418,7 @@ export default function ReportsCenter({
                 {/* Density Selector & Print options */}
                 <div className="flex flex-wrap gap-6 items-center border-t border-base pt-3 mt-1">
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'حجم الجدول:' : 'Density Mode:'}</span>
+                    <span className="text-xs font-semibold text-muted">{t('densityMode')}</span>
                     <div className="flex bg-[var(--bg-base)] border border-base rounded-lg p-0.5">
                       {(['comfortable', 'compact', 'ultra_compact'] as const).map((mode) => (
                         <button
@@ -1425,16 +1433,16 @@ export default function ReportsCenter({
                               : 'text-muted hover:text-bright'
                           }`}
                         >
-                          {mode === 'comfortable' ? (locale === 'ar' ? 'مريح' : 'Cozy') :
-                           mode === 'compact' ? (locale === 'ar' ? 'مدمج' : 'Compact') :
-                           (locale === 'ar' ? 'دقيق جداً' : 'Ultra Compact')}
+                          {mode === 'comfortable' ? (t('densityCozy')) :
+                           mode === 'compact' ? (t('densityCompact')) :
+                           (t('densityUltraCompact'))}
                         </button>
                       ))}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'عرض التقرير:' : 'Report View:'}</span>
+                    <span className="text-xs font-semibold text-muted">{t('reportView')}</span>
                     <div className="flex bg-[var(--bg-base)] border border-base rounded-lg p-0.5">
                       {(['summary', 'normal', 'detailed_simple', 'detailed_full'] as const).map((mode) => (
                         <button
@@ -1446,10 +1454,10 @@ export default function ReportsCenter({
                               : 'text-muted hover:text-bright'
                           }`}
                         >
-                          {mode === 'summary' ? (locale === 'ar' ? 'ملخص' : 'Summary') :
-                           mode === 'normal' ? (locale === 'ar' ? 'عادي' : 'Normal') :
-                           mode === 'detailed_simple' ? (locale === 'ar' ? 'مفصل مبسط' : 'Simplified Detailed') :
-                           (locale === 'ar' ? 'مفصل كامل' : 'Full Detailed')}
+                          {mode === 'summary' ? (t('viewSummary')) :
+                           mode === 'normal' ? (t('viewNormal')) :
+                           mode === 'detailed_simple' ? (t('viewSimplifiedDetailed')) :
+                           (t('viewFullDetailed'))}
                         </button>
                       ))}
                     </div>
@@ -1457,14 +1465,14 @@ export default function ReportsCenter({
 
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-bright font-semibold">{locale === 'ar' ? 'حالة الختم:' : 'Stamp Status:'}</span>
+                      <span className="text-xs text-bright font-semibold">{t('stampStatus')}</span>
                       <select
                         value={stampStatus}
                         onChange={(e) => setStampStatus(e.target.value as 'stamped' | 'unstamped')}
                         className="text-xs bg-[var(--bg-base)] text-bright border border-base rounded-lg px-2.5 py-1 focus:ring-0 focus:border-primary cursor-pointer outline-none font-bold"
                       >
-                        <option value="unstamped">{locale === 'ar' ? 'غير مختوم' : 'Not Stamped'}</option>
-                        <option value="stamped">{locale === 'ar' ? 'مختوم' : 'Stamped'}</option>
+                        <option value="unstamped">{t('stampNotStamped')}</option>
+                        <option value="stamped">{t('stampStamped')}</option>
                       </select>
                     </div>
                     <label className="flex items-center gap-2 text-xs text-bright cursor-pointer select-none">
@@ -1474,19 +1482,19 @@ export default function ReportsCenter({
                         onChange={(e) => setShowSignatureOption(e.target.checked)}
                         className="rounded border-[var(--border-base)] bg-[var(--bg-base)] text-primary focus:ring-0 focus:ring-offset-0 w-4 h-4 cursor-pointer"
                       />
-                      <span>{locale === 'ar' ? 'إظهار مكان التوقيع' : 'Show Signature Area'}</span>
+                      <span>{t('showSignatureArea')}</span>
                     </label>
 
                     <div className="flex items-center gap-2 border-l border-[var(--border-base)] pl-4 ml-2">
-                      <span className="text-xs font-semibold text-muted">{locale === 'ar' ? 'اتجاه الصفحة:' : 'Orientation:'}</span>
+                      <span className="text-xs font-semibold text-muted">{t('orientation')}</span>
                       <select
                         value={printOrientation}
                         onChange={(e) => setPrintOrientation(e.target.value as any)}
                         className="text-xs bg-[var(--bg-base)] text-bright border border-base rounded-lg px-2.5 py-1 focus:ring-0 focus:border-primary cursor-pointer outline-none"
                       >
-                        <option value="auto">{locale === 'ar' ? 'تلقائي' : 'Auto'}</option>
-                        <option value="portrait">{locale === 'ar' ? 'طولي' : 'Portrait'}</option>
-                        <option value="landscape">{locale === 'ar' ? 'عرضي' : 'Landscape'}</option>
+                        <option value="auto">{t('orientAuto')}</option>
+                        <option value="portrait">{t('orientPortrait')}</option>
+                        <option value="landscape">{t('orientLandscape')}</option>
                       </select>
                     </div>
                   </div>
@@ -1501,14 +1509,14 @@ export default function ReportsCenter({
                       className="flex items-center gap-1.5 bg-primary hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-xs font-bold px-4 py-2 rounded-lg cursor-pointer"
                     >
                       <Play size={14} />
-                      <span>{locale === 'ar' ? 'تشغيل التقرير' : 'Run Report'}</span>
+                      <span>{t('runReport')}</span>
                     </button>
 
                     <button
                       onClick={handleClearFilters}
                       className="flex items-center gap-1.5 border border-base bg-surface text-bright text-xs px-3 py-2 rounded-lg cursor-pointer hover:bg-hover"
                     >
-                      <span>{locale === 'ar' ? 'إعادة تعيين الفلاتر' : 'Clear Filters'}</span>
+                      <span>{t('clearFilters')}</span>
                     </button>
 
                     <button
@@ -1516,7 +1524,7 @@ export default function ReportsCenter({
                       disabled={!reportData}
                       className="flex items-center gap-1.5 border border-base bg-surface text-bright text-xs px-3 py-2 rounded-lg cursor-pointer hover:bg-hover"
                     >
-                      <span>{locale === 'ar' ? 'تحليل محوري' : 'Pivot Table'}</span>
+                      <span>{t('pivotTable')}</span>
                     </button>
                   </div>
 
@@ -1590,33 +1598,33 @@ export default function ReportsCenter({
                     </div>
                     <div className="space-y-1">
                       <h3 className="text-base font-extrabold text-bright">
-                        {locale === 'ar' ? selectedReportMeta?.labelAr : selectedReportMeta?.labelEn}
+                        {locale === 'ar' ? selectedReportMeta?.name.ar : selectedReportMeta?.name.en}
                       </h3>
                       <p className="text-xs text-muted leading-relaxed">
-                        {locale === 'ar' ? selectedReportMeta?.descAr : selectedReportMeta?.descEn}
+                        {locale === 'ar' ? selectedReportMeta?.description.ar : selectedReportMeta?.description.en}
                       </p>
                     </div>
                   </div>
 
                   <div className="border-t border-base pt-4 space-y-3">
-                    <div className="text-xs font-bold text-bright">{locale === 'ar' ? 'مواصفات الاستعلام الحالية:' : 'Current Query Specifications:'}</div>
+                    <div className="text-xs font-bold text-bright">{t('currentQuerySpecs')}</div>
                     
                     <div className="grid grid-cols-2 gap-4 text-xs">
                       <div className="p-3 bg-[var(--bg-base)] border border-base rounded-lg space-y-1">
-                        <span className="text-muted text-[10px] uppercase font-bold">{locale === 'ar' ? 'فترة التقرير' : 'Report Period'}</span>
+                        <span className="text-muted text-[10px] uppercase font-bold">{t('reportPeriod')}</span>
                         <div className="font-mono text-bright font-semibold">{startDate} ➔ {endDate}</div>
                       </div>
 
                       <div className="p-3 bg-[var(--bg-base)] border border-base rounded-lg space-y-1">
-                        <span className="text-muted text-[10px] uppercase font-bold">{locale === 'ar' ? 'سرعة التوليد المتوقعة' : 'Estimated Gen Time'}</span>
-                        <div className="font-mono text-emerald-400 font-semibold">&lt; 0.5s ({locale === 'ar' ? 'فوري' : 'Instant'})</div>
+                        <span className="text-muted text-[10px] uppercase font-bold">{t('estimatedGenTime')}</span>
+                        <div className="font-mono text-emerald-400 font-semibold">&lt; 0.5s ({t('instant')})</div>
                       </div>
                     </div>
                   </div>
 
                   <div className="flex justify-between items-center pt-4 border-t border-base">
                     <div className="text-xs text-muted">
-                      {locale === 'ar' ? '* انقر على زر تشغيل لعرض نتائج التقرير.' : '* Click Run Report to execute the database query.'}
+                      {t('runReportPrompt')}
                     </div>
 
                     <button
@@ -1625,7 +1633,7 @@ export default function ReportsCenter({
                       className="flex items-center gap-2 bg-primary hover:bg-[var(--color-primary-hover)] text-[var(--bg-base)] text-xs font-extrabold px-6 py-2.5 rounded-lg cursor-pointer transition-all shadow-sm"
                     >
                       <Play size={14} />
-                      <span>{locale === 'ar' ? 'عرض التقرير الآن' : 'Run & Generate'}</span>
+                      <span>{t('runAndGenerate')}</span>
                     </button>
                   </div>
                 </div>

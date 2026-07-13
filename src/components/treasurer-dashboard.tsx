@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { ERPFormatter } from '@/services/formatter';
 import { 
   Wallet, Landmark, ArrowDownLeft, ArrowUpRight, DollarSign, 
   Send, RefreshCw, FileText, CheckCircle2, AlertCircle, Printer, Calendar
@@ -483,7 +484,7 @@ export default function TreasurerDashboard() {
             <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow flex justify-between items-center">
               <div className="text-right">
                 <span className="text-xs text-[var(--text-muted)] block font-sans">رصيد الصندوق النقدية (1001)</span>
-                <span className="text-2xl font-bold font-mono text-[var(--text-bright)]">{cashboxBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</span>
+                <span className="text-2xl font-bold font-mono text-[var(--text-bright)]">{ERPFormatter.formatNumber(cashboxBalance, locale, 2)} ₪</span>
               </div>
               <Wallet size={32} className="text-[var(--color-primary)]" />
             </div>
@@ -492,7 +493,7 @@ export default function TreasurerDashboard() {
             <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow flex justify-between items-center">
               <div className="text-right">
                 <span className="text-xs text-[var(--text-muted)] block font-sans">رصيد الحساب البنكي (1002)</span>
-                <span className="text-2xl font-bold font-mono text-[var(--text-bright)]">{bankBalance.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</span>
+                <span className="text-2xl font-bold font-mono text-[var(--text-bright)]">{ERPFormatter.formatNumber(bankBalance, locale, 2)} ₪</span>
               </div>
               <Landmark size={32} className="text-blue-400" />
             </div>
@@ -501,7 +502,7 @@ export default function TreasurerDashboard() {
             <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow flex justify-between items-center">
               <div className="text-right">
                 <span className="text-xs text-[var(--text-muted)] block font-sans">مقبوضات الصندوق اليوم</span>
-                <span className="text-2xl font-bold font-mono text-emerald-400">+{todayReceipts.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</span>
+                <span className="text-2xl font-bold font-mono text-emerald-400">+{ERPFormatter.formatNumber(todayReceipts, locale, 2)} ₪</span>
               </div>
               <ArrowDownLeft size={32} className="text-emerald-400 bg-emerald-500/10 p-1.5 rounded-full" />
             </div>
@@ -510,7 +511,7 @@ export default function TreasurerDashboard() {
             <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-surface)] shadow flex justify-between items-center">
               <div className="text-right">
                 <span className="text-xs text-[var(--text-muted)] block font-sans">مدفوعات ومصاريف اليوم</span>
-                <span className="text-2xl font-bold font-mono text-red-400">-{todayPayments.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</span>
+                <span className="text-2xl font-bold font-mono text-red-400">-{ERPFormatter.formatNumber(todayPayments, locale, 2)} ₪</span>
               </div>
               <ArrowUpRight size={32} className="text-red-400 bg-red-500/10 p-1.5 rounded-full" />
             </div>
@@ -794,29 +795,29 @@ export default function TreasurerDashboard() {
         <div className="space-y-6 max-w-xl mx-auto bg-[var(--bg-surface)] border border-[var(--border-base)] p-6 rounded-xl shadow-lg print:bg-white print:text-black print:border-none print:shadow-none">
           <div className="text-center space-y-2 border-b border-[var(--border-base)] pb-4">
             <h3 className="text-md font-bold text-[var(--color-primary)] print:text-black">محضر إغلاق الصندوق والخزينة اليومي</h3>
-            <p className="text-xs text-[var(--text-muted)] print:text-gray-500">التاريخ: {new Date().toLocaleDateString()}</p>
+            <p className="text-xs text-[var(--text-muted)] print:text-gray-500">التاريخ: {new Date().toLocaleDateString(undefined, { numberingSystem: 'latn' })}</p>
           </div>
 
           <div className="space-y-3 text-sm">
             <div className="flex justify-between border-b border-[var(--border-base)] py-2 font-mono">
               <span className="text-[var(--text-muted)] font-sans">الرصيد الفعلي للصندوق (1001)</span>
-              <span className="font-bold text-[var(--text-bright)] print:text-black">{cashboxBalance.toLocaleString()} ₪</span>
+              <span className="font-bold text-[var(--text-bright)] print:text-black">{ERPFormatter.formatNumber(cashboxBalance, locale, 2)} ₪</span>
             </div>
             <div className="flex justify-between border-b border-[var(--border-base)] py-2 font-mono">
               <span className="text-[var(--text-muted)] font-sans">الرصيد الدفتري للبنك (1002)</span>
-              <span className="font-bold text-[var(--text-bright)] print:text-black">{bankBalance.toLocaleString()} ₪</span>
+              <span className="font-bold text-[var(--text-bright)] print:text-black">{ERPFormatter.formatNumber(bankBalance, locale, 2)} ₪</span>
             </div>
             <div className="flex justify-between border-b border-[var(--border-base)] py-2 font-mono">
               <span className="text-[var(--text-muted)] font-sans">مجموع المقبوضات اليوم (+)</span>
-              <span className="font-bold text-emerald-400">+{todayReceipts.toLocaleString()} ₪</span>
+              <span className="font-bold text-emerald-400">+{ERPFormatter.formatNumber(todayReceipts, locale, 2)} ₪</span>
             </div>
             <div className="flex justify-between border-b border-[var(--border-base)] py-2 font-mono">
               <span className="text-[var(--text-muted)] font-sans">مجموع المدفوعات اليوم (-)</span>
-              <span className="font-bold text-red-400">-{todayPayments.toLocaleString()} ₪</span>
+              <span className="font-bold text-red-400">-{ERPFormatter.formatNumber(todayPayments, locale, 2)} ₪</span>
             </div>
             <div className="flex justify-between py-2 font-mono font-bold text-[var(--color-primary)]">
               <span className="font-sans">صافي التدفق النقدي لليوم</span>
-              <span>{(todayReceipts - todayPayments).toLocaleString()} ₪</span>
+              <span>{ERPFormatter.formatNumber((todayReceipts - todayPayments), locale, 2)} ₪</span>
             </div>
           </div>
 

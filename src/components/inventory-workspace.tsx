@@ -879,7 +879,7 @@ export default function InventoryWorkspace({ initialTab = 'products' }: { initia
                           
                           <div className="flex justify-between text-[var(--text-muted)] text-[9px] font-sans">
                             <span>{m.ref_no}</span>
-                            <span>{new Date(m.movement_date).toLocaleDateString()}</span>
+                            <span>{new Date(m.movement_date).toLocaleDateString(undefined, { numberingSystem: 'latn' })}</span>
                           </div>
                           
                           {m.warehouse_code && (

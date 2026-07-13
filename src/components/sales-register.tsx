@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { ERPFormatter } from '@/services/formatter';
 import { useLoading } from './loading-provider';
 import { TableSkeleton } from './skeletons';
 import { Search, Calendar, User, Eye, Printer, FileSpreadsheet, Filter, CheckCircle2, AlertCircle, HelpCircle } from 'lucide-react';
@@ -319,13 +320,13 @@ export default function SalesRegister({ initialType = 'Sales' }: SalesRegisterPr
                     </div>
                   </td>
                   <td className="p-3 text-end font-bold text-[var(--text-bright)]">
-                    {((inv.grand_total || 0) * (inv.exchange_rate || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+                    {ERPFormatter.formatNumber(((inv.grand_total || 0) * (inv.exchange_rate || 1)), locale, 2)} ₪
                   </td>
                   <td className="p-3 text-end text-emerald-400 font-semibold">
-                    {((inv.paid_amount || 0) * (inv.exchange_rate || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+                    {ERPFormatter.formatNumber(((inv.paid_amount || 0) * (inv.exchange_rate || 1)), locale, 2)} ₪
                   </td>
                   <td className="p-3 text-end text-rose-400 font-semibold">
-                    {((inv.remaining_amount || 0) * (inv.exchange_rate || 1)).toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+                    {ERPFormatter.formatNumber(((inv.remaining_amount || 0) * (inv.exchange_rate || 1)), locale, 2)} ₪
                   </td>
                   <td className="p-3 text-start text-[var(--text-muted)] font-sans">
                     {inv.created_by}

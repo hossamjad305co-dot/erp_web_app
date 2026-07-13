@@ -639,9 +639,9 @@ export class BIExportPrintEngine {
               <td style="border: 1px solid #000; padding: 5px 8px; font-family: monospace;">${docNo}</td>
               <td style="border: 1px solid #000; padding: 5px 8px;">${docTypeLabel}</td>
               <td style="border: 1px solid #000; padding: 5px 8px;">${partnerName}</td>
-              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right;">${debit > 0 ? debit.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}</td>
-              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right;">${credit > 0 ? credit.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}</td>
-              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right; font-family: monospace;">${runningBal.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right;">${debit > 0 ? debit.toLocaleString(locale, { numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right;">${credit > 0 ? credit.toLocaleString(locale, { numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}</td>
+              <td style="border: 1px solid #000; padding: 5px 8px; text-align: right; font-family: monospace;">${runningBal.toLocaleString(locale, { numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             </tr>
           `;
 
@@ -981,7 +981,7 @@ export class BIExportPrintEngine {
             const val = summary[key] || summary['totalILS'] || summary['balance'];
             
             if (val !== undefined && val !== null && typeof val === 'number') {
-              return `<td style="font-weight: bold; background-color: #f8fafc; border-top: 2px solid #000; border-bottom: 3px double #000; text-align: left; font-variant-numeric: tabular-nums;">${val.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`;
+              return `<td style="font-weight: bold; background-color: #f8fafc; border-top: 2px solid #000; border-bottom: 3px double #000; text-align: left; font-variant-numeric: tabular-nums;">${val.toLocaleString(locale, { numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`;
             }
             return `<td style="background-color: #f8fafc; border-top: 2px solid #000; border-bottom: 3px double #000;">-</td>`;
           }).join('');
@@ -1012,8 +1012,8 @@ export class BIExportPrintEngine {
       const logoUrl = settings['Company Logo'] || '';
 
       const now = new Date();
-      const printDate = now.toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US');
-      const printTime = now.toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US');
+      const printDate = now.toLocaleDateString(locale, { numberingSystem: 'latn' });
+      const printTime = now.toLocaleTimeString(locale, { numberingSystem: 'latn' });
 
       const dynamicFields: { label: string; value: string }[] = [];
       Object.entries(settings).forEach(([key, val]) => {

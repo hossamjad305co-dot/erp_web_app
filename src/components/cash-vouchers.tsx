@@ -386,8 +386,8 @@ export default function CashVouchers() {
             {showPrintDate && (
               <span>
                 {locale === 'ar' 
-                  ? `تاريخ وقت الطباعة: ${new Date().toLocaleString()}` 
-                  : `Printed on: ${new Date().toLocaleString()}`}
+                  ? `تاريخ وقت الطباعة: ${new Date().toLocaleString(locale, { numberingSystem: 'latn' })}` 
+                  : `Printed on: ${new Date().toLocaleString(locale, { numberingSystem: 'latn' })}`}
               </span>
             )}
             {showPageNum && (

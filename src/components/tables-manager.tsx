@@ -754,7 +754,7 @@ export default function TablesManager() {
                 <div className="border-b border-dashed border-gray-400 pb-2 space-y-1 text-right">
                   <p>رقم الفاتورة: {printBillData.invoiceNo}</p>
                   <p>رقم السند: {printBillData.voucherNo}</p>
-                  <p>التاريخ: {new Date().toLocaleDateString()}</p>
+                  <p>التاريخ: {new Date().toLocaleDateString(undefined, { numberingSystem: 'latn' })}</p>
                   <p>المضيف/النادل: {printBillData.waiterName}</p>
                 </div>
 

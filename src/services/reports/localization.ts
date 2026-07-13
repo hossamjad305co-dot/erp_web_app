@@ -1,44 +1,21 @@
+import { ERPFormatter } from '../formatter';
+
 export class BIFormatter {
-  static formatDate(dateStr: string | Date | undefined, locale: string): string {
-    if (!dateStr) return '-';
-    try {
-      const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
-      if (isNaN(date.getTime())) return String(dateStr);
-      
-      return date.toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
-      });
-    } catch {
-      return String(dateStr);
-    }
+  static formatDate(dateStr: string | Date | undefined | null, locale: string): string {
+    return ERPFormatter.formatDate(dateStr, locale);
   }
 
   static formatNumber(val: number | string | undefined | null, locale: string, decimalPlaces: number = 2): string {
-    if (val === undefined || val === null) return '-';
-    const num = typeof val === 'string' ? parseFloat(val) : val;
-    if (isNaN(num)) return '-';
-    
-    try {
-      return num.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', {
-        minimumFractionDigits: decimalPlaces,
-        maximumFractionDigits: decimalPlaces
-      });
-    } catch {
-      return num.toFixed(decimalPlaces);
-    }
+    return ERPFormatter.formatNumber(val, locale, decimalPlaces);
   }
 
   static formatCurrency(val: number | string | undefined | null, locale: string, currencySymbol: string = '₪'): string {
-    const formattedNum = this.formatNumber(val, locale, 2);
-    if (formattedNum === '-') return '-';
-    return locale === 'ar' ? `${formattedNum} ${currencySymbol}` : `${currencySymbol}${formattedNum}`;
+    // Legacy support using symbol mapping
+    const code = currencySymbol === '₪' ? 'ILS' : currencySymbol === '$' ? 'USD' : 'JOD';
+    return ERPFormatter.formatCurrency(val, locale, code);
   }
 
   static formatPercent(val: number | string | undefined | null, locale: string): string {
-    const formattedNum = this.formatNumber(val, locale, 2);
-    if (formattedNum === '-') return '-';
-    return `${formattedNum}%`;
+    return ERPFormatter.formatPercentage(val, locale);
   }
 }

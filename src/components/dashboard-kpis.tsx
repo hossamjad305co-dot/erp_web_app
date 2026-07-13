@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
+import { ERPFormatter } from '@/services/formatter';
 import { useToast } from './toast-provider';
 import { useLoading } from './loading-provider';
 import { CardSkeleton } from './skeletons';
@@ -45,6 +46,7 @@ interface StockAlert {
 
 // --- Premium Counter Animator for Smooth Metrics Scaling ---
 function AnimatedNumber({ value }: { value: number }) {
+  const { locale } = useTranslation();
   const [displayValue, setDisplayValue] = useState(value);
   const previousValueRef = useRef(value);
 
@@ -84,7 +86,7 @@ function AnimatedNumber({ value }: { value: number }) {
 
   return (
     <span>
-      {displayValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      {ERPFormatter.formatNumber(displayValue, locale, 2)}
     </span>
   );
 }

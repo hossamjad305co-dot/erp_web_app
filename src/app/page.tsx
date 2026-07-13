@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from '@/components/rtl-provider';
+import { ERPFormatter } from '@/services/formatter';
 import { useTheme } from '@/components/theme-provider';
 import { useToast, ToastProvider } from '@/components/toast-provider';
 import { useLoading } from '@/components/loading-provider';
@@ -1686,7 +1687,7 @@ function DashboardPageContent() {
                         <td className="p-3 text-start text-[var(--text-bright)] font-sans font-medium text-sm">{p.name}</td>
                         <td className="p-3 text-start text-[var(--text-muted)]">{p.phone || '-'}</td>
                         <td className="p-3 text-start text-[var(--text-muted)] font-sans">{p.address || '-'}</td>
-                        <td className="p-3 text-start font-bold text-teal-400">{p.current_balance.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</td>
+                        <td className="p-3 text-start font-bold text-teal-400">{ERPFormatter.formatNumber(p.current_balance, locale, 2)} ₪</td>
                         <td className="p-3 text-center flex items-center justify-center gap-2">
                           {hasPermission('Partners', 'edit') && (
                             <button
@@ -1902,7 +1903,7 @@ function DashboardPageContent() {
           <div className="text-center space-y-4 pb-6 border-b border-gray-300">
             <h2 className="text-xl font-bold uppercase">{locale === 'ar' ? 'تقرير كارت حركة الصنف' : 'Product Stock Card Report'}</h2>
             <p className="text-xs text-gray-500">
-              {locale === 'ar' ? `تاريخ الطباعة: ${new Date().toLocaleString()}` : `Print Date: ${new Date().toLocaleString()}`}
+              {locale === 'ar' ? `تاريخ الطباعة: ${new Date().toLocaleString((locale), { numberingSystem: 'latn' })}` : `Print Date: ${new Date().toLocaleString((locale), { numberingSystem: 'latn' })}`}
             </p>
           </div>
 

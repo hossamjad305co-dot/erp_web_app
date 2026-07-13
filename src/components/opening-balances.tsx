@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { ERPFormatter } from '@/services/formatter';
 import { useTranslation } from './rtl-provider';
 import { CheckCircle, AlertCircle, RefreshCw, Save, DollarSign } from 'lucide-react';
 
@@ -219,7 +220,7 @@ export default function OpeningBalancesSetup() {
                   type="number"
                   step="0.01"
                   value={manualCapitalValue}
-                  onChange={(e) => setManualCapitalValue(e.target.value)}
+                  onChange={(e) => setManualCapitalValue(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                   className="w-full px-2.5 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-sm text-[var(--text-bright)] text-right font-mono"
                 />
               </div>
@@ -263,7 +264,7 @@ export default function OpeningBalancesSetup() {
                     <td className="p-3 text-right">
                       {isCapital ? (
                         <div className="text-right font-bold text-teal-400 px-3 py-1 font-mono text-sm">
-                          {activeCapitalValue.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+                          {ERPFormatter.formatNumber(activeCapitalValue, locale, 2)} ₪
                           {useAutoCapital && <span className="text-[9px] text-[var(--text-muted)] font-sans ml-1">({locale === 'ar' ? 'تلقائي' : 'auto'})</span>}
                         </div>
                       ) : (
@@ -271,7 +272,7 @@ export default function OpeningBalancesSetup() {
                           type="number"
                           step="0.01"
                           value={currentVal}
-                          onChange={(e) => handleBalanceChange(acc.account_code, e.target.value)}
+                          onChange={(e) => handleBalanceChange(acc.account_code, ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                           className="w-32 px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-surface)]/50 hover:bg-[var(--bg-surface)] focus:bg-[var(--bg-base)] rounded text-xs text-[var(--text-bright)] text-right font-mono focus:outline-none focus:ring-1 focus:ring-teal-500 focus:border-transparent transition-all"
                         />
                       )}
@@ -288,16 +289,16 @@ export default function OpeningBalancesSetup() {
           <div className="grid grid-cols-3 gap-6 text-center font-mono w-full md:w-auto">
             <div className="text-start">
               <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'مجموع المدين (الأصول)' : 'Total Debit (Assets)'}</span>
-              <span className="text-md font-bold text-emerald-400">{totalDebits.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</span>
+              <span className="text-md font-bold text-emerald-400">{ERPFormatter.formatNumber(totalDebits, locale, 2)} ₪</span>
             </div>
             <div className="text-start">
               <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'مجموع الدائن (الالتزامات)' : 'Total Credit (Liabilities)'}</span>
-              <span className="text-md font-bold text-teal-400">{totalCredits.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪</span>
+              <span className="text-md font-bold text-teal-400">{ERPFormatter.formatNumber(totalCredits, locale, 2)} ₪</span>
             </div>
             <div className="text-start">
               <span className="block text-xs text-[var(--text-muted)]">{locale === 'ar' ? 'فارق التوازن' : 'Balancing Difference'}</span>
               <span className={`text-md font-bold ${isBalanced ? 'text-emerald-400' : 'text-red-400'}`}>
-                {difference.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+                {ERPFormatter.formatNumber(difference, locale, 2)} ₪
               </span>
             </div>
           </div>

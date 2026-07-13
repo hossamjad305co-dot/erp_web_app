@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { ERPFormatter } from '@/services/formatter';
 import { useTranslation } from './rtl-provider';
 import { useToast } from './toast-provider';
 import { useLoading } from './loading-provider';
@@ -875,7 +876,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
             )}
             {showPrintDate && (
               <span>
-                {locale === 'ar' ? `تاريخ وقت الطباعة: ${new Date().toLocaleString()}` : `Printed on: ${new Date().toLocaleString()}`}
+                {locale === 'ar' ? `تاريخ وقت الطباعة: ${new Date().toLocaleString(locale, { numberingSystem: 'latn' })}` : `Printed on: ${new Date().toLocaleString(locale, { numberingSystem: 'latn' })}`}
               </span>
             )}
             {showPageNum && (
@@ -968,7 +969,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 required
                 readOnly={isEditMode}
                 value={invoiceNo}
-                onChange={(e) => setInvoiceNo(e.target.value)}
+                onChange={(e) => setInvoiceNo(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                 className={`w-full px-3 py-1.5 border rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono disabled:opacity-70 ${submitted && !invoiceNo ? 'border-red-500 focus:ring-1 focus:ring-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-surface)]'}`}
               />
               {submitted && !invoiceNo && (
@@ -984,7 +985,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 type="date"
                 required
                 value={invoiceDate}
-                onChange={(e) => setInvoiceDate(e.target.value)}
+                onChange={(e) => setInvoiceDate(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                 className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               />
             </div>
@@ -1063,7 +1064,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 required
                 disabled={currency === 'ILS'}
                 value={exchangeRate}
-                onChange={(e) => setExchangeRate(Number(e.target.value) || 1.0)}
+                onChange={(e) => setExchangeRate(Number(ERPFormatter.normalizeDigitsToLatin(e.target.value)) || 1.0)}
                 className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed font-mono"
               />
             </div>
@@ -1075,7 +1076,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
               <select
                 value={taxRate}
                 disabled={!checkPermission('Sales_Tax', 'edit')}
-                onChange={(e) => setTaxRate(Number(e.target.value))}
+                onChange={(e) => setTaxRate(Number(ERPFormatter.normalizeDigitsToLatin(e.target.value)))}
                 className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <option value="0.16">
@@ -1243,7 +1244,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                             min="0.1"
                             required
                             value={item.quantity}
-                            onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
+                            onChange={(e) => handleItemChange(idx, 'quantity', ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                             onKeyDown={(e) => handleKeyDownOnCell(e, idx, 'quantity')}
                             className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono item-qty-input ${
                               submitted && (Number(item.quantity) <= 0 || !item.quantity) ? 'border-red-500 bg-[var(--bg-surface)]' : 'border-[var(--border-base)] bg-[var(--bg-base)]'
@@ -1287,7 +1288,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                             step="0.01"
                             required
                             value={item.unitPrice || ''}
-                            onChange={(e) => handleItemChange(idx, 'unitPrice', e.target.value)}
+                            onChange={(e) => handleItemChange(idx, 'unitPrice', ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                             onKeyDown={(e) => handleKeyDownOnCell(e, idx, 'price')}
                             placeholder="0.00"
                             className={`w-full px-2 py-1 border rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono item-price-input ${
@@ -1449,7 +1450,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                   step="0.01"
                   disabled={paymentType === 'Cash' || paymentType === 'Bank'}
                   value={paidAmount}
-                  onChange={(e) => setPaidAmount(e.target.value)}
+                  onChange={(e) => setPaidAmount(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                   className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed font-mono"
                 />
               </div>
@@ -1493,7 +1494,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                 <input
                   type="date"
                   value={paymentDate}
-                  onChange={(e) => setPaymentDate(e.target.value)}
+                  onChange={(e) => setPaymentDate(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                   className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none font-mono"
                 />
               </div>
@@ -1532,7 +1533,7 @@ export default function InvoiceForm({ editInvoiceNo, editInvoiceType, initialTyp
                   step="0.01"
                   value={discount}
                   disabled={!checkPermission('Sales_Discount', 'add')}
-                  onChange={(e) => setDiscount(e.target.value)}
+                  onChange={(e) => setDiscount(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                   className="w-24 px-1.5 py-0.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded text-right text-sm text-[var(--text-bright)] focus:outline-none font-mono disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
