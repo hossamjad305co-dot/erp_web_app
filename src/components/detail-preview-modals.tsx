@@ -320,7 +320,7 @@ export function AuditLogPreviewModal({ log, onClose }: AuditLogPreviewProps) {
             </div>
             <div className="col-span-2">
               <span className="block text-[var(--text-muted)]">{locale === 'ar' ? 'التوقيت الكامل' : 'Timestamp'}</span>
-              <span className="font-mono text-[var(--text-bright)]">{new Date(log.created_at).toLocaleString()}</span>
+              <span className="font-mono text-[var(--text-bright)]">{new Date(log.created_at).toLocaleString(undefined, { numberingSystem: 'latn' })}</span>
             </div>
           </div>
 
@@ -440,7 +440,7 @@ export function PrintLogPreviewModal({ log, onClose }: PrintLogPreviewProps) {
             </div>
             <div className="flex justify-between">
               <span className="text-[var(--text-muted)]">{locale === 'ar' ? 'تاريخ العملية:' : 'Date:'}</span>
-              <span className="font-mono text-[var(--text-bright)]">{new Date(log.created_at).toLocaleString()}</span>
+              <span className="font-mono text-[var(--text-bright)]">{new Date(log.created_at).toLocaleString(undefined, { numberingSystem: 'latn' })}</span>
             </div>
           </div>
         </div>

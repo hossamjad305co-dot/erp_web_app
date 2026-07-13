@@ -117,7 +117,7 @@ export default function BIDashboard({
                   {locale === 'ar' ? c.labelAr : c.labelEn}
                 </span>
                 <span className="text-lg font-bold text-bright font-mono mt-1 block">
-                  {Number(kpis[c.key] || 0).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₪
+                  {Number(kpis[c.key] || 0).toLocaleString(locale, { numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₪
                 </span>
               </div>
               <div className="p-2.5 bg-hover rounded-lg shrink-0">

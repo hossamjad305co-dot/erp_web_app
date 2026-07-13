@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from './rtl-provider';
+import { ERPFormatter } from '@/services/formatter';
 import { useToast } from './toast-provider';
 import { useLoading } from './loading-provider';
 import { 
@@ -625,7 +626,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
               <input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => setStartDate(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                 className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               />
             </div>
@@ -637,7 +638,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
               <input
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(e) => setEndDate(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                 className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-surface)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none"
               />
             </div>
@@ -707,7 +708,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                         {entry.description}
                       </td>
                       <td className="p-3 text-start font-bold text-emerald-400">
-                        {entry.total_amount.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+                        {ERPFormatter.formatNumber(entry.total_amount, locale, 2)} ₪
                       </td>
                       <td className="p-3 text-center flex items-center justify-center gap-1.5 font-sans">
                         <button
@@ -804,7 +805,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                   type="date"
                   required
                   value={entryDate}
-                  onChange={(e) => setEntryDate(e.target.value)}
+                  onChange={(e) => setEntryDate(ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                   className="w-full px-3 py-1.5 border border-[var(--border-base)] bg-[var(--bg-base)] rounded-lg text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
@@ -844,7 +845,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                           type="text"
                           value={line.accountCode}
                           required
-                          onChange={(e) => handleLineChange(idx, 'accountCode', e.target.value)}
+                          onChange={(e) => handleLineChange(idx, 'accountCode', ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                           list={`accounts-list-${idx}`}
                           placeholder={locale === 'ar' ? 'ابحث برمز أو اسم الحساب...' : 'Search code or name...'}
                           className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"
@@ -874,7 +875,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                           step="0.01"
                           min="0"
                           value={line.debit || ''}
-                          onChange={(e) => handleLineChange(idx, 'debit', e.target.value)}
+                          onChange={(e) => handleLineChange(idx, 'debit', ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                           placeholder="0.00"
                           className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono"
                         />
@@ -885,7 +886,7 @@ export default function JournalEntry({ prefilledJournalId, clearPrefilled }: Jou
                           step="0.01"
                           min="0"
                           value={line.credit || ''}
-                          onChange={(e) => handleLineChange(idx, 'credit', e.target.value)}
+                          onChange={(e) => handleLineChange(idx, 'credit', ERPFormatter.normalizeDigitsToLatin(e.target.value))}
                           placeholder="0.00"
                           className="w-full px-2 py-1 border border-[var(--border-base)] bg-[var(--bg-base)] rounded text-sm text-[var(--text-bright)] focus:outline-none text-right font-mono"
                         />

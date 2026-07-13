@@ -552,8 +552,8 @@ export default function PayrollManager() {
                 {settings['Print Show Date'] !== 'No' && (
                   <span>
                     {locale === 'ar' 
-                      ? `تاريخ وقت الطباعة: ${new Date().toLocaleString()}` 
-                      : `Printed on: ${new Date().toLocaleString()}`}
+                      ? `تاريخ وقت الطباعة: ${new Date().toLocaleString(locale, { numberingSystem: 'latn' })}` 
+                      : `Printed on: ${new Date().toLocaleString(locale, { numberingSystem: 'latn' })}`}
                   </span>
                 )}
                 {settings['Print Show Page Numbers'] !== 'No' && (

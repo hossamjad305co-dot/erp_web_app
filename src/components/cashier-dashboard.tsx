@@ -316,7 +316,7 @@ export default function CashierDashboard() {
     }
     const newHold = {
       id: 'HOLD-' + Math.floor(Math.random() * 9000 + 1000),
-      time: new Date().toLocaleTimeString(),
+      time: new Date().toLocaleTimeString(locale, { numberingSystem: 'latn' }),
       cart: [...cart],
       customerId: selectedCustomerId
     };

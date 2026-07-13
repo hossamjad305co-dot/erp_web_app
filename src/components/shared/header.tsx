@@ -284,7 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <div className="text-start flex-1">
                           <p className="font-bold text-[var(--text-bright)]">{locale === 'ar' ? item.title_ar : item.title_en}</p>
                           <p className="text-[var(--text-muted)] mt-0.5">{locale === 'ar' ? item.message_ar : item.message_en}</p>
-                          <p className="text-[9px] text-[var(--text-muted)] opacity-60 mt-1 font-mono">{new Date(item.created_at).toLocaleTimeString()}</p>
+                          <p className="text-[9px] text-[var(--text-muted)] opacity-60 mt-1 font-mono">{new Date(item.created_at).toLocaleTimeString(undefined, { numberingSystem: 'latn' })}</p>
                         </div>
                       </button>
                     );

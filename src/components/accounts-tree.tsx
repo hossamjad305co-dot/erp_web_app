@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { ERPFormatter } from '@/services/formatter';
 import { useToast } from './toast-provider';
 import { useLoading } from './loading-provider';
 import { Plus, Search, Folder, FolderOpen, ChevronRight, ChevronDown, CheckCircle, AlertCircle, Trash2, Edit, ArrowRightLeft } from 'lucide-react';
@@ -476,7 +477,7 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
                 </div>
                 
                 <div className="text-right font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                  {acc.current_balance.toLocaleString('en-US', { minimumFractionDigits: 2 })} {acc.currency === 'ILS' ? '₪' : '$'}
+                  {ERPFormatter.formatNumber(acc.current_balance, locale, 2)} {acc.currency === 'ILS' ? '₪' : '$'}
                 </div>
               </div>
 
@@ -586,13 +587,13 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
                   <div>
                     <span className="text-xs text-[var(--text-muted)] block">{locale === 'ar' ? 'الرصيد الافتتاحي' : 'Opening Balance'}</span>
                     <span className="font-mono text-[var(--text-bright)]">
-                      {selectedAccount.opening_balance.toLocaleString('en-US', { minimumFractionDigits: 2 })} {selectedAccount.currency === 'ILS' ? '₪' : '$'}
+                      {ERPFormatter.formatNumber(selectedAccount.opening_balance, locale, 2)} {selectedAccount.currency === 'ILS' ? '₪' : '$'}
                     </span>
                   </div>
                   <div>
                     <span className="text-xs text-[var(--text-muted)] block">{locale === 'ar' ? 'الرصيد الحالي' : 'Current Balance'}</span>
                     <span className="font-mono text-teal-400 font-bold">
-                      {selectedAccount.current_balance.toLocaleString('en-US', { minimumFractionDigits: 2 })} {selectedAccount.currency === 'ILS' ? '₪' : '$'}
+                      {ERPFormatter.formatNumber(selectedAccount.current_balance, locale, 2)} {selectedAccount.currency === 'ILS' ? '₪' : '$'}
                     </span>
                   </div>
                 </div>
@@ -668,7 +669,7 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
                               <span>{locale === 'ar' ? `بواسطة: ${item.user}` : `By: ${item.user}`}</span>
                               {item.type === 'Journal' && (
                                 <span>
-                                  {item.debit > 0 ? `Dr: ${item.debit.toLocaleString()}` : `Cr: ${item.credit.toLocaleString()}`}
+                                  {item.debit > 0 ? `Dr: ${ERPFormatter.formatNumber(item.debit, locale, 2)}` : `Cr: ${ERPFormatter.formatNumber(item.credit, locale, 2)}`}
                                 </span>
                               )}
                             </div>
@@ -968,16 +969,16 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
                   <div className="grid grid-cols-3 gap-2 mt-1">
                     <div>
                       <span className="text-[var(--text-muted)] block">{locale === 'ar' ? 'الحالي' : 'Current'}</span>
-                      <span className="font-mono text-[var(--text-bright)]">{adjDetails.origOpening.toLocaleString()}</span>
+                      <span className="font-mono text-[var(--text-bright)]">{ERPFormatter.formatNumber(adjDetails.origOpening, locale, 2)}</span>
                     </div>
                     <div>
                       <span className="text-[var(--text-muted)] block">{locale === 'ar' ? 'الجديد' : 'New'}</span>
-                      <span className="font-mono text-[var(--text-bright)]">{adjDetails.newOpening.toLocaleString()}</span>
+                      <span className="font-mono text-[var(--text-bright)]">{ERPFormatter.formatNumber(adjDetails.newOpening, locale, 2)}</span>
                     </div>
                     <div>
                       <span className="text-[var(--text-muted)] block">{locale === 'ar' ? 'الفارق' : 'Difference'}</span>
                       <span className={`font-mono font-bold ${(adjDetails.newOpening - adjDetails.origOpening) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                        {(adjDetails.newOpening - adjDetails.origOpening).toLocaleString()}
+                        {ERPFormatter.formatNumber(adjDetails.newOpening - adjDetails.origOpening, locale, 2)}
                       </span>
                     </div>
                   </div>
@@ -990,16 +991,16 @@ export default function AccountsTree({ onViewLedger }: { onViewLedger?: (code: s
                   <div className="grid grid-cols-3 gap-2 mt-1">
                     <div>
                       <span className="text-[var(--text-muted)] block">{locale === 'ar' ? 'الحالي' : 'Current'}</span>
-                      <span className="font-mono text-[var(--text-bright)]">{adjDetails.origCurrent.toLocaleString()}</span>
+                      <span className="font-mono text-[var(--text-bright)]">{ERPFormatter.formatNumber(adjDetails.origCurrent, locale, 2)}</span>
                     </div>
                     <div>
                       <span className="text-[var(--text-muted)] block">{locale === 'ar' ? 'الجديد' : 'New'}</span>
-                      <span className="font-mono text-[var(--text-bright)]">{adjDetails.newCurrent.toLocaleString()}</span>
+                      <span className="font-mono text-[var(--text-bright)]">{ERPFormatter.formatNumber(adjDetails.newCurrent, locale, 2)}</span>
                     </div>
                     <div>
                       <span className="text-[var(--text-muted)] block">{locale === 'ar' ? 'الفارق' : 'Difference'}</span>
                       <span className={`font-mono font-bold ${(adjDetails.newCurrent - adjDetails.origCurrent) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                        {(adjDetails.newCurrent - adjDetails.origCurrent).toLocaleString()}
+                        {ERPFormatter.formatNumber(adjDetails.newCurrent - adjDetails.origCurrent, locale, 2)}
                       </span>
                     </div>
                   </div>

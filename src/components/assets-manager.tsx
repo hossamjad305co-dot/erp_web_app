@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from './rtl-provider';
+import { ERPFormatter } from '@/services/formatter';
 import { useToast } from './toast-provider';
 import { 
   Building2, Trash2, Calendar, Percent, Shield, DollarSign, ArrowRightLeft,
@@ -467,21 +468,21 @@ export default function AssetsManager() {
         <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-1">
           <span className="text-[var(--text-muted)] font-sans font-semibold">{locale === 'ar' ? 'التكلفة الإجمالية التاريخية' : 'Total Asset Cost'}</span>
           <div className="text-xl font-black text-[var(--text-bright)]">
-            {totalCostValue.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+            {ERPFormatter.formatNumber(totalCostValue, locale, 2)} ₪
           </div>
         </div>
 
         <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-1">
           <span className="text-[var(--text-muted)] font-sans font-semibold">{locale === 'ar' ? 'مجمع الاستهلاك المتراكم' : 'Accumulated Depreciation'}</span>
           <div className="text-xl font-black text-amber-500">
-            {totalAccumDeprec.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+            {ERPFormatter.formatNumber(totalAccumDeprec, locale, 2)} ₪
           </div>
         </div>
 
         <div className="p-4 rounded-xl border border-[var(--border-base)] bg-[var(--bg-base)] space-y-1">
           <span className="text-[var(--text-muted)] font-sans font-semibold">{locale === 'ar' ? 'صافي القيمة الدفترية' : 'Net Book Value (NBV)'}</span>
           <div className="text-xl font-black text-emerald-400">
-            {totalNbv.toLocaleString('en-US', { minimumFractionDigits: 2 })} ₪
+            {ERPFormatter.formatNumber(totalNbv, locale, 2)} ₪
           </div>
         </div>
       </div>

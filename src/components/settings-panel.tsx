@@ -2596,7 +2596,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                         <td className="p-2 font-semibold text-teal-400">{log.operator}</td>
                         <td className="p-2 text-[var(--text-bright)]">{log.action_type}</td>
                         <td className="p-2 text-gray-300 font-mono text-[11px] max-w-md truncate" title={log.details}>{log.details}</td>
-                        <td className="p-2 text-[var(--text-muted)] font-mono text-[11px]">{new Date(log.created_at).toLocaleString()}</td>
+                        <td className="p-2 text-[var(--text-muted)] font-mono text-[11px]">{new Date(log.created_at).toLocaleString(undefined, { numberingSystem: 'latn' })}</td>
                         <td className="p-2 text-center">
                           <button
                             onClick={() => setSelectedAuditLog(log)}
@@ -2663,7 +2663,7 @@ export default function SettingsPanel({ initialSubTab }: SettingsPanelProps = {}
                         <td className="p-2 text-[var(--text-bright)]">{log.document_type}</td>
                         <td className="p-2 text-gray-300 font-mono">{log.document_number}</td>
                         <td className="p-2 font-semibold text-emerald-400">{log.action_type}</td>
-                        <td className="p-2 text-[var(--text-muted)] font-mono text-[11px]">{new Date(log.created_at).toLocaleString()}</td>
+                        <td className="p-2 text-[var(--text-muted)] font-mono text-[11px]">{new Date(log.created_at).toLocaleString(undefined, { numberingSystem: 'latn' })}</td>
                         <td className="p-2 text-center">
                           <button
                             onClick={() => setSelectedPrintLog(log)}
