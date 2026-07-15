@@ -25,3 +25,11 @@ export class ForbiddenError extends AppError {
     this.name = 'ForbiddenError';
   }
 }
+
+export class ContextAuthorizationError extends Error {
+  constructor(public code: string, message: string) {
+    super(message);
+    this.name = 'ContextAuthorizationError';
+  }
+}
+

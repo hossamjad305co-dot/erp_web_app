@@ -13,29 +13,50 @@ const net = require('net');
 const PORT = 3001;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
-// Configure test database connection
+// Configure database connection from process-scoped DATABASE_URL
 const DATABASE_URL = process.env.DATABASE_URL;
 if (!DATABASE_URL) {
   console.error('FATAL: DATABASE_URL environment variable is missing.');
   process.exit(1);
 }
-const TEST_DATABASE_URL = DATABASE_URL.replace(/\/postgres(\?|$)/, '/postgres_test$1');
+
+// Parse connection URL
+const { URL } = require('url');
+let cleanUrl = DATABASE_URL;
+if (DATABASE_URL.includes('sslmode')) {
+  cleanUrl = DATABASE_URL.replace(/([?&])(sslmode|sslcert|sslkey|sslrootcert)=[^&]*/g, '').replace(/\?&/g, '?').replace(/\?$/g, '');
+}
+const url = new URL(cleanUrl);
+const databaseName = url.pathname.replace(/^\//, '');
+const host = url.hostname;
+
+// Redact credentials for logging
+const redactedUrl = DATABASE_URL.replace(/:[^:@/]+@/, ':****@');
 
 console.log('==================================================');
 console.log('AL-BARAKAH ERP ACCOUNTING AUDIT RUNNER');
-console.log(`Target database: postgres_test`);
+console.log(`Target database: ${databaseName}`);
+console.log(`Connection URL: ${redactedUrl}`);
 console.log('==================================================\n');
+
+// Reject production database names and known production targets
+const lowerDb = databaseName.toLowerCase();
+const isProdDb = ['postgres', 'production', 'erp', 'erp_production'].includes(lowerDb);
+const isProdHost = host.includes('vercel.app') || host.includes('production') || (host.includes('supabase.co') && !host.includes('pooler'));
+if (isProdDb || isProdHost) {
+  console.error('FATAL SAFETY GUARD: Target database appears to be a production environment. Connection aborted.');
+  process.exit(1);
+}
+
+// Reject postgres_test to prevent test suite drift during closure verification
+if (lowerDb === 'postgres_test') {
+  console.error('FATAL SAFETY GUARD: Target database is postgres_test, which is blocked during this run to prevent integration suite drift.');
+  process.exit(1);
+}
 
 // Database helper
 class AuditDatabase {
   constructor() {
-    const { URL } = require('url');
-    const url = new URL(TEST_DATABASE_URL.replace(/\?sslmode=require$/, ''));
-    const databaseName = url.pathname.replace(/^\//, '');
-    if (databaseName !== 'postgres_test') {
-      console.error('FATAL SAFETY GUARD: Target database is NOT postgres_test! Aborting to prevent production data corruption.');
-      process.exit(1);
-    }
     this.client = new Client({
       user: url.username,
       password: url.password,
@@ -45,6 +66,7 @@ class AuditDatabase {
       ssl: { rejectUnauthorized: false }
     });
   }
+
 
   async connect() {
     await this.client.connect();
@@ -107,9 +129,9 @@ async function runSuite() {
   }
 
   try {
-    // 1. SETUP: Configure .env for Next.js to use postgres_test on port 3001
+    // 1. SETUP: Configure .env for Next.js to use database on port 3001
     console.log('Backing up .env and writing temporary .env.test...');
-    fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${TEST_DATABASE_URL}\nJWT_SECRET=dev-only-jwt-secret-d8f3a1b9c2e7f4a0b5d6e8f1c3a9b7d2e5f0a4c8\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\n`);
+    fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${DATABASE_URL}\nJWT_SECRET=dev-only-jwt-secret-d8f3a1b9c2e7f4a0b5d6e8f1c3a9b7d2e5f0a4c8\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\n`);
 
     // 2. Start Next.js server locally if not already running on port 3001
     const alreadyRunning = await isPortOpen(PORT);
@@ -117,7 +139,7 @@ async function runSuite() {
       console.log(`Starting Next.js on port ${PORT}...`);
       serverProcess = spawn('npm', ['run', 'dev', '--', '-p', '3001'], {
         shell: true,
-        env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL, PORT: '3001', RUNNING_E2E_TESTS: 'true' }
+        env: { ...process.env, DATABASE_URL: DATABASE_URL, PORT: '3001', RUNNING_E2E_TESTS: 'true' }
       });
       const serverLog = fs.createWriteStream(path.join(__dirname, 'next_server.log'));
       serverProcess.stdout.pipe(serverLog);

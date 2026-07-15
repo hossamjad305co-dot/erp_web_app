@@ -1,0 +1,56 @@
+// tests/db-safety-guard.js
+// Blocks execution of any script if connection is not targeted strictly to postgres_phase2 on development hosts.
+
+require('dotenv').config();
+
+function runSafetyCheck() {
+  const connStr = process.env.DATABASE_URL;
+
+  if (!connStr) {
+    console.error('DATABASE_URL is not set.');
+    process.exit(1);
+  }
+
+  const { URL } = require('url');
+  let cleanConnStr = connStr;
+  const hasSslParam = connStr.includes('sslmode') || connStr.includes('sslcert') || connStr.includes('sslkey') || connStr.includes('sslrootcert');
+  if (hasSslParam) {
+    cleanConnStr = connStr.replace(/([?&])(sslmode|sslcert|sslkey|sslrootcert)=[^&]*/g, '').replace(/\?&/g, '?').replace(/\?$/g, '');
+  }
+
+  const urlObj = new URL(cleanConnStr);
+  const host = urlObj.hostname;
+  const dbName = urlObj.pathname.replace(/^\//, '');
+  const user = urlObj.username;
+
+  console.log(`Safety Guard: Host=${host}, DB=${dbName}, User=${user}`);
+
+  // Reject production targets explicitly
+  if (host.includes('vercel.app') || host.includes('production') || dbName === 'postgres' || dbName === 'postgres_test') {
+    console.error('FATAL: Database connection target is NOT postgres_phase2 or points to production/staging!');
+    process.exit(1);
+  }
+
+  if (dbName !== 'postgres_phase2') {
+    console.error(`FATAL: Database name is '${dbName}', expected strictly 'postgres_phase2'!`);
+    process.exit(1);
+  }
+
+  if (host !== 'aws-0-eu-west-1.pooler.supabase.com') {
+    console.error(`FATAL: Database host is '${host}', expected strictly dev host 'aws-0-eu-west-1.pooler.supabase.com'!`);
+    process.exit(1);
+  }
+
+  if (!user.startsWith('postgres.virecinrnuhpbadrswjj')) {
+    console.error(`FATAL: Database username is '${user}', expected strictly dev project connection format!`);
+    process.exit(1);
+  }
+
+  console.log('Safety Guard passed.');
+}
+
+if (require.main === module) {
+  runSafetyCheck();
+}
+
+module.exports = { runSafetyCheck };
