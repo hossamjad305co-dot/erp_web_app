@@ -28,6 +28,21 @@ function report(testId, name, status, details = '') {
 }
 
 async function runAllTests() {
+  // Set default migration parameters for testing if not already set
+  process.env.EXPECTED_MIGRATION_DATABASE = 'postgres_phase2';
+  const crypto = require('crypto');
+  process.env.MIGRATE_TENANT_ID = process.env.MIGRATE_TENANT_ID || crypto.randomUUID();
+  process.env.MIGRATE_TENANT_CODE = process.env.MIGRATE_TENANT_CODE || 'AL_RAZZAQ';
+  process.env.MIGRATE_TENANT_NAME_AR = process.env.MIGRATE_TENANT_NAME_AR || 'شركة الرزاق الاستثمارية';
+  process.env.MIGRATE_TENANT_NAME_EN = process.env.MIGRATE_TENANT_NAME_EN || 'Al-Razzaq Investment Company';
+  process.env.MIGRATE_BRANCH_CODE = process.env.MIGRATE_BRANCH_CODE || 'MAIN';
+  process.env.MIGRATE_BRANCH_NAME_AR = process.env.MIGRATE_BRANCH_NAME_AR || 'الفرع الرئيسي';
+  process.env.MIGRATE_BRANCH_NAME_EN = process.env.MIGRATE_BRANCH_NAME_EN || 'Main Branch';
+  process.env.MIGRATE_FISCAL_CODE = process.env.MIGRATE_FISCAL_CODE || 'FY2026';
+  process.env.MIGRATE_FISCAL_START = process.env.MIGRATE_FISCAL_START || '2026-01-01';
+  process.env.MIGRATE_FISCAL_END = process.env.MIGRATE_FISCAL_END || '2026-12-31';
+  process.env.MIGRATE_FISCAL_STATUS = process.env.MIGRATE_FISCAL_STATUS || 'Open';
+
   console.log('\n==================================================');
   console.log('STARTING PHASE 2 STAGE B COMPREHENSIVE SUITE');
   console.log('==================================================');
@@ -86,6 +101,11 @@ async function runAllTests() {
     // MIGRATION TESTS (T-MIG-01 to T-MIG-14)
     // ----------------------------------------------------
     console.log('\n--- 2. MIGRATIONS & SCHEMA INTEGRITY ---');
+
+    // Automatically apply migrations first using the parameterized runner
+    console.log('Applying Phase 2 migrations...');
+    const initialMigratePath = path.join(__dirname, '..', 'database', 'scripts', 'migrate-parameterized.js');
+    execSync(`node "${initialMigratePath}"`, { env: process.env, stdio: 'pipe' });
     
     // Fetch applied migrations
     const migRes = await client.query('SELECT migration_name FROM _migrations_history ORDER BY id ASC');
@@ -111,7 +131,7 @@ async function runAllTests() {
 
     // T-MIG-10: Migration rerun safety
     try {
-      const migrateScriptPath = path.join(__dirname, '..', 'database', 'scripts', 'migrate.js');
+      const migrateScriptPath = path.join(__dirname, '..', 'database', 'scripts', 'migrate-parameterized.js');
       execSync(`node "${migrateScriptPath}"`, { env: process.env, stdio: 'pipe' });
       report('T-MIG-10', 'Migration rerun does not fail', 'PASS', 'Idempotent migration execution completed successfully.');
     } catch (e) {
@@ -208,11 +228,11 @@ async function runAllTests() {
     // ----------------------------------------------------
     console.log('\n--- 3. DATA INTEGRITY & RELATIONSHIPS ---');
 
-    // T-DAT-01: Table count
-    const tableRes = await client.query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'");
+    // T-DAT-01: Table count (excluding obsolete migrations_history if present)
+    const tableRes = await client.query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'migrations_history'");
     const totalTables = parseInt(tableRes.rows[0].count, 10);
     if (totalTables === 73) {
-      report('T-DAT-01', 'Reconciles 73 tables post-migration', 'PASS', 'Database contains exactly 73 tables.');
+      report('T-DAT-01', 'Reconciles 73 tables post-migration', 'PASS', 'Database contains exactly 73 active tables.');
     } else {
       report('T-DAT-01', 'Reconciles 73 tables post-migration', 'FAIL', `Expected 73 tables, found ${totalTables}`);
     }
@@ -290,13 +310,16 @@ async function runAllTests() {
     const tenantBUuid = 'a1111111-2222-3333-4444-555555555555';
     await client.query('BEGIN;');
     try {
+      const tRes = await client.query("SELECT id FROM tenants WHERE code = 'AL_RAZZAQ'");
+      const tId = tRes.rows[0].id;
+
       // 1. Create a tenant-B
       await client.query("INSERT INTO tenants (id, code, name_ar, name_en, name, status) VALUES ($1, 'TENANT_B', 'ب', 'B', 'B', 'Active')", [tenantBUuid]);
       // 2. Create a company under tenant-B
       await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en, base_currency, status) VALUES (999, $1, 99, 'ب', 'B', 'ILS', 'Active')", [tenantBUuid]);
       // 3. Try to insert a branch referencing company-999 but referencing AL_RAZZAQ tenant_id.
       // This violates the composite FK FOREIGN KEY(tenant_id, legal_company_id) REFERENCES legal_companies(tenant_id, id)
-      await client.query("INSERT INTO branches (tenant_id, legal_company_id, branch_code, name_ar, name_en, is_default, status) VALUES ('d290f1ee-6c54-4b01-90e6-d701748f0851', 999, 'BRANCH_LEAK', 'ل', 'L', false, 'Active')");
+      await client.query("INSERT INTO branches (tenant_id, legal_company_id, branch_code, name_ar, name_en, is_default, status) VALUES ($1, 999, 'BRANCH_LEAK', 'ل', 'L', false, 'Active')", [tId]);
     } catch (e) {
       if (e.message.includes('foreign key constraint')) {
         crossReject = true;
