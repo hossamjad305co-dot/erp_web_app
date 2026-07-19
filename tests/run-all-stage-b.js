@@ -307,13 +307,18 @@ async function runAllTests() {
     // T-DAT-08: Cross-hierarchy foreign-key rejection
     let crossReject = false;
     const tenantBUuid = 'a1111111-2222-3333-4444-555555555555';
+    // Clean up any pre-existing test records outside the transaction to prevent key conflicts
+    await client.query("DELETE FROM branches WHERE branch_code = 'BRANCH_LEAK'");
+    await client.query("DELETE FROM legal_companies WHERE id = 999");
+    await client.query("DELETE FROM tenants WHERE id = $1", [tenantBUuid]);
+
     await client.query('BEGIN;');
     try {
       const tRes = await client.query("SELECT id FROM tenants WHERE code = 'AL_RAZZAQ'");
       const tId = tRes.rows[0].id;
 
       // 1. Create a tenant-B
-      await client.query("INSERT INTO tenants (id, code, name_ar, name_en, name, status) VALUES ($1, 'TENANT_B', 'ب', 'B', 'B', 'Active')", [tenantBUuid]);
+      await client.query("INSERT INTO tenants (id, code, name_ar, name_en, name, status) VALUES ($1, 'TENANT_B_DAT_08', 'ب', 'B', 'B', 'Active')", [tenantBUuid]);
       // 2. Create a company under tenant-B
       await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en, base_currency, status) VALUES (999, $1, 99, 'ب', 'B', 'ILS', 'Active')", [tenantBUuid]);
       // 3. Try to insert a branch referencing company-999 but referencing AL_RAZZAQ tenant_id.
