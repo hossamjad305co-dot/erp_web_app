@@ -1,3 +1,4 @@
+import { assertApplicationWritesAllowed, MaintenanceModeError } from '@/services/maintenance/core';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
@@ -30,6 +31,17 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ users: rows });
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in users/route.ts:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
@@ -41,6 +53,7 @@ export async function GET(req: NextRequest) {
 // POST create a new user
 export async function POST(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const operatorUser = await getRequestUser(req);
     if (!operatorUser) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -126,10 +139,32 @@ export async function POST(req: NextRequest) {
         userId: result.lastID
       });
     } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
       await db.rollback();
       throw err;
     }
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in users/route.ts:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
@@ -141,6 +176,7 @@ export async function POST(req: NextRequest) {
 // PUT edit user details / suspend / reset password
 export async function PUT(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const operatorUser = await getRequestUser(req);
     if (!operatorUser) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -291,10 +327,32 @@ export async function PUT(req: NextRequest) {
       await db.commit();
       return NextResponse.json({ message: 'User updated successfully / تم تعديل بيانات المستخدم بنجاح' });
     } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
       await db.rollback();
       throw err;
     }
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in users/route.ts:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
@@ -306,6 +364,7 @@ export async function PUT(req: NextRequest) {
 // DELETE delete user
 export async function DELETE(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const operatorUser = await getRequestUser(req);
     if (!operatorUser) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -381,10 +440,32 @@ export async function DELETE(req: NextRequest) {
       await db.commit();
       return NextResponse.json({ message: 'User deleted successfully / تم حذف المستخدم بنجاح' });
     } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
       await db.rollback();
       throw err;
     }
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in users/route.ts:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },

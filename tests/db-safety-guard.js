@@ -25,14 +25,20 @@ function runSafetyCheck() {
 
   console.log(`Safety Guard: Host=${host}, DB=${dbName}, User=${user}`);
 
-  // Reject production targets explicitly
-  if (host.includes('vercel.app') || host.includes('production') || dbName === 'postgres' || dbName === 'postgres_test') {
-    console.error('FATAL: Database connection target is NOT postgres_phase2 or points to production/staging!');
+  // Reject production targets explicitly, and now reject postgres_phase2 as well
+  if (
+    host.includes('vercel.app') || 
+    host.includes('production') || 
+    dbName === 'postgres' || 
+    dbName === 'postgres_test' ||
+    dbName === 'postgres_phase2'
+  ) {
+    console.error('FATAL: Database connection target points to production, staging, or legacy phase2!');
     process.exit(1);
   }
 
-  if (dbName !== 'postgres_phase2') {
-    console.error(`FATAL: Database name is '${dbName}', expected strictly 'postgres_phase2'!`);
+  if (dbName !== 'postgres_phase2_prodclone') {
+    console.error(`FATAL: Database name is '${dbName}', expected strictly 'postgres_phase2_prodclone'!`);
     process.exit(1);
   }
 

@@ -1,3 +1,4 @@
+import { assertApplicationWritesAllowed, MaintenanceModeError } from '@/services/maintenance/core';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser } from '@/services/api-guard';
 import { BIReportRegistry } from '@/services/reports/registry';
@@ -12,12 +13,24 @@ export async function GET(req: NextRequest) {
     const favs = await BIReportRegistry.getFavorites(user.userId, user.companyId);
     return NextResponse.json({ favorites: favs });
   } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+    return NextResponse.json({ message: (err as any).message }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -27,12 +40,24 @@ export async function POST(req: NextRequest) {
     await BIReportRegistry.addFavorite(user.userId, user.companyId, type, targetId, version);
     return NextResponse.json({ message: 'Favorite saved successfully' });
   } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+    return NextResponse.json({ message: (err as any).message }, { status: 500 });
   }
 }
 
 export async function DELETE(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -42,6 +67,17 @@ export async function DELETE(req: NextRequest) {
     await BIReportRegistry.removeFavorite(user.userId, user.companyId, targetId);
     return NextResponse.json({ message: 'Favorite removed successfully' });
   } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+    return NextResponse.json({ message: (err as any).message }, { status: 500 });
   }
 }

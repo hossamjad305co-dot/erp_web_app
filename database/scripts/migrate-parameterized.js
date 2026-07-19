@@ -213,7 +213,8 @@ if (require.main === module) {
     console.log('Parameterized migrations runner finished successfully.');
     process.exit(0);
   }).catch(err => {
-    console.error('Parameterized migrations runner failed.');
+    console.error('Parameterized migrations runner failed:', err);
     process.exit(1);
   });
+
 }

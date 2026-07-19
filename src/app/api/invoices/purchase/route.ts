@@ -1,3 +1,4 @@
+import { assertApplicationWritesAllowed, MaintenanceModeError } from '@/services/maintenance/core';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
@@ -7,6 +8,7 @@ import { getNextDocumentNumber } from '@/services/document-numbering';
 
 export async function POST(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -357,6 +359,17 @@ export async function POST(req: NextRequest) {
 
       await db.commit();
     } catch (txErr) {
+    if (txErr && ((txErr as any).name === 'MaintenanceModeError' || (txErr as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (txErr as any).messageAr || (txErr as any).message,
+        messageEn: (txErr as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
       await db.rollback();
       throw txErr;
     }
@@ -369,6 +382,17 @@ export async function POST(req: NextRequest) {
       voucherJournalId
     });
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in invoices/purchase/route.ts:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
@@ -513,6 +537,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ invoices, totalCount });
     }
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in invoices/purchase/route.ts:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },

@@ -1,9 +1,11 @@
+import { assertApplicationWritesAllowed, MaintenanceModeError } from '@/services/maintenance/core';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { ReportEngine } from '@/services/report-engine';
 
 export async function POST(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -57,7 +59,7 @@ export async function POST(req: NextRequest) {
     const reportData = await ReportEngine.compileReport(user.companyId, reportType, params);
     return NextResponse.json({ report: reportData });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
+    const message = err instanceof Error ? (err as any).message : 'Internal Server Error';
     console.error('Report execution error:', err);
     return NextResponse.json({ message }, { status: 500 });
   }

@@ -1,4 +1,5 @@
 import { dbService } from '../db';
+import { assertApplicationWritesAllowed } from '../maintenance/core';
 
 export interface BackgroundJob {
   id: number;
@@ -16,6 +17,7 @@ export interface BackgroundJob {
 
 export class BIBackgroundQueue {
   static async createJob(companyId: number, userId: number, reportId: string, params: any): Promise<number> {
+    assertApplicationWritesAllowed();
     await dbService.initialize();
     const result = await dbService.execute(
       `INSERT INTO report_background_jobs (company_id, user_id, report_id, params_json, status, progress) 
@@ -26,6 +28,7 @@ export class BIBackgroundQueue {
   }
 
   static async updateProgress(jobId: number, progress: number, status: 'Pending' | 'Running' | 'Completed' | 'Failed' = 'Running', filePath?: string, errMsg?: string) {
+    assertApplicationWritesAllowed();
     await dbService.initialize();
     await dbService.execute(
       `UPDATE report_background_jobs 
@@ -53,6 +56,7 @@ export class BIBackgroundQueue {
   }
 
   static async cancelJob(jobId: number) {
+    assertApplicationWritesAllowed();
     await dbService.initialize();
     await dbService.execute(
       `UPDATE report_background_jobs SET status = 'Failed', error_message = 'Cancelled by user' WHERE id = ?;`,
@@ -60,3 +64,4 @@ export class BIBackgroundQueue {
     );
   }
 }
+

@@ -1,5 +1,27 @@
 import type { NextConfig } from "next";
 
+const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+const maintenanceMode = process.env.ALBARAKA_MAINTENANCE_MODE;
+
+if (isProd) {
+  if (maintenanceMode === undefined || maintenanceMode === '') {
+    throw new Error(
+      'CRITICAL CONFIGURATION ERROR: ALBARAKA_MAINTENANCE_MODE is missing in production. Ensure it is explicitly set to off or full.'
+    );
+  }
+  if (maintenanceMode !== 'off' && maintenanceMode !== 'full') {
+    throw new Error(
+      `CRITICAL CONFIGURATION ERROR: Invalid ALBARAKA_MAINTENANCE_MODE value "${maintenanceMode}" in production. It must be exactly "off" or "full".`
+    );
+  }
+} else {
+  if (maintenanceMode !== undefined && maintenanceMode !== '' && maintenanceMode !== 'off' && maintenanceMode !== 'full') {
+    throw new Error(
+      `CRITICAL CONFIGURATION ERROR: Invalid ALBARAKA_MAINTENANCE_MODE value "${maintenanceMode}". It must be exactly "off" or "full".`
+    );
+  }
+}
+
 const securityHeaders = [
   {
     // Prevent clickjacking — deny all iframes except same origin

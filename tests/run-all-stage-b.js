@@ -17,6 +17,10 @@ if (!originalUrl) {
 const isolatedUrl = originalUrl.replace('postgres_test', 'postgres_phase2');
 process.env.DATABASE_URL = isolatedUrl;
 
+const { URL } = require('url');
+const cleanUrl = isolatedUrl.replace(/\?sslmode=require$/, '');
+const urlObj = new URL(cleanUrl);
+
 // Enforce Safety Guard on target database
 runSafetyCheck();
 
@@ -29,9 +33,9 @@ function report(testId, name, status, details = '') {
 
 async function runAllTests() {
   // Set default migration parameters for testing if not already set
-  process.env.EXPECTED_MIGRATION_DATABASE = 'postgres_phase2';
+  process.env.EXPECTED_MIGRATION_DATABASE = urlObj.pathname.replace(/^\//, '');
   const crypto = require('crypto');
-  process.env.MIGRATE_TENANT_ID = process.env.MIGRATE_TENANT_ID || crypto.randomUUID();
+  process.env.MIGRATE_TENANT_ID = process.env.MIGRATE_TENANT_ID || 'e8273b50-f8f2-498c-bb07-d3eb7c8a6fdf';
   process.env.MIGRATE_TENANT_CODE = process.env.MIGRATE_TENANT_CODE || 'AL_RAZZAQ';
   process.env.MIGRATE_TENANT_NAME_AR = process.env.MIGRATE_TENANT_NAME_AR || 'شركة الرزاق الاستثمارية';
   process.env.MIGRATE_TENANT_NAME_EN = process.env.MIGRATE_TENANT_NAME_EN || 'Al-Razzaq Investment Company';
@@ -47,16 +51,13 @@ async function runAllTests() {
   console.log('STARTING PHASE 2 STAGE B COMPREHENSIVE SUITE');
   console.log('==================================================');
 
-  const { URL } = require('url');
-  const cleanUrl = isolatedUrl.replace(/\?sslmode=require$/, '');
-  const urlObj = new URL(cleanUrl);
 
   const client = new Client({
     user: urlObj.username,
     password: urlObj.password,
     host: urlObj.hostname,
     port: Number(urlObj.port),
-    database: 'postgres_phase2',
+    database: urlObj.pathname.replace(/^\//, ''),
     ssl: { rejectUnauthorized: false }
   });
 
@@ -830,7 +831,8 @@ async function runAllTests() {
       }
 
       // T-SEC-03: Branch B transaction does not default to Branch 1
-      const res3 = await client.query("INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_default, is_active) VALUES (20, 'WH-SEC-B', 'مستودع ب', 'Warehouse B', 1, 1) RETURNING branch_id");
+      const res3 = await client.query("INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_default, is_active) VALUES (20, 'WH-SEC-B', 'مستودع ب', 'Warehouse B', 1, 1) RETURNING id, branch_id");
+      const secWhId = res3.rows[0].id;
       if (res3.rows[0].branch_id === 200) {
         report('T-SEC-03', 'Branch B resolves to Branch B', 'PASS', 'Resolved to Branch B ID, not Branch 1.');
       } else {
@@ -926,9 +928,9 @@ async function runAllTests() {
       await client.query('SAVEPOINT sec_sp9;');
       try {
         await client.query(`SET LOCAL app.current_tenant_id = '${secTenantBUuid}'`);
-        const res9 = await client.query("INSERT INTO sales_invoice_items (invoice_no, product_id, quantity, unit_price, subtotal, profit, cost_price, unit_used, warehouse_id) VALUES ('INV-SEC-B', 1, 1.0, 100.0, 100.0, 0.0, 0.0, 'piece', 1) RETURNING tenant_id");
+        const res9 = await client.query("INSERT INTO sales_invoice_items (invoice_no, product_id, quantity, unit_price, subtotal, profit, cost_price, unit_used, warehouse_id) VALUES ('INV-SEC-B', 1, 1.0, 100.0, 100.0, 0.0, 0.0, 'piece', $1) RETURNING tenant_id", [secWhId]);
         if (res9.rows[0].tenant_id === secTenantBUuid) {
-          await client.query("INSERT INTO sales_invoice_items (invoice_no, product_id, quantity, unit_price, subtotal, profit, cost_price, unit_used, warehouse_id) VALUES ('TEST-SINV-001', 1, 1.0, 100.0, 100.0, 0.0, 0.0, 'piece', 1)");
+          await client.query("INSERT INTO sales_invoice_items (invoice_no, product_id, quantity, unit_price, subtotal, profit, cost_price, unit_used, warehouse_id) VALUES ('TEST-SINV-001', 1, 1.0, 100.0, 100.0, 0.0, 0.0, 'piece', $1)", [secWhId]);
         }
       } catch (e) {
         if (e.message.includes('No parent sales_invoice')) {

@@ -1,4 +1,7 @@
+// C:/Users/pc/.gemini/antigravity/scratch/erp_web_app/src/proxy.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { isFullMaintenance } from '@/services/maintenance/core';
+import { createMaintenanceResponse } from '@/services/maintenance/http';
 
 interface RateLimitEntry {
   count: number;
@@ -25,14 +28,46 @@ function cleanupStore() {
   }
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
+  const pathname = req.nextUrl.pathname;
+
+  // 1. Layer 1 Interception in Full Maintenance Mode
+  if (isFullMaintenance()) {
+    const isAllowed =
+      pathname === '/api/health' ||
+      pathname.startsWith('/_next/') ||
+      pathname === '/favicon.ico';
+
+    if (!isAllowed) {
+      if (req.method === 'HEAD') {
+        return new Response(null, {
+          status: 503,
+          headers: {
+            'Retry-After': '120',
+            'Cache-Control': 'no-store'
+          }
+        });
+      }
+      if (req.method === 'OPTIONS') {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'Allow': 'GET, HEAD, POST, OPTIONS',
+            'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+            'Cache-Control': 'no-store'
+          }
+        });
+      }
+      return createMaintenanceResponse(req);
+    }
+  }
+
   if (process.env.RUNNING_E2E_TESTS === 'true') {
     return NextResponse.next();
   }
 
-  const pathname = req.nextUrl.pathname;
-
-  // 1. Host-based redirection for production domains
+  // 2. Host-based redirection for production domains
   const host = req.headers.get('host');
   if (
     host &&
@@ -50,7 +85,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(newUrl, 301);
   }
 
-  // 2. Only rate limit API routes
+  // 3. Only rate limit API routes
   if (!pathname.startsWith('/api')) {
     return NextResponse.next();
   }
@@ -148,8 +183,7 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    '/api/:path*',
-    '/',
-    '/login'
+    '/((?!_next/static|_next/image|favicon.ico).*)',
   ],
 };
+export default proxy;

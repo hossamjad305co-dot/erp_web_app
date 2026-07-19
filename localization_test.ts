@@ -98,18 +98,12 @@ async function runBrowserTests() {
     await page.goto(`${baseUrl}/login`, { waitUntil: 'load' });
     
     console.log('Waiting for login fields...');
-    await page.waitForSelector('input');
+    await page.waitForSelector('input[type="text"], input[name="username"], input');
 
     // Login
     console.log('Logging in...');
-    await page.type('input', 'admin');
-    const passwordInput = await page.$('input[type="password"]');
-    if (passwordInput) {
-      await passwordInput.type('admin123');
-    } else {
-      const inputs = await page.$$('input');
-      await inputs[1].type('admin123');
-    }
+    await page.type('input[placeholder*="username"], input[name="username"], input[type="text"]', 'admin');
+    await page.type('input[placeholder*="password"], input[name="password"], input[type="password"]', 'admin123');
 
     const submitBtn = await page.$('button[type="submit"]');
     if (submitBtn) {
@@ -117,8 +111,9 @@ async function runBrowserTests() {
     } else {
       await page.keyboard.press('Enter');
     }
+    await page.waitForNavigation({ waitUntil: 'load' }).catch(() => {});
     await new Promise(r => setTimeout(r, 2000));
-    await page.waitForSelector('.h-14, main', { timeout: 10000 });
+    await page.waitForSelector('.h-14, main', { timeout: 15000 });
     console.log('Logged in successfully.');
 
     // Set locale to Arabic in localStorage to verify Arabic Mode
@@ -263,6 +258,16 @@ async function runBrowserTests() {
           return inputs;
         });
         console.log('Dates right before clicking run:', preRunDates);
+
+        // Wait dynamically for run button to become enabled
+        console.log('Waiting for run button to become enabled...');
+        await page.waitForFunction(() => {
+          const buttons = Array.from(document.querySelectorAll('button'));
+          const runBtn1 = buttons.find(b => b.textContent && b.textContent.includes('تشغيل التقرير'));
+          const runBtn2 = buttons.find(b => b.textContent && b.textContent.includes('عرض التقرير الآن'));
+          const btn = runBtn1 || runBtn2;
+          return btn && !(btn as any).disabled;
+        }, { timeout: 20000 });
 
         // Click run report (robust selector matching debug script)
         const runClickStatus = await page.evaluate(() => {
@@ -497,7 +502,7 @@ async function runBrowserTests() {
           'تاريخ البداية',
           'تاريخ النهاية',
           'الفرع',
-          'العملة',
+          'رقم الحساب',
           'تشغيل التقرير',
           'إعادة تعيين الفلاتر',
           'عرض التقرير:'

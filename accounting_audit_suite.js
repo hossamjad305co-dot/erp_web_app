@@ -189,11 +189,14 @@ async function runSuite() {
     await db.execute('DELETE FROM employees;');
     
     // Reset account balances to seed values
+    const defaultWh = await db.query("SELECT id FROM warehouses WHERE is_default = 1 LIMIT 1");
+    const defaultWhId = defaultWh.length > 0 ? defaultWh[0].id : 1;
+
     await db.execute('UPDATE accounts SET current_balance = opening_balance;');
     await db.execute('UPDATE customers SET current_balance = opening_balance;');
     await db.execute('UPDATE suppliers SET current_balance = opening_balance;');
     await db.execute('UPDATE product_warehouse_stock SET quantity_on_hand = 2394.0, average_cost = 2.0 WHERE product_id = 1;');
-    await db.execute('UPDATE product_warehouse_stock SET quantity_on_hand = 50.0, average_cost = 22.0 WHERE product_id = 2;');
+    await db.execute(`UPDATE product_warehouse_stock SET warehouse_id = ${defaultWhId}, quantity_on_hand = 50.0, average_cost = 22.0 WHERE product_id = 2;`);
     await db.execute('UPDATE product_warehouse_stock SET quantity_on_hand = 1200.0, average_cost = 20.0 WHERE product_id = 3;');
 
     // Reset currency exchange rates to seed baseline
@@ -216,6 +219,20 @@ async function runSuite() {
     await db.execute(`
       INSERT INTO accounts (account_code, company_id, name_ar, name_en, parent_code, account_type, nature, currency, opening_balance, current_balance, status, notes)
       VALUES ('210001', 1, 'حساب مورد بالدولار', 'USD Supplier Account', '2000', 'Liability', 'Credit', 'USD', 500.0000, 500.0000, 'Active', 'USD Supplier Payable Account')
+      ON CONFLICT (account_code) DO NOTHING;
+    `);
+
+    // Add Unrealized FX Gain account 4004
+    await db.execute(`
+      INSERT INTO accounts (account_code, company_id, name_ar, name_en, parent_code, account_type, nature, currency, opening_balance, current_balance, status, notes)
+      VALUES ('4004', 1, 'أرباح فروق عملة غير محققة', 'Unrealized FX Gain', '4000', 'Revenue', 'Credit', 'ILS', 0.0000, 0.0000, 'Active', 'Unrealized FX Gain Account')
+      ON CONFLICT (account_code) DO NOTHING;
+    `);
+
+    // Add Unrealized FX Loss account 5112
+    await db.execute(`
+      INSERT INTO accounts (account_code, company_id, name_ar, name_en, parent_code, account_type, nature, currency, opening_balance, current_balance, status, notes)
+      VALUES ('5112', 1, 'خسائر فروق عملة غير محققة', 'Unrealized FX Loss', '5000', 'Expense', 'Debit', 'ILS', 0.0000, 0.0000, 'Active', 'Unrealized FX Loss Account')
       ON CONFLICT (account_code) DO NOTHING;
     `);
 
@@ -521,7 +538,7 @@ async function runSuite() {
     // E2E-INV-009: Moving Average COGS Calculation
     try {
       // Check current cost on product 2
-      const initialStock = await db.query('SELECT quantity_on_hand, average_cost FROM product_warehouse_stock WHERE product_id = 2 AND warehouse_id = 1');
+      const initialStock = await db.query('SELECT quantity_on_hand, average_cost FROM product_warehouse_stock WHERE product_id = 2 AND warehouse_id = ?', [defaultWhId]);
       const initialCost = parseFloat(initialStock[0].average_cost);
 
       // Perform a new purchase of Product 2 at a higher price (e.g., 10 qty at 28.00)
@@ -548,7 +565,7 @@ async function runSuite() {
       if (res.status !== 200) throw new Error('Higher cost purchase posting failed');
 
       // Verify recalculated moving average cost
-      const newStock = await db.query('SELECT quantity_on_hand, average_cost FROM product_warehouse_stock WHERE product_id = 2 AND warehouse_id = 1');
+      const newStock = await db.query('SELECT quantity_on_hand, average_cost FROM product_warehouse_stock WHERE product_id = 2 AND warehouse_id = ?', [defaultWhId]);
       const newCost = parseFloat(newStock[0].average_cost);
       
       // Expected new cost:

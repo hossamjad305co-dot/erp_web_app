@@ -4,6 +4,7 @@ import { sanitizeInput } from './validation';
 import { handleServerError } from './error-handler';
 import { AuthError, ForbiddenError } from './errors';
 import { z } from 'zod';
+import { assertApplicationWritesAllowed } from './maintenance/core';
 
 export interface ApiRouteOptions<T> {
   requireAuth?: boolean;
@@ -25,6 +26,9 @@ export function handleApiRoute<T>(
   return async (req: NextRequest) => {
     const pathname = req.nextUrl.pathname;
     try {
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+        assertApplicationWritesAllowed();
+      }
       const requireAuth = options.requireAuth ?? true;
       const requireAdmin = options.requireAdmin ?? false;
 

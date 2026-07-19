@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser } from '@/services/api-guard';
 import { BIBackgroundQueue } from '@/services/reports/background-queue';
+import { assertApplicationWritesAllowed } from '@/services/maintenance/core';
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,12 +14,25 @@ export async function GET(req: NextRequest) {
     const jobs = await BIBackgroundQueue.listJobs(user.companyId, limit);
     return NextResponse.json({ jobs });
   } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+    return NextResponse.json({ message: (err as any).message }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -32,6 +46,9 @@ export async function POST(req: NextRequest) {
     // For Vercel Serverless environment, we trigger a microtask to execute it.
     setTimeout(async () => {
       try {
+        // Double check maintenance mode at the start of background task
+        assertApplicationWritesAllowed();
+
         await BIBackgroundQueue.updateProgress(jobId, 10, 'Running');
         const { BIReportEngine } = await import('@/services/reports/engine');
         const res = await BIReportEngine.execute(user.companyId, user.userId, user.username, {
@@ -39,20 +56,77 @@ export async function POST(req: NextRequest) {
           version: params.version || '1.0.0',
           ...params
         });
+        
+        // Double check maintenance mode before completion write
+        assertApplicationWritesAllowed();
         await BIBackgroundQueue.updateProgress(jobId, 100, 'Completed', `/api/reports/query-cache?hash=${jobId}`);
       } catch (workerErr: any) {
-        await BIBackgroundQueue.updateProgress(jobId, 0, 'Failed', undefined, workerErr.message || 'Worker Failed');
+    if (workerErr && (workerErr.name === 'MaintenanceModeError' || (workerErr as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (workerErr as any).messageAr || workerErr.message,
+        messageEn: (workerErr as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+        try {
+          // Double check maintenance mode before writing failure progress
+          assertApplicationWritesAllowed();
+          await BIBackgroundQueue.updateProgress(jobId, 0, 'Failed', undefined, workerErr.message || 'Worker Failed');
+        } catch (failErr) {
+    if (failErr && ((failErr as any).name === 'MaintenanceModeError' || (failErr as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (failErr as any).messageAr || (failErr as any).message,
+        messageEn: (failErr as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+          // If maintenance mode is active, do not write failure progress, just exit cleanly
+          console.warn('Could not write worker failure state due to maintenance mode');
+        }
       }
     }, 100);
 
     return NextResponse.json({ jobId, message: 'Background job scheduled successfully' });
   } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+    // If it's a MaintenanceModeError, let it be caught by the standard handler or propagate
+    if (err.code === 'MAINTENANCE_MODE') {
+      return NextResponse.json({
+        message: err.messageAr,
+        messageEn: err.messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+    return NextResponse.json({ message: (err as any).message }, { status: 500 });
   }
 }
 
 export async function DELETE(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -62,6 +136,29 @@ export async function DELETE(req: NextRequest) {
     await BIBackgroundQueue.cancelJob(jobId);
     return NextResponse.json({ message: 'Background job cancelled successfully' });
   } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+    if (err.code === 'MAINTENANCE_MODE') {
+      return NextResponse.json({
+        message: err.messageAr,
+        messageEn: err.messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
+    return NextResponse.json({ message: (err as any).message }, { status: 500 });
   }
 }
+

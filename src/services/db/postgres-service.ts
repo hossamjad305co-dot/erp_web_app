@@ -2,6 +2,7 @@ import { Pool, PoolClient } from 'pg';
 import { DbService } from './db-interface';
 import fs from 'fs';
 import path from 'path';
+import { assertApplicationWritesAllowed } from '../maintenance/core';
 
 // Module-level pool reference to share the connection pool across request instances
 let globalPool: Pool | null = null;
@@ -134,6 +135,7 @@ export class PostgresDbService implements DbService {
   }
 
   async execute(sql: string, params: unknown[] = [], txClient?: any): Promise<{ lastID?: number | string; rowsAffected: number }> {
+    assertApplicationWritesAllowed();
     let pgSql = prepareSql(sql);
     
     // Automatically append RETURNING * for INSERT statements to capture the created ID/primary key in PostgreSQL
@@ -166,6 +168,7 @@ export class PostgresDbService implements DbService {
   }
 
   async beginTransaction(): Promise<void> {
+    assertApplicationWritesAllowed();
     this.transactionDepth++;
     if (this.clientForTransaction) return;
     this.clientForTransaction = await this.getPool().connect();
@@ -212,6 +215,7 @@ export class PostgresDbService implements DbService {
   }
 
   async runInTransaction<T>(work: (db: DbService) => Promise<T>): Promise<T> {
+    assertApplicationWritesAllowed();
     await this.beginTransaction();
     try {
       const result = await work(this);
@@ -224,6 +228,7 @@ export class PostgresDbService implements DbService {
   }
 
   async backup(backupName: string): Promise<string> {
+    assertApplicationWritesAllowed();
     const backupDir = path.join(process.cwd(), 'backups');
     if (!fs.existsSync(backupDir)) {
       fs.mkdirSync(backupDir, { recursive: true });
@@ -249,6 +254,7 @@ export class PostgresDbService implements DbService {
   }
 
   async restore(backupFilePath: string): Promise<void> {
+    assertApplicationWritesAllowed();
     if (!fs.existsSync(backupFilePath)) {
       throw new Error(`Backup file not found at ${backupFilePath}`);
     }

@@ -12,6 +12,6 @@ export async function GET(req: NextRequest) {
     const list = BIReportRegistry.getActiveListForUser(user.role);
     return NextResponse.json({ plugins: list });
   } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ message: (err as any).message || 'Internal Server Error' }, { status: 500 });
   }
 }

@@ -6,6 +6,26 @@ export function handleServerError(err: unknown, context: string): NextResponse {
   // Log detailed error context on the server side
   console.error(`[SERVER ERROR] in ${context}:`, err);
 
+  if (err instanceof Error && (err.name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+    const mErr = err as any;
+    return new NextResponse(
+      JSON.stringify({
+        message: mErr.messageAr,
+        messageEn: mErr.messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }),
+      {
+        status: 503,
+        headers: {
+          'Content-Type': 'application/json',
+          'Retry-After': mErr.retryAfter || '120',
+          'Cache-Control': 'no-store'
+        }
+      }
+    ) as any;
+  }
+
   if (err instanceof ZodError) {
     return NextResponse.json(
       {

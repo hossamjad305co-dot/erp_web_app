@@ -1,3 +1,4 @@
+import { assertApplicationWritesAllowed, MaintenanceModeError } from '@/services/maintenance/core';
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, hasApiPermission } from '@/services/api-guard';
 import { getDb } from '@/services/db';
@@ -27,6 +28,17 @@ export async function GET(req: NextRequest) {
     const warehouses = await db.query<any>(sql, params);
     return NextResponse.json({ warehouses });
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in warehouses GET:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred / حدث خطأ داخلي في الخادم.' },
@@ -38,6 +50,7 @@ export async function GET(req: NextRequest) {
 // POST create a new warehouse
 export async function POST(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -128,10 +141,32 @@ export async function POST(req: NextRequest) {
       await db.commit();
       return NextResponse.json({ message: 'Warehouse created successfully / تم إنشاء المستودع بنجاح.', warehouseId });
     } catch (txErr) {
+    if (txErr && ((txErr as any).name === 'MaintenanceModeError' || (txErr as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (txErr as any).messageAr || (txErr as any).message,
+        messageEn: (txErr as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
       await db.rollback();
       throw txErr;
     }
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in warehouses POST:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred / حدث خطأ داخلي في الخادم.' },
@@ -143,6 +178,7 @@ export async function POST(req: NextRequest) {
 // PUT update warehouse details
 export async function PUT(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -253,10 +289,32 @@ export async function PUT(req: NextRequest) {
       await db.commit();
       return NextResponse.json({ message: 'Warehouse updated successfully / تم تعديل المستودع بنجاح.' });
     } catch (txErr) {
+    if (txErr && ((txErr as any).name === 'MaintenanceModeError' || (txErr as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (txErr as any).messageAr || (txErr as any).message,
+        messageEn: (txErr as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
       await db.rollback();
       throw txErr;
     }
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in warehouses PUT:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred / حدث خطأ داخلي في الخادم.' },
@@ -268,6 +326,7 @@ export async function PUT(req: NextRequest) {
 // DELETE endpoint: MUST ONLY SOFT-DELETE/DEACTIVATE
 export async function DELETE(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -327,6 +386,17 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ message: 'Warehouse deactivated successfully / تم تعطيل المستودع بنجاح.' });
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in warehouses DELETE:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred / حدث خطأ داخلي في الخادم.' },

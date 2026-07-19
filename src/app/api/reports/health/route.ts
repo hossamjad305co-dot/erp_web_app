@@ -55,6 +55,6 @@ export async function GET(req: NextRequest) {
       backgroundJobs
     });
   } catch (err: any) {
-    return NextResponse.json({ message: err.message }, { status: 500 });
+    return NextResponse.json({ message: (err as any).message }, { status: 500 });
   }
 }

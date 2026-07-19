@@ -3,9 +3,12 @@ import { getRequestUser } from '@/services/api-guard';
 import { getDb } from '@/services/db';
 import fs from 'fs';
 import path from 'path';
+import { assertApplicationWritesAllowed } from '@/services/maintenance/core';
 
 export async function POST(req: NextRequest) {
   try {
+    assertApplicationWritesAllowed();
+    assertApplicationWritesAllowed();
     const user = await getRequestUser(req);
     if (!user) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
@@ -67,6 +70,17 @@ export async function POST(req: NextRequest) {
       fileUrl: relativeUrl
     });
   } catch (err) {
+    if (err && ((err as any).name === 'MaintenanceModeError' || (err as any).code === 'MAINTENANCE_MODE')) {
+      return NextResponse.json({
+        message: (err as any).messageAr || (err as any).message,
+        messageEn: (err as any).messageEn,
+        error: 'Service Unavailable',
+        code: 'MAINTENANCE_MODE'
+      }, {
+        status: 503,
+        headers: { 'Retry-After': '120', 'Cache-Control': 'no-store' }
+      });
+    }
     console.error('API Error in uploads/route.ts:', err);
     return NextResponse.json(
       { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
