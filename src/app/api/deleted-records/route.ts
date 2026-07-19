@@ -3,6 +3,7 @@ import { handleApiRoute } from '@/services/route-helper';
 import { DeletedRecordsSchema } from '@/services/validation';
 import { getDb } from '@/services/db';
 import { AccountingEngine } from '@/services/accounting-engine';
+import { withContext } from '@/services/api-guard';
 
 const ALLOWED_RECYCLE_TABLES = [
   'journal_entries', 'journal_entry_lines',
@@ -13,7 +14,7 @@ const ALLOWED_RECYCLE_TABLES = [
 ];
 
 // GET all deleted records
-export const GET = handleApiRoute(
+const GET_handler = handleApiRoute(
   {
     requireAuth: true,
     requireAdmin: true,
@@ -33,8 +34,12 @@ export const GET = handleApiRoute(
   }
 );
 
+export async function GET(req: NextRequest) {
+  return withContext(req, () => GET_handler(req));
+}
+
 // POST restore or purge a record
-export const POST = handleApiRoute(
+const POST_handler = handleApiRoute(
   {
     requireAuth: true,
     requireAdmin: true,
@@ -253,4 +258,8 @@ export const POST = handleApiRoute(
     return NextResponse.json({ message: 'Invalid action.' }, { status: 400 });
   }
 );
+
+export async function POST(req: NextRequest) {
+  return withContext(req, () => POST_handler(req));
+}
 

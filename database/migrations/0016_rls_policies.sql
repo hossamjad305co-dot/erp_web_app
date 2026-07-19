@@ -33,23 +33,23 @@ BEGIN
     
     -- SELECT policy
     sql_cmd := 'CREATE POLICY ' || quote_ident(r.table_name || '_select') || ' ON ' || quote_ident(r.table_name) || 
-               ' FOR SELECT USING (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id)))';
+               ' FOR SELECT USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id))';
     EXECUTE sql_cmd;
     
     -- INSERT policy
     sql_cmd := 'CREATE POLICY ' || quote_ident(r.table_name || '_insert') || ' ON ' || quote_ident(r.table_name) || 
-               ' FOR INSERT WITH CHECK (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id)))';
+               ' FOR INSERT WITH CHECK (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id))';
     EXECUTE sql_cmd;
     
     -- UPDATE policy
     sql_cmd := 'CREATE POLICY ' || quote_ident(r.table_name || '_update') || ' ON ' || quote_ident(r.table_name) || 
-               ' FOR UPDATE USING (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id)))' ||
-               ' WITH CHECK (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id)))';
+               ' FOR UPDATE USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id))' ||
+               ' WITH CHECK (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id))';
     EXECUTE sql_cmd;
     
     -- DELETE policy
     sql_cmd := 'CREATE POLICY ' || quote_ident(r.table_name || '_delete') || ' ON ' || quote_ident(r.table_name) || 
-               ' FOR DELETE USING (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id)))';
+               ' FOR DELETE USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id))';
     EXECUTE sql_cmd;
   END LOOP;
 
@@ -70,23 +70,23 @@ BEGIN
     
     -- SELECT policy
     sql_cmd := 'CREATE POLICY ' || quote_ident(r.table_name || '_select') || ' ON ' || quote_ident(r.table_name) || 
-               ' FOR SELECT USING (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id)))';
+               ' FOR SELECT USING (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id))';
     EXECUTE sql_cmd;
     
     -- INSERT policy
     sql_cmd := 'CREATE POLICY ' || quote_ident(r.table_name || '_insert') || ' ON ' || quote_ident(r.table_name) || 
-               ' FOR INSERT WITH CHECK (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id)))';
+               ' FOR INSERT WITH CHECK (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id))';
     EXECUTE sql_cmd;
     
     -- UPDATE policy
     sql_cmd := 'CREATE POLICY ' || quote_ident(r.table_name || '_update') || ' ON ' || quote_ident(r.table_name) || 
-               ' FOR UPDATE USING (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id)))' ||
-               ' WITH CHECK (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id)))';
+               ' FOR UPDATE USING (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id))' ||
+               ' WITH CHECK (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id))';
     EXECUTE sql_cmd;
     
     -- DELETE policy
     sql_cmd := 'CREATE POLICY ' || quote_ident(r.table_name || '_delete') || ' ON ' || quote_ident(r.table_name) || 
-               ' FOR DELETE USING (is_rls_bypassed() OR (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id)))';
+               ' FOR DELETE USING (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id))';
     EXECUTE sql_cmd;
   END LOOP;
 END;
@@ -102,24 +102,24 @@ DROP POLICY IF EXISTS tenant_role_permissions_update ON tenant_role_permissions;
 DROP POLICY IF EXISTS tenant_role_permissions_delete ON tenant_role_permissions;
 
 CREATE POLICY tenant_role_permissions_select ON tenant_role_permissions FOR SELECT 
-  USING (is_rls_bypassed() OR EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)));
+  USING (EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)));
 
 CREATE POLICY tenant_role_permissions_insert ON tenant_role_permissions FOR INSERT 
-  WITH CHECK (is_rls_bypassed() OR EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)));
+  WITH CHECK (EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)));
 
 CREATE POLICY tenant_role_permissions_update ON tenant_role_permissions FOR UPDATE 
-  USING (is_rls_bypassed() OR EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)))
-  WITH CHECK (is_rls_bypassed() OR EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)));
+  USING (EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)))
+  WITH CHECK (EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)));
 
 CREATE POLICY tenant_role_permissions_delete ON tenant_role_permissions FOR DELETE 
-  USING (is_rls_bypassed() OR EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)));
+  USING (EXISTS (SELECT 1 FROM tenant_roles tr WHERE tr.id = tenant_role_id AND tr.tenant_id = current_tenant_id() AND is_active_tenant_member(tr.tenant_id)));
 
 -- 4. Enable RLS and define policies for tenants (core)
 ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS tenants_select ON tenants;
-CREATE POLICY tenants_select ON tenants FOR SELECT USING (is_rls_bypassed() OR is_active_tenant_member(id));
+CREATE POLICY tenants_select ON tenants FOR SELECT USING (is_active_tenant_member(id));
 
 -- 5. Enable RLS and define policies for users
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
@@ -129,10 +129,10 @@ DROP POLICY IF EXISTS users_select ON users;
 DROP POLICY IF EXISTS users_update ON users;
 
 CREATE POLICY users_select ON users FOR SELECT 
-  USING (is_rls_bypassed() OR id = current_user_id() OR EXISTS (SELECT 1 FROM tenant_memberships tm WHERE tm.user_id = users.id AND tm.tenant_id = current_tenant_id() AND is_active_tenant_member(tm.tenant_id)));
+  USING (id = current_user_id() OR EXISTS (SELECT 1 FROM tenant_memberships tm WHERE tm.user_id = users.id AND tm.tenant_id = current_tenant_id() AND is_active_tenant_member(tm.tenant_id)));
 
 CREATE POLICY users_update ON users FOR UPDATE 
-  USING (is_rls_bypassed() OR id = current_user_id());
+  USING (id = current_user_id());
 
 -- 6. Enable RLS and define policies for roles & permissions (read-only lock)
 ALTER TABLE roles ENABLE ROW LEVEL SECURITY;

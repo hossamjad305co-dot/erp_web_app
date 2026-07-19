@@ -1,13 +1,6 @@
 -- database/migrations/0015_rls_helpers.sql
 -- Create PostgreSQL helper functions to extract session variables and validate tenant/company contexts.
 
--- 1. Helper function to check if RLS is bypassed (e.g. for migrations or platform operations)
-CREATE OR REPLACE FUNCTION is_rls_bypassed() RETURNS BOOLEAN AS $$
-BEGIN
-  RETURN COALESCE(current_setting('app.bypass_rls', true) = 'true', false);
-END;
-$$ LANGUAGE plpgsql STABLE;
-
 -- 2. Helper function to retrieve current user_id
 CREATE OR REPLACE FUNCTION current_user_id() RETURNS INTEGER AS $$
 BEGIN
@@ -66,36 +59,19 @@ CREATE OR REPLACE FUNCTION is_active_tenant_member(p_tenant_id UUID) RETURNS BOO
 DECLARE
   v_status VARCHAR(50);
   v_user_id INTEGER;
-  v_old_bypass TEXT;
 BEGIN
   v_user_id := current_user_id();
   IF v_user_id IS NULL THEN
     RETURN FALSE;
   END IF;
 
-  -- Temporarily set app.bypass_rls = 'true' to query tenant_memberships without recursion
-  BEGIN
-    v_old_bypass := current_setting('app.bypass_rls', true);
-  EXCEPTION WHEN OTHERS THEN
-    v_old_bypass := '';
-  END;
-
-  PERFORM set_config('app.bypass_rls', 'true', true);
-
-  SELECT status INTO v_status
-  FROM tenant_memberships
-  WHERE tenant_id = p_tenant_id AND user_id = v_user_id;
-
-  PERFORM set_config('app.bypass_rls', COALESCE(v_old_bypass, ''), true);
+  SELECT tm.status INTO v_status
+  FROM tenant_memberships tm
+  JOIN tenants t ON t.id = tm.tenant_id
+  WHERE tm.tenant_id = p_tenant_id AND tm.user_id = v_user_id AND t.status = 'Active';
 
   RETURN (v_status = 'Active');
 EXCEPTION WHEN OTHERS THEN
-  -- Make sure we try to restore state even on error
-  BEGIN
-    PERFORM set_config('app.bypass_rls', COALESCE(v_old_bypass, ''), true);
-  EXCEPTION WHEN OTHERS THEN
-    -- ignore
-  END;
   RETURN FALSE;
 END;
 $$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;

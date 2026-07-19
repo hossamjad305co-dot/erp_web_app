@@ -4,7 +4,7 @@ import { InventoryEngine } from '@/services/inventory-engine';
 import { AccountingEngine } from '@/services/accounting-engine';
 import { getNextDocumentNumber } from '@/services/document-numbering';
 import { handleApiRoute } from '@/services/route-helper';
-import { hasApiPermission } from '@/services/api-guard';
+import { hasApiPermission, withContext } from '@/services/api-guard';
 import { z } from 'zod';
 
 const EditInvoiceSchema = z.object({
@@ -37,7 +37,7 @@ const EditInvoiceSchema = z.object({
   })).min(1)
 });
 
-export const POST = handleApiRoute(
+const POST_handler = handleApiRoute(
   {
     requireAuth: true,
     schema: EditInvoiceSchema
@@ -922,6 +922,10 @@ export const POST = handleApiRoute(
     });
   }
 );
+
+export async function POST(req: NextRequest) {
+  return withContext(req, () => POST_handler(req));
+}
 
 function paymentStatus(paid: number, total: number): string {
   if (paid === 0) return 'Unpaid';

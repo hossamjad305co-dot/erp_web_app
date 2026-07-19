@@ -6,6 +6,7 @@ import path from 'path';
 import fs from 'fs';
 import { handleApiRoute } from '@/services/route-helper';
 import { MaintenanceSchema } from '@/services/validation';
+import { withContext } from '@/services/api-guard';
 
 const tablesList = [
   'companies', 'roles', 'users', 'permissions', 'currencies', 'accounts',
@@ -26,7 +27,7 @@ const tablesList = [
   'report_background_jobs', 'report_materialized_cache', 'report_audit_logs'
 ];
 
-export const POST = handleApiRoute(
+const POST_handler = handleApiRoute(
   {
     requireAuth: true,
     requireAdmin: true,
@@ -145,3 +146,7 @@ export const POST = handleApiRoute(
     return NextResponse.json({ message: 'Invalid action / إجراء غير مدعوم' }, { status: 400 });
   }
 );
+
+export async function POST(req: NextRequest) {
+  return withContext(req, () => POST_handler(req));
+}
