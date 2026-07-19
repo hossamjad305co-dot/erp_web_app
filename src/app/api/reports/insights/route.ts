@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getRequestUser } from '@/services/api-guard';
+import { getRequestUser, withContext } from '@/services/api-guard';
 import { BIInsightsEngine } from '@/services/reports/insights';
 
-export async function GET(req: NextRequest) {
+export async function GET(req: NextRequest) { return withContext(req, (context) => GET_handler(req, context)); }
+async function GET_handler(req: NextRequest, context: any) {
   try {
     const user = await getRequestUser(req);
     if (!user) {

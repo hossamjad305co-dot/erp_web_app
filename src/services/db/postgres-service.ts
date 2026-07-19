@@ -3,6 +3,7 @@ import { DbService } from './db-interface';
 import fs from 'fs';
 import path from 'path';
 import { assertApplicationWritesAllowed } from '../maintenance/core';
+import { getActiveContext } from '../context-store';
 
 // Module-level pool reference to share the connection pool across request instances
 let globalPool: Pool | null = null;
@@ -125,20 +126,71 @@ export class PostgresDbService implements DbService {
     return globalPool;
   }
 
+  private async applyContext(client: any, context: any): Promise<void> {
+    if (client.__contextApplied) return;
+    
+    await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [context.tenantId || '']);
+    await client.query(`SELECT set_config('app.current_company_id', $1, true)`, [context.companyId ? String(context.companyId) : '']);
+    await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [context.userId ? String(context.userId) : '']);
+    if (context.branchId) {
+      await client.query(`SELECT set_config('app.current_branch_id', $1, true)`, [String(context.branchId)]);
+    }
+    if (context.warehouseId) {
+      await client.query(`SELECT set_config('app.current_warehouse_id', $1, true)`, [String(context.warehouseId)]);
+    }
+    if (context.fiscalYearId) {
+      await client.query(`SELECT set_config('app.current_fiscal_year_id', $1, true)`, [String(context.fiscalYearId)]);
+    }
+
+    // Fail-closed verification
+    const res = await client.query(`
+      SELECT 
+        current_setting('app.current_tenant_id', true) AS tenant, 
+        current_setting('app.current_company_id', true) AS company
+    `);
+    
+    if (res.rows[0].tenant !== (context.tenantId || '') || res.rows[0].company !== (context.companyId ? String(context.companyId) : '')) {
+      throw new Error('Database context validation failed.');
+    }
+    
+    client.__contextApplied = true;
+  }
+
   async query<T>(sql: string, params: unknown[] = [], txClient?: any): Promise<T[]> {
     const pgSql = prepareSql(sql);
-    const client = txClient || this.clientForTransaction || this.getPool();
-    const result = await client.query(pgSql, params);
+    const context = getActiveContext();
+    const client = txClient || this.clientForTransaction;
     
-    // In pg, return rows as camelCase or exact columns. We return result.rows directly.
-    return result.rows as T[];
+    if (client) {
+      if (context) {
+        await this.applyContext(client, context);
+      }
+      const result = await client.query(pgSql, params);
+      return result.rows as T[];
+    }
+    
+    const pool = this.getPool();
+    const conn = await pool.connect();
+    try {
+      await conn.query('BEGIN;');
+      if (context) {
+        await this.applyContext(conn, context);
+      }
+      const result = await conn.query(pgSql, params);
+      await conn.query('COMMIT;');
+      return result.rows as T[];
+    } catch (err) {
+      await conn.query('ROLLBACK;');
+      throw err;
+    } finally {
+      delete (conn as any).__contextApplied;
+      conn.release();
+    }
   }
 
   async execute(sql: string, params: unknown[] = [], txClient?: any): Promise<{ lastID?: number | string; rowsAffected: number }> {
     assertApplicationWritesAllowed();
     let pgSql = prepareSql(sql);
-    
-    // Automatically append RETURNING * for INSERT statements to capture the created ID/primary key in PostgreSQL
     const trimmedSql = pgSql.trim();
     const isInsert = /^insert\s+into/i.test(trimmedSql);
     const hasReturning = /returning/i.test(trimmedSql);
@@ -148,23 +200,44 @@ export class PostgresDbService implements DbService {
       pgSql = `${cleanSql} RETURNING *;`;
     }
 
-    const client = txClient || this.clientForTransaction || this.getPool();
-    const result = await client.query(pgSql, params);
+    const context = getActiveContext();
+    const client = txClient || this.clientForTransaction;
     
-    // Handle row count.
-    const rowsAffected = result.rowCount ?? 0;
-    
-    // If it is an INSERT statement and returns a row, we can return the ID.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const row = result.rows && (result.rows[0] as any);
-    const lastID = row 
-      ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name) 
-      : undefined;
+    if (client) {
+      if (context) {
+        await this.applyContext(client, context);
+      }
+      const result = await client.query(pgSql, params);
+      const rowsAffected = result.rowCount ?? 0;
+      const row = result.rows && (result.rows[0] as any);
+      const lastID = row 
+        ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name) 
+        : undefined;
+      return { lastID, rowsAffected };
+    }
 
-    return {
-      lastID,
-      rowsAffected,
-    };
+    const pool = this.getPool();
+    const conn = await pool.connect();
+    try {
+      await conn.query('BEGIN;');
+      if (context) {
+        await this.applyContext(conn, context);
+      }
+      const result = await conn.query(pgSql, params);
+      await conn.query('COMMIT;');
+      const rowsAffected = result.rowCount ?? 0;
+      const row = result.rows && (result.rows[0] as any);
+      const lastID = row 
+        ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name) 
+        : undefined;
+      return { lastID, rowsAffected };
+    } catch (err) {
+      await conn.query('ROLLBACK;');
+      throw err;
+    } finally {
+      delete (conn as any).__contextApplied;
+      conn.release();
+    }
   }
 
   async beginTransaction(): Promise<void> {
@@ -173,6 +246,11 @@ export class PostgresDbService implements DbService {
     if (this.clientForTransaction) return;
     this.clientForTransaction = await this.getPool().connect();
     await this.clientForTransaction.query('BEGIN;');
+    
+    const context = getActiveContext();
+    if (context) {
+      await this.applyContext(this.clientForTransaction, context);
+    }
   }
 
   async commit(): Promise<void> {
@@ -184,7 +262,10 @@ export class PostgresDbService implements DbService {
     try {
       await this.clientForTransaction.query('COMMIT;');
     } finally {
-      this.clientForTransaction.release();
+      if (this.clientForTransaction) {
+        delete (this.clientForTransaction as any).__contextApplied;
+        this.clientForTransaction.release();
+      }
       this.clientForTransaction = null;
     }
   }
@@ -195,7 +276,10 @@ export class PostgresDbService implements DbService {
     try {
       await this.clientForTransaction.query('ROLLBACK;');
     } finally {
-      this.clientForTransaction.release();
+      if (this.clientForTransaction) {
+        delete (this.clientForTransaction as any).__contextApplied;
+        this.clientForTransaction.release();
+      }
       this.clientForTransaction = null;
     }
   }
@@ -208,6 +292,7 @@ export class PostgresDbService implements DbService {
       } catch (err) {
         // ignore
       } finally {
+        delete (this.clientForTransaction as any).__contextApplied;
         this.clientForTransaction.release();
         this.clientForTransaction = null;
       }

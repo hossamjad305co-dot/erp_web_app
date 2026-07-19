@@ -1,9 +1,10 @@
 import { assertApplicationWritesAllowed, MaintenanceModeError } from '@/services/maintenance/core';
 import { NextRequest, NextResponse } from 'next/server';
-import { getRequestUser, hasApiPermission } from '@/services/api-guard';
+import { getRequestUser, hasApiPermission, withContext } from '@/services/api-guard';
 import { ReportEngine } from '@/services/report-engine';
 
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest) { return withContext(req, (context) => POST_handler(req, context)); }
+async function POST_handler(req: NextRequest, context: any) {
   try {
     assertApplicationWritesAllowed();
     const user = await getRequestUser(req);

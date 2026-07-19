@@ -61,3 +61,6 @@ next-env.d.ts
 
 .vercel
 .env*
+next_server.log
+trial_balance_export.csv
+downloads/

@@ -138,14 +138,12 @@ async function runAllTests() {
     } catch (e) {
       report('T-MIG-10', 'Migration rerun does not fail', 'FAIL', e.message);
     }
-
     // T-MIG-11: Total applied migration count check
-    if (appliedList.length === 14) {
-      report('T-MIG-11', 'Verify 14 applied migrations', 'PASS', 'Migration history matches exactly 14 applied schema files.');
+    if (appliedList.length === 16) {
+      report('T-MIG-11', 'Verify 16 applied migrations', 'PASS', 'Migration history matches exactly 16 applied schema files.');
     } else {
-      report('T-MIG-11', 'Verify 14 applied migrations', 'FAIL', `Expected 14 migrations, found ${appliedList.length}`);
+      report('T-MIG-11', 'Verify 16 applied migrations', 'FAIL', `Expected 16 migrations, found ${appliedList.length}`);
     }
-
     // T-MIG-12: Forced-failure rollback
     let rolledBack = false;
     const tempUuid = 'f4a0b5d6-e8f1-4c3a-9b7d-2e5f0a4c8d9e';

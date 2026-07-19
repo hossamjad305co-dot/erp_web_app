@@ -54,6 +54,24 @@ export const POST = handleApiRoute(
       [new Date().toISOString(), user.id]
     );
 
+    // Get active tenant membership
+    const memberships = await db.query<{ tenant_id: string; version: number }>(
+      `SELECT tenant_id, version FROM tenant_memberships
+       WHERE user_id = ? AND status = 'Active' 
+         AND start_date <= CURRENT_TIMESTAMP 
+         AND (expiration_date IS NULL OR expiration_date > CURRENT_TIMESTAMP)
+       LIMIT 1`,
+      [user.id]
+    );
+
+    if (memberships.length === 0) {
+      return NextResponse.json(
+        { message: 'Active tenant membership not found. / لم يتم العثور على اشتراك نشط للمستأجر' },
+        { status: 403 }
+      );
+    }
+    const membership = memberships[0];
+
     // Sign session token
     const token = AuthHelper.signToken({
       userId: user.id,
@@ -61,6 +79,8 @@ export const POST = handleApiRoute(
       username: user.username,
       fullname: user.fullname,
       role: user.role,
+      tenantId: membership.tenant_id,
+      version: membership.version,
     });
 
     const response = NextResponse.json({

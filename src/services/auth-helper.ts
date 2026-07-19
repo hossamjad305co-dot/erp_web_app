@@ -22,6 +22,8 @@ export interface UserSession {
   username: string;
   fullname: string;
   role: string;
+  tenantId: string;
+  version: number;
 }
 
 // Decoded shape of the JWT payload
@@ -31,6 +33,8 @@ interface JwtPayload {
   username: string;
   fullname: string;
   role: string;
+  tenantId: string;
+  version: number;
   iat?: number;
   exp?: number;
 }
@@ -52,6 +56,8 @@ export class AuthHelper {
         username: user.username,
         fullname: user.fullname,
         role: user.role,
+        tenantId: user.tenantId,
+        version: user.version,
       },
       getJwtSecret(),
       { expiresIn: '7d' }
@@ -67,6 +73,8 @@ export class AuthHelper {
         username: decoded.username,
         fullname: decoded.fullname,
         role: decoded.role,
+        tenantId: decoded.tenantId,
+        version: decoded.version,
       };
     } catch {
       return null;

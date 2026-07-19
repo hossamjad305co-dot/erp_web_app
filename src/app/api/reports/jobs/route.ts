@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getRequestUser } from '@/services/api-guard';
+import { getRequestUser, withContext } from '@/services/api-guard';
 import { BIBackgroundQueue } from '@/services/reports/background-queue';
 import { assertApplicationWritesAllowed } from '@/services/maintenance/core';
 
-export async function GET(req: NextRequest) {
+export async function GET(req: NextRequest) { return withContext(req, (context) => GET_handler(req, context)); }
+async function GET_handler(req: NextRequest, context: any) {
   try {
     const user = await getRequestUser(req);
     if (!user) {
@@ -29,7 +30,8 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest) { return withContext(req, (context) => POST_handler(req, context)); }
+async function POST_handler(req: NextRequest, context: any) {
   try {
     assertApplicationWritesAllowed();
     assertApplicationWritesAllowed();
@@ -123,7 +125,8 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE(req: NextRequest) { return withContext(req, (context) => DELETE_handler(req, context)); }
+async function DELETE_handler(req: NextRequest, context: any) {
   try {
     assertApplicationWritesAllowed();
     assertApplicationWritesAllowed();

@@ -193,11 +193,10 @@ async function run() {
   process.env.PORT = '3001';
   process.env.ALBARAKA_MAINTENANCE_MODE = 'full';
   (process.env as any).NODE_ENV = 'production';
-
   const nodePath = process.execPath;
   const npmCliPath = 'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js';
   const serverProcess = spawn(nodePath, [npmCliPath, 'run', 'dev', '--', '-p', '3001'], {
-    cwd: 'C:/Users/pc/.gemini/antigravity/scratch/erp_web_app',
+    cwd: process.cwd(),
     shell: false,
     env: {
       ...process.env,

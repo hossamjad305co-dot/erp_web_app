@@ -1,6 +1,9 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { AuthHelper, UserSession } from './auth-helper';
 import { dbService } from './db';
+import { contextStorage } from './context-store';
+import { resolveAndValidateContext } from './context-resolver';
+import { ActiveContext } from '../types/tenant';
 
 // Extract and verify token from request cookies
 export async function getRequestUser(req: NextRequest): Promise<UserSession | null> {
@@ -61,4 +64,44 @@ export async function hasApiPermission(
   }
 
   return false;
+}
+
+export async function withContext(
+  req: NextRequest,
+  handler: (context: ActiveContext) => Promise<NextResponse>
+): Promise<NextResponse> {
+  const user = await getRequestUser(req);
+  if (!user) {
+    return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(req.url);
+    const requestedTenantId = user.tenantId;
+    const requestedCompanyId = Number(searchParams.get('companyId') || user.companyId);
+    const requestedBranchId = Number(searchParams.get('branchId') || 0) || undefined;
+    const requestedFiscalYearId = Number(searchParams.get('fiscalYearId') || 0) || undefined;
+    const requestedWarehouseId = Number(searchParams.get('warehouseId') || 0) || undefined;
+
+    const context = await resolveAndValidateContext(
+      user.userId,
+      requestedTenantId,
+      requestedCompanyId,
+      requestedBranchId,
+      requestedFiscalYearId,
+      undefined,
+      undefined,
+      requestedWarehouseId,
+      user.version
+    );
+
+    return await contextStorage.run(context, async () => {
+      return await handler(context);
+    });
+  } catch (err: any) {
+    if (err && err.code === 'MAINTENANCE_MODE') {
+      return NextResponse.json({ message: err.message, code: err.code }, { status: 503 });
+    }
+    return NextResponse.json({ message: err.message || 'Forbidden / غير مسموح بالدخول', code: err.code || 'CLIENT_DENIED' }, { status: 403 });
+  }
 }
