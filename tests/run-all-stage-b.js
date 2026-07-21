@@ -14,12 +14,12 @@ if (!originalUrl) {
   console.error('FATAL: DATABASE_URL is not set.');
   process.exit(1);
 }
-const isolatedUrl = originalUrl.replace('postgres_test', 'postgres_phase2');
-process.env.DATABASE_URL = isolatedUrl;
+const isolatedUrl = originalUrl;
 
 const { URL } = require('url');
 const cleanUrl = isolatedUrl.replace(/\?sslmode=require$/, '');
 const urlObj = new URL(cleanUrl);
+const targetDbName = urlObj.pathname.replace(/^\//, '') || 'unknown_db';
 
 // Enforce Safety Guard on target database
 runSafetyCheck();
@@ -753,7 +753,7 @@ async function runAllTests() {
       auditSuitePassed = false;
     }
     if (auditSuitePassed) {
-      report('T-REG-02', 'Accounting audit suite validation', 'PASS', 'Accounting E2E audit suite completed successfully against postgres_phase2.');
+      report('T-REG-02', 'Accounting audit suite validation', 'PASS', `Accounting E2E audit suite completed successfully against ${targetDbName}.`);
     } else {
       report('T-REG-02', 'Accounting audit suite validation', 'FAIL', 'Accounting audit suite failed verification.');
     }
