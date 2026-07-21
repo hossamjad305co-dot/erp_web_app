@@ -143,6 +143,12 @@ export class PostgresDbService implements DbService {
       await client.query(`SELECT set_config('app.current_fiscal_year_id', $1, true)`, [String(context.fiscalYearId)]);
     }
 
+    if (context.isSupportImpersonating) {
+      await client.query(`SELECT set_config('app.is_support_impersonating', 'true', true)`);
+    } else {
+      await client.query(`SELECT set_config('app.is_support_impersonating', 'false', true)`);
+    }
+
     // Fail-closed verification
     const res = await client.query(`
       SELECT
@@ -157,9 +163,27 @@ export class PostgresDbService implements DbService {
     client.__contextApplied = true;
   }
 
+  private rewriteQueryIfImpersonating(sql: string, context: any): string {
+    if (context && context.isSupportImpersonating) {
+      let rewritten = sql;
+      rewritten = rewritten.replace(/\bjournal_entry_lines\b/gi, 'masked_journal_entry_lines');
+      rewritten = rewritten.replace(/\baccounts\b/gi, 'masked_accounts');
+      rewritten = rewritten.replace(/\bsales_invoices\b/gi, 'masked_sales_invoices');
+      rewritten = rewritten.replace(/\bpurchase_invoices\b/gi, 'masked_purchase_invoices');
+      rewritten = rewritten.replace(/\bsalary_payments\b/gi, 'masked_salary_payments');
+      rewritten = rewritten.replace(/\bfixed_assets\b/gi, 'masked_fixed_assets');
+      rewritten = rewritten.replace(/\binventory_movements\b/gi, 'masked_inventory_movements');
+      rewritten = rewritten.replace(/\bcashbox_transactions\b/gi, 'masked_cashbox_transactions');
+      rewritten = rewritten.replace(/\bexpenses\b/gi, 'masked_expenses');
+      return rewritten;
+    }
+    return sql;
+  }
+
   async query<T>(sql: string, params: unknown[] = [], txClient?: any): Promise<T[]> {
-    const pgSql = prepareSql(sql);
     const context = getActiveContext();
+    const rewrittenSql = this.rewriteQueryIfImpersonating(sql, context);
+    const pgSql = prepareSql(rewrittenSql);
     const client = txClient || this.clientForTransaction || (context && (context as any).txClient);
 
     if (client) {
@@ -191,7 +215,9 @@ export class PostgresDbService implements DbService {
 
   async execute(sql: string, params: unknown[] = [], txClient?: any): Promise<{ lastID?: number | string; rowsAffected: number }> {
     assertApplicationWritesAllowed();
-    let pgSql = prepareSql(sql);
+    const context = getActiveContext();
+    const rewrittenSql = this.rewriteQueryIfImpersonating(sql, context);
+    let pgSql = prepareSql(rewrittenSql);
     const trimmedSql = pgSql.trim();
     const isInsert = /^insert\s+into/i.test(trimmedSql);
     const hasReturning = /returning/i.test(trimmedSql);
@@ -201,7 +227,6 @@ export class PostgresDbService implements DbService {
       pgSql = `${cleanSql} RETURNING *;`;
     }
 
-    const context = getActiveContext();
     const client = txClient || this.clientForTransaction || (context && (context as any).txClient);
 
     // Helper functions for pre-check and post-sync

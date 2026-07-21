@@ -7,7 +7,7 @@ export class SubscriptionService {
    * Fetch active subscription details for a tenant.
    * Fails closed with SUBSCRIPTION_MISSING if no subscription record exists.
    */
-  static async getTenantSubscription(tenantId: string, lock: boolean = false): Promise<TenantSubscription> {
+  static async getTenantSubscription(tenantId: string, lock: boolean = false, txClient?: any): Promise<TenantSubscription> {
     const db = await getDb();
 
     // Check if subscription exists
@@ -18,7 +18,8 @@ export class SubscriptionService {
        FROM tenant_subscriptions ts
        INNER JOIN subscription_plans sp ON ts.plan_code = sp.code
        WHERE ts.tenant_id = ?` + (lock ? ' FOR UPDATE' : ''),
-      [tenantId]
+      [tenantId],
+      txClient
     );
 
     if (sub.length === 0) {
@@ -53,12 +54,12 @@ export class SubscriptionService {
   static async initializeTenantSubscription(
     tenantId: string,
     planCode: string = 'trial',
-    operator: string = 'platform_operator'
+    txClient?: any
   ): Promise<TenantSubscription> {
     const db = await getDb();
 
     // Verify plan exists
-    const planRes = await db.query<any>(`SELECT code FROM subscription_plans WHERE code = ?`, [planCode]);
+    const planRes = await db.query<any>(`SELECT code FROM subscription_plans WHERE code = ?`, [planCode], txClient);
     if (planRes.length === 0) {
       throw new Error(`INVALID_PLAN: Subscription plan '${planCode}' does not exist.`);
     }
@@ -69,7 +70,8 @@ export class SubscriptionService {
        VALUES (?, ?, 'trialing', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '30 days')
        ON CONFLICT (tenant_id) DO UPDATE
        SET plan_code = EXCLUDED.plan_code, updated_at = CURRENT_TIMESTAMP`,
-      [tenantId, planCode]
+      [tenantId, planCode],
+      txClient
     );
 
     // Initialize usage cache
@@ -77,10 +79,11 @@ export class SubscriptionService {
       `INSERT INTO tenant_usages (tenant_id, active_users, active_companies, active_branches, storage_bytes_used, monthly_transactions_count, last_reset_at)
        VALUES (?, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP)
        ON CONFLICT (tenant_id) DO NOTHING`,
-      [tenantId]
+      [tenantId],
+      txClient
     );
 
-    return await this.getTenantSubscription(tenantId);
+    return await this.getTenantSubscription(tenantId, false, txClient);
   }
 
   /**

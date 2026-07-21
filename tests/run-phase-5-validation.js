@@ -54,22 +54,28 @@ async function run() {
     await client.query("SET LOCAL app.bypass_rls = 'true';");
 
     // Disable triggers temporarily for reset
+    await client.query("ALTER TABLE support_sessions DISABLE TRIGGER trigger_prevent_support_sessions_modification;");
     await client.query("ALTER TABLE metering_logs DISABLE TRIGGER trigger_prevent_metering_modification;");
     await client.query("ALTER TABLE audit_events DISABLE TRIGGER trigger_prevent_audit_modification;");
 
+    await client.query("DELETE FROM support_sessions;");
+    await client.query("DELETE FROM accounts WHERE company_id IN (111, 222) OR company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($1, $2))", [tA, tB]);
     await client.query("DELETE FROM journal_entry_lines WHERE journal_id IN (SELECT journal_id FROM journal_entries WHERE company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($1, $2)))", [tA, tB]);
     await client.query("DELETE FROM journal_entries WHERE company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($1, $2))", [tA, tB]);
     await client.query("DELETE FROM branches WHERE tenant_id IN ($1, $2)", [tA, tB]);
     await client.query("DELETE FROM fiscal_years WHERE tenant_id IN ($1, $2)", [tA, tB]);
-    await client.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2)", [tA, tB]);
-    await client.query("DELETE FROM users WHERE id IN ($1, $2, $3, $4)", [uA1, uA2, uA3, uB1]);
-    await client.query("DELETE FROM legal_companies WHERE tenant_id IN ($1, $2)", [tA, tB]);
+    await client.query("DELETE FROM documents WHERE tenant_id IN ($1, $2) OR uploader_user_id IN (SELECT id FROM users WHERE company_id IN (111, 222) OR id IN ($3, $4, $5, $6, 9999, 8888))", [tA, tB, uA1, uA2, uA3, uB1]);
+    await client.query("DELETE FROM user_access_assignments WHERE user_id IN (SELECT id FROM users WHERE company_id IN (111, 222) OR id IN ($1, $2, $3, $4, 9999, 8888))", [uA1, uA2, uA3, uB1]);
+    await client.query("DELETE FROM tenant_memberships WHERE user_id IN (SELECT id FROM users WHERE company_id IN (111, 222) OR id IN ($1, $2, $3, $4, 9999, 8888))", [uA1, uA2, uA3, uB1]);
+    await client.query("DELETE FROM users WHERE company_id IN (111, 222) OR id IN ($1, $2, $3, $4, 9999, 8888)", [uA1, uA2, uA3, uB1]);
+    await client.query("DELETE FROM legal_companies WHERE id IN (111, 222) OR tenant_id IN ($1, $2)", [tA, tB]);
     await client.query("DELETE FROM companies WHERE id IN (111, 222)");
     await client.query("DELETE FROM tenant_usages WHERE tenant_id IN ($1, $2)", [tA, tB]);
     await client.query("DELETE FROM tenant_subscriptions WHERE tenant_id IN ($1, $2)", [tA, tB]);
     await client.query("DELETE FROM tenants WHERE id IN ($1, $2)", [tA, tB]);
 
     // Re-enable triggers
+    await client.query("ALTER TABLE support_sessions ENABLE TRIGGER trigger_prevent_support_sessions_modification;");
     await client.query("ALTER TABLE metering_logs ENABLE TRIGGER trigger_prevent_metering_modification;");
     await client.query("ALTER TABLE audit_events ENABLE TRIGGER trigger_prevent_audit_modification;");
 

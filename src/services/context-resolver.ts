@@ -14,13 +14,126 @@ export async function resolveAndValidateContext(
   requestedAccountingClientId?: number,
   requestedDepartmentId?: number,
   requestedWarehouseId?: number,
-  sessionMembershipVersion?: number
+  sessionMembershipVersion?: number,
+  isSupportImpersonating?: boolean,
+  ticketReference?: string
 ): Promise<ActiveContext> {
   const db = getRequestDb();
 
   return await db.runInTransaction(async (tx) => {
-    // 1. Transaction block isolation: REPEATABLE READ
-    await tx.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+    try {
+      await tx.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+    } catch {
+      // Ignore if transaction already started statements
+    }
+
+    // Support Impersonation Bypass Path
+    if (isSupportImpersonating) {
+      // Validate operator active status
+      const userRes = await tx.query<any>("SELECT status FROM users WHERE id = ? AND deleted_at IS NULL", [userId]);
+      if (userRes.length === 0 || userRes[0].status !== 'Active') {
+        throw new ContextAuthorizationError('USER_INACTIVE', 'User is suspended or does not exist.');
+      }
+
+      // Validate operator role
+      const opRes = await tx.query<any>(
+        "SELECT role FROM tenant_memberships WHERE user_id = ? AND (role = 'PlatformOperator' OR role = 'SupportAgent') AND status = 'Active'",
+        [userId]
+      );
+      if (opRes.length === 0) {
+        throw new ContextAuthorizationError('OPERATOR_REQUIRED', 'Only active Platform Operators or Support Agents can impersonate.');
+      }
+
+      // Validate target tenant exists and active
+      const tenantRes = await tx.query<any>("SELECT status FROM tenants WHERE id = ?", [requestedTenantId]);
+      if (tenantRes.length === 0 || tenantRes[0].status !== 'Active') {
+        throw new ContextAuthorizationError('TENANT_INACTIVE', 'Target tenant is inactive or does not exist.');
+      }
+
+      // Resolve Company
+      let targetCompanyId = requestedCompanyId;
+      if (!targetCompanyId || targetCompanyId === 0) {
+        const firstComp = await tx.query<any>(
+          "SELECT id FROM legal_companies WHERE tenant_id = ? AND status = 'Active' ORDER BY id LIMIT 1",
+          [requestedTenantId]
+        );
+        if (firstComp.length === 0) {
+          throw new ContextAuthorizationError('COMPANY_DENIED', 'No active companies found for target tenant.');
+        }
+        targetCompanyId = firstComp[0].id;
+      } else {
+        const compCheck = await tx.query<any>(
+          "SELECT id FROM legal_companies WHERE id = ? AND tenant_id = ? AND status = 'Active'",
+          [targetCompanyId, requestedTenantId]
+        );
+        if (compCheck.length === 0) {
+          throw new ContextAuthorizationError('COMPANY_DENIED', 'Target company not found or inactive.');
+        }
+      }
+
+      // Resolve Branch
+      let targetBranchId = requestedBranchId;
+      if (!targetBranchId) {
+        const defBranch = await tx.query<any>(
+          "SELECT id FROM branches WHERE legal_company_id = ? AND tenant_id = ? AND status = 'Active' ORDER BY is_default DESC, id LIMIT 1",
+          [targetCompanyId, requestedTenantId]
+        );
+        if (defBranch.length === 0) {
+          throw new ContextAuthorizationError('BRANCH_DENIED', 'No active branches found for company.');
+        }
+        targetBranchId = defBranch[0].id;
+      } else {
+        const branchCheck = await tx.query<any>(
+          "SELECT id FROM branches WHERE id = ? AND legal_company_id = ? AND tenant_id = ? AND status = 'Active'",
+          [targetBranchId, targetCompanyId, requestedTenantId]
+        );
+        if (branchCheck.length === 0) {
+          throw new ContextAuthorizationError('BRANCH_DENIED', 'Target branch not found or inactive.');
+        }
+      }
+
+      // Resolve Fiscal Year
+      let targetFiscalId = requestedFiscalYearId;
+      if (!targetFiscalId) {
+        const defFiscal = await tx.query<any>(
+          "SELECT id FROM fiscal_years WHERE legal_company_id = ? AND tenant_id = ? AND status = 'Open' ORDER BY is_default DESC, id LIMIT 1",
+          [targetCompanyId, requestedTenantId]
+        );
+        if (defFiscal.length === 0) {
+          throw new ContextAuthorizationError('FISCAL_DENIED', 'No active open fiscal years found.');
+        }
+        targetFiscalId = defFiscal[0].id;
+      } else {
+        const fiscalCheck = await tx.query<any>(
+          "SELECT id FROM fiscal_years WHERE id = ? AND legal_company_id = ? AND tenant_id = ? AND status = 'Open'",
+          [targetFiscalId, targetCompanyId, requestedTenantId]
+        );
+        if (fiscalCheck.length === 0) {
+          throw new ContextAuthorizationError('FISCAL_DENIED', 'Target fiscal year not found or not open.');
+        }
+      }
+
+      // Support sessions are granted strict read-only permissions on all modules
+      const permissions: Record<string, { view: boolean; add: boolean; edit: boolean; delete: boolean }> = {};
+      const modules = ['accounts', 'journal_entries', 'invoices', 'reports', 'settings', 'documents', 'employees', 'manufacturing'];
+      for (const m of modules) {
+        permissions[m] = { view: true, add: false, edit: false, delete: false };
+      }
+
+      return {
+        userId,
+        tenantId: requestedTenantId,
+        companyId: targetCompanyId,
+        branchId: targetBranchId as number,
+        fiscalYearId: targetFiscalId as number,
+        accountingClientId: requestedAccountingClientId,
+        departmentId: requestedDepartmentId,
+        warehouseId: requestedWarehouseId,
+        isSupportImpersonating: true,
+        ticketReference,
+        permissions
+      };
+    }
 
     // 2. Validate User Active
     const userRes = await tx.query<any>("SELECT status FROM users WHERE id = ? AND deleted_at IS NULL", [userId]);

@@ -12,7 +12,14 @@ BEGIN
     FROM information_schema.columns c1 
     WHERE c1.table_schema = 'public' 
       AND c1.column_name = 'tenant_id'
-      AND c1.table_name NOT IN ('tenants', 'legal_companies', 'tenant_roles', 'tenant_memberships')
+      AND c1.table_name NOT IN ('tenants', 'legal_companies', 'tenant_roles', 'tenant_memberships', 'documents', 'audit_events')
+      AND EXISTS (
+        SELECT 1
+        FROM information_schema.tables tbl
+        WHERE tbl.table_schema = 'public'
+          AND tbl.table_name = c1.table_name
+          AND tbl.table_type = 'BASE TABLE'
+      )
       AND EXISTS (
         SELECT 1 
         FROM information_schema.columns c2 
@@ -119,7 +126,7 @@ ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tenants FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS tenants_select ON tenants;
-CREATE POLICY tenants_select ON tenants FOR SELECT USING (is_active_tenant_member(id));
+CREATE POLICY tenants_select ON tenants FOR SELECT USING (id = current_tenant_id() OR EXISTS (SELECT 1 FROM tenant_memberships tm WHERE tm.tenant_id = tenants.id AND tm.user_id = current_user_id() AND tm.status = 'Active'));
 
 -- 5. Enable RLS and define policies for users
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;

@@ -92,16 +92,71 @@ export async function withContext(
       undefined,
       undefined,
       requestedWarehouseId,
-      user.version
+      user.version,
+      user.isSupportImpersonating,
+      user.ticketReference
     );
 
-    return await contextStorage.run(context, async () => {
+    let response = await contextStorage.run(context, async () => {
       return await handler(context);
     });
+
+    if (context.isSupportImpersonating) {
+      // Security: Set no-store browser cache headers
+      response.headers.set('Cache-Control', 'no-store, max-age=0');
+
+      if (response.status === 200) {
+        try {
+          const body = await response.json();
+          const maskedBody = maskFinancialData(body);
+
+          const headers = new Headers(response.headers);
+          response = NextResponse.json(maskedBody, {
+            status: response.status,
+            headers
+          });
+        } catch {
+          // Non-JSON response, ignore
+        }
+      }
+    }
+
+    return response;
   } catch (err: any) {
     if (err && err.code === 'MAINTENANCE_MODE') {
       return NextResponse.json({ message: err.message, code: err.code }, { status: 503 });
     }
     return NextResponse.json({ message: err.message || 'Forbidden / غير مسموح بالدخول', code: err.code || 'CLIENT_DENIED' }, { status: 403 });
   }
+}
+
+function maskFinancialData(data: any): any {
+  if (data === null || data === undefined) return data;
+  if (Array.isArray(data)) {
+    return data.map(item => maskFinancialData(item));
+  }
+  if (typeof data === 'object') {
+    const masked: any = {};
+    for (const key of Object.keys(data)) {
+      const lowerKey = key.toLowerCase();
+      const financialKeys = [
+        'debit', 'credit', 'amount', 'balance', 'salary', 'cost', 'price',
+        'subtotal', 'discount', 'tax', 'grand_total', 'total', 'net_salary',
+        'basic_salary', 'allowances', 'deductions', 'paid_amount', 'remaining_amount',
+        'depreciation_amount', 'accumulated_depreciation', 'net_book_value',
+        'purchase_cost', 'cost_price', 'sales_price', 'change_amount'
+      ];
+      if (financialKeys.some(fk => lowerKey.includes(fk))) {
+        if (typeof data[key] === 'number' || (!isNaN(Number(data[key])) && data[key] !== '' && data[key] !== null)) {
+          masked[key] = 0;
+        } else {
+          masked[key] = '***';
+        }
+      } else {
+        masked[key] = maskFinancialData(data[key]);
+      }
+    }
+    return masked;
+  }
+  return data;
 }

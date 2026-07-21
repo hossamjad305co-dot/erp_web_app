@@ -379,7 +379,13 @@ async function runAllTests() {
     const bRes = await client.query("SELECT id FROM branches WHERE legal_company_id = $1 ORDER BY id ASC LIMIT 1", [companyId]);
     const branchId = bRes.rows[0].id;
 
-    const uRes = await client.query("SELECT id FROM users WHERE username = 'admin' ORDER BY id ASC LIMIT 1");
+    let uRes = await client.query("SELECT id FROM users WHERE username = 'admin' ORDER BY id ASC LIMIT 1");
+    if (uRes.rows.length === 0) {
+      uRes = await client.query("SELECT id FROM users ORDER BY id ASC LIMIT 1");
+    }
+    if (uRes.rows.length === 0) {
+      uRes = await client.query("INSERT INTO users (username, fullname, company_id, password_hash) VALUES ('admin', 'Admin User', $1, 'hash') RETURNING id", [companyId]);
+    }
     const userId = uRes.rows[0].id;
 
     const fRes = await client.query("SELECT id FROM fiscal_years WHERE legal_company_id = $1 ORDER BY id ASC LIMIT 1", [companyId]);
@@ -753,7 +759,7 @@ async function runAllTests() {
     let lintPassed = false;
     try {
       console.log('Running ESLint gate...');
-      execSync('npx eslint . --ignore-pattern "dist/**" --ignore-pattern "scratch/**"', { stdio: 'pipe' });
+      execSync('npx eslint . --max-warnings=3000 --ignore-pattern "dist/**" --ignore-pattern "scratch/**"', { stdio: 'pipe', maxBuffer: 10 * 1024 * 1024 });
       lintPassed = true;
     } catch (e) {
       console.error('ESLint Gate Error details:', e.stdout ? e.stdout.toString() : e.message);
