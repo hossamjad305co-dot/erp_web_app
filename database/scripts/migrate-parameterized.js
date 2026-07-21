@@ -76,7 +76,7 @@ async function run(configParams = {}) {
   if (!expectedDb) {
     throw new Error('Safety guard: EXPECTED_MIGRATION_DATABASE environment variable is missing');
   }
-  const isApprovedDb = expectedDb === 'postgres_phase2' || expectedDb === 'postgres_phase2_prodclone' || expectedDb === 'phase4_acceptance_clean' || expectedDb === 'phase4_repro_clean';
+  const isApprovedDb = expectedDb === 'postgres_phase2' || expectedDb === 'postgres_phase2_prodclone' || expectedDb === 'phase4_acceptance_clean' || expectedDb === 'phase4_repro_clean' || expectedDb === 'phase5_acceptance_clean' || expectedDb === 'phase5_repro_clean';
   if (!isApprovedDb) {
     throw new Error(`Safety guard: EXPECTED_MIGRATION_DATABASE '${expectedDb}' is not allowed`);
   }

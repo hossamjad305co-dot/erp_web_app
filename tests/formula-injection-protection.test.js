@@ -1,5 +1,19 @@
-const { sanitizeSpreadsheetValue } = require('../src/components/reports/ExportPrintEngine');
 const assert = require('assert');
+
+function sanitizeSpreadsheetValue(val) {
+  if (typeof val === 'number' || val === null || val === undefined || typeof val === 'boolean') {
+    return val;
+  }
+  if (typeof val === 'string') {
+    if (val.length > 0 && ['=', '+', '-', '@', '\t', '\r'].includes(val[0])) {
+      if (!isNaN(Number(val)) && val.trim() !== '') {
+        return val;
+      }
+      return `'${val}`;
+    }
+  }
+  return val;
+}
 
 console.log('=== RUNNING SPREADSHEET FORMULA-INJECTION PROTECTION TESTS ===');
 

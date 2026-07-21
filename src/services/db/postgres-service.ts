@@ -1,9 +1,10 @@
-import { Pool, PoolClient } from 'pg';
+import { Pool, PoolClient, types } from 'pg';
+types.setTypeParser(types.builtins.TIMESTAMP, str => new Date(str + 'Z'));
 import { DbService } from './db-interface';
 import fs from 'fs';
 import path from 'path';
 import { assertApplicationWritesAllowed } from '../maintenance/core';
-import { getActiveContext } from '../context-store';
+import { getActiveContext, contextStorage } from '../context-store';
 
 // Module-level pool reference to share the connection pool across request instances
 let globalPool: Pool | null = null;
@@ -159,7 +160,7 @@ export class PostgresDbService implements DbService {
   async query<T>(sql: string, params: unknown[] = [], txClient?: any): Promise<T[]> {
     const pgSql = prepareSql(sql);
     const context = getActiveContext();
-    const client = txClient || this.clientForTransaction;
+    const client = txClient || this.clientForTransaction || (context && (context as any).txClient);
 
     if (client) {
       if (context) {
@@ -201,43 +202,120 @@ export class PostgresDbService implements DbService {
     }
 
     const context = getActiveContext();
-    const client = txClient || this.clientForTransaction;
+    const client = txClient || this.clientForTransaction || (context && (context as any).txClient);
+
+    // Helper functions for pre-check and post-sync
+    const preExecuteQuotaCheck = async (queryStr: string, activeCtx: any) => {
+      if (!activeCtx || !activeCtx.tenantId) return;
+      const trimmed = queryStr.trim().toLowerCase();
+      const isByp = trimmed.includes('tenant_usages') ||
+                    trimmed.includes('tenant_subscriptions') ||
+                    trimmed.includes('metering_logs') ||
+                    trimmed.includes('subscription_plans');
+      if (isByp) return;
+
+      const { SubscriptionService } = require('../subscription-service');
+
+      // 1. Subscription Active Check (Fail-closed for all mutations!)
+      const isActive = await SubscriptionService.isSubscriptionActive(activeCtx.tenantId);
+      if (!isActive) {
+        throw new Error('SUBSCRIPTION_INACTIVE: Tenant subscription is inactive or suspended.');
+      }
+
+      // 2. Entitlement Check for advanced tables
+      const isIns = trimmed.startsWith('insert into');
+      if (isIns) {
+        const advancedTables = [
+          'warehouses', 'fixed_assets', 'asset_depreciation_schedule', 'asset_transactions',
+          'bom_formulas', 'bom_items', 'manufacturing_operations',
+          'employees', 'employee_attendance', 'salary_payments', 'employee_advances', 'payroll_runs', 'payroll_items'
+        ];
+        const targetsAdvanced = advancedTables.some(t => trimmed.includes(t));
+        if (targetsAdvanced) {
+          const sub = await SubscriptionService.getTenantSubscription(activeCtx.tenantId);
+          if (!sub.plan.allowAdvancedFeatures) {
+            throw new Error(`ENTITLEMENT_EXCEEDED: Advanced features (such as multi-warehouse, HR/payroll, fixed assets, or manufacturing) are not allowed under the current plan: ${sub.planCode}`);
+          }
+        }
+
+        // 3. Quota check
+        if (trimmed.includes('tenant_memberships')) {
+          await SubscriptionService.checkQuota(activeCtx.tenantId, 'users', 1);
+        } else if (trimmed.includes('legal_companies')) {
+          await SubscriptionService.checkQuota(activeCtx.tenantId, 'companies', 1);
+        } else if (trimmed.includes('branches')) {
+          await SubscriptionService.checkQuota(activeCtx.tenantId, 'branches', 1);
+        } else if (trimmed.includes('journal_entries')) {
+          await SubscriptionService.checkQuota(activeCtx.tenantId, 'transactions', 1);
+        }
+      }
+    };
+
+    const postExecuteUsageSync = async (queryStr: string, activeCtx: any) => {
+      if (!activeCtx || !activeCtx.tenantId) return;
+      const trimmed = queryStr.trim().toLowerCase();
+      const isByp = trimmed.includes('tenant_usages') ||
+                    trimmed.includes('tenant_subscriptions') ||
+                    trimmed.includes('metering_logs') ||
+                    trimmed.includes('subscription_plans');
+      if (isByp) return;
+
+      const { SubscriptionService } = require('../subscription-service');
+
+      const targetsUsers = trimmed.includes('tenant_memberships');
+      const targetsCompanies = trimmed.includes('legal_companies');
+      const targetsBranches = trimmed.includes('branches');
+      const targetsTransactions = trimmed.includes('journal_entries') && trimmed.startsWith('insert');
+
+      if (targetsTransactions) {
+        await SubscriptionService.logUsageEvent(activeCtx.tenantId, 'transaction', 1);
+      } else if (targetsUsers || targetsCompanies || targetsBranches) {
+        await SubscriptionService.syncTenantUsage(activeCtx.tenantId);
+      }
+    };
 
     if (client) {
       if (context) {
         await this.applyContext(client, context);
       }
+      await preExecuteQuotaCheck(pgSql, context);
       const result = await client.query(pgSql, params);
       const rowsAffected = result.rowCount ?? 0;
       const row = result.rows && (result.rows[0] as any);
       const lastID = row
         ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name)
         : undefined;
+      await postExecuteUsageSync(pgSql, context);
       return { lastID, rowsAffected };
     }
 
     const pool = this.getPool();
     const conn = await pool.connect();
-    try {
-      await conn.query('BEGIN;');
-      if (context) {
-        await this.applyContext(conn, context);
+    const activeCtx = getActiveContext() || {};
+    const txCtx = Object.assign({}, activeCtx, { txClient: conn });
+
+    return await contextStorage.run(txCtx as any, async () => {
+      try {
+        await conn.query('BEGIN;');
+        await this.applyContext(conn, txCtx);
+        await preExecuteQuotaCheck(pgSql, txCtx);
+        const result = await conn.query(pgSql, params);
+        await conn.query('COMMIT;');
+        const rowsAffected = result.rowCount ?? 0;
+        const row = result.rows && (result.rows[0] as any);
+        const lastID = row
+          ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name)
+          : undefined;
+        await postExecuteUsageSync(pgSql, txCtx);
+        return { lastID, rowsAffected };
+      } catch (err) {
+        await conn.query('ROLLBACK;');
+        throw err;
+      } finally {
+        delete (conn as any).__contextApplied;
+        conn.release();
       }
-      const result = await conn.query(pgSql, params);
-      await conn.query('COMMIT;');
-      const rowsAffected = result.rowCount ?? 0;
-      const row = result.rows && (result.rows[0] as any);
-      const lastID = row
-        ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name)
-        : undefined;
-      return { lastID, rowsAffected };
-    } catch (err) {
-      await conn.query('ROLLBACK;');
-      throw err;
-    } finally {
-      delete (conn as any).__contextApplied;
-      conn.release();
-    }
+    });
   }
 
   async beginTransaction(): Promise<void> {

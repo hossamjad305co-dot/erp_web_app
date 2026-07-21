@@ -32,7 +32,10 @@ const allowReset = process.env.ALLOW_DESTRUCTIVE_RESET === 'true';
 const isApprovedPattern =
   dbName === 'phase4_acceptance_clean' ||
   dbName === 'phase4_repro_clean' ||
-  dbName.startsWith('phase4_sandbox_');
+  dbName.startsWith('phase4_sandbox_') ||
+  dbName === 'phase5_acceptance_clean' ||
+  dbName === 'phase5_repro_clean' ||
+  dbName.startsWith('phase5_sandbox_');
 
 // Guard 4: Explicit rejection list
 const isRejected =
@@ -57,9 +60,12 @@ function validateDatabaseTarget(name) {
   return true;
 }
 
-// Execute guard check
+const { validateTestRunner } = require('./test-runner-guard');
+
+// Execute guard checks
 try {
   validateDatabaseTarget(dbName);
+  validateTestRunner(dbName);
 } catch (e) {
   console.error('FATAL GUARD BLOCK:', e.message);
   process.exit(1);

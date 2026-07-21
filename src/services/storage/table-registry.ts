@@ -1024,6 +1024,54 @@ export const tableRegistry: Record<string, TableRegistryEntry> = {
     reason: 'Custom report metadata schema definitions.',
     reconciliationMethod: 'row_count',
     testIds: []
+  },
+  'subscription_plans': {
+    tableName: 'subscription_plans',
+    ownershipType: 'platform_global',
+    directScopeColumns: ['code'],
+    exportOrder: 0,
+    restoreOrder: 0,
+    deleteBehavior: 'ignore',
+    dependencies: [],
+    reason: 'Platform-level subscription tier and quota catalog.',
+    reconciliationMethod: 'row_count',
+    testIds: ['PH5-01']
+  },
+  'tenant_subscriptions': {
+    tableName: 'tenant_subscriptions',
+    ownershipType: 'direct_tenant',
+    directScopeColumns: ['tenant_id'],
+    exportOrder: 1,
+    restoreOrder: 1,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['tenants', 'subscription_plans'],
+    reason: 'Active tenant subscription assignment and billing cycle status.',
+    reconciliationMethod: 'row_count',
+    testIds: ['PH5-02']
+  },
+  'tenant_usages': {
+    tableName: 'tenant_usages',
+    ownershipType: 'direct_tenant',
+    directScopeColumns: ['tenant_id'],
+    exportOrder: 2,
+    restoreOrder: 2,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['tenants'],
+    reason: 'Cached active usage and resource counters per tenant.',
+    reconciliationMethod: 'row_count',
+    testIds: ['PH5-03']
+  },
+  'metering_logs': {
+    tableName: 'metering_logs',
+    ownershipType: 'direct_tenant',
+    directScopeColumns: ['tenant_id'],
+    exportOrder: 3,
+    restoreOrder: 3,
+    deleteBehavior: 'restricted',
+    dependencies: ['tenants'],
+    reason: 'Append-only immutable usage event log with cryptographic hash chain.',
+    reconciliationMethod: 'checksum',
+    testIds: ['PH5-04']
   }
 };
 

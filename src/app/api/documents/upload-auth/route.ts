@@ -23,6 +23,17 @@ async function POST_handler(req: NextRequest, context: any) {
       return NextResponse.json({ message: 'Missing required upload parameters.' }, { status: 400 });
     }
 
+    // Check storage quota
+    const { SubscriptionService } = await import('@/services/subscription-service');
+    try {
+      await SubscriptionService.checkQuota(context.tenantId, 'storage', Number(sizeBytes));
+    } catch (quotaErr: any) {
+      if (quotaErr.message.includes('QUOTA_EXCEEDED') || quotaErr.message.includes('SUBSCRIPTION_INACTIVE')) {
+        return NextResponse.json({ message: quotaErr.message }, { status: 403 });
+      }
+      throw quotaErr;
+    }
+
     // Strict validation of sourceEntityType
     const allowedSourceTypes = ['Invoice', 'Voucher', 'Partner', 'Employee', 'branding', 'General'];
     if (!allowedSourceTypes.includes(sourceEntityType)) {

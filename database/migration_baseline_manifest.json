@@ -1,0 +1,25 @@
+{
+  "baseCommit": "575a0d1d69de068dc720c09857a9da6f7f0efedd",
+  "generatedAt": "2026-07-21T11:51:56.459Z",
+  "files": {
+    "0001_init_schema.sql": "d52b25566d986614ce34060bcf27c1ec64dca91bfdde13d7dda57111ddbda579",
+    "0002_seed_data.sql": "08da3a94938bc50e11d8b50466c7b2faa42a96a33e1a4a3a92bb336d026baf65",
+    "0003_stabilize_financial_schema.sql": "ea056da533c3f9def0a59f3e3506e2bfc62590e69df158359b98bf61c0a22f66",
+    "0004_add_performance_indexes.sql": "4e032d31892ab8da0bdd31d3d23369e7435196042cc840c4a36dcc70f04c23aa",
+    "0005_multi_warehouse.sql": "d6c0c01187a5f88a3d426d5dcc28f03c8d7f02335eff20cb3a5fb17cf47854fa",
+    "0006_tenant_core_schema.sql": "90ececdfe0db97de097c24fc0aedac7630ff15396f96edf97341e8575367a05e",
+    "0007_tenant_custom_roles.sql": "91a0b0d6dcaa8180d4f743d0fc0ef792d13de4d273850f899ac3ac05671e6d72",
+    "0008_alter_existing_tables_prep.sql": "67149407e778b78a0e25a4574a67b33c0b3df1adf57944b1feea8598a0404c2c",
+    "0009_child_surrogates_prep.sql": "46640ddb33f6bf4c4074b503612da4302667c8f41c72838a96ba4189734daad9",
+    "0010_user_access_assignments.sql": "3097887f4138ecc1e1143ab16e299ffd23731288d0a8dd7511f2d36aebae6b70",
+    "0011_data_backfill_mapping.sql": "106113704e915fc05e42241d58025ca6568bf4ef4e2b69446c9bf59f454481d9",
+    "0012_constraint_hardening.sql": "0b8cd962aae2eb455435515194f4fe95f5f8e771d9dbf11c21932748321d4214",
+    "0013_indexes_validation.sql": "aabec856de257eb50df2964f0de374544fc96476b2382171b3908a05e5a1bd6b",
+    "0014_safe_compatibility.sql": "3e1964c9fd45076a3f2b70efdbc0ff7137f32089d2933c6766a452aef29751cb",
+    "0015_rls_helpers.sql": "736ac4886f7677cede5a6c0c70e18bba06eca1af127eab884a71f2237b6a914e",
+    "0016_rls_policies.sql": "a518f81d6473b512175c184fc94a920dfd003d4ada1d5c0d81b304cf48437964",
+    "0017_private_documents.sql": "9b09d593f312ec1cfd7912dbedc3b9d59da19a3b1d87db61503e64ec4fcbbfc6",
+    "0018_immutable_audit_events.sql": "10c4d7a4a7fe3cfbb6f8665526eb4fcb98ce5488991ecf1c652987533d437dc6",
+    "0019_backup_restore_schema.sql": "cd27c75d4c8a1deb5b8ef9003e634d44af0aa0336501ae2af5d83b9dfce0ea22"
+  }
+}
