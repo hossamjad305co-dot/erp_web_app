@@ -15,8 +15,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
     const tenants = await AdminService.listTenants();
     return NextResponse.json(tenants);
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Internal Server Error';
+    return NextResponse.json({ message: msg }, { status: 500 });
   }
 }
 
@@ -53,7 +54,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     } else {
       return NextResponse.json({ message: `Invalid action: ${action}` }, { status: 400 });
     }
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Internal Server Error';
+    return NextResponse.json({ message: msg }, { status: 500 });
   }
 }

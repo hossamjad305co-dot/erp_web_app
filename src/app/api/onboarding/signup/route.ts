@@ -8,7 +8,8 @@ function normalizeEmail(email: string): string {
   const clean = email.trim().toLowerCase();
   const parts = clean.split('@');
   if (parts.length !== 2) return clean;
-  let [username, domain] = parts;
+  const [userPart, domain] = parts;
+  let username = userPart;
   if (domain === 'gmail.com' || domain === 'googlemail.com') {
     username = username.split('+')[0].replace(/\./g, '');
   }
@@ -178,7 +179,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     });
 
     return NextResponse.json(result);
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Internal Server Error';
+    return NextResponse.json({ message: msg }, { status: 500 });
   }
 }
