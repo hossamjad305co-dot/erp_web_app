@@ -106,6 +106,10 @@ async function POST_handler(req: NextRequest, context: any) {
       [versionId, documentId]
     );
 
+    // Sync tenant subscription usage cache
+    const { SubscriptionService } = await import('@/services/subscription-service');
+    await SubscriptionService.syncTenantUsage(context.tenantId);
+
     // Secure proxy route serving file download
     const relativeUrl = `/api/documents/download?id=${documentId}`;
 
