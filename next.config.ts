@@ -70,7 +70,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   // Prevent bundling of native Node.js packages in the edge/serverless runtime
-  serverExternalPackages: ["sqlite3", "sqlite", "pg", "pg-native", "bcryptjs"],
+  serverExternalPackages: ["pg", "pg-native", "bcryptjs"],
 
   // Apply security headers to all routes
   async headers() {
