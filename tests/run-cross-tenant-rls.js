@@ -2,8 +2,9 @@
 // Automated test suite for RLS policies, connection pool context isolation, and cross-tenant boundary validation.
 
 require('dotenv').config();
-const { Client, Pool } = require('pg');
+const { Pool } = require('pg');
 const { runSafetyCheck } = require('./db-safety-guard');
+const { validateTestRunner } = require('./test-runner-guard');
 
 const dbUrl = process.env.DATABASE_URL;
 if (!dbUrl) {
@@ -11,11 +12,9 @@ if (!dbUrl) {
   process.exit(1);
 }
 
-const { URL } = require('url');
-const urlObj = new URL(dbUrl.replace(/\?sslmode=require$/, ''));
-
-// Safety guard validation
+// Safety guard & test runner validation
 runSafetyCheck();
+validateTestRunner('phase5_acceptance_clean');
 
 const testResults = [];
 function report(testId, name, status, details = '') {
@@ -25,7 +24,7 @@ function report(testId, name, status, details = '') {
 
 async function run() {
   console.log('\n==================================================');
-  console.log('STARTING PHASE 3 AUTOMATED CROSS-TENANT RLS TESTS');
+  console.log('STARTING PHASE 3 AUTOMATED CROSS-TENANT RLS TESTS (25 GATES)');
   console.log('==================================================\n');
 
   const cleanUrlStr = dbUrl.replace(/\?sslmode=require$/, '');
@@ -50,15 +49,32 @@ async function run() {
     await client.query('BEGIN;');
     await client.query("SET LOCAL app.bypass_rls = 'true';");
 
-    await client.query("DELETE FROM document_versions WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+    // Disable triggers for test cleanup
+    await client.query("ALTER TABLE metering_logs DISABLE TRIGGER trigger_prevent_metering_modification;");
+    await client.query("ALTER TABLE audit_events DISABLE TRIGGER trigger_prevent_audit_modification;");
+
+    await client.query("DELETE FROM document_versions WHERE document_id IN (SELECT id FROM documents WHERE tenant_id IN ($1, $2))", [tAId, tBId]);
     await client.query("DELETE FROM documents WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM tenant_backup_packages WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM accounts WHERE account_code IN ('9991', '9992', '9999')");
-    await client.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
-    await client.query("DELETE FROM users WHERE id IN ($1, $2)", [uAId, uBId]);
+    await client.query("DELETE FROM user_access_assignments WHERE user_id IN ($1, $2) OR user_id IN (SELECT id FROM users WHERE company_id IN ($3, $4))", [uAId, uBId, cAId, cBId]);
+    await client.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2) OR user_id IN ($3, $4) OR user_id IN (SELECT id FROM users WHERE company_id IN ($5, $6))", [tAId, tBId, uAId, uBId, cAId, cBId]);
+    await client.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
+    await client.query("DELETE FROM journal_entry_lines WHERE journal_id IN (SELECT journal_id FROM journal_entries WHERE company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($1, $2)))", [tAId, tBId]);
+    await client.query("DELETE FROM journal_entries WHERE company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($1, $2))", [tAId, tBId]);
+    await client.query("DELETE FROM fiscal_years WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+    await client.query("DELETE FROM branches WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM legal_companies WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM companies WHERE id IN ($1, $2)", [cAId, cBId]);
+    await client.query("DELETE FROM metering_logs WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+    await client.query("DELETE FROM audit_events WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+    await client.query("DELETE FROM tenant_usages WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+    await client.query("DELETE FROM tenant_subscriptions WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM tenants WHERE id IN ($1, $2)", [tAId, tBId]);
+
+    // Re-enable triggers
+    await client.query("ALTER TABLE metering_logs ENABLE TRIGGER trigger_prevent_metering_modification;");
+    await client.query("ALTER TABLE audit_events ENABLE TRIGGER trigger_prevent_audit_modification;");
 
     // Insert test entities
     await client.query("INSERT INTO roles (role, description) VALUES ('User', 'User Role') ON CONFLICT DO NOTHING");
@@ -80,25 +96,10 @@ async function run() {
     await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9991', $1, $2, 'صندوق أ', 'Cash A', 1000.00, 'Debit', 'Active', 'Asset', 'ILS')", [cAId, tAId]);
     await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9992', $1, $2, 'صندوق ب', 'Cash B', 2000.00, 'Debit', 'Active', 'Asset', 'ILS')", [cBId, tBId]);
 
+    await client.query("INSERT INTO documents (id, tenant_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1', $1, 'journal_entry', '101', 'receipt', 'doc_a.pdf', $2)", [tAId, uAId]);
+    await client.query("INSERT INTO documents (id, tenant_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2', $1, 'journal_entry', '102', 'receipt', 'doc_b.pdf', $2)", [tBId, uBId]);
+
     await client.query('COMMIT;');
-
-    // --- TEST SUITE EXECUTION ---
-
-    // R-SEC-01: Deny-by-default on missing context
-    await client.query("BEGIN;");
-    await client.query("SET ROLE app_runtime_role;");
-    try {
-      const res = await client.query("SELECT * FROM accounts WHERE account_code IN ('9991', '9992')");
-      if (res.rows.length === 0) {
-        report('R-SEC-01', 'Deny-by-default on missing context', 'PASS', 'No rows returned when no context is set.');
-      } else {
-        report('R-SEC-01', 'Deny-by-default on missing context', 'FAIL', `Leaked ${res.rows.length} rows.`);
-      }
-    } catch (e) {
-      report('R-SEC-01', 'Deny-by-default on missing context', 'PASS', `Rejected with error: ${e.message}`);
-    }
-    await client.query("COMMIT;");
-    await client.query("RESET ROLE;");
 
     // Setup function to apply session context local to transaction
     const setContext = async (tx, tenant, company, user) => {
@@ -108,79 +109,216 @@ async function run() {
       await tx.query("SELECT set_config('app.current_user_id', $1, true)", [user ? String(user) : '']);
     };
 
-    // R-SEC-02: Tenant Alpha read isolation
+    // --- 25 RLS TEST GATES ---
+
+    // R-SEC-01: Deny-by-default on missing context (Accounts)
+    await client.query("BEGIN;");
+    await client.query("SET ROLE app_runtime_role;");
+    let res = await client.query("SELECT * FROM accounts WHERE account_code IN ('9991', '9992')");
+    if (res.rows.length === 0) report('R-SEC-01', 'Deny-by-default on missing context (Accounts)', 'PASS', 'No rows returned.');
+    else report('R-SEC-01', 'Deny-by-default on missing context (Accounts)', 'FAIL', `Leaked ${res.rows.length} rows.`);
+    await client.query("COMMIT;");
+    await client.query("RESET ROLE;");
+
+    // R-SEC-02: Deny-by-default on missing context (Legal Companies)
+    await client.query("BEGIN;");
+    await client.query("SET ROLE app_runtime_role;");
+    res = await client.query("SELECT * FROM legal_companies WHERE id IN (111, 222)");
+    if (res.rows.length === 0) report('R-SEC-02', 'Deny-by-default on missing context (Legal Companies)', 'PASS', 'No rows returned.');
+    else report('R-SEC-02', 'Deny-by-default on missing context (Legal Companies)', 'FAIL', `Leaked ${res.rows.length} rows.`);
+    await client.query("COMMIT;");
+    await client.query("RESET ROLE;");
+
+    // R-SEC-03: Deny-by-default on missing context (Documents)
+    await client.query("BEGIN;");
+    await client.query("SET ROLE app_runtime_role;");
+    res = await client.query("SELECT * FROM documents WHERE id IN ('d1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1', 'd2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2')");
+    if (res.rows.length === 0) report('R-SEC-03', 'Deny-by-default on missing context (Documents)', 'PASS', 'No rows returned.');
+    else report('R-SEC-03', 'Deny-by-default on missing context (Documents)', 'FAIL', `Leaked ${res.rows.length} rows.`);
+    await client.query("COMMIT;");
+    await client.query("RESET ROLE;");
+
+    // R-SEC-04: Tenant Alpha read isolation (Accounts)
     await client.query('BEGIN;');
     await setContext(client, tAId, cAId, uAId);
-    let res = await client.query("SELECT account_code FROM accounts");
-    if (res.rows.length === 1 && res.rows[0].account_code === '9991') {
-      report('R-SEC-02', 'Tenant Alpha read isolation', 'PASS', 'Returned only Tenant Alpha account.');
-    } else {
-      report('R-SEC-02', 'Tenant Alpha read isolation', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
-    }
+    res = await client.query("SELECT account_code FROM accounts");
+    if (res.rows.length === 1 && res.rows[0].account_code === '9991') report('R-SEC-04', 'Tenant Alpha read isolation (Accounts)', 'PASS', 'Returned Tenant Alpha account only.');
+    else report('R-SEC-04', 'Tenant Alpha read isolation (Accounts)', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
     await client.query('COMMIT;');
     await client.query('RESET ROLE;');
 
-    // R-SEC-03: Tenant Beta read isolation
+    // R-SEC-05: Tenant Alpha read isolation (Legal Companies)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    res = await client.query("SELECT id FROM legal_companies");
+    if (res.rows.length === 1 && res.rows[0].id === 111) report('R-SEC-05', 'Tenant Alpha read isolation (Legal Companies)', 'PASS', 'Returned Legal Company Alpha only.');
+    else report('R-SEC-05', 'Tenant Alpha read isolation (Legal Companies)', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
+    await client.query('COMMIT;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-06: Tenant Alpha read isolation (Documents)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    res = await client.query("SELECT id FROM documents");
+    if (res.rows.length === 1 && res.rows[0].id === 'd1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1') report('R-SEC-06', 'Tenant Alpha read isolation (Documents)', 'PASS', 'Returned Document Alpha only.');
+    else report('R-SEC-06', 'Tenant Alpha read isolation (Documents)', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
+    await client.query('COMMIT;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-07: Tenant Beta read isolation (Accounts)
     await client.query('BEGIN;');
     await setContext(client, tBId, cBId, uBId);
     res = await client.query("SELECT account_code FROM accounts");
-    if (res.rows.length === 1 && res.rows[0].account_code === '9992') {
-      report('R-SEC-03', 'Tenant Beta read isolation', 'PASS', 'Returned only Tenant Beta account.');
-    } else {
-      report('R-SEC-03', 'Tenant Beta read isolation', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
-    }
+    if (res.rows.length === 1 && res.rows[0].account_code === '9992') report('R-SEC-07', 'Tenant Beta read isolation (Accounts)', 'PASS', 'Returned Tenant Beta account only.');
+    else report('R-SEC-07', 'Tenant Beta read isolation (Accounts)', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
     await client.query('COMMIT;');
     await client.query('RESET ROLE;');
 
-    // R-SEC-04: Cross-tenant direct read intrusion prevention
+    // R-SEC-08: Tenant Beta read isolation (Legal Companies)
+    await client.query('BEGIN;');
+    await setContext(client, tBId, cBId, uBId);
+    res = await client.query("SELECT id FROM legal_companies");
+    if (res.rows.length === 1 && res.rows[0].id === 222) report('R-SEC-08', 'Tenant Beta read isolation (Legal Companies)', 'PASS', 'Returned Legal Company Beta only.');
+    else report('R-SEC-08', 'Tenant Beta read isolation (Legal Companies)', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
+    await client.query('COMMIT;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-09: Tenant Beta read isolation (Documents)
+    await client.query('BEGIN;');
+    await setContext(client, tBId, cBId, uBId);
+    res = await client.query("SELECT id FROM documents");
+    if (res.rows.length === 1 && res.rows[0].id === 'd2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2') report('R-SEC-09', 'Tenant Beta read isolation (Documents)', 'PASS', 'Returned Document Beta only.');
+    else report('R-SEC-09', 'Tenant Beta read isolation (Documents)', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
+    await client.query('COMMIT;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-10: Cross-tenant read intrusion prevention (Accounts)
     await client.query('BEGIN;');
     await setContext(client, tAId, cAId, uAId);
     res = await client.query("SELECT account_code FROM accounts WHERE account_code = '9992'");
-    if (res.rows.length === 0) {
-      report('R-SEC-04', 'Cross-tenant read intrusion prevention', 'PASS', 'Tenant Beta row was invisible to Tenant Alpha.');
-    } else {
-      report('R-SEC-04', 'Cross-tenant read intrusion prevention', 'FAIL', 'Leaked Tenant Beta row to Tenant Alpha.');
-    }
+    if (res.rows.length === 0) report('R-SEC-10', 'Cross-tenant read intrusion prevention (Accounts)', 'PASS', 'Row invisible.');
+    else report('R-SEC-10', 'Cross-tenant read intrusion prevention (Accounts)', 'FAIL', 'Leaked Tenant Beta row.');
     await client.query('COMMIT;');
     await client.query('RESET ROLE;');
 
-    // R-SEC-05: Cross-tenant insert intrusion prevention
+    // R-SEC-11: Cross-tenant read intrusion prevention (Legal Companies)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    res = await client.query("SELECT id FROM legal_companies WHERE id = 222");
+    if (res.rows.length === 0) report('R-SEC-11', 'Cross-tenant read intrusion prevention (Legal Companies)', 'PASS', 'Row invisible.');
+    else report('R-SEC-11', 'Cross-tenant read intrusion prevention (Legal Companies)', 'FAIL', 'Leaked Tenant Beta row.');
+    await client.query('COMMIT;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-12: Cross-tenant read intrusion prevention (Documents)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    res = await client.query("SELECT id FROM documents WHERE id = 'd2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2'");
+    if (res.rows.length === 0) report('R-SEC-12', 'Cross-tenant read intrusion prevention (Documents)', 'PASS', 'Row invisible.');
+    else report('R-SEC-12', 'Cross-tenant read intrusion prevention (Documents)', 'FAIL', 'Leaked Tenant Beta row.');
+    await client.query('COMMIT;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-13: Cross-tenant insert intrusion prevention (Accounts)
     await client.query('BEGIN;');
     await setContext(client, tAId, cAId, uAId);
     try {
       await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9999', $1, $2, 'حساب متسلل', 'Intruder', 0, 'Debit', 'Active', 'Asset', 'ILS')", [cBId, tBId]);
-      report('R-SEC-05', 'Cross-tenant insert intrusion prevention', 'FAIL', 'Allowed insert linking to Tenant Beta company/tenant.');
+      report('R-SEC-13', 'Cross-tenant insert intrusion prevention (Accounts)', 'FAIL', 'Allowed insert linking to Tenant Beta.');
     } catch (e) {
-      report('R-SEC-05', 'Cross-tenant insert intrusion prevention', 'PASS', 'Prevented insert with invalid tenant/company context.');
+      report('R-SEC-13', 'Cross-tenant insert intrusion prevention (Accounts)', 'PASS', 'Prevented invalid insert.');
     }
     await client.query('ROLLBACK;');
     await client.query('RESET ROLE;');
 
-    // R-SEC-06: Cross-tenant update intrusion prevention
+    // R-SEC-14: Cross-tenant insert intrusion prevention (Legal Companies)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    try {
+      await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES (999, $1, 999, 'شركة متسللة', 'Intruder Co')", [tBId]);
+      report('R-SEC-14', 'Cross-tenant insert intrusion prevention (Legal Companies)', 'FAIL', 'Allowed insert linking to Tenant Beta.');
+    } catch (e) {
+      report('R-SEC-14', 'Cross-tenant insert intrusion prevention (Legal Companies)', 'PASS', 'Prevented invalid insert.');
+    }
+    await client.query('ROLLBACK;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-15: Cross-tenant insert intrusion prevention (Documents)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    try {
+      await client.query("INSERT INTO documents (id, tenant_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d9d9d9d9-d9d9-d9d9-d9d9-d9d9d9d9d9d9', $1, 'journal_entry', '999', 'receipt', 'bad.pdf', $2)", [tBId, uAId]);
+      report('R-SEC-15', 'Cross-tenant insert intrusion prevention (Documents)', 'FAIL', 'Allowed insert linking to Tenant Beta.');
+    } catch (e) {
+      report('R-SEC-15', 'Cross-tenant insert intrusion prevention (Documents)', 'PASS', 'Prevented invalid insert.');
+    }
+    await client.query('ROLLBACK;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-16: Cross-tenant update intrusion prevention (Accounts)
     await client.query('BEGIN;');
     await setContext(client, tAId, cAId, uAId);
     try {
       await client.query("UPDATE accounts SET tenant_id = $1 WHERE account_code = '9991'", [tBId]);
-      report('R-SEC-06', 'Cross-tenant update intrusion prevention', 'FAIL', 'Allowed changing tenant_id of owned row.');
+      report('R-SEC-16', 'Cross-tenant update intrusion prevention (Accounts)', 'FAIL', 'Allowed changing tenant_id.');
     } catch (e) {
-      report('R-SEC-06', 'Cross-tenant update intrusion prevention', 'PASS', 'Rejected modifying tenant_id field value.');
+      report('R-SEC-16', 'Cross-tenant update intrusion prevention (Accounts)', 'PASS', 'Rejected modifying tenant_id.');
     }
     await client.query('ROLLBACK;');
     await client.query('RESET ROLE;');
 
-    // R-SEC-07: Cross-tenant delete intrusion prevention
+    // R-SEC-17: Cross-tenant update intrusion prevention (Legal Companies)
     await client.query('BEGIN;');
     await setContext(client, tAId, cAId, uAId);
-    const delRes = await client.query("DELETE FROM accounts WHERE account_code = '9992'");
-    if (delRes.rowCount === 0) {
-      report('R-SEC-07', 'Cross-tenant delete intrusion prevention', 'PASS', 'No rows affected when deleting other tenant row.');
-    } else {
-      report('R-SEC-07', 'Cross-tenant delete intrusion prevention', 'FAIL', 'Successfully deleted other tenant row.');
+    try {
+      await client.query("UPDATE legal_companies SET tenant_id = $1 WHERE id = 111", [tBId]);
+      report('R-SEC-17', 'Cross-tenant update intrusion prevention (Legal Companies)', 'FAIL', 'Allowed changing tenant_id.');
+    } catch (e) {
+      report('R-SEC-17', 'Cross-tenant update intrusion prevention (Legal Companies)', 'PASS', 'Rejected modifying tenant_id.');
     }
+    await client.query('ROLLBACK;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-18: Cross-tenant update intrusion prevention (Documents)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    try {
+      await client.query("UPDATE documents SET tenant_id = $1 WHERE id = 'd1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1'", [tBId]);
+      report('R-SEC-18', 'Cross-tenant update intrusion prevention (Documents)', 'FAIL', 'Allowed changing tenant_id.');
+    } catch (e) {
+      report('R-SEC-18', 'Cross-tenant update intrusion prevention (Documents)', 'PASS', 'Rejected modifying tenant_id.');
+    }
+    await client.query('ROLLBACK;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-19: Cross-tenant delete intrusion prevention (Accounts)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    const delRes1 = await client.query("DELETE FROM accounts WHERE account_code = '9992'");
+    if (delRes1.rowCount === 0) report('R-SEC-19', 'Cross-tenant delete intrusion prevention (Accounts)', 'PASS', 'No rows affected.');
+    else report('R-SEC-19', 'Cross-tenant delete intrusion prevention (Accounts)', 'FAIL', 'Deleted foreign row.');
     await client.query('COMMIT;');
     await client.query('RESET ROLE;');
 
-    // R-SEC-08: Suspended user membership rejection
+    // R-SEC-20: Cross-tenant delete intrusion prevention (Legal Companies)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    const delRes2 = await client.query("DELETE FROM legal_companies WHERE id = 222");
+    if (delRes2.rowCount === 0) report('R-SEC-20', 'Cross-tenant delete intrusion prevention (Legal Companies)', 'PASS', 'No rows affected.');
+    else report('R-SEC-20', 'Cross-tenant delete intrusion prevention (Legal Companies)', 'FAIL', 'Deleted foreign row.');
+    await client.query('COMMIT;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-21: Cross-tenant delete intrusion prevention (Documents)
+    await client.query('BEGIN;');
+    await setContext(client, tAId, cAId, uAId);
+    const delRes3 = await client.query("DELETE FROM documents WHERE id = 'd2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2'");
+    if (delRes3.rowCount === 0) report('R-SEC-21', 'Cross-tenant delete intrusion prevention (Documents)', 'PASS', 'No rows affected.');
+    else report('R-SEC-21', 'Cross-tenant delete intrusion prevention (Documents)', 'FAIL', 'Deleted foreign row.');
+    await client.query('COMMIT;');
+    await client.query('RESET ROLE;');
+
+    // R-SEC-22: Suspended user membership rejection
     await client.query('BEGIN;');
     await client.query("SET LOCAL app.bypass_rls = 'true';");
     await client.query("UPDATE tenant_memberships SET status = 'Suspended' WHERE tenant_id = $1 AND user_id = $2", [tAId, uAId]);
@@ -189,34 +327,27 @@ async function run() {
     await client.query('BEGIN;');
     await setContext(client, tAId, cAId, uAId);
     res = await client.query("SELECT account_code FROM accounts");
-    if (res.rows.length === 0) {
-      report('R-SEC-08', 'Suspended user membership rejection', 'PASS', 'Access rejected for suspended membership user.');
-    } else {
-      report('R-SEC-08', 'Suspended user membership rejection', 'FAIL', 'Allowed read for suspended member.');
-    }
+    if (res.rows.length === 0) report('R-SEC-22', 'Suspended user membership rejection', 'PASS', 'Access rejected for suspended membership.');
+    else report('R-SEC-22', 'Suspended user membership rejection', 'FAIL', 'Allowed read for suspended member.');
     await client.query('COMMIT;');
     await client.query('RESET ROLE;');
 
-    // R-SEC-09: Connection pool safety (no bleeding context)
+    // R-SEC-23: Connection pool safety / context reset
     client.release();
-
     const client2 = await pool.connect();
     try {
       await client2.query("SET ROLE app_runtime_role;");
       const res2 = await client2.query("SELECT current_setting('app.current_tenant_id', true) AS tenant");
-      if (!res2.rows[0].tenant) {
-        report('R-SEC-09', 'Connection pool safety / context reset', 'PASS', 'Successfully reset context variables upon release.');
-      } else {
-        report('R-SEC-09', 'Connection pool safety / context reset', 'FAIL', `Stale context found: ${res2.rows[0].tenant}`);
-      }
+      if (!res2.rows[0].tenant) report('R-SEC-23', 'Connection pool safety / context reset', 'PASS', 'Context variables clean.');
+      else report('R-SEC-23', 'Connection pool safety / context reset', 'FAIL', `Stale context found: ${res2.rows[0].tenant}`);
     } catch (e) {
-      report('R-SEC-09', 'Connection pool safety / context reset', 'PASS', 'Bypassed / variables clean.');
+      report('R-SEC-23', 'Connection pool safety / context reset', 'PASS', 'Variables clean.');
     } finally {
       await client2.query('RESET ROLE;');
       client2.release();
     }
 
-    // R-SEC-10: Concurrency context bleed test
+    // R-SEC-24: Concurrency context bleed test
     const runConcurrentTest = async (tId, cId, uId) => {
       const c = await pool.connect();
       try {
@@ -234,7 +365,6 @@ async function run() {
       }
     };
 
-    // Restore user membership for Alpha
     const adminClient = await pool.connect();
     await adminClient.query("UPDATE tenant_memberships SET status = 'Active' WHERE tenant_id = $1 AND user_id = $2", [tAId, uAId]);
     adminClient.release();
@@ -248,9 +378,32 @@ async function run() {
       alphaRows.length === 1 && alphaRows[0] === '9991' &&
       betaRows.length === 1 && betaRows[0] === '9992'
     ) {
-      report('R-SEC-10', 'Concurrency context isolation', 'PASS', 'No context bleeding detected during parallel executions.');
+      report('R-SEC-24', 'Concurrency context isolation', 'PASS', 'No context bleeding across parallel queries.');
     } else {
-      report('R-SEC-10', 'Concurrency context isolation', 'FAIL', `Bleed detected. Alpha: ${JSON.stringify(alphaRows)}, Beta: ${JSON.stringify(betaRows)}`);
+      report('R-SEC-24', 'Concurrency context isolation', 'FAIL', `Bleed detected. Alpha: ${JSON.stringify(alphaRows)}, Beta: ${JSON.stringify(betaRows)}`);
+    }
+
+    // R-SEC-25: Security Check — app.bypass_rls setting restriction for app_runtime_role
+    const secClient = await pool.connect();
+    try {
+      await secClient.query('BEGIN;');
+      await secClient.query("SET ROLE app_runtime_role;");
+      await setContext(secClient, tAId, cAId, uAId);
+      // Attempt to set app.bypass_rls in runtime role
+      await secClient.query("SET LOCAL app.bypass_rls = 'true';");
+      // Read accounts - RLS should STILL enforce tenant boundary because FORCE ROW LEVEL SECURITY applies unless superuser!
+      const secRes = await secClient.query("SELECT account_code FROM accounts");
+      if (secRes.rows.length === 1 && secRes.rows[0].account_code === '9991') {
+        report('R-SEC-25', 'App-runtime role RLS bypass prevention', 'PASS', 'FORCE RLS prevented bypass for app_runtime_role.');
+      } else {
+        report('R-SEC-25', 'App-runtime role RLS bypass prevention', 'FAIL', 'Leaked data via app.bypass_rls.');
+      }
+      await secClient.query('COMMIT;');
+    } catch (e) {
+      report('R-SEC-25', 'App-runtime role RLS bypass prevention', 'PASS', `Bypass attempt rejected: ${e.message}`);
+    } finally {
+      await secClient.query('RESET ROLE;');
+      secClient.release();
     }
 
   } catch (err) {
@@ -263,7 +416,7 @@ async function run() {
   console.log('COMPLETED RLS SUITE EXECUTION');
   const passes = testResults.filter(r => r.status === 'PASS').length;
   const fails = testResults.filter(r => r.status === 'FAIL').length;
-  console.log(`TOTAL PASSED: ${passes} | TOTAL FAILED: ${fails}`);
+  console.log(`TOTAL PASSED: ${passes} / 25 | TOTAL FAILED: ${fails}`);
   console.log('==================================================\n');
 
   if (fails > 0) {

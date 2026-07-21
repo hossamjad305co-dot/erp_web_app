@@ -1,0 +1,108 @@
+// tests/test-runner-guard.js
+// Central safety module for test runner execution path, git branch, and migration baseline validation.
+
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+function getSha256(strOrBuffer) {
+  return crypto.createHash('sha256').update(strOrBuffer).digest('hex');
+}
+
+/**
+ * Validates test runner execution environment against authoritative baseline standards.
+ */
+function validateTestRunner(dbName = '') {
+  // 1. Resolve root from tracked file location
+  const trackedFileDir = __dirname;
+  const projectRoot = path.resolve(trackedFileDir, '..');
+
+  // 2. Validate Git root
+  let gitRoot = '';
+  try {
+    gitRoot = execSync('git rev-parse --show-toplevel', { cwd: projectRoot, encoding: 'utf8' }).trim();
+  } catch (e) {
+    throw new Error(`TEST RUNNER GUARD FAILED: Could not resolve git root from ${projectRoot}`);
+  }
+
+  // Standardize path slashes for comparison
+  const normGitRoot = path.normalize(gitRoot).toLowerCase();
+  const normProjectRoot = path.normalize(projectRoot).toLowerCase();
+
+  if (normGitRoot !== normProjectRoot) {
+    throw new Error(`TEST RUNNER GUARD FAILED: Git root (${normGitRoot}) does not match project root (${normProjectRoot})`);
+  }
+
+  const expectedAuthoritativeRoot = path.normalize('C:/Users/pc/.gemini/antigravity/scratch/erp_web_app_new').toLowerCase();
+  if (normProjectRoot !== expectedAuthoritativeRoot) {
+    throw new Error(`TEST RUNNER GUARD FAILED: Execution directory (${normProjectRoot}) is not the authoritative repository (${expectedAuthoritativeRoot})`);
+  }
+
+  // 3. Validate Git branch
+  let currentBranch = '';
+  try {
+    currentBranch = execSync('git branch --show-current', { cwd: projectRoot, encoding: 'utf8' }).trim();
+  } catch (e) {
+    throw new Error('TEST RUNNER GUARD FAILED: Could not resolve current git branch');
+  }
+
+  if (currentBranch !== 'phase5/subscriptions-entitlements') {
+    throw new Error(`TEST RUNNER GUARD FAILED: Current branch '${currentBranch}' is not the authorized 'phase5/subscriptions-entitlements'`);
+  }
+
+  // Get current HEAD
+  let currentHead = '';
+  try {
+    currentHead = execSync('git rev-parse HEAD', { cwd: projectRoot, encoding: 'utf8' }).trim();
+  } catch (e) {}
+
+  // 4. Validate Migration Baseline Manifest (0001 - 0019)
+  const manifestPath = path.join(projectRoot, 'database', 'migration_baseline_manifest.json');
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`TEST RUNNER GUARD FAILED: Migration baseline manifest missing at ${manifestPath}`);
+  }
+
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const migrationsDir = path.join(projectRoot, 'database', 'migrations');
+  const diskFiles = fs.readdirSync(migrationsDir).filter(f => f.endsWith('.sql')).sort();
+
+  for (const [filename, expectedSha] of Object.entries(manifest.files)) {
+    const diskFile = diskFiles.find(f => f === filename);
+    if (!diskFile) {
+      throw new Error(`TEST RUNNER GUARD FAILED: Required historical migration '${filename}' is missing from workspace`);
+    }
+
+    const content = fs.readFileSync(path.join(migrationsDir, diskFile), 'utf8');
+    const normContent = content.replace(/\r\n/g, '\n');
+    const actualSha = getSha256(normContent);
+
+    if (actualSha !== expectedSha) {
+      throw new Error(`TEST RUNNER GUARD FAILED: Migration baseline hash mismatch for '${filename}'. Expected: ${expectedSha}, Actual: ${actualSha}`);
+    }
+  }
+
+  // Calculate manifest hash
+  const manifestRaw = fs.readFileSync(manifestPath, 'utf8');
+  const manifestHash = getSha256(manifestRaw).substring(0, 16);
+
+  console.log('==================================================');
+  console.log('AUTHORITATIVE TEST RUNNER GUARD VALIDATION: PASS');
+  console.log(`- Workspace: ${projectRoot}`);
+  console.log(`- Branch: ${currentBranch}`);
+  console.log(`- Full HEAD: ${currentHead}`);
+  console.log(`- Target DB: ${dbName || 'N/A'}`);
+  console.log(`- Migration Manifest SHA-256 (16-char): ${manifestHash}`);
+  console.log('==================================================\n');
+
+  return {
+    projectRoot,
+    currentBranch,
+    currentHead,
+    manifestHash
+  };
+}
+
+module.exports = {
+  validateTestRunner
+};

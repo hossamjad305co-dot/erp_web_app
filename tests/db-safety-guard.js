@@ -37,7 +37,7 @@ function runSafetyCheck() {
     process.exit(1);
   }
 
-  const isApproved = dbName === 'phase4_acceptance_clean' || dbName === 'phase4_repro_clean' || dbName.startsWith('phase4_sandbox_');
+  const isApproved = dbName === 'phase4_acceptance_clean' || dbName === 'phase4_repro_clean' || dbName.startsWith('phase4_sandbox_') || dbName === 'phase5_acceptance_clean' || dbName === 'phase5_repro_clean' || dbName.startsWith('phase5_sandbox_');
   if (!isApproved) {
     console.error(`FATAL: Database name is '${dbName}', which is not an approved test database!`);
     process.exit(1);
