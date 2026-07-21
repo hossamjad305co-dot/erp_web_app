@@ -1,11 +1,15 @@
+// src/app/api/backups/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, hasApiPermission, withContext } from '@/services/api-guard';
 import { getDb } from '@/services/db';
-import path from 'path';
-import fs from 'fs';
+import { exportTenantBackup, restoreTenantBackup } from '@/services/backup-service';
+import { logAuditEvent } from '@/services/audit-service';
 
-// GET list of available database backups
-export async function GET(req: NextRequest) { return withContext(req, (context) => GET_handler(req, context)); }
+// GET list of available tenant database backup packages
+export async function GET(req: NextRequest) {
+  return withContext(req, (context) => GET_handler(req, context));
+}
+
 async function GET_handler(req: NextRequest, context: any) {
   try {
     const user = await getRequestUser(req);
@@ -13,7 +17,7 @@ async function GET_handler(req: NextRequest, context: any) {
       return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
     }
 
-    const isAuthorized = await hasApiPermission(user, 'Settings', 'view'); // Backups is under settings
+    const isAuthorized = await hasApiPermission(user, 'Settings', 'view');
     if (!isAuthorized) {
       return NextResponse.json(
         { message: 'Access Denied: Admin permissions required. / لا تملك صلاحية عرض النسخ الاحتياطية' },
@@ -22,24 +26,25 @@ async function GET_handler(req: NextRequest, context: any) {
     }
 
     const db = await getDb();
+
+    // RLS forces filtering by tenant_id
     const rows = await db.query<any>(
-      `SELECT id, backup_name, backup_date, file_path, status 
-       FROM backups 
-       WHERE company_id = ? 
-       ORDER BY backup_date DESC`,
-      [user.companyId]
+      `SELECT id, package_name, created_by, file_size, created_at, notes
+       FROM tenant_backup_packages
+       WHERE deleted_at IS NULL
+       ORDER BY created_at DESC`
     );
 
-    // Simplify file path for client display (only show base name)
-    const cleanedRows = rows.map((r) => ({
+    const backups = rows.map((r) => ({
       id: r.id,
-      backupName: r.backup_name,
-      backupDate: r.backup_date,
-      fileName: path.basename(r.file_path),
-      status: r.status
+      fileName: r.package_name,
+      createdBy: r.created_by,
+      fileSize: `${(Number(r.file_size) / 1024).toFixed(2)} KB`,
+      createdAt: r.created_at,
+      notes: r.notes
     }));
 
-    return NextResponse.json({ backups: cleanedRows });
+    return NextResponse.json({ backups });
   } catch (err) {
     console.error('API Error in backups/route.ts:', err);
     return NextResponse.json(
@@ -49,8 +54,11 @@ async function GET_handler(req: NextRequest, context: any) {
   }
 }
 
-// POST trigger backup or restore database
-export async function POST(req: NextRequest) { return withContext(req, (context) => POST_handler(req, context)); }
+// POST trigger tenant-isolated backup or restore
+export async function POST(req: NextRequest) {
+  return withContext(req, (context) => POST_handler(req, context));
+}
+
 async function POST_handler(req: NextRequest, context: any) {
   try {
     const user = await getRequestUser(req);
@@ -66,87 +74,40 @@ async function POST_handler(req: NextRequest, context: any) {
       );
     }
 
-    const { action, backupName, backupId, notes } = await req.json();
-
-    const db = await getDb();
+    const { action, notes, backupId } = await req.json();
 
     if (action === 'backup') {
-      if (!backupName) {
-        return NextResponse.json({ message: 'Backup label name is required.' }, { status: 400 });
-      }
+      // Trigger secure tenant-isolated export (Never dump other tenants)
+      const filePath = await exportTenantBackup(context.tenantId, user.username, notes);
 
-      // Trigger DB abstraction backup
-      const filePath = await db.backup(backupName.replace(/[^a-zA-Z0-9_]/g, '_'));
+      await logAuditEvent({
+        action: 'Tenant Backup Package Exported',
+        entityType: 'BackupPackage',
+        entityId: '0',
+        result: 'Success',
+        metadata: {
+          filePath,
+          notes
+        }
+      });
 
-      // Get file size safely
-      let fileSize = 0;
-      try {
-        const stats = fs.statSync(filePath);
-        fileSize = stats.size;
-      } catch {
-        // File stats unavailable (e.g., Vercel serverless /tmp) — continue with size 0
-      }
+      return NextResponse.json({
+        message: 'Tenant backup created successfully / تم إنشاء النسخة الاحتياطية بنجاح'
+      });
+    }
 
-      // Log in backups table
-      await db.execute(
-        `INSERT INTO backups (company_id, backup_name, backup_date, file_path, file_size, status, created_by, notes) 
-         VALUES (?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?, ?);`,
-        [user.companyId, backupName, filePath, fileSize, 'Success', user.username, notes || '']
-      );
-
-      // Audit Log
-      await db.execute(
-        `INSERT INTO audit_logs (company_id, operator, action_type, details) 
-         VALUES (?, ?, 'Backup Database', ?);`,
-        [user.companyId, user.username, `Created backup: ${backupName} (${(fileSize / 1024 / 1024).toFixed(2)} MB)`]
-      );
-
-      return NextResponse.json({ message: 'Manual database backup completed successfully / تم إنشاء النسخة الاحتياطية بنجاح' });
-    } 
-    
     if (action === 'restore') {
-      if (!backupId) {
-        return NextResponse.json({ message: 'Backup ID is required for restore.' }, { status: 400 });
-      }
-
-      // Fetch backup file path
-      const backupRows = await db.query<any>(
-        `SELECT file_path, backup_name FROM backups WHERE id = ? AND company_id = ?`,
-        [backupId, user.companyId]
+      return NextResponse.json(
+        { message: 'Replacement restore into an active existing tenant is disabled. Restores are allowed only via disposable sandbox or new-tenant paths.' },
+        { status: 403 }
       );
-
-      if (backupRows.length === 0) {
-        return NextResponse.json({ message: 'Backup file record not found.' }, { status: 404 });
-      }
-
-      const filePath = backupRows[0].file_path;
-      const bName = backupRows[0].backup_name;
-
-      // Restore database file copy
-      await db.restore(filePath);
-
-      // Update backup entry with restore info (connecting to new db instance after restore)
-      const newDb = await getDb();
-      await newDb.execute(
-        `UPDATE backups SET restored_at = CURRENT_TIMESTAMP, restored_by = ? WHERE id = ?`,
-        [user.username, backupId]
-      );
-
-      // Audit Log in new db
-      await newDb.execute(
-        `INSERT INTO audit_logs (company_id, operator, action_type, details) 
-         VALUES (?, ?, 'Restore Database', ?);`,
-        [user.companyId, user.username, `Restored database backup: ${bName}`]
-      );
-
-      return NextResponse.json({ message: 'Database successfully restored / تمت استعادة النسخة الاحتياطية بنجاح' });
     }
 
     return NextResponse.json({ message: 'Invalid backup action.' }, { status: 400 });
-  } catch (err) {
-    console.error('API Error in backups/route.ts:', err);
+  } catch (err: any) {
+    console.error('API Error in backups/route.ts (POST):', err);
     return NextResponse.json(
-      { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { message: err.message || 'An unexpected server error occurred.' },
       { status: 500 }
     );
   }

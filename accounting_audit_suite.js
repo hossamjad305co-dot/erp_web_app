@@ -131,7 +131,7 @@ async function runSuite() {
   try {
     // 1. SETUP: Configure .env for Next.js to use database on port 3001
     console.log('Backing up .env and writing temporary .env.test...');
-    fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${DATABASE_URL}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\n`);
+    fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${DATABASE_URL}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\nALBARAKA_MAINTENANCE_MODE=off\n`);
 
     // 2. Start Next.js server locally if not already running on port 3001
     const alreadyRunning = await isPortOpen(PORT);
@@ -187,7 +187,7 @@ async function runSuite() {
     await db.execute('DELETE FROM purchase_invoices;');
     await db.execute('DELETE FROM warehouses WHERE id = 999;');
     await db.execute('DELETE FROM employees;');
-    
+
     // Reset account balances to seed values
     const defaultWh = await db.query("SELECT id FROM warehouses WHERE is_default = 1 LIMIT 1");
     const defaultWhId = defaultWh.length > 0 ? defaultWh[0].id : 1;
@@ -323,8 +323,8 @@ async function runSuite() {
       const arReceiptLine = receiptLines.find(l => l.account_code === '1200');
 
       if (
-        parseFloat(arLine.debit) === 11.60 && 
-        parseFloat(salesLine.credit) === 10.00 && 
+        parseFloat(arLine.debit) === 11.60 &&
+        parseFloat(salesLine.credit) === 10.00 &&
         parseFloat(vatLine.credit) === 1.60 &&
         parseFloat(cashLine.debit) === 11.60 &&
         parseFloat(arReceiptLine.credit) === 11.60
@@ -365,7 +365,7 @@ async function runSuite() {
 
       const jvId = data.journalId;
       const lines = await db.query('SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?', [jvId]);
-      
+
       const arLine = lines.find(l => l.account_code === '1200');
       const salesLine = lines.find(l => l.account_code === '4001');
       const vatLine = lines.find(l => l.account_code === '2200');
@@ -443,7 +443,7 @@ async function runSuite() {
 
       const jvId = data.journalId;
       const lines = await db.query('SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?', [jvId]);
-      
+
       const invLine = lines.find(l => l.account_code === '1300');
       const vatLine = lines.find(l => l.account_code === '2200');
       const apLine = lines.find(l => l.account_code === '2100');
@@ -483,7 +483,7 @@ async function runSuite() {
 
       const jvId = data.journalId;
       const lines = await db.query('SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?', [jvId]);
-      
+
       const cashLine = lines.find(l => l.account_code === '1001');
       const arLine = lines.find(l => l.account_code === '1200');
 
@@ -518,7 +518,7 @@ async function runSuite() {
 
       const jvId = data.journalId;
       const lines = await db.query('SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?', [jvId]);
-      
+
       const apLine = lines.find(l => l.account_code === '2100');
       const cashLine = lines.find(l => l.account_code === '1001');
 
@@ -567,7 +567,7 @@ async function runSuite() {
       // Verify recalculated moving average cost
       const newStock = await db.query('SELECT quantity_on_hand, average_cost FROM product_warehouse_stock WHERE product_id = 2 AND warehouse_id = ?', [defaultWhId]);
       const newCost = parseFloat(newStock[0].average_cost);
-      
+
       // Expected new cost:
       // Initial: 50 qty @ 22.00
       // Sales E2E-SALES-002 sold 5 qty -> leaves 45 qty @ 22.00
@@ -674,7 +674,7 @@ async function runSuite() {
 
       const bahaaReval = revalLines.find(l => l.account_code === '120001');
       const supplierReval = revalLines.find(l => l.account_code === '210001');
-      const fxGainReval = revalLines.find(l => l.account_code === '4004'); 
+      const fxGainReval = revalLines.find(l => l.account_code === '4004');
       const fxLossReval = revalLines.find(l => l.account_code === '5112');
 
       const assetGainPassed = bahaaReval && parseFloat(bahaaReval.debit) === 30.00 && parseFloat(bahaaReval.original_debit) === 0.00;
@@ -862,7 +862,7 @@ async function runSuite() {
 
       const jvId = data.journalId;
       const lines = await db.query('SELECT account_code, debit, credit FROM journal_entry_lines WHERE journal_id = ?', [jvId]);
-      
+
       // Debit Vehicles/Fixed Assets (1100) = 60000.00
       // Credit Bank (1002) = 60000.00
       const assetLine = lines.find(l => l.account_code === '1100');
@@ -987,9 +987,9 @@ async function runSuite() {
 
       // 1. Balanced Journals check
       const unbalancedJvs = await db.query(`
-        SELECT journal_id, SUM(debit) as debits, SUM(credit) as credits 
-        FROM journal_entry_lines 
-        GROUP BY journal_id 
+        SELECT journal_id, SUM(debit) as debits, SUM(credit) as credits
+        FROM journal_entry_lines
+        GROUP BY journal_id
         HAVING ABS(SUM(debit) - SUM(credit)) > 0.01
       `);
       if (unbalancedJvs.length === 0) {
@@ -1033,7 +1033,7 @@ async function runSuite() {
       // 5. Inventory movements to warehouse stock check
       const pwsStockSum = parseFloat((await db.query("SELECT SUM(quantity_on_hand) as qty FROM product_warehouse_stock"))[0].qty || 0);
       const movementsSumRows = await db.query(`
-        SELECT SUM(CASE WHEN movement_type IN ('Purchase', 'Sale Return', 'Adjustment In', 'Opening Stock') THEN quantity ELSE -quantity END) as qty 
+        SELECT SUM(CASE WHEN movement_type IN ('Purchase', 'Sale Return', 'Adjustment In', 'Opening Stock') THEN quantity ELSE -quantity END) as qty
         FROM inventory_movements
       `);
       const movementsSum = parseFloat(movementsSumRows[0].qty || 0);
@@ -1078,8 +1078,8 @@ async function runSuite() {
 
       // 9. Foreign Currency original native amounts, rates, and base amounts check
       const invalidFcLines = await db.query(`
-        SELECT id, debit, credit, exchange_rate, original_debit, original_credit 
-        FROM journal_entry_lines 
+        SELECT id, debit, credit, exchange_rate, original_debit, original_credit
+        FROM journal_entry_lines
         WHERE currency_code != 'ILS' AND (
           (original_debit > 0 AND ABS((original_debit * exchange_rate) - debit) > 0.01) OR
           (original_credit > 0 AND ABS((original_credit * exchange_rate) - credit) > 0.01)
@@ -1114,12 +1114,12 @@ async function runSuite() {
       console.log('Stopping Next.js server...');
       serverProcess.kill('SIGTERM');
     }
-    
+
     if (originalEnvExists) {
       console.log('Restoring original .env file...');
       fs.writeFileSync('.env', envBackup);
     }
-    
+
     await db.close();
   }
 

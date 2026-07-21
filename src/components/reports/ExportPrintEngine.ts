@@ -1,6 +1,21 @@
 import * as XLSX from 'xlsx';
 import { BIFormatter } from '@/services/reports/localization';
 
+export function sanitizeSpreadsheetValue(val: any): any {
+  if (typeof val === 'number' || val === null || val === undefined || typeof val === 'boolean') {
+    return val;
+  }
+  if (typeof val === 'string') {
+    if (val.length > 0 && ['=', '+', '-', '@', '\t', '\r'].includes(val[0])) {
+      if (!isNaN(Number(val)) && val.trim() !== '') {
+        return val;
+      }
+      return `'${val}`;
+    }
+  }
+  return val;
+}
+
 export class BIExportPrintEngine {
   static exportToExcel(
     title: string,
@@ -29,7 +44,7 @@ export class BIExportPrintEngine {
       // Add parent transaction header row
       const parentItem: Record<string, any> = {};
       printedHeaders.forEach(h => {
-        parentItem[locale === 'ar' ? h.labelAr : h.labelEn] = row[h.key];
+        parentItem[locale === 'ar' ? h.labelAr : h.labelEn] = sanitizeSpreadsheetValue(row[h.key]);
       });
       
       if (displayMode === 'detailed' || displayMode === 'detailed_simple' || displayMode === 'detailed_full') {
@@ -48,7 +63,7 @@ export class BIExportPrintEngine {
             detailsForKey.warnings.forEach((warn: string) => {
               const warnItem: Record<string, any> = {};
               printedHeaders.forEach((h, idx) => {
-                warnItem[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? `  ⚠️ ${warn}` : '';
+                warnItem[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? sanitizeSpreadsheetValue(`  ⚠️ ${warn}`) : '';
               });
               warnItem[isAr ? 'نوع السجل' : 'Record Type'] = isAr ? 'تنبيه تدقيق' : 'Audit Exception';
               excelData.push(warnItem);
@@ -62,7 +77,7 @@ export class BIExportPrintEngine {
               .join(isAr ? ' -> ' : ' -> ');
             const chainItem: Record<string, any> = {};
             printedHeaders.forEach((h, idx) => {
-              chainItem[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? `  🔗 ${chainStr}` : '';
+              chainItem[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? sanitizeSpreadsheetValue(`  🔗 ${chainStr}`) : '';
             });
             chainItem[isAr ? 'نوع السجل' : 'Record Type'] = isAr ? 'دورة الحياة' : 'Doc Lifecycle';
             excelData.push(chainItem);
@@ -77,7 +92,7 @@ export class BIExportPrintEngine {
               // Section Header row
               const sectionTitleRow: Record<string, any> = {};
               printedHeaders.forEach((h, idx) => {
-                sectionTitleRow[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? `  -- [ ${locale === 'ar' ? section.titleAr : section.titleEn} ] --` : '';
+                sectionTitleRow[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? sanitizeSpreadsheetValue(`  -- [ ${locale === 'ar' ? section.titleAr : section.titleEn} ] --`) : '';
               });
               sectionTitleRow[isAr ? 'نوع السجل' : 'Record Type'] = isAr ? 'رأس القسم' : 'Section Title';
               excelData.push(sectionTitleRow);
@@ -85,7 +100,7 @@ export class BIExportPrintEngine {
               // Section Column Names
               const colNamesRow: Record<string, any> = {};
               section.headers.forEach((dh: any) => {
-                colNamesRow[locale === 'ar' ? dh.labelAr : dh.labelEn] = locale === 'ar' ? dh.labelAr : dh.labelEn;
+                colNamesRow[locale === 'ar' ? dh.labelAr : dh.labelEn] = sanitizeSpreadsheetValue(locale === 'ar' ? dh.labelAr : dh.labelEn);
               });
               colNamesRow[isAr ? 'نوع السجل' : 'Record Type'] = isAr ? 'أعمدة القسم' : 'Section Columns';
               excelData.push(colNamesRow);
@@ -97,7 +112,7 @@ export class BIExportPrintEngine {
                   let val = det[dh.key];
                   if (val === undefined || val === null) val = '-';
                   // Indent the value for hierarchical visual structure
-                  detailItem[locale === 'ar' ? dh.labelAr : dh.labelEn] = `    ${String(val)}`;
+                  detailItem[locale === 'ar' ? dh.labelAr : dh.labelEn] = sanitizeSpreadsheetValue(typeof val === 'number' ? val : `    ${String(val)}`);
                 });
                 detailItem[isAr ? 'نوع السجل' : 'Record Type'] = isAr ? 'سجل تفصيلي' : 'Section Row';
                 excelData.push(detailItem);
@@ -114,7 +129,7 @@ export class BIExportPrintEngine {
             
             const fiItem: Record<string, any> = {};
             printedHeaders.forEach((h, idx) => {
-              fiItem[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? `  📊 ${fiStr}` : '';
+              fiItem[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? sanitizeSpreadsheetValue(`  📊 ${fiStr}`) : '';
             });
             fiItem[isAr ? 'نوع السجل' : 'Record Type'] = isAr ? 'الأثر المالي' : 'Financial Impact';
             excelData.push(fiItem);
@@ -129,7 +144,7 @@ export class BIExportPrintEngine {
 
             const auItem: Record<string, any> = {};
             printedHeaders.forEach((h, idx) => {
-              auItem[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? `  🛡️ ${auditStr}` : '';
+              auItem[locale === 'ar' ? h.labelAr : h.labelEn] = idx === 0 ? sanitizeSpreadsheetValue(`  🛡️ ${auditStr}`) : '';
             });
             auItem[isAr ? 'نوع السجل' : 'Record Type'] = isAr ? 'سجل تدقيق' : 'Audit Trail';
             excelData.push(auItem);

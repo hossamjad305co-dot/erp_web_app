@@ -5,7 +5,11 @@ require('dotenv').config();
 const { Client, Pool } = require('pg');
 const { runSafetyCheck } = require('./db-safety-guard');
 
-const dbUrl = process.env.DATABASE_URL || 'postgresql://postgres.virecinrnuhpbadrswjj:Jxxsy6L6Apbk5114@aws-0-eu-west-1.pooler.supabase.com:5432/postgres_phase2_prodclone?sslmode=require';
+const dbUrl = process.env.DATABASE_URL;
+if (!dbUrl) {
+  console.error('FATAL: DATABASE_URL is not set.');
+  process.exit(1);
+}
 
 const { URL } = require('url');
 const urlObj = new URL(dbUrl.replace(/\?sslmode=require$/, ''));
@@ -45,7 +49,10 @@ async function run() {
     // Reset test data in a bypassed session
     await client.query('BEGIN;');
     await client.query("SET LOCAL app.bypass_rls = 'true';");
-    
+
+    await client.query("DELETE FROM document_versions WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+    await client.query("DELETE FROM documents WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+    await client.query("DELETE FROM tenant_backup_packages WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM accounts WHERE account_code IN ('9991', '9992', '9999')");
     await client.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM users WHERE id IN ($1, $2)", [uAId, uBId]);
@@ -60,7 +67,7 @@ async function run() {
 
     await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_A', 'Tenant A', 'مستأجر أ', 'Tenant A')", [tAId]);
     await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_B', 'Tenant B', 'مستأجر ب', 'Tenant B')", [tBId]);
-    
+
     await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_a', 'User Alpha', 'User', 'Active', 'dummy')", [uAId, cAId]);
     await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_b', 'User Beta', 'User', 'Active', 'dummy')", [uBId, cBId]);
 
@@ -192,7 +199,7 @@ async function run() {
 
     // R-SEC-09: Connection pool safety (no bleeding context)
     client.release();
-    
+
     const client2 = await pool.connect();
     try {
       await client2.query("SET ROLE app_runtime_role;");

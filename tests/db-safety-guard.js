@@ -27,9 +27,9 @@ function runSafetyCheck() {
 
   // Reject production targets explicitly, and now reject postgres_phase2 as well
   if (
-    host.includes('vercel.app') || 
-    host.includes('production') || 
-    dbName === 'postgres' || 
+    host.includes('vercel.app') ||
+    host.includes('production') ||
+    dbName === 'postgres' ||
     dbName === 'postgres_test' ||
     dbName === 'postgres_phase2'
   ) {
@@ -37,8 +37,9 @@ function runSafetyCheck() {
     process.exit(1);
   }
 
-  if (dbName !== 'postgres_phase2_prodclone') {
-    console.error(`FATAL: Database name is '${dbName}', expected strictly 'postgres_phase2_prodclone'!`);
+  const isApproved = dbName === 'phase4_acceptance_clean' || dbName === 'phase4_repro_clean' || dbName.startsWith('phase4_sandbox_');
+  if (!isApproved) {
+    console.error(`FATAL: Database name is '${dbName}', which is not an approved test database!`);
     process.exit(1);
   }
 

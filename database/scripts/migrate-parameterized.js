@@ -57,7 +57,7 @@ async function run(configParams = {}) {
   if (!connectionString) {
     throw new Error('Safety guard: DATABASE_URL environment variable is missing');
   }
-  
+
   // Clean SSL query parameters
   let cleanConnStr = connectionString;
   const hasSslParam = connectionString.includes('sslmode') || connectionString.includes('sslcert') || connectionString.includes('sslkey') || connectionString.includes('sslrootcert');
@@ -76,7 +76,8 @@ async function run(configParams = {}) {
   if (!expectedDb) {
     throw new Error('Safety guard: EXPECTED_MIGRATION_DATABASE environment variable is missing');
   }
-  if (expectedDb !== 'postgres_phase2' && expectedDb !== 'postgres_phase2_prodclone') {
+  const isApprovedDb = expectedDb === 'postgres_phase2' || expectedDb === 'postgres_phase2_prodclone' || expectedDb === 'phase4_acceptance_clean' || expectedDb === 'phase4_repro_clean';
+  if (!isApprovedDb) {
     throw new Error(`Safety guard: EXPECTED_MIGRATION_DATABASE '${expectedDb}' is not allowed`);
   }
 

@@ -92,7 +92,7 @@ export class PostgresDbService implements DbService {
     if (globalPool) return;
 
     let connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/erp';
-    
+
     // Clean SSL query parameters from connection string to prevent pg from overriding our ssl config object
     const hasSslParam = connectionString.includes('sslmode') || connectionString.includes('sslcert') || connectionString.includes('sslkey') || connectionString.includes('sslrootcert');
     if (hasSslParam) {
@@ -128,7 +128,7 @@ export class PostgresDbService implements DbService {
 
   private async applyContext(client: any, context: any): Promise<void> {
     if (client.__contextApplied) return;
-    
+
     await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [context.tenantId || '']);
     await client.query(`SELECT set_config('app.current_company_id', $1, true)`, [context.companyId ? String(context.companyId) : '']);
     await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [context.userId ? String(context.userId) : '']);
@@ -144,15 +144,15 @@ export class PostgresDbService implements DbService {
 
     // Fail-closed verification
     const res = await client.query(`
-      SELECT 
-        current_setting('app.current_tenant_id', true) AS tenant, 
+      SELECT
+        current_setting('app.current_tenant_id', true) AS tenant,
         current_setting('app.current_company_id', true) AS company
     `);
-    
+
     if (res.rows[0].tenant !== (context.tenantId || '') || res.rows[0].company !== (context.companyId ? String(context.companyId) : '')) {
       throw new Error('Database context validation failed.');
     }
-    
+
     client.__contextApplied = true;
   }
 
@@ -160,7 +160,7 @@ export class PostgresDbService implements DbService {
     const pgSql = prepareSql(sql);
     const context = getActiveContext();
     const client = txClient || this.clientForTransaction;
-    
+
     if (client) {
       if (context) {
         await this.applyContext(client, context);
@@ -168,7 +168,7 @@ export class PostgresDbService implements DbService {
       const result = await client.query(pgSql, params);
       return result.rows as T[];
     }
-    
+
     const pool = this.getPool();
     const conn = await pool.connect();
     try {
@@ -194,7 +194,7 @@ export class PostgresDbService implements DbService {
     const trimmedSql = pgSql.trim();
     const isInsert = /^insert\s+into/i.test(trimmedSql);
     const hasReturning = /returning/i.test(trimmedSql);
-    
+
     if (isInsert && !hasReturning) {
       const cleanSql = trimmedSql.replace(/;$/, '');
       pgSql = `${cleanSql} RETURNING *;`;
@@ -202,7 +202,7 @@ export class PostgresDbService implements DbService {
 
     const context = getActiveContext();
     const client = txClient || this.clientForTransaction;
-    
+
     if (client) {
       if (context) {
         await this.applyContext(client, context);
@@ -210,8 +210,8 @@ export class PostgresDbService implements DbService {
       const result = await client.query(pgSql, params);
       const rowsAffected = result.rowCount ?? 0;
       const row = result.rows && (result.rows[0] as any);
-      const lastID = row 
-        ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name) 
+      const lastID = row
+        ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name)
         : undefined;
       return { lastID, rowsAffected };
     }
@@ -227,8 +227,8 @@ export class PostgresDbService implements DbService {
       await conn.query('COMMIT;');
       const rowsAffected = result.rowCount ?? 0;
       const row = result.rows && (result.rows[0] as any);
-      const lastID = row 
-        ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name) 
+      const lastID = row
+        ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name)
         : undefined;
       return { lastID, rowsAffected };
     } catch (err) {
@@ -246,7 +246,7 @@ export class PostgresDbService implements DbService {
     if (this.clientForTransaction) return;
     this.clientForTransaction = await this.getPool().connect();
     await this.clientForTransaction.query('BEGIN;');
-    
+
     const context = getActiveContext();
     if (context) {
       await this.applyContext(this.clientForTransaction, context);
@@ -314,6 +314,10 @@ export class PostgresDbService implements DbService {
 
   async backup(backupName: string): Promise<string> {
     assertApplicationWritesAllowed();
+    const context = getActiveContext();
+    if (context && context.tenantId) {
+      throw new Error('Platform-wide database backup/restore cannot be executed within a tenant context.');
+    }
     const backupDir = path.join(process.cwd(), 'backups');
     if (!fs.existsSync(backupDir)) {
       fs.mkdirSync(backupDir, { recursive: true });
@@ -340,6 +344,10 @@ export class PostgresDbService implements DbService {
 
   async restore(backupFilePath: string): Promise<void> {
     assertApplicationWritesAllowed();
+    const context = getActiveContext();
+    if (context && context.tenantId) {
+      throw new Error('Platform-wide database backup/restore cannot be executed within a tenant context.');
+    }
     if (!fs.existsSync(backupFilePath)) {
       throw new Error(`Backup file not found at ${backupFilePath}`);
     }
@@ -370,13 +378,13 @@ export class PostgresDbService implements DbService {
 
       // Synchronize all PostgreSQL serial sequences to match the maximum ID in each table
       await this.execute(`
-        DO $$ 
-        DECLARE 
+        DO $$
+        DECLARE
             r RECORD;
         BEGIN
             FOR r IN (
-                SELECT table_name, column_name 
-                FROM information_schema.columns 
+                SELECT table_name, column_name
+                FROM information_schema.columns
                 WHERE table_schema = 'public' AND column_default LIKE 'nextval%'
             ) LOOP
                 IF pg_get_serial_sequence(r.table_name, r.column_name) IS NOT NULL THEN

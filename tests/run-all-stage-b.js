@@ -14,12 +14,12 @@ if (!originalUrl) {
   console.error('FATAL: DATABASE_URL is not set.');
   process.exit(1);
 }
-const isolatedUrl = originalUrl.replace('postgres_test', 'postgres_phase2');
-process.env.DATABASE_URL = isolatedUrl;
+const isolatedUrl = originalUrl;
 
 const { URL } = require('url');
 const cleanUrl = isolatedUrl.replace(/\?sslmode=require$/, '');
 const urlObj = new URL(cleanUrl);
+const targetDbName = urlObj.pathname.replace(/^\//, '') || 'unknown_db';
 
 // Enforce Safety Guard on target database
 runSafetyCheck();
@@ -32,6 +32,9 @@ function report(testId, name, status, details = '') {
 }
 
 async function runAllTests() {
+  const originalEnvExists = fs.existsSync('.env');
+  const envBackup = originalEnvExists ? fs.readFileSync('.env', 'utf8') : '';
+
   // Set default migration parameters for testing if not already set
   process.env.EXPECTED_MIGRATION_DATABASE = urlObj.pathname.replace(/^\//, '');
   const crypto = require('crypto');
@@ -68,7 +71,7 @@ async function runAllTests() {
     // SAFETY GATES (T-DB-01, T-DB-02)
     // ----------------------------------------------------
     console.log('\n--- 1. SAFETY GATES ---');
-    
+
     // T-DB-01 & T-DB-02 Safety Guard Assertion
     let safetyPassed = false;
     const originalExit = process.exit;
@@ -89,7 +92,7 @@ async function runAllTests() {
       process.exit = originalExit;
       process.env.DATABASE_URL = originalHost;
     }
-    
+
     if (safetyPassed) {
       report('T-DB-01', 'Block non-development hosts', 'PASS', 'Correctly rejected production connection host.');
       report('T-DB-02', 'Reject production database names', 'PASS', 'Correctly rejected "postgres" production database.');
@@ -107,7 +110,7 @@ async function runAllTests() {
     console.log('Applying Phase 2 migrations...');
     const initialMigratePath = path.join(__dirname, '..', 'database', 'scripts', 'migrate-parameterized.js');
     execSync(`node "${initialMigratePath}"`, { env: process.env, stdio: 'pipe' });
-    
+
     // Fetch applied migrations
     const migRes = await client.query('SELECT migration_name FROM _migrations_history ORDER BY id ASC');
     const appliedList = migRes.rows.map(r => r.migration_name);
@@ -139,10 +142,10 @@ async function runAllTests() {
       report('T-MIG-10', 'Migration rerun does not fail', 'FAIL', e.message);
     }
     // T-MIG-11: Total applied migration count check
-    if (appliedList.length === 16) {
-      report('T-MIG-11', 'Verify 16 applied migrations', 'PASS', 'Migration history matches exactly 16 applied schema files.');
+    if (appliedList.length === 19) {
+      report('T-MIG-11', 'Verify 19 applied migrations', 'PASS', 'Migration history matches exactly 19 applied schema files.');
     } else {
-      report('T-MIG-11', 'Verify 16 applied migrations', 'FAIL', `Expected 16 migrations, found ${appliedList.length}`);
+      report('T-MIG-11', 'Verify 19 applied migrations', 'FAIL', `Expected 19 migrations, found ${appliedList.length}`);
     }
     // T-MIG-12: Forced-failure rollback
     let rolledBack = false;
@@ -156,7 +159,7 @@ async function runAllTests() {
       await client.query('ROLLBACK;');
       rolledBack = true;
     }
-    
+
     const rbCheck = await client.query("SELECT 1 FROM tenants WHERE id = $1", [tempUuid]);
     if (rolledBack && rbCheck.rows.length === 0) {
       report('T-MIG-12', 'Forced-failure transaction rollback', 'PASS', 'Database transaction successfully discarded all intermediate writes.');
@@ -168,14 +171,14 @@ async function runAllTests() {
     let resumeSuccess = false;
     try {
       await client.query('BEGIN;');
-      
+
       const tRes = await client.query("SELECT id FROM tenants WHERE code = 'AL_RAZZAQ'");
       const tId = tRes.rows[0].id;
 
       // 1. Insert temporary company
       const compTemp = await client.query("INSERT INTO companies (name_ar, name_en) VALUES ('ت', 'T') RETURNING id");
       const compTempId = compTemp.rows[0].id;
-      
+
       // 2. Insert mapped legal company
       const lcTemp = await client.query(
         "INSERT INTO legal_companies (tenant_id, legacy_company_id, name_ar, name_en, base_currency, status) VALUES ($1, $2, 'ت', 'T', 'ILS', 'Active') RETURNING id",
@@ -203,7 +206,7 @@ async function runAllTests() {
       await client.query('ROLLBACK;').catch(() => {});
       resumeSuccess = false;
     }
-    
+
     if (resumeSuccess) {
       report('T-MIG-13', 'Interrupted migration/backfill resume', 'PASS', 'Idempotent backfill resolved and repaired missing tenant identifiers.');
     } else {
@@ -230,10 +233,10 @@ async function runAllTests() {
     // T-DAT-01: Table count (excluding obsolete migrations_history if present)
     const tableRes = await client.query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'migrations_history'");
     const totalTables = parseInt(tableRes.rows[0].count, 10);
-    if (totalTables === 73) {
-      report('T-DAT-01', 'Reconciles 73 tables post-migration', 'PASS', 'Database contains exactly 73 active tables.');
+    if (totalTables === 79) {
+      report('T-DAT-01', 'Reconciles 79 tables post-migration', 'PASS', 'Database contains exactly 79 active tables.');
     } else {
-      report('T-DAT-01', 'Reconciles 73 tables post-migration', 'FAIL', `Expected 73 tables, found ${totalTables}`);
+      report('T-DAT-01', 'Reconciles 79 tables post-migration', 'FAIL', `Expected 79 tables, found ${totalTables}`);
     }
 
     // T-DAT-02: Legacy primary keys unchanged
@@ -263,8 +266,8 @@ async function runAllTests() {
 
     // T-DAT-05: Item tables link via parallel FKs
     const fkRes = await client.query(`
-      SELECT tc.table_name, kcu.column_name 
-      FROM information_schema.table_constraints AS tc 
+      SELECT tc.table_name, kcu.column_name
+      FROM information_schema.table_constraints AS tc
       JOIN information_schema.key_column_usage AS kcu ON tc.constraint_name = kcu.constraint_name
       WHERE constraint_type = 'FOREIGN KEY' AND tc.table_name = 'journal_entry_lines' AND kcu.column_name = 'journal_entry_id'
     `);
@@ -331,7 +334,7 @@ async function runAllTests() {
     } finally {
       await client.query('ROLLBACK;');
     }
-    
+
     if (crossReject) {
       report('T-DAT-08', 'Reject cross-hierarchy foreign keys', 'PASS', 'Database rejected cross-tenant association with foreign key violation.');
     } else {
@@ -444,22 +447,22 @@ async function runAllTests() {
       // 1. Create a second tenant
       await client.query("INSERT INTO tenants (id, code, name_ar, name_en, name, status) VALUES ($1, 'MULT_TEN', 'م', 'M', 'M', 'Active')", [tenantMultUuid]);
       cleanupNeeded = true;
-      
+
       // 2. Create membership
       await client.query("INSERT INTO tenant_memberships (user_id, tenant_id, role, status, version) VALUES ($1, $2, 'Admin', 'Active', 1)", [userId, tenantMultUuid]);
-      
+
       // 3. Create company under secondary tenant
       const mcRes = await client.query("INSERT INTO legal_companies (tenant_id, name_ar, name_en, base_currency, status) VALUES ($1, 'م2', 'M2', 'ILS', 'Active') RETURNING id", [tenantMultUuid]);
       const mcId = mcRes.rows[0].id;
-      
+
       // 4. Create branch under secondary tenant
       const mbRes = await client.query("INSERT INTO branches (tenant_id, legal_company_id, branch_code, name_ar, name_en, is_default, status) VALUES ($1, $2, 'MAIN_M2', 'م2', 'M2', true, 'Active') RETURNING id", [tenantMultUuid, mcId]);
       const mbId = mbRes.rows[0].id;
-      
+
       // 5. Create fiscal year under secondary tenant
       const mfRes = await client.query("INSERT INTO fiscal_years (tenant_id, legal_company_id, fiscal_code, start_date, end_date, is_default, status) VALUES ($1, $2, 'FY2026_M2', '2026-01-01', '2026-12-31', true, 'Open') RETURNING id", [tenantMultUuid, mcId]);
       const mfId = mfRes.rows[0].id;
-      
+
       // 6. Create custom role under secondary tenant
       const mrRes = await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'Admin', 'Admin', true) RETURNING id", [tenantMultUuid]);
       const mrId = mrRes.rows[0].id;
@@ -489,7 +492,7 @@ async function runAllTests() {
         await client.query("DELETE FROM tenants WHERE id = $1", [tenantMultUuid]);
       }
     }
-    
+
     if (multiTenantSuccess) {
       report('T-MEM-06', 'Multi-tenant user access', 'PASS', 'User belongs to multiple tenants and resolves contexts independently.');
     } else {
@@ -608,13 +611,13 @@ async function runAllTests() {
       const trBRes = await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'RoleB', 'B', false) RETURNING id", [tenantId]);
       trA = trARes.rows[0].id;
       trB = trBRes.rows[0].id;
-      
+
       await client.query("INSERT INTO tenant_role_permissions (tenant_role_id, module_name, can_view, can_add, can_edit, can_delete) VALUES ($1, 'Accounts', true, false, false, false)", [trA]);
       await client.query("INSERT INTO tenant_role_permissions (tenant_role_id, module_name, can_view, can_add, can_edit, can_delete) VALUES ($1, 'Accounts', false, false, true, false)", [trB]);
-      
+
       await client.query("INSERT INTO user_access_assignments (user_id, tenant_id, legal_company_id, branch_id, tenant_role_id, status) VALUES ($1, $2, $3, $4, $5, 'Active')", [userId, tenantId, companyId, branchId, trA]);
       await client.query("INSERT INTO user_access_assignments (user_id, tenant_id, legal_company_id, branch_id, tenant_role_id, status) VALUES ($1, $2, $3, $4, $5, 'Active')", [userId, tenantId, companyId, branchId, trB]);
-      
+
       const ctx = await resolveAndValidateContext(userId, tenantId, companyId, branchId, fyId, undefined, undefined, undefined, 1);
       if (ctx.permissions['Accounts'] && ctx.permissions['Accounts'].view && ctx.permissions['Accounts'].edit) {
         permissionAggregated = true;
@@ -628,7 +631,7 @@ async function runAllTests() {
         await client.query("DELETE FROM tenant_roles WHERE id IN ($1, $2)", [trA, trB]);
       }
     }
-    
+
     if (permissionAggregated) {
       report('T-MEM-15', 'Permission aggregation OR logic', 'PASS', 'Permissions from multiple assignments combined additively.');
     } else {
@@ -642,14 +645,14 @@ async function runAllTests() {
     try {
       const b2Res = await client.query("INSERT INTO branches (tenant_id, legal_company_id, branch_code, name_ar, name_en, is_default, status) VALUES ($1, $2, 'BRANCH_LEAK2', 'ب2', 'B2', false, 'Active') RETURNING id", [tenantId, companyId]);
       branch2 = b2Res.rows[0].id;
-      
+
       const trRes = await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'LeakRole', 'L', false) RETURNING id", [tenantId]);
       roleId = trRes.rows[0].id;
-      
+
       await client.query("INSERT INTO tenant_role_permissions (tenant_role_id, module_name, can_view, can_add, can_edit, can_delete) VALUES ($1, 'Accounts', true, true, true, true)", [roleId]);
-      
+
       await client.query("INSERT INTO user_access_assignments (user_id, tenant_id, legal_company_id, branch_id, tenant_role_id, status) VALUES ($1, $2, $3, $4, $5, 'Active')", [userId, tenantId, companyId, branch2, roleId]);
-      
+
       const ctxMain = await resolveAndValidateContext(userId, tenantId, companyId, branchId, fyId, undefined, undefined, undefined, 1);
       if (!ctxMain.permissions['Accounts'] || !ctxMain.permissions['Accounts'].edit) {
         leakageRestricted = true;
@@ -682,7 +685,7 @@ async function runAllTests() {
     await client.query('BEGIN;');
     try {
       await client.query("INSERT INTO tenants (id, code, name_ar, name_en, name, status) VALUES ($1, 'TEN_ID2', 'ت', 'T', 'T', 'Active')", [tenant2Uuid]);
-      
+
       await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'DupRole', 'A', false)", [tenantId]);
       await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'DupRole', 'B', false)", [tenant2Uuid]);
       crossTenantDupSuccess = true;
@@ -750,7 +753,7 @@ async function runAllTests() {
       auditSuitePassed = false;
     }
     if (auditSuitePassed) {
-      report('T-REG-02', 'Accounting audit suite validation', 'PASS', 'Accounting E2E audit suite completed successfully against postgres_phase2.');
+      report('T-REG-02', 'Accounting audit suite validation', 'PASS', `Accounting E2E audit suite completed successfully against ${targetDbName}.`);
     } else {
       report('T-REG-02', 'Accounting audit suite validation', 'FAIL', 'Accounting audit suite failed verification.');
     }
@@ -760,9 +763,9 @@ async function runAllTests() {
     let nextProcess = null;
     try {
       console.log('Spawning Next.js on port 3001 for browser smoke test...');
-      
+
       // Setup temporary .env pointing to postgres_phase2
-      fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${isolatedUrl}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\n`);
+      fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${isolatedUrl}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\nALBARAKA_MAINTENANCE_MODE=off\n`);
 
       nextProcess = require('child_process').spawn('npm', ['run', 'dev', '--', '-p', '3001'], {
         shell: true,
@@ -812,7 +815,7 @@ async function runAllTests() {
     // ----------------------------------------------------
     console.log('\n--- 7. SECURITY & MULTI-TENANT ISOLATION GATES ---');
     const secTenantBUuid = 'b2222222-3333-4444-5555-666666666666';
-    
+
     // We run all security tests inside a rollback-safe transaction
     await client.query('BEGIN;');
     try {
@@ -907,7 +910,7 @@ async function runAllTests() {
       await client.query("ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_pkey CASCADE");
       await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES (1, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 1', $1, $2, $3)", [tAId, cAId, fyId]);
       await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES (20, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 2', $1, 200, 200)", [secTenantBUuid]);
-      
+
       let parentAmbiguityFailed = false;
       await client.query('SAVEPOINT sec_sp8;');
       try {
@@ -982,6 +985,10 @@ async function runAllTests() {
     console.error('Test execution error:', err.message);
   } finally {
     await client.end();
+    if (originalEnvExists) {
+      console.log('Restoring original .env file...');
+      fs.writeFileSync('.env', envBackup);
+    }
   }
 
   // ----------------------------------------------------
