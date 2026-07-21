@@ -122,11 +122,12 @@ export async function withContext(
     }
 
     return response;
-  } catch (err: any) {
-    if (err && err.code === 'MAINTENANCE_MODE') {
-      return NextResponse.json({ message: err.message, code: err.code }, { status: 503 });
+  } catch (err: unknown) {
+    const errorObj = err as { message?: string; code?: string };
+    if (errorObj && errorObj.code === 'MAINTENANCE_MODE') {
+      return NextResponse.json({ message: errorObj.message, code: errorObj.code }, { status: 503 });
     }
-    return NextResponse.json({ message: err.message || 'Forbidden / غير مسموح بالدخول', code: err.code || 'CLIENT_DENIED' }, { status: 403 });
+    return NextResponse.json({ message: errorObj?.message || 'Forbidden / غير مسموح بالدخول', code: errorObj?.code || 'CLIENT_DENIED' }, { status: 403 });
   }
 }
 

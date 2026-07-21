@@ -167,8 +167,8 @@ export class SupportService {
           `UPDATE support_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL`,
           [sess.expires_at, sess.id]
         );
-      } catch {
-        // Idempotent/ignore
+      } catch (err: unknown) {
+        // Idempotent exception handling for concurrent updates
       }
     }
     return expired.length;

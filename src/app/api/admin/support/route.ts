@@ -17,8 +17,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       targetTenantId: isImpersonating ? user.tenantId : null,
       ticketReference: isImpersonating ? user.ticketReference : null
     });
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Internal Server Error';
+    return NextResponse.json({ message: msg }, { status: 500 });
   }
 }
 
@@ -75,8 +76,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     });
 
     return response;
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Internal Server Error';
+    return NextResponse.json({ message: msg }, { status: 500 });
   }
 }
 
@@ -99,7 +101,8 @@ export async function DELETE(req: NextRequest): Promise<NextResponse> {
 
     response.cookies.delete('token');
     return response;
-  } catch (err: any) {
-    return NextResponse.json({ message: err.message || 'Internal Server Error' }, { status: 500 });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Internal Server Error';
+    return NextResponse.json({ message: msg }, { status: 500 });
   }
 }
