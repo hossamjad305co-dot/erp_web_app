@@ -114,7 +114,7 @@ INSERT INTO roles (role, description) VALUES ('PlatformOperator', 'Platform oper
 INSERT INTO roles (role, description) VALUES ('SupportAgent', 'Customer support agent') ON CONFLICT DO NOTHING;
 
 -- 4. Create Masked Views to hide raw financial values
-CREATE OR REPLACE VIEW masked_journal_entry_lines AS
+CREATE OR REPLACE VIEW masked_journal_entry_lines WITH (security_invoker = true) AS
 SELECT
   id, journal_id, account_code, 
   0::numeric AS debit, 
@@ -126,7 +126,7 @@ SELECT
   exchange_rate, currency_code
 FROM journal_entry_lines;
 
-CREATE OR REPLACE VIEW masked_accounts AS
+CREATE OR REPLACE VIEW masked_accounts WITH (security_invoker = true) AS
 SELECT
   account_code, company_id, name_ar, name_en, parent_code, account_type, nature, currency, 
   0::numeric AS opening_balance, 
@@ -135,7 +135,7 @@ SELECT
   tenant_id, legal_company_id, account_id
 FROM accounts;
 
-CREATE OR REPLACE VIEW masked_sales_invoices AS
+CREATE OR REPLACE VIEW masked_sales_invoices WITH (security_invoker = true) AS
 SELECT
   invoice_no, company_id, invoice_date, customer_id, payment_type, payment_status, currency, exchange_rate, 
   0::numeric AS subtotal, 
@@ -151,7 +151,7 @@ SELECT
   tenant_id, legal_company_id, branch_id, fiscal_year_id, invoice_id
 FROM sales_invoices;
 
-CREATE OR REPLACE VIEW masked_purchase_invoices AS
+CREATE OR REPLACE VIEW masked_purchase_invoices WITH (security_invoker = true) AS
 SELECT
   invoice_no, company_id, invoice_date, supplier_id, payment_type, payment_status, currency, exchange_rate, 
   0::numeric AS subtotal, 
@@ -165,7 +165,7 @@ SELECT
   tenant_id, legal_company_id, branch_id, fiscal_year_id, invoice_id
 FROM purchase_invoices;
 
-CREATE OR REPLACE VIEW masked_salary_payments AS
+CREATE OR REPLACE VIEW masked_salary_payments WITH (security_invoker = true) AS
 SELECT
   id, company_id, employee_id, payment_date, 
   0::numeric AS amount, 
@@ -173,7 +173,7 @@ SELECT
   tenant_id, legal_company_id
 FROM salary_payments;
 
-CREATE OR REPLACE VIEW masked_fixed_assets AS
+CREATE OR REPLACE VIEW masked_fixed_assets WITH (security_invoker = true) AS
 SELECT
   id, company_id, code, name_ar, name_en, category, purchase_date, 
   0::numeric AS purchase_cost, 
@@ -184,7 +184,7 @@ SELECT
   tenant_id, legal_company_id
 FROM fixed_assets;
 
-CREATE OR REPLACE VIEW masked_inventory_movements AS
+CREATE OR REPLACE VIEW masked_inventory_movements WITH (security_invoker = true) AS
 SELECT
   id, company_id, product_id, movement_type, ref_no, movement_date, quantity, 
   0::numeric AS cost_price, 
@@ -193,7 +193,7 @@ SELECT
   tenant_id, legal_company_id, branch_id
 FROM inventory_movements;
 
-CREATE OR REPLACE VIEW masked_cashbox_transactions AS
+CREATE OR REPLACE VIEW masked_cashbox_transactions WITH (security_invoker = true) AS
 SELECT
   id, company_id, ref_no, transaction_date, account_code, party_type, party_id, 
   0::numeric AS amount, 
@@ -201,7 +201,7 @@ SELECT
   tenant_id, legal_company_id, branch_id
 FROM cashbox_transactions;
 
-CREATE OR REPLACE VIEW masked_expenses AS
+CREATE OR REPLACE VIEW masked_expenses WITH (security_invoker = true) AS
 SELECT
   id, company_id, voucher_no, expense_date, account_code, 
   0::numeric AS amount, 
@@ -243,16 +243,20 @@ BEGIN
     RETURN FALSE;
   END IF;
 
-  -- Support Impersonation Check: Allows SELECT only
+  -- Support Impersonation Check: Allows SELECT for current_tenant_id ONLY
   v_is_support := NULLIF(current_setting('app.is_support_impersonating', true), '');
   IF v_is_support = 'true' THEN
-    SELECT status INTO v_op_status
-    FROM tenant_memberships
-    WHERE user_id = v_user_id AND (role = 'PlatformOperator' OR role = 'SupportAgent') AND status = 'Active'
-    LIMIT 1;
+    IF p_tenant_id = current_tenant_id() THEN
+      SELECT status INTO v_op_status
+      FROM tenant_memberships
+      WHERE user_id = v_user_id AND (role = 'PlatformOperator' OR role = 'SupportAgent') AND status = 'Active'
+      LIMIT 1;
 
-    IF v_op_status = 'Active' THEN
-      RETURN TRUE;
+      IF v_op_status = 'Active' THEN
+        RETURN TRUE;
+      END IF;
+    ELSE
+      RETURN FALSE;
     END IF;
   END IF;
 
