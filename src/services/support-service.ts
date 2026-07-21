@@ -151,4 +151,36 @@ export class SupportService {
       );
     }
   }
+
+  static async cleanupExpiredSessions() {
+    const db = await getDb();
+    // Support sessions are immutable audit records and cannot be DELETED.
+    // Cleanup marks expired sessions where revoked_at is still NULL.
+    const expired = await db.query<any>(
+      `SELECT id, target_tenant_id, expires_at FROM support_sessions
+       WHERE revoked_at IS NULL AND expires_at <= CURRENT_TIMESTAMP`
+    );
+
+    for (const sess of expired) {
+      try {
+        await db.execute(
+          `UPDATE support_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL`,
+          [sess.expires_at, sess.id]
+        );
+      } catch {
+        // Idempotent/ignore
+      }
+    }
+    return expired.length;
+  }
+
+  static async grantTenantConsent(tenantId: string, durationHours: number = 2) {
+    const db = await getDb();
+    const until = new Date(Date.now() + durationHours * 60 * 60 * 1000);
+    await db.execute(
+      `UPDATE tenants SET support_access_allowed_until = ? WHERE id = ?`,
+      [until, tenantId]
+    );
+    return until;
+  }
 }

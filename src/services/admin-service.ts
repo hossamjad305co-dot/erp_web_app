@@ -1,5 +1,6 @@
 import { getDb } from './db';
 import crypto from 'crypto';
+import { SubscriptionService } from './subscription-service';
 
 export class AdminService {
   static async listTenants() {
@@ -44,7 +45,6 @@ export class AdminService {
     if (!reason) {
       throw new Error('Plan change requires a documented reason.');
     }
-    const { SubscriptionService } = require('./subscription-service');
     await SubscriptionService.initializeTenantSubscription(tenantId, planCode);
 
     const db = await getDb();

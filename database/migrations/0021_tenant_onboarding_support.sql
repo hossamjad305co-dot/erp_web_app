@@ -4,6 +4,11 @@
 -- Ensure consent column exists on tenants
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS support_access_allowed_until TIMESTAMP WITH TIME ZONE;
 
+-- Re-apply non-recursive tenants_select policy to prevent infinite recursion in RLS
+DROP POLICY IF EXISTS tenants_select ON tenants;
+CREATE POLICY tenants_select ON tenants FOR SELECT USING (id = current_tenant_id() OR EXISTS (SELECT 1 FROM tenant_memberships tm WHERE tm.tenant_id = tenants.id AND tm.user_id = current_user_id() AND tm.status = 'Active'));
+
+
 -- Create onboarding_requests table
 CREATE TABLE IF NOT EXISTS onboarding_requests (
   idempotency_key VARCHAR(255) PRIMARY KEY,
