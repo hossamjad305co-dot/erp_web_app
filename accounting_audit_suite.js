@@ -134,7 +134,13 @@ async function runSuite() {
     fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${DATABASE_URL}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\nALBARAKA_MAINTENANCE_MODE=off\n`);
 
     // 2. Start Next.js server locally if not already running on port 3001
-    const alreadyRunning = await isPortOpen(PORT);
+    let alreadyRunning = false;
+    try {
+      const ping = await fetch(`${BASE_URL}/`);
+      if (ping.status) alreadyRunning = true;
+    } catch (e) {
+      alreadyRunning = false;
+    }
     if (!alreadyRunning) {
       console.log(`Starting Next.js on port ${PORT}...`);
       serverProcess = spawn('npm', ['run', 'dev', '--', '-p', '3001'], {
@@ -189,6 +195,19 @@ async function runSuite() {
     await db.execute('DELETE FROM employees;');
 
     // Reset account balances to seed values
+    await db.execute(`
+      INSERT INTO tenant_subscriptions (tenant_id, plan_code, status, billing_cycle_start, billing_cycle_end)
+      SELECT id, 'enterprise', 'active', CURRENT_TIMESTAMP - INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '10 years'
+      FROM tenants
+      ON CONFLICT (tenant_id) DO UPDATE SET status = 'active', billing_cycle_end = CURRENT_TIMESTAMP + INTERVAL '10 years';
+    `);
+    await db.execute(`
+      INSERT INTO tenant_usages (tenant_id, active_users, active_companies, active_branches, storage_bytes_used, monthly_transactions_count, last_reset_at)
+      SELECT id, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP
+      FROM tenants
+      ON CONFLICT (tenant_id) DO NOTHING;
+    `);
+
     const defaultWh = await db.query("SELECT id FROM warehouses WHERE is_default = 1 LIMIT 1");
     const defaultWhId = defaultWh.length > 0 ? defaultWh[0].id : 1;
 

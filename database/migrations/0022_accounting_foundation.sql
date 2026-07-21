@@ -1,0 +1,340 @@
+-- database/migrations/0022_accounting_foundation.sql
+-- Phase 7 Accounting Foundation Migration: Chart of Accounts, Fiscal Control, Currency, and Dimensions.
+
+-- 1. Safely Extend accounts Table
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS parent_account_id INTEGER;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS is_header BOOLEAN DEFAULT false;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS is_contra BOOLEAN DEFAULT false;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS is_system_reserved BOOLEAN DEFAULT false;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS display_order INTEGER DEFAULT 0;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS version INTEGER DEFAULT 1;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS deactivated_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS deactivated_by VARCHAR(100);
+
+-- Prevent self-parenting constraint
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'chk_accounts_prevent_self_parent'
+  ) THEN
+    ALTER TABLE accounts ADD CONSTRAINT chk_accounts_prevent_self_parent CHECK (parent_account_id IS NULL OR parent_account_id <> account_id);
+  END IF;
+END $$;
+
+-- Backfill parent_account_id from parent_code where applicable
+UPDATE accounts child
+SET parent_account_id = parent.account_id
+FROM accounts parent
+WHERE child.tenant_id = parent.tenant_id
+  AND child.legal_company_id = parent.legal_company_id
+  AND child.parent_code = parent.account_code
+  AND child.parent_account_id IS NULL;
+
+-- Create composite unique constraint on accounts to support parent FK
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'uq_accounts_tenant_company_account_id'
+  ) THEN
+    ALTER TABLE accounts ADD CONSTRAINT uq_accounts_tenant_company_account_id UNIQUE (tenant_id, legal_company_id, account_id);
+  END IF;
+END $$;
+
+-- Add parent account foreign key
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'fk_accounts_parent_composite'
+  ) THEN
+    ALTER TABLE accounts ADD CONSTRAINT fk_accounts_parent_composite
+      FOREIGN KEY (tenant_id, legal_company_id, parent_account_id)
+      REFERENCES accounts (tenant_id, legal_company_id, account_id)
+      ON DELETE RESTRICT NOT VALID;
+  END IF;
+END $$;
+
+-- 2. Create account_code_history Table
+CREATE TABLE IF NOT EXISTS account_code_history (
+  id SERIAL PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  legal_company_id INTEGER NOT NULL REFERENCES legal_companies(id),
+  account_id INTEGER NOT NULL,
+  previous_code VARCHAR(100) NOT NULL,
+  new_code VARCHAR(100) NOT NULL,
+  changed_by VARCHAR(100) NOT NULL,
+  changed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  reason TEXT
+);
+
+ALTER TABLE account_code_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE account_code_history FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS account_code_history_select ON account_code_history;
+CREATE POLICY account_code_history_select ON account_code_history FOR SELECT
+  USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id));
+
+DROP POLICY IF EXISTS account_code_history_insert ON account_code_history;
+CREATE POLICY account_code_history_insert ON account_code_history FOR INSERT
+  WITH CHECK (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+-- 3. Safely Extend fiscal_years Table
+ALTER TABLE fiscal_years ADD COLUMN IF NOT EXISTS is_closed BOOLEAN DEFAULT false;
+ALTER TABLE fiscal_years ADD COLUMN IF NOT EXISTS closed_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE fiscal_years ADD COLUMN IF NOT EXISTS closed_by VARCHAR(100);
+
+-- 4. Create fiscal_periods Table
+CREATE TABLE IF NOT EXISTS fiscal_periods (
+  id SERIAL PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  legal_company_id INTEGER NOT NULL REFERENCES legal_companies(id),
+  fiscal_year_id INTEGER NOT NULL REFERENCES fiscal_years(id),
+  period_number INTEGER NOT NULL,
+  period_name VARCHAR(100) NOT NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  status VARCHAR(20) DEFAULT 'Open',
+  closed_at TIMESTAMP WITH TIME ZONE,
+  closed_by VARCHAR(100),
+  reopened_at TIMESTAMP WITH TIME ZONE,
+  reopened_by VARCHAR(100),
+  close_reason TEXT,
+  reopen_reason TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT chk_fiscal_period_status CHECK (status IN ('Open', 'SoftLocked', 'Closed')),
+  CONSTRAINT chk_fiscal_period_dates CHECK (end_date >= start_date),
+  CONSTRAINT uq_fiscal_period_num UNIQUE (tenant_id, legal_company_id, fiscal_year_id, period_number)
+);
+
+ALTER TABLE fiscal_periods ENABLE ROW LEVEL SECURITY;
+ALTER TABLE fiscal_periods FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS fiscal_periods_select ON fiscal_periods;
+CREATE POLICY fiscal_periods_select ON fiscal_periods FOR SELECT
+  USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id));
+
+DROP POLICY IF EXISTS fiscal_periods_insert ON fiscal_periods;
+CREATE POLICY fiscal_periods_insert ON fiscal_periods FOR INSERT
+  WITH CHECK (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+DROP POLICY IF EXISTS fiscal_periods_update ON fiscal_periods;
+CREATE POLICY fiscal_periods_update ON fiscal_periods FOR UPDATE
+  USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+-- 5. Create exchange_rates Table
+CREATE TABLE IF NOT EXISTS exchange_rates (
+  id SERIAL PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  legal_company_id INTEGER NOT NULL REFERENCES legal_companies(id),
+  base_currency VARCHAR(3) NOT NULL,
+  target_currency VARCHAR(3) NOT NULL,
+  rate_base_per_target NUMERIC(18,6) NOT NULL,
+  effective_date DATE NOT NULL,
+  source_type VARCHAR(50) DEFAULT 'Manual',
+  is_approved BOOLEAN DEFAULT true,
+  approved_by VARCHAR(100),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT chk_exchange_rate_positive CHECK (rate_base_per_target > 0),
+  CONSTRAINT uq_exchange_rate_lookup UNIQUE (tenant_id, legal_company_id, base_currency, target_currency, effective_date)
+);
+
+ALTER TABLE exchange_rates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE exchange_rates FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS exchange_rates_select ON exchange_rates;
+CREATE POLICY exchange_rates_select ON exchange_rates FOR SELECT
+  USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id));
+
+DROP POLICY IF EXISTS exchange_rates_insert ON exchange_rates;
+CREATE POLICY exchange_rates_insert ON exchange_rates FOR INSERT
+  WITH CHECK (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+DROP POLICY IF EXISTS exchange_rates_update ON exchange_rates;
+CREATE POLICY exchange_rates_update ON exchange_rates FOR UPDATE
+  USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+-- 6. Create cost_centers Table
+CREATE TABLE IF NOT EXISTS cost_centers (
+  id SERIAL PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  legal_company_id INTEGER NOT NULL REFERENCES legal_companies(id),
+  branch_id INTEGER REFERENCES branches(id),
+  department_id INTEGER REFERENCES departments(id),
+  code VARCHAR(50) NOT NULL,
+  name_ar VARCHAR(200) NOT NULL,
+  name_en VARCHAR(200) NOT NULL,
+  parent_id INTEGER REFERENCES cost_centers(id),
+  status VARCHAR(20) DEFAULT 'Active',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT uq_cost_center_code UNIQUE (tenant_id, legal_company_id, code)
+);
+
+ALTER TABLE cost_centers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cost_centers FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS cost_centers_select ON cost_centers;
+CREATE POLICY cost_centers_select ON cost_centers FOR SELECT
+  USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id));
+
+DROP POLICY IF EXISTS cost_centers_insert ON cost_centers;
+CREATE POLICY cost_centers_insert ON cost_centers FOR INSERT
+  WITH CHECK (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+DROP POLICY IF EXISTS cost_centers_update ON cost_centers;
+CREATE POLICY cost_centers_update ON cost_centers FOR UPDATE
+  USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+-- 7. Create account_dimension_rules Table
+CREATE TABLE IF NOT EXISTS account_dimension_rules (
+  id SERIAL PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  legal_company_id INTEGER NOT NULL REFERENCES legal_companies(id),
+  account_id INTEGER NOT NULL,
+  dimension_type VARCHAR(50) NOT NULL, -- 'Branch', 'Department', 'CostCenter'
+  is_required BOOLEAN DEFAULT false,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT uq_account_dim_rule UNIQUE (tenant_id, legal_company_id, account_id, dimension_type)
+);
+
+ALTER TABLE account_dimension_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE account_dimension_rules FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS account_dimension_rules_select ON account_dimension_rules;
+CREATE POLICY account_dimension_rules_select ON account_dimension_rules FOR SELECT
+  USING (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id));
+
+DROP POLICY IF EXISTS account_dimension_rules_insert ON account_dimension_rules;
+CREATE POLICY account_dimension_rules_insert ON account_dimension_rules FOR INSERT
+  WITH CHECK (tenant_id = current_tenant_id() AND legal_company_id = current_company_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+-- 8. Composite Foreign Key on journal_entry_lines -> accounts
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'fk_jel_account_composite'
+  ) THEN
+    ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_jel_account_composite
+      FOREIGN KEY (tenant_id, legal_company_id, account_id)
+      REFERENCES accounts (tenant_id, legal_company_id, account_id)
+      ON DELETE RESTRICT NOT VALID;
+  END IF;
+END $$;
+
+-- 9. Explicitly update accounts RLS write policies and masked_accounts view to block support impersonation writes and include Phase 7 fields
+DROP VIEW IF EXISTS masked_accounts;
+CREATE VIEW masked_accounts WITH (security_invoker = true) AS
+SELECT
+  account_code, company_id, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency, 
+  0::numeric AS opening_balance, 
+  0::numeric AS current_balance, 
+  status, is_header, is_contra, is_system_reserved, notes, created_at, updated_at, deleted_at, created_by, updated_by, 
+  tenant_id, legal_company_id, account_id
+FROM accounts;
+
+ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE accounts FORCE ROW LEVEL SECURITY;
+
+-- 10. Update is_active_tenant_member helper function to handle support impersonation without requiring user_id
+CREATE OR REPLACE FUNCTION is_active_tenant_member(p_tenant_id UUID) RETURNS BOOLEAN AS $$
+DECLARE
+  v_status VARCHAR(50);
+  v_user_id INTEGER;
+  v_is_support VARCHAR(10);
+BEGIN
+  -- 1. Support Impersonation Check: Allows SELECT for current_tenant_id ONLY
+  v_is_support := NULLIF(current_setting('app.is_support_impersonating', true), '');
+  IF v_is_support = 'true' THEN
+    IF p_tenant_id = current_tenant_id() THEN
+      RETURN TRUE;
+    ELSE
+      RETURN FALSE;
+    END IF;
+  END IF;
+
+  v_user_id := current_user_id();
+  IF v_user_id IS NULL THEN
+    RETURN FALSE;
+  END IF;
+
+  SELECT tm.status INTO v_status
+  FROM tenant_memberships tm
+  JOIN tenants t ON t.id = tm.tenant_id
+  WHERE tm.tenant_id = p_tenant_id AND tm.user_id = v_user_id AND t.status = 'Active';
+
+  RETURN (v_status = 'Active');
+EXCEPTION WHEN OTHERS THEN
+  RETURN FALSE;
+END;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
+
+-- 11. Add tenant_id immutability function and trigger for documents table
+CREATE OR REPLACE FUNCTION prevent_tenant_id_update() RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.tenant_id IS DISTINCT FROM OLD.tenant_id THEN
+    RAISE EXCEPTION 'TENANT_ID_IMMUTABLE: Modifying tenant_id is prohibited.';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trigger_prevent_tenant_id_update_documents ON documents;
+CREATE TRIGGER trigger_prevent_tenant_id_update_documents
+  BEFORE UPDATE ON documents
+  FOR EACH ROW
+  EXECUTE FUNCTION prevent_tenant_id_update();
+
+DROP POLICY IF EXISTS documents_insert ON documents;
+CREATE POLICY documents_insert ON documents FOR INSERT
+  WITH CHECK (
+    tenant_id = current_tenant_id()
+    AND is_active_tenant_member(tenant_id)
+    AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
+    AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true'
+  );
+
+DROP POLICY IF EXISTS documents_update ON documents;
+CREATE POLICY documents_update ON documents FOR UPDATE
+  USING (
+    tenant_id = current_tenant_id()
+    AND is_active_tenant_member(tenant_id)
+    AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
+    AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true'
+  )
+  WITH CHECK (
+    tenant_id = current_tenant_id()
+    AND is_active_tenant_member(tenant_id)
+    AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
+    AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true'
+  );
+
+DROP POLICY IF EXISTS documents_delete ON documents;
+CREATE POLICY documents_delete ON documents FOR DELETE
+  USING (
+    tenant_id = current_tenant_id()
+    AND is_active_tenant_member(tenant_id)
+    AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
+    AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true'
+  );
+
+-- 12. Seed active enterprise subscription for existing tenants
+INSERT INTO tenant_subscriptions (tenant_id, plan_code, status, billing_cycle_start, billing_cycle_end)
+SELECT id, 'enterprise', 'active', CURRENT_TIMESTAMP - INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '10 years'
+FROM tenants
+ON CONFLICT (tenant_id) DO UPDATE
+SET status = 'active', billing_cycle_end = CURRENT_TIMESTAMP + INTERVAL '10 years';
+
+INSERT INTO tenant_usages (tenant_id, active_users, active_companies, active_branches, storage_bytes_used, monthly_transactions_count, last_reset_at)
+SELECT id, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP
+FROM tenants
+ON CONFLICT (tenant_id) DO NOTHING;
+
+DROP POLICY IF EXISTS accounts_update ON accounts;
+CREATE POLICY accounts_update ON accounts FOR UPDATE
+  USING (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true')
+  WITH CHECK (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+DROP POLICY IF EXISTS accounts_delete ON accounts;
+CREATE POLICY accounts_delete ON accounts FOR DELETE
+  USING (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+

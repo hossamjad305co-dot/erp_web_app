@@ -2,6 +2,7 @@ import { assertApplicationWritesAllowed, MaintenanceModeError } from '@/services
 import { NextRequest, NextResponse } from 'next/server';
 import { getRequestUser, hasApiPermission, withContext } from '@/services/api-guard';
 import { getDb } from '@/services/db';
+import { createAccount, deactivateOrDeleteAccount } from '@/services/coa-service';
 
 // GET list of Chart of Accounts or Account History
 export async function GET(req: NextRequest) { return withContext(req, (context) => GET_handler(req, context)); }
@@ -49,17 +50,17 @@ async function GET_handler(req: NextRequest, context: any) {
       }
 
       const rows = await db.query<any>(
-        `SELECT account_code, name_ar, name_en, parent_code, account_type, nature, currency, opening_balance, current_balance, status, notes 
+        `SELECT account_id, account_code, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency, opening_balance, current_balance, status, is_header, is_contra, is_system_reserved, notes 
          FROM accounts 
-         WHERE company_id = ? 
+         WHERE (company_id = ? OR legal_company_id = ?)
          ORDER BY account_code ASC`,
-        [context.companyId]
+        [context.companyId, context.companyId]
       );
 
       return NextResponse.json({ accounts: rows });
     } catch (err) {
       if (err instanceof MaintenanceModeError || (err && (err as any).code === 'MAINTENANCE_MODE')) {
-        throw err; // Let withContext global wrapper handle maintenance mode response
+        throw err;
       }
       console.error('API Error in accounts/route.ts GET:', err);
       return NextResponse.json(
@@ -72,272 +73,167 @@ async function GET_handler(req: NextRequest, context: any) {
 // POST create a new Chart of Accounts code
 export async function POST(req: NextRequest) { return withContext(req, (context) => POST_handler(req, context)); }
 async function POST_handler(req: NextRequest, context: any) {
-  return withContext(req, async (context) => {
-    try {
-      assertApplicationWritesAllowed();
-      const user = await getRequestUser(req);
-      if (!user) {
-        return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
-      }
+  try {
+    assertApplicationWritesAllowed();
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
 
-      const isAuthorized = await hasApiPermission(user, 'Chart_of_Accounts', 'add');
-      if (!isAuthorized) {
-        return NextResponse.json(
-          { message: 'Access Denied: Insufficient permissions. / لا تملك صلاحية إضافة حساب' },
-          { status: 403 }
-        );
-      }
+    const isAuthorized = await hasApiPermission(user, 'Chart_of_Accounts', 'add');
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { message: 'Access Denied: Insufficient permissions. / لا تملك صلاحية إضافة حساب' },
+        { status: 403 }
+      );
+    }
 
-      const {
+    const {
+      accountCode,
+      nameAr,
+      nameEn,
+      parentCode,
+      parentAccountId,
+      accountType,
+      nature,
+      currency,
+      openingBalance,
+      isHeader,
+      isContra,
+      isSystemReserved,
+      notes,
+    } = await req.json();
+
+    if (!accountCode || !nameAr || !nameEn || !accountType || !nature || !currency) {
+      return NextResponse.json(
+        { message: 'Required fields are missing. / يرجى إدخال الحقول المطلوبة' },
+        { status: 400 }
+      );
+    }
+
+    const newAcc = await createAccount(
+      {
+        tenantId: context.tenantId,
+        companyId: context.companyId,
+        userId: user.userId || 1,
+        username: user.username || 'User'
+      },
+      {
         accountCode,
         nameAr,
         nameEn,
         parentCode,
+        parentAccountId: parentAccountId ? Number(parentAccountId) : null,
         accountType,
         nature,
         currency,
-        openingBalance,
-        notes,
-      } = await req.json();
-
-      if (!accountCode || !nameAr || !nameEn || !accountType || !nature || !currency) {
-        return NextResponse.json(
-          { message: 'Required fields are missing. / يرجى إدخال الحقول المطلوبة' },
-          { status: 400 }
-        );
+        openingBalance: openingBalance || 0,
+        status: 'Active',
+        isHeader: !!isHeader,
+        isContra: !!isContra,
+        isSystemReserved: !!isSystemReserved,
+        notes
       }
+    );
 
-      const db = await getDb();
-
-      // Check if accountCode already exists
-      const duplicate = await db.query<any>(
-        `SELECT account_code FROM accounts WHERE account_code = ? AND company_id = ?`,
-        [accountCode, context.companyId]
-      );
-
-      if (duplicate.length > 0) {
-        return NextResponse.json(
-          { message: 'Account code already exists. / رمز الحساب مكرر ومستخدم بالفعل' },
-          { status: 409 }
-        );
-      }
-
-      // Insert new account
-      await db.execute(
-        `INSERT INTO accounts (account_code, company_id, name_ar, name_en, parent_code, account_type, nature, currency, opening_balance, current_balance, notes) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-        [
-          accountCode,
-          context.companyId,
-          nameAr,
-          nameEn,
-          parentCode || null,
-          accountType,
-          nature,
-          currency,
-          openingBalance || 0,
-          openingBalance || 0,
-          notes || '',
-        ]
-      );
-
-      return NextResponse.json({
-        message: 'Account created successfully / تم إنشاء الحساب بنجاح',
-        account: { accountCode, nameAr, nameEn },
-      });
-    } catch (err) {
-      if (err instanceof MaintenanceModeError || (err && (err as any).code === 'MAINTENANCE_MODE')) {
-        throw err;
-      }
-      console.error('API Error in accounts/route.ts POST:', err);
+    return NextResponse.json({
+      message: 'Account created successfully / تم إنشاء الحساب بنجاح',
+      account: newAcc,
+    });
+  } catch (err: any) {
+    if (err instanceof MaintenanceModeError || (err && err.code === 'MAINTENANCE_MODE')) {
+      throw err;
+    }
+    if (err && err.message && err.message.startsWith('DUPLICATE_ACCOUNT_CODE')) {
       return NextResponse.json(
-        { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
-        { status: 500 }
+        { message: 'Account code already exists. / رمز الحساب مكرر ومستخدم بالفعل' },
+        { status: 409 }
       );
     }
-  });
+    console.error('API Error in accounts/route.ts POST:', err);
+    return NextResponse.json(
+      { message: err.message || 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
+      { status: 400 }
+    );
+  }
 }
 
-export async function PUT(req: NextRequest) { return withContext(req, (context) => PUT_handler(req, context)); }
-async function PUT_handler(req: NextRequest, context: any) {
-  return withContext(req, async (context) => {
-    try {
-      assertApplicationWritesAllowed();
-      const user = await getRequestUser(req);
-      if (!user) {
-        return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
-      }
-
-      const isAuthorized = await hasApiPermission(user, 'Chart_of_Accounts', 'edit');
-      if (!isAuthorized) {
-        return NextResponse.json(
-          { message: 'Access Denied: Insufficient permissions. / لا تملك صلاحية تعديل الحسابات' },
-          { status: 403 }
-        );
-      }
-
-      const {
-        accountCode,
-        nameAr,
-        nameEn,
-        parentCode,
-        accountType,
-        nature,
-        currency,
-        openingBalance,
-        currentBalance,
-        status,
-        notes,
-      } = await req.json();
-
-      if (!accountCode || !nameAr || !nameEn || !accountType || !nature || !currency) {
-        return NextResponse.json(
-          { message: 'Required fields are missing. / يرجى إدخال الحقول المطلوبة' },
-          { status: 400 }
-        );
-      }
-
-      const db = await getDb();
-
-      // Check if account exists
-      const existing = await db.query<any>(
-        `SELECT account_code, current_balance FROM accounts WHERE account_code = ? AND company_id = ?`,
-        [accountCode, context.companyId]
-      );
-
-      if (existing.length === 0) {
-        return NextResponse.json(
-          { message: 'Account not found. / لم يتم العثور على الحساب' },
-          { status: 404 }
-        );
-      }
-
-      // Update account
-      await db.execute(
-        `UPDATE accounts SET 
-          name_ar = ?, 
-          name_en = ?, 
-          parent_code = ?, 
-          account_type = ?, 
-          nature = ?, 
-          currency = ?, 
-          opening_balance = ?, 
-          current_balance = ?, 
-          status = ?, 
-          notes = ?
-        WHERE account_code = ? AND company_id = ?;`,
-        [
-          nameAr,
-          nameEn,
-          parentCode || null,
-          accountType,
-          nature,
-          currency,
-          openingBalance || 0,
-          currentBalance !== undefined ? currentBalance : (openingBalance || 0),
-          status || 'Active',
-          notes || '',
-          accountCode,
-          context.companyId
-        ]
-      );
-
-      return NextResponse.json({
-        message: 'Account updated successfully / تم تعديل الحساب بنجاح',
-      });
-    } catch (err) {
-      if (err instanceof MaintenanceModeError || (err && (err as any).code === 'MAINTENANCE_MODE')) {
-        throw err;
-      }
-      console.error('API Error in accounts/route.ts PUT:', err);
-      return NextResponse.json(
-        { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
-        { status: 500 }
-      );
-    }
-  });
-}
-
+// DELETE delete or deactivate account
 export async function DELETE(req: NextRequest) { return withContext(req, (context) => DELETE_handler(req, context)); }
 async function DELETE_handler(req: NextRequest, context: any) {
-  return withContext(req, async (context) => {
-    try {
-      assertApplicationWritesAllowed();
-      const user = await getRequestUser(req);
-      if (!user) {
-        return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
-      }
+  try {
+    assertApplicationWritesAllowed();
+    const user = await getRequestUser(req);
+    if (!user) {
+      return NextResponse.json({ message: 'Unauthorized / غير مصرح بالدخول' }, { status: 401 });
+    }
 
-      const isAuthorized = await hasApiPermission(user, 'Chart_of_Accounts', 'delete');
-      if (!isAuthorized) {
-        return NextResponse.json(
-          { message: 'Access Denied: Insufficient permissions. / لا تملك صلاحية حذف حساب' },
-          { status: 403 }
-        );
-      }
-
-      const { searchParams } = new URL(req.url);
-      const code = searchParams.get('code');
-
-      if (!code) {
-        return NextResponse.json(
-          { message: 'Account code is required. / يرجى تحديد رمز الحساب المطلوب حذفه' },
-          { status: 400 }
-        );
-      }
-
-      const db = await getDb();
-
-      // Check if the account has any transactions in journal_entry_lines
-      const transactions = await db.query<any>(
-        `SELECT id FROM journal_entry_lines WHERE account_code = ? LIMIT 1`,
-        [code]
+    const isAuthorized = await hasApiPermission(user, 'Chart_of_Accounts', 'delete');
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { message: 'Access Denied: Insufficient permissions. / لا تملك صلاحية حذف حساب' },
+        { status: 403 }
       );
+    }
 
-      if (transactions.length > 0) {
-        return NextResponse.json(
-          { message: 'Cannot delete account. Transactions exist. / لا يمكن حذف الحساب لوجود قيود يومية مسجلة عليه' },
-          { status: 409 }
-        );
-      }
+    const { searchParams } = new URL(req.url);
+    const code = searchParams.get('code');
+    const accountIdParam = searchParams.get('id');
 
-      // Also check if this account has any sub-accounts (child accounts)
-      const children = await db.query<any>(
-        `SELECT account_code FROM accounts WHERE parent_code = ? AND company_id = ? LIMIT 1`,
+    if (!code && !accountIdParam) {
+      return NextResponse.json(
+        { message: 'Account code or ID is required. / يرجى تحديد رمز أو معرف الحساب' },
+        { status: 400 }
+      );
+    }
+
+    const db = await getDb();
+    let accountId: number;
+
+    if (accountIdParam) {
+      accountId = Number(accountIdParam);
+    } else {
+      const accRes = await db.query<any>(
+        `SELECT account_id FROM accounts WHERE account_code = ? AND company_id = ?`,
         [code, context.companyId]
       );
-
-      if (children.length > 0) {
-        return NextResponse.json(
-          { message: 'Cannot delete account. It has sub-accounts. / لا يمكن حذف الحساب لوجود حسابات فرعية تابعة له' },
-          { status: 409 }
-        );
-      }
-
-      const result = await db.execute(
-        `DELETE FROM accounts WHERE account_code = ? AND company_id = ?;`,
-        [code, context.companyId]
-      );
-
-      if (result.rowsAffected === 0) {
+      if (accRes.length === 0) {
         return NextResponse.json(
           { message: 'Account not found. / لم يتم العثور على الحساب' },
           { status: 404 }
         );
       }
+      accountId = accRes[0].account_id;
+    }
 
-      return NextResponse.json({
-        message: 'Account deleted successfully / تم حذف الحساب بنجاح',
-      });
-    } catch (err) {
-      if (err instanceof MaintenanceModeError || (err && (err as any).code === 'MAINTENANCE_MODE')) {
-        throw err;
-      }
-      console.error('API Error in accounts/route.ts DELETE:', err);
+    const result = await deactivateOrDeleteAccount(
+      {
+        tenantId: context.tenantId,
+        companyId: context.companyId,
+        userId: user.userId || 1,
+        username: user.username || 'User'
+      },
+      accountId,
+      'delete'
+    );
+
+    return NextResponse.json({
+      message: `Account ${result.actionApplied} successfully`,
+    });
+  } catch (err: any) {
+    if (err instanceof MaintenanceModeError || (err && err.code === 'MAINTENANCE_MODE')) {
+      throw err;
+    }
+    if (err && err.message && err.message.startsWith('409_CONFLICT')) {
       return NextResponse.json(
-        { message: 'An unexpected server error occurred. / حدث خطأ داخلي غير متوقع في الخادم.' },
-        { status: 500 }
+        { message: 'Cannot delete account. Transactions exist or non-zero balance. / لا يمكن حذف الحساب لوجود قيود يومية مسجلة عليه' },
+        { status: 409 }
       );
     }
-  });
+    console.error('API Error in accounts/route.ts DELETE:', err);
+    return NextResponse.json(
+      { message: err.message || 'An unexpected server error occurred.' },
+      { status: 400 }
+    );
+  }
 }
