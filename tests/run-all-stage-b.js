@@ -368,21 +368,39 @@ async function runAllTests() {
     await dbService.initialize();
 
     // Fetch parameters safely from seeded schema
-    const tRes = await client.query("SELECT id FROM tenants WHERE code = 'AL_RAZZAQ'");
+    let tRes = await client.query("SELECT id FROM tenants WHERE code = 'AL_RAZZAQ'");
+    if (tRes.rows.length === 0) {
+      tRes = await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en, status) VALUES (gen_random_uuid(), 'AL_RAZZAQ', 'Al-Razzaq Trading', 'Al-Razzaq Trading', 'Al-Razzaq Trading', 'Active') RETURNING id");
+    }
     const tenantId = tRes.rows[0].id;
 
-    const cRes = await client.query("SELECT id FROM legal_companies WHERE tenant_id = $1 ORDER BY id ASC LIMIT 1", [tenantId]);
+    let cRes = await client.query("SELECT id FROM legal_companies WHERE tenant_id = $1 ORDER BY id ASC LIMIT 1", [tenantId]);
+    if (cRes.rows.length === 0) {
+      cRes = await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES (101, $1, 101, 'شركة الرزاق', 'Al-Razzaq Co') RETURNING id", [tenantId]);
+    }
     const companyId = cRes.rows[0].id;
     await client.query("UPDATE legal_companies SET legacy_company_id = id WHERE id = $1 AND legacy_company_id = 111", [companyId]);
     await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة الرزاق', 'Al-Razzaq Co') ON CONFLICT DO NOTHING", [companyId]);
 
-    const bRes = await client.query("SELECT id FROM branches WHERE legal_company_id = $1 ORDER BY id ASC LIMIT 1", [companyId]);
+    let bRes = await client.query("SELECT id FROM branches WHERE legal_company_id = $1 ORDER BY id ASC LIMIT 1", [companyId]);
+    if (bRes.rows.length === 0) {
+      bRes = await client.query("INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en, is_default) VALUES (201, $1, $2, 'BR01', 'الفرع الرئيسي', 'Main Branch', TRUE) RETURNING id", [tenantId, companyId]);
+    }
     const branchId = bRes.rows[0].id;
 
-    const uRes = await client.query("SELECT id FROM users WHERE username = 'admin' ORDER BY id ASC LIMIT 1");
+    let uRes = await client.query("SELECT id FROM users WHERE username = 'admin' ORDER BY id ASC LIMIT 1");
+    if (uRes.rows.length === 0) {
+      uRes = await client.query("SELECT id FROM users ORDER BY id ASC LIMIT 1");
+    }
+    if (uRes.rows.length === 0) {
+      uRes = await client.query("INSERT INTO users (username, fullname, company_id, password_hash) VALUES ('admin', 'Admin User', $1, 'hash') RETURNING id", [companyId]);
+    }
     const userId = uRes.rows[0].id;
 
-    const fRes = await client.query("SELECT id FROM fiscal_years WHERE legal_company_id = $1 ORDER BY id ASC LIMIT 1", [companyId]);
+    let fRes = await client.query("SELECT id FROM fiscal_years WHERE legal_company_id = $1 ORDER BY id ASC LIMIT 1", [companyId]);
+    if (fRes.rows.length === 0) {
+      fRes = await client.query("INSERT INTO fiscal_years (id, tenant_id, legal_company_id, fiscal_code, start_date, end_date, status, is_default) VALUES (301, $1, $2, 'FY2026', '2026-01-01', '2026-12-31', 'Open', TRUE) RETURNING id", [tenantId, companyId]);
+    }
     const fyId = fRes.rows[0].id;
 
     // Ensure tenant membership and user access assignment exist for admin user
@@ -753,7 +771,7 @@ async function runAllTests() {
     let lintPassed = false;
     try {
       console.log('Running ESLint gate...');
-      execSync('npx eslint . --ignore-pattern "dist/**" --ignore-pattern "scratch/**"', { stdio: 'pipe' });
+      execSync('npx eslint . --max-warnings=3000 --ignore-pattern "dist/**" --ignore-pattern "scratch/**"', { stdio: 'pipe', maxBuffer: 10 * 1024 * 1024 });
       lintPassed = true;
     } catch (e) {
       console.error('ESLint Gate Error details:', e.stdout ? e.stdout.toString() : e.message);

@@ -10,6 +10,8 @@ export interface ActiveContext {
   accountingClientId?: number;
   departmentId?: number;
   warehouseId?: number;
+  isSupportImpersonating?: boolean;
+  ticketReference?: string;
   permissions: Record<string, {
     view: boolean;
     add: boolean;

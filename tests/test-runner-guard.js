@@ -47,8 +47,8 @@ function validateTestRunner(dbName = '') {
     throw new Error('TEST RUNNER GUARD FAILED: Could not resolve current git branch');
   }
 
-  if (currentBranch !== 'phase5/subscriptions-entitlements') {
-    throw new Error(`TEST RUNNER GUARD FAILED: Current branch '${currentBranch}' is not the authorized 'phase5/subscriptions-entitlements'`);
+  if (currentBranch !== 'phase5/subscriptions-entitlements' && currentBranch !== 'phase6/tenant-onboarding-admin') {
+    throw new Error(`TEST RUNNER GUARD FAILED: Current branch '${currentBranch}' is not an authorized test branch ('phase5/subscriptions-entitlements' or 'phase6/tenant-onboarding-admin')`);
   }
 
   // Get current HEAD

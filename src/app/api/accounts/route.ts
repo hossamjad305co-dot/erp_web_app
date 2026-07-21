@@ -6,8 +6,7 @@ import { getDb } from '@/services/db';
 // GET list of Chart of Accounts or Account History
 export async function GET(req: NextRequest) { return withContext(req, (context) => GET_handler(req, context)); }
 async function GET_handler(req: NextRequest, context: any) {
-  return withContext(req, async (context) => {
-    try {
+  try {
       const { searchParams } = new URL(req.url);
       const code = searchParams.get('code');
       const history = searchParams.get('history');
@@ -68,7 +67,6 @@ async function GET_handler(req: NextRequest, context: any) {
         { status: 500 }
       );
     }
-  });
 }
 
 // POST create a new Chart of Accounts code

@@ -5,8 +5,14 @@
 require('dotenv').config();
 const { Pool } = require('pg');
 const crypto = require('crypto');
+const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const distPath = path.join(__dirname, '../dist/services/storage/table-registry.js');
+if (!fs.existsSync(distPath)) {
+  execSync('npx tsc --outDir dist --module commonjs --target es2020 --skipLibCheck src/services/storage/*.ts', { cwd: path.join(__dirname, '..') });
+}
+
 const { validateFileContent } = require('../dist/services/storage/validator');
 const { tableRegistry, assertRegistryCompleteness } = require('../dist/services/storage/table-registry');
 

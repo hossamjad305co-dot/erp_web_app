@@ -1072,6 +1072,30 @@ export const tableRegistry: Record<string, TableRegistryEntry> = {
     reason: 'Append-only immutable usage event log with cryptographic hash chain.',
     reconciliationMethod: 'checksum',
     testIds: ['PH5-04']
+  },
+  'onboarding_requests': {
+    tableName: 'onboarding_requests',
+    ownershipType: 'platform_global',
+    directScopeColumns: [],
+    exportOrder: 1,
+    restoreOrder: 1,
+    deleteBehavior: 'ignore',
+    dependencies: [],
+    reason: 'Platform onboarding requests and idempotency tracker.',
+    reconciliationMethod: 'none',
+    testIds: ['PH6-01']
+  },
+  'support_sessions': {
+    tableName: 'support_sessions',
+    ownershipType: 'direct_tenant',
+    directScopeColumns: ['target_tenant_id'],
+    exportOrder: 2,
+    restoreOrder: 2,
+    deleteBehavior: 'restricted',
+    dependencies: ['tenants', 'users'],
+    reason: 'Platform support impersonation audit ledger.',
+    reconciliationMethod: 'row_count',
+    testIds: ['PH6-02']
   }
 };
 

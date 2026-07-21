@@ -24,6 +24,8 @@ export interface UserSession {
   role: string;
   tenantId: string;
   version: number;
+  isSupportImpersonating?: boolean;
+  ticketReference?: string;
 }
 
 // Decoded shape of the JWT payload
@@ -35,6 +37,8 @@ interface JwtPayload {
   role: string;
   tenantId: string;
   version: number;
+  isSupportImpersonating?: boolean;
+  ticketReference?: string;
   iat?: number;
   exp?: number;
 }
@@ -48,7 +52,7 @@ export class AuthHelper {
     return bcrypt.compareSync(password, hash);
   }
 
-  static signToken(user: UserSession): string {
+  static signToken(user: UserSession, expiresIn: string = '7d'): string {
     return jwt.sign(
       {
         userId: user.userId,
@@ -58,9 +62,11 @@ export class AuthHelper {
         role: user.role,
         tenantId: user.tenantId,
         version: user.version,
+        isSupportImpersonating: user.isSupportImpersonating,
+        ticketReference: user.ticketReference,
       },
       getJwtSecret(),
-      { expiresIn: '7d' }
+      { expiresIn } as any
     );
   }
 
@@ -75,6 +81,8 @@ export class AuthHelper {
         role: decoded.role,
         tenantId: decoded.tenantId,
         version: decoded.version,
+        isSupportImpersonating: decoded.isSupportImpersonating,
+        ticketReference: decoded.ticketReference,
       };
     } catch {
       return null;
