@@ -17,7 +17,7 @@
     "0013_indexes_validation.sql": "aabec856de257eb50df2964f0de374544fc96476b2382171b3908a05e5a1bd6b",
     "0014_safe_compatibility.sql": "3e1964c9fd45076a3f2b70efdbc0ff7137f32089d2933c6766a452aef29751cb",
     "0015_rls_helpers.sql": "736ac4886f7677cede5a6c0c70e18bba06eca1af127eab884a71f2237b6a914e",
-    "0016_rls_policies.sql": "85dc3e212fe230ef0af4d0a4f5ffdfe1d7a2f5ee3da4c5cc802602336eced11f",
+    "0016_rls_policies.sql": "a518f81d6473b512175c184fc94a920dfd003d4ada1d5c0d81b304cf48437964",
     "0017_private_documents.sql": "9b09d593f312ec1cfd7912dbedc3b9d59da19a3b1d87db61503e64ec4fcbbfc6",
     "0018_immutable_audit_events.sql": "10c4d7a4a7fe3cfbb6f8665526eb4fcb98ce5488991ecf1c652987533d437dc6",
     "0019_backup_restore_schema.sql": "cd27c75d4c8a1deb5b8ef9003e634d44af0aa0336501ae2af5d83b9dfce0ea22"
