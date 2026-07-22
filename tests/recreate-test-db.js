@@ -1,6 +1,7 @@
 // tests/recreate-test-db.js
 // Safe database recreation helper script with strict environment and naming guards.
 
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 require('dotenv').config();
 const { Client } = require('pg');
 const fs = require('fs');
@@ -30,12 +31,9 @@ const allowReset = process.env.ALLOW_DESTRUCTIVE_RESET === 'true';
 
 // Guard 3: Explicit approved patterns allowlist
 const isApprovedPattern =
-  dbName === 'phase4_acceptance_clean' ||
-  dbName === 'phase4_repro_clean' ||
-  dbName.startsWith('phase4_sandbox_') ||
-  dbName === 'phase5_acceptance_clean' ||
-  dbName === 'phase5_repro_clean' ||
-  dbName.startsWith('phase5_sandbox_');
+  dbName === 'phase7_acceptance_clean' ||
+  dbName === 'phase7_repro_clean' ||
+  dbName.startsWith('phase7_sandbox_');
 
 // Guard 4: Explicit rejection list
 const isRejected =
@@ -124,17 +122,18 @@ async function run() {
       const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
       await client.query('BEGIN;');
       try {
-        await client.query(`SELECT set_config('app.tenant_id', $1, true);`, [tAId]);
-        await client.query(`SELECT set_config('app.tenant_code', 'AL_RAZZAQ', true);`, []);
-        await client.query(`SELECT set_config('app.tenant_name_ar', 'شركة الرزاق الاستثمارية', true);`, []);
-        await client.query(`SELECT set_config('app.tenant_name_en', 'Al-Razzaq Investment Company', true);`, []);
-        await client.query(`SELECT set_config('app.default_branch_code', 'MAIN', true);`, []);
-        await client.query(`SELECT set_config('app.default_branch_name_ar', 'الفرع الرئيسي', true);`, []);
-        await client.query(`SELECT set_config('app.default_branch_name_en', 'Main Branch', true);`, []);
-        await client.query(`SELECT set_config('app.fiscal_year_code', 'FY2026', true);`, []);
-        await client.query(`SELECT set_config('app.fiscal_year_start_date', '2026-01-01', true);`, []);
-        await client.query(`SELECT set_config('app.fiscal_year_end_date', '2026-12-31', true);`, []);
-        await client.query(`SELECT set_config('app.fiscal_year_status', 'Open', true);`, []);
+        await client.query(`SET search_path TO public, pg_temp;`);
+        await client.query(`SELECT set_config('app.tenant_id', '${tAId}', false);`);
+        await client.query(`SELECT set_config('app.tenant_code', 'AL_RAZZAQ', false);`);
+        await client.query(`SELECT set_config('app.tenant_name_ar', 'شركة الرزاق الاستثمارية', false);`);
+        await client.query(`SELECT set_config('app.tenant_name_en', 'Al-Razzaq Investment Company', false);`);
+        await client.query(`SELECT set_config('app.default_branch_code', 'MAIN', false);`);
+        await client.query(`SELECT set_config('app.default_branch_name_ar', 'الفرع الرئيسي', false);`);
+        await client.query(`SELECT set_config('app.default_branch_name_en', 'Main Branch', false);`);
+        await client.query(`SELECT set_config('app.fiscal_year_code', 'FY2026', false);`);
+        await client.query(`SELECT set_config('app.fiscal_year_start_date', '2026-01-01', false);`);
+        await client.query(`SELECT set_config('app.fiscal_year_end_date', '2026-12-31', false);`);
+        await client.query(`SELECT set_config('app.fiscal_year_status', 'Open', false);`);
 
         await client.query(sql);
         await client.query(`INSERT INTO _migrations_history (migration_name) VALUES ($1);`, [file]);
@@ -148,6 +147,20 @@ async function run() {
 
     const checkHistory = await client.query('SELECT migration_name FROM _migrations_history ORDER BY id ASC');
     console.log('Migrations in history:', checkHistory.rows.length, checkHistory.rows.map(r => r.migration_name));
+
+    // 4. Seed active enterprise subscription for test fixture tenants in test database
+    await client.query(`
+      INSERT INTO tenant_subscriptions (tenant_id, plan_code, status, billing_cycle_start, billing_cycle_end)
+      SELECT id, 'enterprise', 'active', CURRENT_TIMESTAMP - INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '10 years'
+      FROM tenants
+      ON CONFLICT (tenant_id) DO UPDATE
+      SET status = 'active', billing_cycle_end = CURRENT_TIMESTAMP + INTERVAL '10 years';
+
+      INSERT INTO tenant_usages (tenant_id, active_users, active_companies, active_branches, storage_bytes_used, monthly_transactions_count, last_reset_at)
+      SELECT id, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP
+      FROM tenants
+      ON CONFLICT (tenant_id) DO NOTHING;
+    `);
 
     console.log('Database recreation and migration completed successfully.');
   } catch (err) {

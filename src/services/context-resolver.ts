@@ -167,24 +167,25 @@ export async function resolveAndValidateContext(
 
     // 5. Validate Legal Company & Tenant consistency
     const compRes = await tx.query<any>(
-      `SELECT a.id FROM user_access_assignments a
+      `SELECT a.id, c.id as resolved_legal_company_id FROM user_access_assignments a
        JOIN legal_companies c ON c.id = a.legal_company_id
-       WHERE a.user_id = ? AND a.tenant_id = ? AND a.legal_company_id = ? AND a.status = 'Active'
+       WHERE a.user_id = ? AND a.tenant_id = ? AND (a.legal_company_id = ? OR c.legacy_company_id = ?) AND a.status = 'Active'
          AND c.status = 'Active' AND c.tenant_id = ?
          AND a.effective_date <= CURRENT_TIMESTAMP
          AND (a.expiration_date IS NULL OR a.expiration_date > CURRENT_TIMESTAMP)`,
-      [userId, requestedTenantId, requestedCompanyId, requestedTenantId]
+      [userId, requestedTenantId, requestedCompanyId, requestedCompanyId, requestedTenantId]
     );
     if (compRes.length === 0) {
-      throw new ContextAuthorizationError('COMPANY_DENIED', 'Company access is unauthorized.');
+      throw new ContextAuthorizationError('COMPANY_DENIED', 'Company access denied or company inactive.');
     }
+    const resolvedCompanyId = compRes[0].resolved_legal_company_id;
 
     // 6. Validate Branch Access (Explicit Assignment Required)
     let targetBranchId = requestedBranchId;
     if (!targetBranchId) {
       const defaultBranch = await tx.query<any>(
         "SELECT id FROM branches WHERE legal_company_id = ? AND is_default = TRUE AND status = 'Active' AND tenant_id = ?",
-        [requestedCompanyId, requestedTenantId]
+        [resolvedCompanyId, requestedTenantId]
       );
       if (defaultBranch.length === 0) {
         throw new ContextAuthorizationError('DEFAULT_BRANCH_MISSING', 'Default branch not defined.');
@@ -194,10 +195,10 @@ export async function resolveAndValidateContext(
 
     const branchAssigned = await tx.query<any>(
       `SELECT id FROM user_access_assignments 
-       WHERE user_id = ? AND tenant_id = ? AND legal_company_id = ? AND branch_id = ? AND status = 'Active'
+       WHERE user_id = ? AND tenant_id = ? AND legal_company_id = ? AND (branch_id = ? OR branch_id IS NULL) AND status = 'Active'
          AND effective_date <= CURRENT_TIMESTAMP
          AND (expiration_date IS NULL OR expiration_date > CURRENT_TIMESTAMP)`,
-      [userId, requestedTenantId, requestedCompanyId, targetBranchId]
+      [userId, requestedTenantId, resolvedCompanyId, targetBranchId]
     );
     if (branchAssigned.length === 0) {
       throw new ContextAuthorizationError('BRANCH_DENIED', 'Access to requested branch is unauthorized.');
@@ -208,7 +209,7 @@ export async function resolveAndValidateContext(
     if (!targetFiscalId) {
       const defaultFiscal = await tx.query<any>(
         "SELECT id FROM fiscal_years WHERE legal_company_id = ? AND is_default = TRUE AND status = 'Open' AND tenant_id = ?",
-        [requestedCompanyId, requestedTenantId]
+        [resolvedCompanyId, requestedTenantId]
       );
       if (defaultFiscal.length === 0) {
         throw new ContextAuthorizationError('DEFAULT_FISCAL_MISSING', 'Default fiscal year not found.');
@@ -217,7 +218,7 @@ export async function resolveAndValidateContext(
     } else {
       const fiscalRes = await tx.query<any>(
         "SELECT id FROM fiscal_years WHERE id = ? AND legal_company_id = ? AND tenant_id = ? AND status = 'Open'",
-        [targetFiscalId, requestedCompanyId, requestedTenantId]
+        [targetFiscalId, resolvedCompanyId, requestedTenantId]
       );
       if (fiscalRes.length === 0) {
         throw new ContextAuthorizationError('FISCAL_DENIED', 'Requested fiscal year is invalid or closed.');

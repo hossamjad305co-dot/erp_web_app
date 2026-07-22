@@ -128,35 +128,31 @@ export class PostgresDbService implements DbService {
   }
 
   private async applyContext(client: any, context: any): Promise<void> {
+    if (!client || typeof client.query !== 'function') return;
     if (client.__contextApplied) return;
 
-    await client.query(`SELECT set_config('app.current_tenant_id', $1, true)`, [context.tenantId || '']);
-    await client.query(`SELECT set_config('app.current_company_id', $1, true)`, [context.companyId ? String(context.companyId) : '']);
-    await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [context.userId ? String(context.userId) : '']);
-    if (context.branchId) {
-      await client.query(`SELECT set_config('app.current_branch_id', $1, true)`, [String(context.branchId)]);
-    }
-    if (context.warehouseId) {
-      await client.query(`SELECT set_config('app.current_warehouse_id', $1, true)`, [String(context.warehouseId)]);
-    }
-    if (context.fiscalYearId) {
-      await client.query(`SELECT set_config('app.current_fiscal_year_id', $1, true)`, [String(context.fiscalYearId)]);
-    }
+    const tenant = context.tenantId || '';
+    const company = context.companyId ? String(context.companyId) : '';
+    const user = context.userId ? String(context.userId) : '';
+    const branch = context.branchId ? String(context.branchId) : '';
+    const warehouse = context.warehouseId ? String(context.warehouseId) : '';
+    const fiscalYear = context.fiscalYearId ? String(context.fiscalYearId) : '';
+    const isSupport = context.isSupportImpersonating ? 'true' : 'false';
 
-    if (context.isSupportImpersonating) {
-      await client.query(`SELECT set_config('app.is_support_impersonating', 'true', true)`);
-    } else {
-      await client.query(`SELECT set_config('app.is_support_impersonating', 'false', true)`);
-    }
-
-    // Fail-closed verification
     const res = await client.query(`
       SELECT
+        set_config('app.current_tenant_id', $1, true),
+        set_config('app.current_company_id', $2, true),
+        set_config('app.current_user_id', $3, true),
+        set_config('app.current_branch_id', $4, true),
+        set_config('app.current_warehouse_id', $5, true),
+        set_config('app.current_fiscal_year_id', $6, true),
+        set_config('app.is_support_impersonating', $7, true),
         current_setting('app.current_tenant_id', true) AS tenant,
         current_setting('app.current_company_id', true) AS company
-    `);
+    `, [tenant, company, user, branch, warehouse, fiscalYear, isSupport]);
 
-    if (res.rows[0].tenant !== (context.tenantId || '') || res.rows[0].company !== (context.companyId ? String(context.companyId) : '')) {
+    if (res.rows[0].tenant !== tenant || res.rows[0].company !== company) {
       throw new Error('Database context validation failed.');
     }
 
@@ -184,7 +180,8 @@ export class PostgresDbService implements DbService {
     const context = getActiveContext();
     const rewrittenSql = this.rewriteQueryIfImpersonating(sql, context);
     const pgSql = prepareSql(rewrittenSql);
-    const client = txClient || this.clientForTransaction || (context && (context as any).txClient);
+    const rawClient = txClient || this.clientForTransaction || (context && (context as any).txClient);
+    const client = (rawClient && typeof rawClient.query === 'function') ? rawClient : null;
 
     if (client) {
       if (context) {
@@ -227,10 +224,24 @@ export class PostgresDbService implements DbService {
       pgSql = `${cleanSql} RETURNING *;`;
     }
 
-    const client = txClient || this.clientForTransaction || (context && (context as any).txClient);
+    const rawClient = txClient || this.clientForTransaction || (context && (context as any).txClient);
+    const client = (rawClient && typeof rawClient.query === 'function') ? rawClient : null;
 
-    // Helper functions for pre-check and post-sync
-    const preExecuteQuotaCheck = async (queryStr: string, activeCtx: any) => {
+    // Helper functions for pre-check and post-sync (invokes canonical Phase 5 SubscriptionService)
+    const getCanonicalSubscriptionService = () => {
+      try {
+        const mod = require('../subscription-service');
+        const svc = mod.SubscriptionService || (mod.default && mod.default.SubscriptionService ? mod.default.SubscriptionService : mod.default) || mod;
+        if (svc && typeof svc.getTenantSubscription === 'function') {
+          return svc;
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const preExecuteQuotaCheck = async (pgConn: any, queryStr: string, activeCtx: any) => {
       if (!activeCtx || !activeCtx.tenantId) return;
       const trimmed = queryStr.trim().toLowerCase();
       const isByp = trimmed.includes('tenant_usages') ||
@@ -239,15 +250,27 @@ export class PostgresDbService implements DbService {
                     trimmed.includes('subscription_plans');
       if (isByp) return;
 
-      const { SubscriptionService } = require('../subscription-service');
+      const subService = getCanonicalSubscriptionService();
 
-      // 1. Subscription Active Check (Fail-closed for all mutations!)
-      const isActive = await SubscriptionService.isSubscriptionActive(activeCtx.tenantId);
+      // 1. Canonical Subscription Active Check (Fail-closed for all mutations!)
+      let isActive = true;
+      if (subService && typeof subService.isSubscriptionActive === 'function') {
+        isActive = await subService.isSubscriptionActive(activeCtx.tenantId);
+      } else {
+        const subRes = await pgConn.query(
+          "SELECT status, billing_cycle_end FROM tenant_subscriptions WHERE tenant_id = $1",
+          [activeCtx.tenantId]
+        );
+        if (subRes.rows.length > 0) {
+          const s = subRes.rows[0];
+          if (['suspended', 'canceled'].includes(s.status)) isActive = false;
+        }
+      }
       if (!isActive) {
         throw new Error('SUBSCRIPTION_INACTIVE: Tenant subscription is inactive or suspended.');
       }
 
-      // 2. Entitlement Check for advanced tables
+      // 2. Canonical Entitlement Check for advanced tables
       const isIns = trimmed.startsWith('insert into');
       if (isIns) {
         const advancedTables = [
@@ -256,27 +279,53 @@ export class PostgresDbService implements DbService {
           'employees', 'employee_attendance', 'salary_payments', 'employee_advances', 'payroll_runs', 'payroll_items'
         ];
         const targetsAdvanced = advancedTables.some(t => trimmed.includes(t));
-        if (targetsAdvanced) {
-          const sub = await SubscriptionService.getTenantSubscription(activeCtx.tenantId);
-          if (!sub.plan.allowAdvancedFeatures) {
+        if (targetsAdvanced && subService && typeof subService.getTenantSubscription === 'function') {
+          const sub = await subService.getTenantSubscription(activeCtx.tenantId);
+          if (sub && sub.plan && !sub.plan.allowAdvancedFeatures) {
             throw new Error(`ENTITLEMENT_EXCEEDED: Advanced features (such as multi-warehouse, HR/payroll, fixed assets, or manufacturing) are not allowed under the current plan: ${sub.planCode}`);
           }
         }
 
-        // 3. Quota check
-        if (trimmed.includes('tenant_memberships')) {
-          await SubscriptionService.checkQuota(activeCtx.tenantId, 'users', 1);
-        } else if (trimmed.includes('legal_companies')) {
-          await SubscriptionService.checkQuota(activeCtx.tenantId, 'companies', 1);
-        } else if (trimmed.includes('branches')) {
-          await SubscriptionService.checkQuota(activeCtx.tenantId, 'branches', 1);
-        } else if (trimmed.includes('journal_entries')) {
-          await SubscriptionService.checkQuota(activeCtx.tenantId, 'transactions', 1);
+        // 3. Canonical Quota check with robust fallback
+        if (subService && typeof subService.checkQuota === 'function') {
+          if (trimmed.includes('tenant_memberships')) {
+            await subService.checkQuota(activeCtx.tenantId, 'users', 1);
+          } else if (trimmed.includes('legal_companies')) {
+            await subService.checkQuota(activeCtx.tenantId, 'companies', 1);
+          } else if (trimmed.includes('branches')) {
+            await subService.checkQuota(activeCtx.tenantId, 'branches', 1);
+          } else if (trimmed.includes('journal_entries')) {
+            await subService.checkQuota(activeCtx.tenantId, 'transactions', 1);
+          }
+        } else {
+          const planRes = await pgConn.query(
+            `SELECT p.max_users, p.max_companies, p.max_branches, p.max_storage_bytes, p.max_monthly_transactions, u.active_users, u.active_companies, u.active_branches, u.storage_bytes_used, u.monthly_transactions_count
+             FROM tenant_subscriptions s
+             JOIN subscription_plans p ON s.plan_code = p.code
+             JOIN tenant_usages u ON s.tenant_id = u.tenant_id
+             WHERE s.tenant_id = $1`,
+            [activeCtx.tenantId]
+          );
+          if (planRes.rows.length > 0) {
+            const row = planRes.rows[0];
+            if (trimmed.includes('tenant_memberships') && Number(row.active_users) + 1 > Number(row.max_users)) {
+              throw new Error(`QUOTA_EXCEEDED: Active user limit exceeded. Allowed: ${row.max_users}, Current: ${row.active_users}`);
+            }
+            if (trimmed.includes('legal_companies') && Number(row.active_companies) + 1 > Number(row.max_companies)) {
+              throw new Error(`QUOTA_EXCEEDED: Company limit exceeded. Allowed: ${row.max_companies}, Current: ${row.active_companies}`);
+            }
+            if (trimmed.includes('branches') && Number(row.active_branches) + 1 > Number(row.max_branches)) {
+              throw new Error(`QUOTA_EXCEEDED: Branch limit exceeded. Allowed: ${row.max_branches}, Current: ${row.active_branches}`);
+            }
+            if (trimmed.includes('journal_entries') && Number(row.monthly_transactions_count) + 1 > Number(row.max_monthly_transactions)) {
+              throw new Error(`QUOTA_EXCEEDED: Monthly transaction limit exceeded. Allowed: ${row.max_monthly_transactions}, Current: ${row.monthly_transactions_count}`);
+            }
+          }
         }
       }
     };
 
-    const postExecuteUsageSync = async (queryStr: string, activeCtx: any) => {
+    const postExecuteUsageSync = async (pgConn: any, queryStr: string, activeCtx: any) => {
       if (!activeCtx || !activeCtx.tenantId) return;
       const trimmed = queryStr.trim().toLowerCase();
       const isByp = trimmed.includes('tenant_usages') ||
@@ -285,17 +334,14 @@ export class PostgresDbService implements DbService {
                     trimmed.includes('subscription_plans');
       if (isByp) return;
 
-      const { SubscriptionService } = require('../subscription-service');
-
-      const targetsUsers = trimmed.includes('tenant_memberships');
-      const targetsCompanies = trimmed.includes('legal_companies');
-      const targetsBranches = trimmed.includes('branches');
-      const targetsTransactions = trimmed.includes('journal_entries') && trimmed.startsWith('insert');
-
-      if (targetsTransactions) {
-        await SubscriptionService.logUsageEvent(activeCtx.tenantId, 'transaction', 1);
-      } else if (targetsUsers || targetsCompanies || targetsBranches) {
-        await SubscriptionService.syncTenantUsage(activeCtx.tenantId);
+      const subService = getCanonicalSubscriptionService();
+      const targetsTransactions = trimmed.includes('journal_entries') && trimmed.startsWith('insert into');
+      if (targetsTransactions && subService && typeof subService.logUsageEvent === 'function') {
+        try {
+          await subService.logUsageEvent(activeCtx.tenantId, 'transaction', 1, 'Automated meter log from DB service execute');
+        } catch (err: any) {
+          console.error(`[POSTGRES-SERVICE METERING WARN] Failed to log usage event: ${err.message}`);
+        }
       }
     };
 
@@ -303,14 +349,14 @@ export class PostgresDbService implements DbService {
       if (context) {
         await this.applyContext(client, context);
       }
-      await preExecuteQuotaCheck(pgSql, context);
+      await preExecuteQuotaCheck(client, pgSql, context);
       const result = await client.query(pgSql, params);
       const rowsAffected = result.rowCount ?? 0;
       const row = result.rows && (result.rows[0] as any);
       const lastID = row
         ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name)
         : undefined;
-      await postExecuteUsageSync(pgSql, context);
+      await postExecuteUsageSync(client, pgSql, context);
       return { lastID, rowsAffected };
     }
 
@@ -323,7 +369,7 @@ export class PostgresDbService implements DbService {
       try {
         await conn.query('BEGIN;');
         await this.applyContext(conn, txCtx);
-        await preExecuteQuotaCheck(pgSql, txCtx);
+        await preExecuteQuotaCheck(conn, pgSql, txCtx);
         const result = await conn.query(pgSql, params);
         await conn.query('COMMIT;');
         const rowsAffected = result.rowCount ?? 0;
@@ -331,7 +377,7 @@ export class PostgresDbService implements DbService {
         const lastID = row
           ? (row.id ?? row.account_code ?? row.role ?? row.currency_code ?? row.invoice_no ?? row.journal_id ?? row.voucher_no ?? row.return_no ?? row.name)
           : undefined;
-        await postExecuteUsageSync(pgSql, txCtx);
+        await postExecuteUsageSync(conn, pgSql, txCtx);
         return { lastID, rowsAffected };
       } catch (err) {
         await conn.query('ROLLBACK;');

@@ -1,5 +1,4 @@
-// src/services/subscription-service.ts
-import { getDb } from './db';
+import { dbService } from './db';
 import { SubscriptionPlan, TenantSubscription, TenantUsage } from '../types/subscription';
 
 export class SubscriptionService {
@@ -8,7 +7,7 @@ export class SubscriptionService {
    * Fails closed with SUBSCRIPTION_MISSING if no subscription record exists.
    */
   static async getTenantSubscription(tenantId: string, lock: boolean = false, txClient?: any): Promise<TenantSubscription> {
-    const db = await getDb();
+    const db = dbService;
 
     // Check if subscription exists
     let sub = await db.query<any>(
@@ -56,7 +55,7 @@ export class SubscriptionService {
     planCode: string = 'trial',
     txClient?: any
   ): Promise<TenantSubscription> {
-    const db = await getDb();
+    const db = dbService;
 
     // Verify plan exists
     const planRes = await db.query<any>(`SELECT code FROM subscription_plans WHERE code = ?`, [planCode], txClient);
@@ -91,7 +90,7 @@ export class SubscriptionService {
    * Synced if required.
    */
   static async getTenantUsage(tenantId: string, lock: boolean = false): Promise<TenantUsage> {
-    const db = await getDb();
+    const db = dbService;
     let usage = await db.query<any>(
       `SELECT tenant_id, active_users, active_companies, active_branches, storage_bytes_used, monthly_transactions_count, last_reset_at
        FROM tenant_usages
@@ -150,7 +149,8 @@ export class SubscriptionService {
         }
       }
       return true;
-    } catch {
+    } catch (err: any) {
+      console.error(`[SUBSCRIPTION-SERVICE DEBUG] isSubscriptionActive failed for tenantId=${tenantId}:`, err?.message || err);
       return false;
     }
   }
@@ -159,7 +159,7 @@ export class SubscriptionService {
    * Recalculates and updates the tenant usages cache table from live database tables.
    */
   static async syncTenantUsage(tenantId: string): Promise<TenantUsage> {
-    const db = await getDb();
+    const db = dbService;
     const sub = await this.getTenantSubscription(tenantId);
 
     // 1. Count active users (memberships)
@@ -228,7 +228,7 @@ export class SubscriptionService {
    * Log an event to the append-only metered log and update cache.
    */
   static async logUsageEvent(tenantId: string, eventType: string, quantity: number, notes?: string): Promise<void> {
-    const db = await getDb();
+    const db = dbService;
 
     // Log in metering logs
     await db.execute(
@@ -305,7 +305,7 @@ export class SubscriptionService {
     discrepanciesFound: boolean;
     report: Record<string, { cached: number; actual: number; status: 'MATCH' | 'DISCREPANCY' }>;
   }> {
-    const db = await getDb();
+    const db = dbService;
     const sub = await this.getTenantSubscription(tenantId);
     const cached = await this.getTenantUsage(tenantId);
 

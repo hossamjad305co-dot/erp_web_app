@@ -1,6 +1,6 @@
 {
-  "baseCommit": "575a0d1d69de068dc720c09857a9da6f7f0efedd",
-  "generatedAt": "2026-07-21T11:51:56.459Z",
+  "baseCommit": "a65c359b986f706dfe6be324909da9f94fd9b0dc",
+  "generatedAt": "2026-07-21T20:22:14.003Z",
   "files": {
     "0001_init_schema.sql": "d52b25566d986614ce34060bcf27c1ec64dca91bfdde13d7dda57111ddbda579",
     "0002_seed_data.sql": "08da3a94938bc50e11d8b50466c7b2faa42a96a33e1a4a3a92bb336d026baf65",
@@ -20,6 +20,9 @@
     "0016_rls_policies.sql": "a518f81d6473b512175c184fc94a920dfd003d4ada1d5c0d81b304cf48437964",
     "0017_private_documents.sql": "9b09d593f312ec1cfd7912dbedc3b9d59da19a3b1d87db61503e64ec4fcbbfc6",
     "0018_immutable_audit_events.sql": "10c4d7a4a7fe3cfbb6f8665526eb4fcb98ce5488991ecf1c652987533d437dc6",
-    "0019_backup_restore_schema.sql": "cd27c75d4c8a1deb5b8ef9003e634d44af0aa0336501ae2af5d83b9dfce0ea22"
+    "0019_backup_restore_schema.sql": "cd27c75d4c8a1deb5b8ef9003e634d44af0aa0336501ae2af5d83b9dfce0ea22",
+    "0020_subscriptions_metering.sql": "3a289c55ca1bd5b467afc372bf418baedb795f4bead88032f8618ce91d4e064e",
+    "0021_tenant_onboarding_support.sql": "3485b15d989e472d1501b18426a3ee9d5518b2928bf99cccb9b327dd8b2d0611",
+    "0022_accounting_foundation.sql": "b4d7d46cd2c9069e51dbd82471893933678621f983befbce4561fffeb56aefa5"
   }
 }

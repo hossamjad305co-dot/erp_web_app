@@ -96,8 +96,8 @@ async function run() {
     await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9991', $1, $2, 'صندوق أ', 'Cash A', 1000.00, 'Debit', 'Active', 'Asset', 'ILS')", [cAId, tAId]);
     await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9992', $1, $2, 'صندوق ب', 'Cash B', 2000.00, 'Debit', 'Active', 'Asset', 'ILS')", [cBId, tBId]);
 
-    await client.query("INSERT INTO documents (id, tenant_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1', $1, 'journal_entry', '101', 'receipt', 'doc_a.pdf', $2)", [tAId, uAId]);
-    await client.query("INSERT INTO documents (id, tenant_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2', $1, 'journal_entry', '102', 'receipt', 'doc_b.pdf', $2)", [tBId, uBId]);
+    await client.query("INSERT INTO documents (id, tenant_id, legal_company_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1', $1, $2, 'journal_entry', '101', 'receipt', 'doc_a.pdf', $3)", [tAId, cAId, uAId]);
+    await client.query("INSERT INTO documents (id, tenant_id, legal_company_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2', $1, $2, 'journal_entry', '102', 'receipt', 'doc_b.pdf', $3)", [tBId, cBId, uBId]);
 
     await client.query('COMMIT;');
 

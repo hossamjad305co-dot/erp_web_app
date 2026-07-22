@@ -149,6 +149,7 @@ async function runTests() {
 
     await client.query("INSERT INTO roles (role, description) VALUES ('Administrator', 'Administrator'), ('User', 'User'), ('Member', 'Member'), ('PlatformOperator', 'Platform Operator'), ('SupportAgent', 'Support Agent'), ('TenantOwner', 'Tenant Owner') ON CONFLICT DO NOTHING;");
     await client.query("INSERT INTO subscription_plans (code, name_en, name_ar, max_users, max_companies, max_branches, max_storage_bytes, max_monthly_transactions, allow_advanced_features) VALUES ('trial', 'Trial Plan', 'خطة تجريبية', 2, 1, 1, 10485760, 50, FALSE), ('basic', 'Basic Plan', 'الخطة الأساسية', 5, 2, 5, 104857600, 500, FALSE), ('enterprise', 'Enterprise Plan', 'خطة المؤسسة', 100, 10, 50, 10737418240, 100000, TRUE) ON CONFLICT (code) DO NOTHING;");
+    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES (111, 'شركة المنصة', 'Platform Co') ON CONFLICT DO NOTHING;");
 
     await client.query(`
       INSERT INTO users (id, company_id, username, fullname, email, password_hash, role, status)
@@ -159,6 +160,8 @@ async function runTests() {
       INSERT INTO users (id, company_id, username, fullname, email, password_hash, role, status)
       VALUES ($1, 111, 'normal_user', 'Normal User', 'user@test.com', 'dummy', 'User', 'Active')
     `, [normalUserId]);
+
+    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en, status) VALUES ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'PLATFORM_TENANT', 'Platform Tenant', 'منصة', 'Platform Tenant', 'Active') ON CONFLICT (id) DO NOTHING;");
 
     await client.query(`
       INSERT INTO tenant_memberships (tenant_id, user_id, role, status)
@@ -405,7 +408,7 @@ async function runTests() {
     if (cashAccount && Number(cashAccount.opening_balance) === 0 && Number(cashAccount.current_balance) === 0) {
       report('VAL-SUP-08', 'Support session queries dynamically mask raw financial values to 0', 'PASS');
     } else {
-      report('VAL-SUP-08', 'Support session queries dynamically mask raw financial values to 0', 'FAIL', JSON.stringify(cashAccount));
+      report('VAL-SUP-08', 'Support session queries dynamically mask raw financial values to 0', 'FAIL', JSON.stringify({ cashAccount, accountsData }));
     }
 
     const mutateRes = await request({

@@ -37,9 +37,9 @@ function runSafetyCheck() {
     process.exit(1);
   }
 
-  const isApproved = dbName === 'phase4_acceptance_clean' || dbName === 'phase4_repro_clean' || dbName.startsWith('phase4_sandbox_') || dbName === 'phase5_acceptance_clean' || dbName === 'phase5_repro_clean' || dbName.startsWith('phase5_sandbox_');
+  const isApproved = dbName === 'phase7_acceptance_clean' || dbName === 'phase7_repro_clean' || dbName.startsWith('phase7_sandbox_');
   if (!isApproved) {
-    console.error(`FATAL: Database name is '${dbName}', which is not an approved test database!`);
+    console.error(`FATAL: Database name is '${dbName}', which is not an approved test database for Phase 7!`);
     process.exit(1);
   }
 

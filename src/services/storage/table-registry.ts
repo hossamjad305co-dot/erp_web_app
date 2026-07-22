@@ -1096,6 +1096,66 @@ export const tableRegistry: Record<string, TableRegistryEntry> = {
     reason: 'Platform support impersonation audit ledger.',
     reconciliationMethod: 'row_count',
     testIds: ['PH6-02']
+  },
+  'account_code_history': {
+    tableName: 'account_code_history',
+    ownershipType: 'legal_company',
+    directScopeColumns: ['tenant_id', 'legal_company_id'],
+    exportOrder: 22,
+    restoreOrder: 22,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['accounts'],
+    reason: 'Immutable historical audit trail of account code renamings.',
+    reconciliationMethod: 'row_count',
+    testIds: ['VAL-P7-01']
+  },
+  'fiscal_periods': {
+    tableName: 'fiscal_periods',
+    ownershipType: 'legal_company',
+    directScopeColumns: ['tenant_id', 'legal_company_id'],
+    exportOrder: 23,
+    restoreOrder: 23,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['fiscal_years'],
+    reason: 'Configurable fiscal periods within a fiscal year.',
+    reconciliationMethod: 'row_count',
+    testIds: ['VAL-P7-02']
+  },
+  'cost_centers': {
+    tableName: 'cost_centers',
+    ownershipType: 'legal_company',
+    directScopeColumns: ['tenant_id', 'legal_company_id'],
+    exportOrder: 24,
+    restoreOrder: 24,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['legal_companies'],
+    reason: 'Cost center master data for financial dimensions.',
+    reconciliationMethod: 'row_count',
+    testIds: ['VAL-P7-03']
+  },
+  'exchange_rates': {
+    tableName: 'exchange_rates',
+    ownershipType: 'legal_company',
+    directScopeColumns: ['tenant_id', 'legal_company_id'],
+    exportOrder: 25,
+    restoreOrder: 25,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['currencies'],
+    reason: 'Historical daily exchange rates per currency pair.',
+    reconciliationMethod: 'row_count',
+    testIds: ['VAL-P7-04']
+  },
+  'account_dimension_rules': {
+    tableName: 'account_dimension_rules',
+    ownershipType: 'legal_company',
+    directScopeColumns: ['tenant_id', 'legal_company_id'],
+    exportOrder: 26,
+    restoreOrder: 26,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['accounts'],
+    reason: 'Account-level dimension posting requirement rules.',
+    reconciliationMethod: 'row_count',
+    testIds: ['VAL-P7-05']
   }
 };
 
