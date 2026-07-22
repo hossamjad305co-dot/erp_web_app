@@ -235,20 +235,106 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON accounts, exchange_rates, fiscal_years, 
 GRANT SELECT ON account_code_history TO authenticated, app_runtime_role;
 
 ALTER DEFAULT PRIVILEGES REVOKE ALL ON TABLES FROM platform_support_role;
-ALTER DEFAULT PRIVILEGES REVOKE ALL ON TABLES FROM PUBLIC;
+-- Helper function to check if active owner consent support session exists for tenant
+CREATE OR REPLACE FUNCTION is_active_support_session(p_tenant_id UUID) RETURNS BOOLEAN AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM support_sessions s
+    WHERE s.target_tenant_id = p_tenant_id
+      AND s.expires_at > CURRENT_TIMESTAMP
+      AND s.revoked_at IS NULL
+  );
+EXCEPTION WHEN OTHERS THEN
+  RETURN FALSE;
+END;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
 
-DROP VIEW IF EXISTS masked_accounts;
-CREATE VIEW masked_accounts AS
+-- Create dedicated non-superuser, non-BYPASSRLS projection owner role for privacy-safe support views
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'accounting_support_projection_owner') THEN
+    CREATE ROLE accounting_support_projection_owner NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT;
+  END IF;
+  EXECUTE format('GRANT accounting_support_projection_owner TO %I', CURRENT_USER);
+END $$;
+
+GRANT SELECT ON accounts TO accounting_support_projection_owner;
+
+DROP VIEW IF EXISTS masked_accounts CASCADE;
+CREATE VIEW masked_accounts WITH (security_barrier = true) AS
 SELECT
   account_code, company_id, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency,
   0::numeric AS opening_balance,
   0::numeric AS current_balance,
   status, is_header, is_contra, is_system_reserved, notes, created_at, updated_at, deleted_at, created_by, updated_by,
   tenant_id, legal_company_id, account_id
-FROM accounts;
+FROM accounts
+WHERE tenant_id = current_tenant_id()
+  AND (legal_company_id = current_company_id() OR current_company_id() IS NULL)
+  AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') = 'true'
+  AND is_active_support_session(tenant_id);
 
+ALTER VIEW masked_accounts OWNER TO accounting_support_projection_owner;
 REVOKE ALL ON masked_accounts FROM PUBLIC;
 GRANT SELECT ON masked_accounts TO platform_support_role;
+
+-- SECURITY DEFINER function for controlled support account projection
+CREATE OR REPLACE FUNCTION get_masked_accounts()
+RETURNS TABLE (
+  account_code VARCHAR,
+  company_id INT,
+  name_ar VARCHAR,
+  name_en VARCHAR,
+  parent_code VARCHAR,
+  account_type VARCHAR,
+  nature VARCHAR,
+  currency VARCHAR,
+  opening_balance NUMERIC,
+  current_balance NUMERIC,
+  status VARCHAR,
+  notes TEXT,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP,
+  deleted_at TIMESTAMP,
+  created_by VARCHAR,
+  updated_by VARCHAR,
+  tenant_id UUID,
+  legal_company_id INT,
+  account_id INT,
+  parent_account_id INT,
+  is_header BOOLEAN,
+  is_contra BOOLEAN,
+  is_system_reserved BOOLEAN
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true' THEN
+    RAISE EXCEPTION 'UNAUTHORIZED_SUPPORT_ACCESS: Support impersonation session is not active.' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT is_active_support_session(current_tenant_id()) THEN
+    RAISE EXCEPTION 'EXPIRED_SUPPORT_SESSION: Active owner consent support session required.' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    a.account_code, a.company_id, a.name_ar, a.name_en, a.parent_code, a.account_type, a.nature, a.currency,
+    0::numeric AS opening_balance,
+    0::numeric AS current_balance,
+    a.status, a.notes, a.created_at, a.updated_at, a.deleted_at, a.created_by, a.updated_by,
+    a.tenant_id, a.legal_company_id, a.account_id, a.parent_account_id, a.is_header, a.is_contra, a.is_system_reserved
+  FROM accounts a
+  WHERE a.tenant_id = current_tenant_id()
+    AND (a.legal_company_id = current_company_id() OR current_company_id() IS NULL);
+END;
+$$;
+
+ALTER FUNCTION get_masked_accounts() OWNER TO accounting_support_projection_owner;
+REVOKE EXECUTE ON FUNCTION get_masked_accounts() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION get_masked_accounts() TO platform_support_role;
 
 -- Date overlap trigger for fiscal_periods
 CREATE OR REPLACE FUNCTION check_fiscal_period_date_overlap() RETURNS TRIGGER AS $$

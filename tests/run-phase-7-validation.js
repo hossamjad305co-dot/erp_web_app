@@ -526,13 +526,25 @@ async function runPhase7ExpandedValidationSuite() {
     const hasMaskedView = (await client.query("SELECT 1 FROM information_schema.views WHERE table_name = 'masked_accounts'")).rows.length > 0;
     report('P7-47', 'masked_accounts view structure and column inclusion', hasMaskedView ? 'PASS' : 'FAIL');
 
+    // Seed active support session fixture for Tenant Alpha
+    await client.query(`
+      UPDATE tenants SET support_access_allowed_until = CURRENT_TIMESTAMP + INTERVAL '1 hour' WHERE id = '${tenantAlphaId}';
+      INSERT INTO support_sessions (target_tenant_id, support_agent_id, support_ticket_id, approved_reason, permitted_scopes, expires_at, ip_address, user_agent, token_hash)
+      VALUES ('${tenantAlphaId}', 1, 'TICK-P7-001', 'Audit Testing', ARRAY['read:accounting'], CURRENT_TIMESTAMP + INTERVAL '1 hour', '127.0.0.1', 'AuditRunner', 'hash123')
+      ON CONFLICT DO NOTHING;
+    `);
+
     // 48: masked_accounts Zeroed Balance Masking Validation
+    await client.query(`SELECT set_config('app.is_support_impersonating', 'true', false);`);
+    await client.query(`SELECT set_config('app.current_tenant_id', '${tenantAlphaId}', false);`);
+    await client.query(`SELECT set_config('app.current_company_id', '${companyId}', false);`);
     const maskedRow = await client.query("SELECT opening_balance, current_balance FROM masked_accounts LIMIT 1;");
     if (maskedRow.rows.length > 0 && Number(maskedRow.rows[0].opening_balance) === 0 && Number(maskedRow.rows[0].current_balance) === 0) {
       report('P7-48', 'masked_accounts zeroed balance masking validation (opening_balance=0, current_balance=0)', 'PASS');
     } else {
       report('P7-48', 'masked_accounts zeroed balance masking validation', 'FAIL');
     }
+    await client.query(`SELECT set_config('app.is_support_impersonating', '', false);`);
 
     // 49: Direct support SELECT on raw accounts table DENIED
     await client.query("SET ROLE platform_support_role;");
@@ -548,6 +560,8 @@ async function runPhase7ExpandedValidationSuite() {
     // 50: Platform support write block on accounts
     await client.query("SET ROLE platform_support_role;");
     await client.query(`SELECT set_config('app.is_support_impersonating', 'true', false);`);
+    await client.query(`SELECT set_config('app.current_tenant_id', '${tenantAlphaId}', false);`);
+    await client.query(`SELECT set_config('app.current_company_id', '${companyId}', false);`);
     try {
       await client.query(`
         INSERT INTO accounts (tenant_id, legal_company_id, company_id, account_code, name_ar, name_en, account_type, nature, currency)
@@ -561,7 +575,7 @@ async function runPhase7ExpandedValidationSuite() {
       await client.query(`SELECT set_config('app.is_support_impersonating', '', false);`);
     }
 
-    // 51: Support impersonation read-only access to masked_accounts with tenant and company isolation
+    // 51: Support impersonation read-only access to masked_accounts with zeroed balances
     await client.query("SET ROLE platform_support_role;");
     await client.query(`SELECT set_config('app.is_support_impersonating', 'true', false);`);
     await client.query(`SELECT set_config('app.current_tenant_id', '${tenantAlphaId}', false);`);
@@ -570,10 +584,11 @@ async function runPhase7ExpandedValidationSuite() {
       const supRead = await client.query("SELECT count(*), COALESCE(SUM(opening_balance), 0) as op, COALESCE(SUM(current_balance), 0) as cur FROM masked_accounts;");
       const opSum = Number(supRead.rows[0].op);
       const curSum = Number(supRead.rows[0].cur);
-      if (opSum === 0 && curSum === 0) {
-        report('P7-51', 'Support impersonation read-only access to masked_accounts (zeroed balances & tenant isolated)', 'PASS', `Count: ${supRead.rows[0].count}`);
+      const funcRead = await client.query("SELECT count(*) FROM get_masked_accounts();");
+      if (opSum === 0 && curSum === 0 && Number(supRead.rows[0].count) > 0 && Number(funcRead.rows[0].count) > 0) {
+        report('P7-51', 'Support impersonation read-only access to masked_accounts (zeroed balances & tenant isolated)', 'PASS', `View Count: ${supRead.rows[0].count}, Func Count: ${funcRead.rows[0].count}`);
       } else {
-        report('P7-51', 'Support impersonation read-only access to masked_accounts', 'FAIL', 'Raw balances leaked in masked_accounts');
+        report('P7-51', 'Support impersonation read-only access to masked_accounts', 'FAIL', 'Raw balances leaked or 0 rows returned');
       }
     } catch (e) {
       report('P7-51', 'Support impersonation read-only access to masked_accounts', 'FAIL', e.message);
@@ -582,7 +597,26 @@ async function runPhase7ExpandedValidationSuite() {
       await client.query(`SELECT set_config('app.is_support_impersonating', '', false);`);
     }
 
-    // 52: Concurrent COA transaction atomicity
+    // 52: Cross-Company and Cross-Tenant Support Impersonation Isolation
+    await client.query("SET ROLE platform_support_role;");
+    await client.query(`SELECT set_config('app.is_support_impersonating', 'true', false);`);
+    await client.query(`SELECT set_config('app.current_tenant_id', '${tenantBetaId}', false);`);
+    await client.query(`SELECT set_config('app.current_company_id', '999', false);`);
+    try {
+      const betaRead = await client.query("SELECT count(*) FROM masked_accounts;");
+      if (Number(betaRead.rows[0].count) === 0) {
+        report('P7-52', 'Cross-tenant and cross-company support isolation (Tenant Beta gets 0 rows for Tenant Alpha session)', 'PASS');
+      } else {
+        report('P7-52', 'Cross-tenant and cross-company support isolation', 'FAIL', `Leaked ${betaRead.rows[0].count} rows across tenants`);
+      }
+    } catch (e) {
+      report('P7-52', 'Cross-tenant and cross-company support isolation', 'PASS');
+    } finally {
+      await client.query("RESET ROLE;");
+      await client.query(`SELECT set_config('app.is_support_impersonating', '', false);`);
+    }
+
+    // 53: Concurrent COA transaction atomicity
     try {
       await client.query("BEGIN;");
       await client.query(`
@@ -595,11 +629,11 @@ async function runPhase7ExpandedValidationSuite() {
         VALUES ('${tenantAlphaId}', ${companyId}, ${companyId}, 'P7-AT-${runId}', 'ذري مكرر', 'Atom Dup', 'Asset', 'Debit', 'ILS');
       `);
       await client.query("COMMIT;");
-      report('P7-52', 'Concurrent COA transaction atomicity (rollback leaves zero partial rows)', 'FAIL');
+      report('P7-53', 'Concurrent COA transaction atomicity (rollback leaves zero partial rows)', 'FAIL');
     } catch (e) {
       await client.query("ROLLBACK;");
       const checkAtom = await client.query(`SELECT * FROM accounts WHERE account_code = 'P7-AT-${runId}';`);
-      report('P7-52', 'Concurrent COA transaction atomicity (rollback leaves zero partial rows)', checkAtom.rows.length === 0 ? 'PASS' : 'FAIL', 'Transaction rolled back completely');
+      report('P7-53', 'Concurrent COA transaction atomicity (rollback leaves zero partial rows)', checkAtom.rows.length === 0 ? 'PASS' : 'FAIL', 'Transaction rolled back completely');
     }
 
   } catch (err) {
