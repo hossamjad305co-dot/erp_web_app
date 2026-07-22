@@ -61,9 +61,11 @@ class AuditDatabase {
       user: url.username,
       password: url.password,
       host: url.hostname,
-      port: Number(url.port),
+      port: (url.hostname.includes('pooler.supabase.com') && Number(url.port) === 5432) ? 6543 : Number(url.port),
       database: databaseName,
-      ssl: { rejectUnauthorized: false }
+      ssl: { rejectUnauthorized: false },
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000
     });
   }
 

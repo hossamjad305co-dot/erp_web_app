@@ -61,9 +61,11 @@ async function runAllTests() {
     user: urlObj.username,
     password: urlObj.password,
     host: urlObj.hostname,
-    port: Number(urlObj.port),
+    port: (urlObj.hostname.includes('pooler.supabase.com') && Number(urlObj.port) === 5432) ? 6543 : Number(urlObj.port),
     database: urlObj.pathname.replace(/^\//, ''),
-    ssl: { rejectUnauthorized: false }
+    ssl: { rejectUnauthorized: false },
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000
   });
 
   await client.connect();
@@ -183,7 +185,8 @@ async function runAllTests() {
       }
       const tId = tRes.rows[0].id;
 
-      // 1. Insert temporary company
+      // 1. Synchronize sequence and insert temporary company
+      await client.query("SELECT setval('companies_id_seq', COALESCE((SELECT MAX(id) FROM companies), 1))");
       const compTemp = await client.query("INSERT INTO companies (name_ar, name_en) VALUES ('ت', 'T') RETURNING id");
       const compTempId = compTemp.rows[0].id;
 
@@ -648,8 +651,8 @@ async function runAllTests() {
     let trA = null;
     let trB = null;
     try {
-      const trARes = await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'RoleA', 'A', false) RETURNING id", [tenantId]);
-      const trBRes = await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'RoleB', 'B', false) RETURNING id", [tenantId]);
+      const trARes = await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'RoleA', 'A', false) ON CONFLICT (tenant_id, role_name) DO UPDATE SET description = 'A' RETURNING id", [tenantId]);
+      const trBRes = await client.query("INSERT INTO tenant_roles (tenant_id, role_name, description, is_system) VALUES ($1, 'RoleB', 'B', false) ON CONFLICT (tenant_id, role_name) DO UPDATE SET description = 'B' RETURNING id", [tenantId]);
       trA = trARes.rows[0].id;
       trB = trBRes.rows[0].id;
 
@@ -952,11 +955,16 @@ async function runAllTests() {
       const cAId = companyId;
       const legacyCompARow = await client.query("SELECT legacy_company_id FROM legal_companies WHERE id = $1", [cAId]);
       const legacyCompanyAId = (legacyCompARow.rows.length > 0 && legacyCompARow.rows[0].legacy_company_id) ? legacyCompARow.rows[0].legacy_company_id : cAId;
+      let fyRow = await client.query("SELECT id, legal_company_id FROM fiscal_years WHERE tenant_id = $1 LIMIT 1", [tAId]);
+      if (fyRow.rows.length === 0) {
+        fyRow = await client.query("SELECT id, legal_company_id FROM fiscal_years LIMIT 1");
+      }
+      let fyId = fyRow.rows.length > 0 ? fyRow.rows[0].id : 1;
+      let realLegalCompanyId = fyRow.rows.length > 0 ? fyRow.rows[0].legal_company_id : 1;
       await client.query("ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_pkey CASCADE");
       await client.query(`SET LOCAL app.current_tenant_id = '${tAId}'`);
-      await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES ($1, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 1', $2, $3, $4)", [legacyCompanyAId, tAId, cAId, fyId]);
+      await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES ($1, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 1', $2, $3, $4)", [legacyCompanyAId, tAId, realLegalCompanyId, fyId]);
       await client.query(`SET LOCAL app.current_tenant_id = '${secTenantBUuid}'`);
-      await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES (20, 'شركة ب', 'Company B') ON CONFLICT DO NOTHING");
       await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES (20, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 2', $1, 200, 200)", [secTenantBUuid]);
 
       let parentAmbiguityFailed = false;
