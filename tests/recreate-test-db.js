@@ -1,6 +1,7 @@
 // tests/recreate-test-db.js
 // Safe database recreation helper script with strict environment and naming guards.
 
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 require('dotenv').config();
 const { Client } = require('pg');
 const fs = require('fs');
@@ -145,6 +146,20 @@ async function run() {
 
     const checkHistory = await client.query('SELECT migration_name FROM _migrations_history ORDER BY id ASC');
     console.log('Migrations in history:', checkHistory.rows.length, checkHistory.rows.map(r => r.migration_name));
+
+    // 4. Seed active enterprise subscription for test fixture tenants in test database
+    await client.query(`
+      INSERT INTO tenant_subscriptions (tenant_id, plan_code, status, billing_cycle_start, billing_cycle_end)
+      SELECT id, 'enterprise', 'active', CURRENT_TIMESTAMP - INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '10 years'
+      FROM tenants
+      ON CONFLICT (tenant_id) DO UPDATE
+      SET status = 'active', billing_cycle_end = CURRENT_TIMESTAMP + INTERVAL '10 years';
+
+      INSERT INTO tenant_usages (tenant_id, active_users, active_companies, active_branches, storage_bytes_used, monthly_transactions_count, last_reset_at)
+      SELECT id, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP
+      FROM tenants
+      ON CONFLICT (tenant_id) DO NOTHING;
+    `);
 
     console.log('Database recreation and migration completed successfully.');
   } catch (err) {

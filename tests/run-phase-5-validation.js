@@ -110,6 +110,7 @@ async function run() {
     const { SubscriptionService } = require('../dist/services/subscription-service');
     const { contextStorage } = require('../dist/services/context-store');
     const { dbService } = require('../dist/services/db');
+    dbService.initialize({ connectionString: process.env.DATABASE_URL.replace(/\?sslmode=require$/, ''), ssl: { rejectUnauthorized: false } });
 
     // 1. Default plan seed
     const plansRes = await client.query("SELECT code FROM subscription_plans ORDER BY code ASC;");
@@ -118,11 +119,11 @@ async function run() {
     report(1, 'Default plan seed', plansOk ? 'PASS' : 'FAIL', `Seeded: ${planCodes.join(', ')}`);
 
     // 2. Controlled tenant subscription initialization
-    const subA = await SubscriptionService.initializeTenantSubscription(tA, 'trial', 'system_provisioner');
+    const subA = await SubscriptionService.initializeTenantSubscription(tA, 'trial');
     report(2, 'Controlled tenant subscription initialization', subA.planCode === 'trial' && subA.status === 'trialing' ? 'PASS' : 'FAIL', `Seeded Plan: ${subA.planCode}`);
 
     // Initialize Tenant B subscription
-    await SubscriptionService.initializeTenantSubscription(tB, 'trial', 'system_provisioner');
+    await SubscriptionService.initializeTenantSubscription(tB, 'trial');
 
     // 3 & 4. Tenant & Usage RLS isolation
     let rlsAOk = false;

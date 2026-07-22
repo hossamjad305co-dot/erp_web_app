@@ -196,6 +196,14 @@ async function runSuite() {
 
     // Reset account balances to seed values
     await db.execute(`
+      INSERT INTO subscription_plans (code, name_en, name_ar, max_users, max_companies, max_branches, max_storage_bytes, max_monthly_transactions, allow_advanced_features)
+      VALUES 
+        ('trial', 'Trial', 'تجريبي', 5, 2, 2, 1073741824, 1000, false),
+        ('pro', 'Pro', 'احترافي', 50, 10, 10, 53687091200, 50000, true),
+        ('enterprise', 'Enterprise', 'مؤسسي', 999999, 999999, 999999, 1099511627776, 99999999, true)
+      ON CONFLICT DO NOTHING;
+    `);
+    await db.execute(`
       INSERT INTO tenant_subscriptions (tenant_id, plan_code, status, billing_cycle_start, billing_cycle_end)
       SELECT id, 'enterprise', 'active', CURRENT_TIMESTAMP - INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '10 years'
       FROM tenants
