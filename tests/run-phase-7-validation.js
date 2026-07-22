@@ -575,7 +575,7 @@ async function runPhase7ExpandedValidationSuite() {
       await client.query(`SELECT set_config('app.is_support_impersonating', '', false);`);
     }
 
-    // 51: Support impersonation read-only access to masked_accounts with zeroed balances
+    // 51: Support impersonation read-only access to masked_accounts with zeroed balances and get_masked_accounts EXECUTE denied
     await client.query("SET ROLE platform_support_role;");
     await client.query(`SELECT set_config('app.is_support_impersonating', 'true', false);`);
     await client.query(`SELECT set_config('app.current_tenant_id', '${tenantAlphaId}', false);`);
@@ -584,11 +584,16 @@ async function runPhase7ExpandedValidationSuite() {
       const supRead = await client.query("SELECT count(*), COALESCE(SUM(opening_balance), 0) as op, COALESCE(SUM(current_balance), 0) as cur FROM masked_accounts;");
       const opSum = Number(supRead.rows[0].op);
       const curSum = Number(supRead.rows[0].cur);
-      const funcRead = await client.query("SELECT count(*) FROM get_masked_accounts();");
-      if (opSum === 0 && curSum === 0 && Number(supRead.rows[0].count) > 0 && Number(funcRead.rows[0].count) > 0) {
-        report('P7-51', 'Support impersonation read-only access to masked_accounts (zeroed balances & tenant isolated)', 'PASS', `View Count: ${supRead.rows[0].count}, Func Count: ${funcRead.rows[0].count}`);
+      let funcDenied = false;
+      try {
+        await client.query("SELECT count(*) FROM get_masked_accounts();");
+      } catch (fe) {
+        funcDenied = true;
+      }
+      if (opSum === 0 && curSum === 0 && Number(supRead.rows[0].count) > 0 && funcDenied) {
+        report('P7-51', 'Support impersonation read-only access to masked_accounts (zeroed balances & get_masked_accounts EXECUTE denied)', 'PASS', `View Count: ${supRead.rows[0].count}, Func Access Denied: true`);
       } else {
-        report('P7-51', 'Support impersonation read-only access to masked_accounts', 'FAIL', 'Raw balances leaked or 0 rows returned');
+        report('P7-51', 'Support impersonation read-only access to masked_accounts', 'FAIL', 'Raw balances leaked or get_masked_accounts EXECUTE allowed');
       }
     } catch (e) {
       report('P7-51', 'Support impersonation read-only access to masked_accounts', 'FAIL', e.message);
@@ -634,6 +639,30 @@ async function runPhase7ExpandedValidationSuite() {
       await client.query("ROLLBACK;");
       const checkAtom = await client.query(`SELECT * FROM accounts WHERE account_code = 'P7-AT-${runId}';`);
       report('P7-53', 'Concurrent COA transaction atomicity (rollback leaves zero partial rows)', checkAtom.rows.length === 0 ? 'PASS' : 'FAIL', 'Transaction rolled back completely');
+    }
+
+    // 54: Schema public CREATE privilege denial for untrusted roles
+    try {
+      await client.query("SET ROLE platform_support_role;");
+      let suppCreateDenied = false;
+      try {
+        await client.query("CREATE TABLE public.test_supp_tbl (id int);");
+      } catch (e) {
+        suppCreateDenied = true;
+      }
+      await client.query("RESET ROLE;");
+
+      const pubCreateRes = await client.query("SELECT has_schema_privilege('public', 'public', 'CREATE') as pub_create, has_schema_privilege('platform_support_role', 'public', 'CREATE') as supp_create, has_schema_privilege('app_runtime_role', 'public', 'CREATE') as app_create, has_schema_privilege('accounting_support_projection_owner', 'public', 'CREATE') as proj_create;");
+      const r = pubCreateRes.rows[0];
+      if (suppCreateDenied && !r.pub_create && !r.supp_create && !r.app_create && !r.proj_create) {
+        report('P7-54', 'Schema public CREATE privileges revoked from untrusted roles', 'PASS', 'PUBLIC, support, app_runtime, and projection owner denied CREATE in public');
+      } else {
+        report('P7-54', 'Schema public CREATE privileges revoked from untrusted roles', 'FAIL', `pub:${r.pub_create}, supp:${r.supp_create}, app:${r.app_create}, proj:${r.proj_create}`);
+      }
+    } catch (e) {
+      report('P7-54', 'Schema public CREATE privileges revoked from untrusted roles', 'FAIL', e.message);
+    } finally {
+      await client.query("RESET ROLE;");
     }
 
   } catch (err) {

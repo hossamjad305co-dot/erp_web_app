@@ -239,7 +239,7 @@ ALTER DEFAULT PRIVILEGES REVOKE ALL ON TABLES FROM platform_support_role;
 CREATE OR REPLACE FUNCTION is_active_support_session(p_tenant_id UUID) RETURNS BOOLEAN AS $$
 BEGIN
   RETURN EXISTS (
-    SELECT 1 FROM support_sessions s
+    SELECT 1 FROM public.support_sessions s
     WHERE s.target_tenant_id = p_tenant_id
       AND s.expires_at > CURRENT_TIMESTAMP
       AND s.revoked_at IS NULL
@@ -247,7 +247,10 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
   RETURN FALSE;
 END;
-$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public;
+
+REVOKE EXECUTE ON FUNCTION is_active_support_session(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION is_active_support_session(UUID) TO authenticated, app_runtime_role, platform_support_role, accounting_support_projection_owner;
 
 -- Create dedicated non-superuser, non-BYPASSRLS projection owner role for privacy-safe support views
 DO $$
@@ -278,7 +281,7 @@ ALTER VIEW masked_accounts OWNER TO accounting_support_projection_owner;
 REVOKE ALL ON masked_accounts FROM PUBLIC;
 GRANT SELECT ON masked_accounts TO platform_support_role;
 
--- SECURITY DEFINER function for controlled support account projection
+-- SECURITY DEFINER function for controlled support account projection (Internal RPC wrapper only)
 CREATE OR REPLACE FUNCTION get_masked_accounts()
 RETURNS TABLE (
   account_code VARCHAR,
@@ -308,7 +311,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true' THEN
@@ -326,21 +329,20 @@ BEGIN
     0::numeric AS current_balance,
     a.status, a.notes, a.created_at, a.updated_at, a.deleted_at, a.created_by, a.updated_by,
     a.tenant_id, a.legal_company_id, a.account_id, a.parent_account_id, a.is_header, a.is_contra, a.is_system_reserved
-  FROM accounts a
+  FROM public.accounts a
   WHERE a.tenant_id = current_tenant_id()
     AND (a.legal_company_id = current_company_id() OR current_company_id() IS NULL);
 END;
 $$;
 
 ALTER FUNCTION get_masked_accounts() OWNER TO accounting_support_projection_owner;
-REVOKE EXECUTE ON FUNCTION get_masked_accounts() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION get_masked_accounts() TO platform_support_role;
+REVOKE EXECUTE ON FUNCTION get_masked_accounts() FROM PUBLIC, platform_support_role;
 
 -- Date overlap trigger for fiscal_periods
 CREATE OR REPLACE FUNCTION check_fiscal_period_date_overlap() RETURNS TRIGGER AS $$
 BEGIN
   IF EXISTS (
-    SELECT 1 FROM fiscal_periods
+    SELECT 1 FROM public.fiscal_periods
     WHERE tenant_id = NEW.tenant_id
       AND legal_company_id = NEW.legal_company_id
       AND id <> COALESCE(NEW.id, -1)
@@ -351,7 +353,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SET search_path = public, pg_temp;
+$$ LANGUAGE plpgsql SET search_path = pg_catalog, public;
 
 DROP TRIGGER IF EXISTS trg_check_fiscal_period_overlap ON fiscal_periods;
 CREATE TRIGGER trg_check_fiscal_period_overlap
@@ -363,7 +365,7 @@ CREATE OR REPLACE FUNCTION prevent_account_code_history_mutation() RETURNS TRIGG
 BEGIN
   RAISE EXCEPTION 'ACCOUNT_CODE_HISTORY_IMMUTABLE: account_code_history records are immutable and cannot be updated or deleted.';
 END;
-$$ LANGUAGE plpgsql SET search_path = public, pg_temp;
+$$ LANGUAGE plpgsql SET search_path = pg_catalog, public;
 
 DROP TRIGGER IF EXISTS trg_prevent_account_code_history_mutation ON account_code_history;
 CREATE TRIGGER trg_prevent_account_code_history_mutation
@@ -395,15 +397,15 @@ BEGIN
   END IF;
 
   SELECT tm.status INTO v_status
-  FROM tenant_memberships tm
-  JOIN tenants t ON t.id = tm.tenant_id
+  FROM public.tenant_memberships tm
+  JOIN public.tenants t ON t.id = tm.tenant_id
   WHERE tm.tenant_id = p_tenant_id AND tm.user_id = v_user_id AND t.status = 'Active';
 
   RETURN (v_status = 'Active');
 EXCEPTION WHEN OTHERS THEN
   RETURN FALSE;
 END;
-$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public;
 
 -- 11. Explicitly update accounts RLS write policies to block support impersonation writes
 DROP POLICY IF EXISTS accounts_update ON accounts;
@@ -414,3 +416,9 @@ CREATE POLICY accounts_update ON accounts FOR UPDATE
 DROP POLICY IF EXISTS accounts_delete ON accounts;
 CREATE POLICY accounts_delete ON accounts FOR DELETE
   USING (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
+
+-- 12. Revoke CREATE on schema public from PUBLIC, support, runtime, and projection roles
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM platform_support_role;
+REVOKE CREATE ON SCHEMA public FROM app_runtime_role;
+REVOKE CREATE ON SCHEMA public FROM accounting_support_projection_owner;
