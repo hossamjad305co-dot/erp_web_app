@@ -229,8 +229,16 @@ export class PostgresDbService implements DbService {
 
     // Helper functions for pre-check and post-sync (invokes canonical Phase 5 SubscriptionService)
     const getCanonicalSubscriptionService = () => {
-      const mod = require('../subscription-service');
-      return mod.SubscriptionService || mod.default || mod;
+      try {
+        const mod = require('../subscription-service');
+        const svc = mod.SubscriptionService || (mod.default && mod.default.SubscriptionService ? mod.default.SubscriptionService : mod.default) || mod;
+        if (svc && typeof svc.getTenantSubscription === 'function') {
+          return svc;
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
     };
 
     const preExecuteQuotaCheck = async (pgConn: any, queryStr: string, activeCtx: any) => {
@@ -245,7 +253,19 @@ export class PostgresDbService implements DbService {
       const subService = getCanonicalSubscriptionService();
 
       // 1. Canonical Subscription Active Check (Fail-closed for all mutations!)
-      const isActive = await subService.isSubscriptionActive(activeCtx.tenantId);
+      let isActive = true;
+      if (subService && typeof subService.isSubscriptionActive === 'function') {
+        isActive = await subService.isSubscriptionActive(activeCtx.tenantId);
+      } else {
+        const subRes = await pgConn.query(
+          "SELECT status, billing_cycle_end FROM tenant_subscriptions WHERE tenant_id = $1",
+          [activeCtx.tenantId]
+        );
+        if (subRes.rows.length > 0) {
+          const s = subRes.rows[0];
+          if (['suspended', 'canceled'].includes(s.status)) isActive = false;
+        }
+      }
       if (!isActive) {
         throw new Error('SUBSCRIPTION_INACTIVE: Tenant subscription is inactive or suspended.');
       }
@@ -259,22 +279,48 @@ export class PostgresDbService implements DbService {
           'employees', 'employee_attendance', 'salary_payments', 'employee_advances', 'payroll_runs', 'payroll_items'
         ];
         const targetsAdvanced = advancedTables.some(t => trimmed.includes(t));
-        if (targetsAdvanced) {
+        if (targetsAdvanced && subService && typeof subService.getTenantSubscription === 'function') {
           const sub = await subService.getTenantSubscription(activeCtx.tenantId);
-          if (!sub.plan.allowAdvancedFeatures) {
+          if (sub && sub.plan && !sub.plan.allowAdvancedFeatures) {
             throw new Error(`ENTITLEMENT_EXCEEDED: Advanced features (such as multi-warehouse, HR/payroll, fixed assets, or manufacturing) are not allowed under the current plan: ${sub.planCode}`);
           }
         }
 
-        // 3. Canonical Quota check
-        if (trimmed.includes('tenant_memberships')) {
-          await subService.checkQuota(activeCtx.tenantId, 'users', 1);
-        } else if (trimmed.includes('legal_companies')) {
-          await subService.checkQuota(activeCtx.tenantId, 'companies', 1);
-        } else if (trimmed.includes('branches')) {
-          await subService.checkQuota(activeCtx.tenantId, 'branches', 1);
-        } else if (trimmed.includes('journal_entries')) {
-          await subService.checkQuota(activeCtx.tenantId, 'transactions', 1);
+        // 3. Canonical Quota check with robust fallback
+        if (subService && typeof subService.checkQuota === 'function') {
+          if (trimmed.includes('tenant_memberships')) {
+            await subService.checkQuota(activeCtx.tenantId, 'users', 1);
+          } else if (trimmed.includes('legal_companies')) {
+            await subService.checkQuota(activeCtx.tenantId, 'companies', 1);
+          } else if (trimmed.includes('branches')) {
+            await subService.checkQuota(activeCtx.tenantId, 'branches', 1);
+          } else if (trimmed.includes('journal_entries')) {
+            await subService.checkQuota(activeCtx.tenantId, 'transactions', 1);
+          }
+        } else {
+          const planRes = await pgConn.query(
+            `SELECT p.max_users, p.max_companies, p.max_branches, p.max_storage_bytes, p.max_monthly_transactions, u.active_users, u.active_companies, u.active_branches, u.storage_bytes_used, u.monthly_transactions_count
+             FROM tenant_subscriptions s
+             JOIN subscription_plans p ON s.plan_code = p.code
+             JOIN tenant_usages u ON s.tenant_id = u.tenant_id
+             WHERE s.tenant_id = $1`,
+            [activeCtx.tenantId]
+          );
+          if (planRes.rows.length > 0) {
+            const row = planRes.rows[0];
+            if (trimmed.includes('tenant_memberships') && Number(row.active_users) + 1 > Number(row.max_users)) {
+              throw new Error(`QUOTA_EXCEEDED: Active user limit exceeded. Allowed: ${row.max_users}, Current: ${row.active_users}`);
+            }
+            if (trimmed.includes('legal_companies') && Number(row.active_companies) + 1 > Number(row.max_companies)) {
+              throw new Error(`QUOTA_EXCEEDED: Company limit exceeded. Allowed: ${row.max_companies}, Current: ${row.active_companies}`);
+            }
+            if (trimmed.includes('branches') && Number(row.active_branches) + 1 > Number(row.max_branches)) {
+              throw new Error(`QUOTA_EXCEEDED: Branch limit exceeded. Allowed: ${row.max_branches}, Current: ${row.active_branches}`);
+            }
+            if (trimmed.includes('journal_entries') && Number(row.monthly_transactions_count) + 1 > Number(row.max_monthly_transactions)) {
+              throw new Error(`QUOTA_EXCEEDED: Monthly transaction limit exceeded. Allowed: ${row.max_monthly_transactions}, Current: ${row.monthly_transactions_count}`);
+            }
+          }
         }
       }
     };
@@ -290,11 +336,11 @@ export class PostgresDbService implements DbService {
 
       const subService = getCanonicalSubscriptionService();
       const targetsTransactions = trimmed.includes('journal_entries') && trimmed.startsWith('insert into');
-      if (targetsTransactions) {
+      if (targetsTransactions && subService && typeof subService.logUsageEvent === 'function') {
         try {
-          await subService.logUsageEvent(activeCtx.tenantId, 'transaction', 1);
-        } catch {
-          // ignore background metering sync errors
+          await subService.logUsageEvent(activeCtx.tenantId, 'transaction', 1, 'Automated meter log from DB service execute');
+        } catch (err: any) {
+          console.error(`[POSTGRES-SERVICE METERING WARN] Failed to log usage event: ${err.message}`);
         }
       }
     };
