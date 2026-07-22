@@ -122,17 +122,18 @@ async function run() {
       const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
       await client.query('BEGIN;');
       try {
-        await client.query(`SELECT set_config('app.tenant_id', $1, true);`, [tAId]);
-        await client.query(`SELECT set_config('app.tenant_code', 'AL_RAZZAQ', true);`, []);
-        await client.query(`SELECT set_config('app.tenant_name_ar', 'شركة الرزاق الاستثمارية', true);`, []);
-        await client.query(`SELECT set_config('app.tenant_name_en', 'Al-Razzaq Investment Company', true);`, []);
-        await client.query(`SELECT set_config('app.default_branch_code', 'MAIN', true);`, []);
-        await client.query(`SELECT set_config('app.default_branch_name_ar', 'الفرع الرئيسي', true);`, []);
-        await client.query(`SELECT set_config('app.default_branch_name_en', 'Main Branch', true);`, []);
-        await client.query(`SELECT set_config('app.fiscal_year_code', 'FY2026', true);`, []);
-        await client.query(`SELECT set_config('app.fiscal_year_start_date', '2026-01-01', true);`, []);
-        await client.query(`SELECT set_config('app.fiscal_year_end_date', '2026-12-31', true);`, []);
-        await client.query(`SELECT set_config('app.fiscal_year_status', 'Open', true);`, []);
+        await client.query(`SET search_path TO public, pg_temp;`);
+        await client.query(`SELECT set_config('app.tenant_id', '${tAId}', false);`);
+        await client.query(`SELECT set_config('app.tenant_code', 'AL_RAZZAQ', false);`);
+        await client.query(`SELECT set_config('app.tenant_name_ar', 'شركة الرزاق الاستثمارية', false);`);
+        await client.query(`SELECT set_config('app.tenant_name_en', 'Al-Razzaq Investment Company', false);`);
+        await client.query(`SELECT set_config('app.default_branch_code', 'MAIN', false);`);
+        await client.query(`SELECT set_config('app.default_branch_name_ar', 'الفرع الرئيسي', false);`);
+        await client.query(`SELECT set_config('app.default_branch_name_en', 'Main Branch', false);`);
+        await client.query(`SELECT set_config('app.fiscal_year_code', 'FY2026', false);`);
+        await client.query(`SELECT set_config('app.fiscal_year_start_date', '2026-01-01', false);`);
+        await client.query(`SELECT set_config('app.fiscal_year_end_date', '2026-12-31', false);`);
+        await client.query(`SELECT set_config('app.fiscal_year_status', 'Open', false);`);
 
         await client.query(sql);
         await client.query(`INSERT INTO _migrations_history (migration_name) VALUES ($1);`, [file]);

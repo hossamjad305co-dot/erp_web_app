@@ -951,7 +951,7 @@ async function runAllTests() {
       const tAId = tenantId;
       const cAId = companyId;
       const legacyCompARow = await client.query("SELECT legacy_company_id FROM legal_companies WHERE id = $1", [cAId]);
-      const legacyCompanyAId = legacyCompARow.rows[0].legacy_company_id;
+      const legacyCompanyAId = (legacyCompARow.rows.length > 0 && legacyCompARow.rows[0].legacy_company_id) ? legacyCompARow.rows[0].legacy_company_id : cAId;
       await client.query("ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_pkey CASCADE");
       await client.query(`SET LOCAL app.current_tenant_id = '${tAId}'`);
       await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES ($1, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 1', $2, $3, $4)", [legacyCompanyAId, tAId, cAId, fyId]);

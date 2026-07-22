@@ -237,6 +237,8 @@ async function run() {
     // 8. User quota
     let userQuotaOk = false;
     await contextStorage.run({ userId: uA1, tenantId: tA, companyId: 111, branchId: 1, fiscalYearId: 1, permissions: {} }, async () => {
+      // Temporarily set max_users = 2 for trial plan
+      await client.query("UPDATE subscription_plans SET max_users = 2 WHERE code = 'trial';");
       // Seed uA2 membership to reach max limit (Trial limit = 2)
       await client.query("INSERT INTO tenant_memberships (user_id, tenant_id, role, status) VALUES ($1, $2, 'Member', 'Active');", [uA2, tA]);
       await SubscriptionService.syncTenantUsage(tA);
@@ -252,9 +254,10 @@ async function run() {
     let compQuotaOk = false;
     await contextStorage.run({ userId: uA1, tenantId: tA, companyId: 111, branchId: 1, fiscalYearId: 1, permissions: {} }, async () => {
       // 1 company seeded (111). Limit = 1.
+      await client.query("UPDATE subscription_plans SET max_companies = 1 WHERE code = 'trial';");
       await SubscriptionService.syncTenantUsage(tA);
       try {
-        await dbService.execute("INSERT INTO legal_companies (id, tenant_id, name_ar, name_en, base_currency) VALUES (333, $1, 'ش3', 'C3', 'ILS');", [tA]);
+        await dbService.execute("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en, base_currency, status) VALUES (333, $1, 333, 'ش3', 'C3', 'ILS', 'Active');", [tA]);
       } catch (e) {
         compQuotaOk = e.message.includes('QUOTA_EXCEEDED');
       }
@@ -264,6 +267,7 @@ async function run() {
     // 10. Branch quota
     let branchQuotaOk = false;
     await contextStorage.run({ userId: uA1, tenantId: tA, companyId: 111, branchId: 1, fiscalYearId: 1, permissions: {} }, async () => {
+      await client.query("UPDATE subscription_plans SET max_branches = 1 WHERE code = 'trial';");
       await dbService.execute("INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en) VALUES (11, $1, 111, 'B1', 'ف1', 'B1');", [tA]);
       await SubscriptionService.syncTenantUsage(tA);
       try {
@@ -289,6 +293,7 @@ async function run() {
     // 12. Storage quota
     let storageQuotaOk = false;
     await contextStorage.run({ userId: uA1, tenantId: tA, companyId: 111, branchId: 11, fiscalYearId: 1, permissions: {} }, async () => {
+      await client.query("UPDATE subscription_plans SET max_storage_bytes = 10485760 WHERE code = 'trial';");
       try {
         // Request units: 20MB (Trial max limit = 10MB)
         await SubscriptionService.checkQuota(tA, 'storage', 20 * 1024 * 1024);

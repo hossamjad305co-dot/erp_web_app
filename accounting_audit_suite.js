@@ -177,13 +177,17 @@ async function runSuite() {
     await db.execute('DELETE FROM salary_payments;');
     await db.execute('DELETE FROM payroll_items;');
     await db.execute('DELETE FROM payroll_runs;');
+    await db.execute('DELETE FROM user_access_assignments;');
     await db.execute('DELETE FROM asset_depreciation_schedule;');
     await db.execute('DELETE FROM asset_transactions;');
     await db.execute('DELETE FROM fixed_assets;');
     await db.execute('DELETE FROM bom_items;');
     await db.execute('DELETE FROM bom_formulas;');
-    await db.execute('DELETE FROM inventory_movements WHERE ref_no != \'INIT\';');
-    await db.execute('DELETE FROM product_warehouse_stock WHERE warehouse_id = 999;');
+    await db.execute('DELETE FROM inventory_movements;');
+    await db.execute('DELETE FROM product_warehouse_stock;');
+    await db.execute('DELETE FROM products;');
+    await db.execute('DELETE FROM customers;');
+    await db.execute('DELETE FROM suppliers;');
     await db.execute('DELETE FROM cashbox_transactions;');
     await db.execute('DELETE FROM journal_entry_lines;');
     await db.execute('DELETE FROM journal_entries;');
@@ -191,10 +195,77 @@ async function runSuite() {
     await db.execute('DELETE FROM sales_invoices;');
     await db.execute('DELETE FROM purchase_invoice_items;');
     await db.execute('DELETE FROM purchase_invoices;');
-    await db.execute('DELETE FROM warehouses WHERE id = 999;');
+    await db.execute('DELETE FROM warehouses;');
+    await db.execute('DELETE FROM branches;');
+    await db.execute('DELETE FROM fiscal_years;');
+    await db.execute('DELETE FROM currencies;');
     await db.execute('DELETE FROM employees;');
+    await db.execute('DELETE FROM accounts;');
 
     // Reset account balances to seed values
+    await db.execute(`
+      INSERT INTO tenants (id, code, name, name_ar, name_en)
+      VALUES ('00000000-0000-0000-0000-000000000001', 'DEFAULT_TENANT', 'Default Tenant', 'مستأجر افتراضي', 'Default Tenant')
+      ON CONFLICT DO NOTHING;
+    `);
+    await db.execute(`
+      INSERT INTO companies (id, name_ar, name_en)
+      VALUES (1, 'شركة افتراضية', 'Default Company')
+      ON CONFLICT (id) DO NOTHING;
+    `);
+    await db.execute(`
+      INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en, status)
+      VALUES (1, '00000000-0000-0000-0000-000000000001', 1, 'شركة افتراضية', 'Default Company', 'Active')
+      ON CONFLICT (id) DO UPDATE SET tenant_id = '00000000-0000-0000-0000-000000000001', status = 'Active';
+    `);
+    const lcRes = await db.query("SELECT id, tenant_id FROM legal_companies WHERE id = 1 OR legacy_company_id = 1 LIMIT 1");
+    const lcId = lcRes.length > 0 ? lcRes[0].id : 1;
+    const auditTenantId = lcRes.length > 0 ? lcRes[0].tenant_id : '00000000-0000-0000-0000-000000000001';
+
+    await db.execute(`
+      INSERT INTO users (id, company_id, username, password_hash, fullname, role, status)
+      VALUES (1, 1, 'admin', '$2b$10$rCW3SuH1hP4zfigcFp/pNOO9KUE/l2RKKd5Up1wolFaVj3t1r.8Oy', 'مدير النظام / System Admin', 'Administrator', 'Active')
+      ON CONFLICT (id) DO NOTHING;
+    `);
+    const adminUserRes = await db.query("SELECT id FROM users WHERE username = 'admin' LIMIT 1");
+    const adminUserId = adminUserRes.length > 0 ? adminUserRes[0].id : 1;
+
+    await db.execute(`
+      INSERT INTO tenant_memberships (tenant_id, user_id, role, status)
+      VALUES ('${auditTenantId}', ${adminUserId}, 'TenantOwner', 'Active')
+      ON CONFLICT (tenant_id, user_id) DO NOTHING;
+    `);
+
+    const branchRes = await db.query("SELECT id FROM branches WHERE legal_company_id = ? LIMIT 1", [lcId]);
+    let branchId = branchRes.length > 0 ? branchRes[0].id : null;
+    if (!branchId) {
+      const newB = await db.query(`
+        INSERT INTO branches (tenant_id, legal_company_id, branch_code, name_ar, name_en, is_default, status)
+        VALUES ('${auditTenantId}', ${lcId}, 'B1', 'الفرع الرئيسي', 'Main Branch', true, 'Active')
+        RETURNING id
+      `);
+      branchId = newB[0].id;
+    } else {
+      await db.execute(`UPDATE branches SET tenant_id = '${auditTenantId}', is_default = true, status = 'Active' WHERE id = ${branchId}`);
+    }
+
+    await db.execute(`UPDATE fiscal_years SET start_date = '2026-01-01', end_date = '2026-12-31', status = 'Open', is_default = true WHERE legal_company_id = ${lcId};`);
+    const fyRes = await db.query("SELECT id FROM fiscal_years WHERE legal_company_id = ? AND status = 'Open' LIMIT 1", [lcId]);
+    let fyId = fyRes.length > 0 ? fyRes[0].id : null;
+    if (!fyId) {
+      const newFy = await db.query(`
+        INSERT INTO fiscal_years (tenant_id, legal_company_id, fiscal_code, start_date, end_date, is_default, status)
+        VALUES ('${auditTenantId}', ${lcId}, 'FY2026', '2026-01-01', '2026-12-31', true, 'Open')
+        RETURNING id
+      `);
+      fyId = newFy[0].id;
+    }
+
+    await db.execute(`
+      INSERT INTO user_access_assignments (tenant_id, user_id, legal_company_id, branch_id, fiscal_year_id, status)
+      VALUES ('${auditTenantId}', ${adminUserId}, ${lcId}, ${branchId}, ${fyId}, 'Active')
+      ON CONFLICT DO NOTHING;
+    `);
     await db.execute(`
       INSERT INTO subscription_plans (code, name_en, name_ar, max_users, max_companies, max_branches, max_storage_bytes, max_monthly_transactions, allow_advanced_features)
       VALUES
@@ -216,8 +287,70 @@ async function runSuite() {
       ON CONFLICT (tenant_id) DO NOTHING;
     `);
 
-    const defaultWh = await db.query("SELECT id FROM warehouses WHERE is_default = 1 LIMIT 1");
+    await db.execute(`
+      INSERT INTO warehouses (id, company_id, tenant_id, legal_company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, location, is_default, is_active)
+      VALUES (1, 1, '${auditTenantId}', ${lcId}, 'WH01', 'المستودع الرئيسي', 'Main Warehouse', 'Hebron', 1, 1)
+      ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, legal_company_id = EXCLUDED.legal_company_id;
+    `);
+
+    const defaultWh = await db.query("SELECT id FROM warehouses WHERE company_id = 1 AND is_default = 1 LIMIT 1");
     const defaultWhId = defaultWh.length > 0 ? defaultWh[0].id : 1;
+
+    // Re-seed default products, customers, suppliers with tenant and legal company scopes
+    await db.execute(`
+      INSERT INTO suppliers (id, company_id, tenant_id, legal_company_id, code, name, phone, address, tax_number, payment_terms, opening_balance, current_balance, notes)
+      VALUES (1, 1, '${auditTenantId}', ${lcId}, 'S1001', 'مورّد الأغذية العالمي / Al-Watan Foods Co.', '059-888-222', 'Hebron, Palestine', '562134', 'Net 30', 0, 0, 'Default seeded supplier')
+      ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, legal_company_id = EXCLUDED.legal_company_id;
+    `);
+    await db.execute(`
+      INSERT INTO customers (id, company_id, tenant_id, legal_company_id, code, name, phone, address, tax_number, sales_rep, credit_limit, payment_terms, opening_balance, current_balance, notes)
+      VALUES (1, 1, '${auditTenantId}', ${lcId}, 'C1001', 'زبون نقدي عام / Walking Cash Client', '0000000000', 'Nablus, Palestine', '000000', 'Hossam', 100000, 'COD', 0, 0, 'Default general cash walk-in customer')
+      ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, legal_company_id = EXCLUDED.legal_company_id;
+    `);
+    await db.execute(`
+      INSERT INTO products (id, company_id, tenant_id, legal_company_id, code, barcode, name_ar, name_en, category, brand, base_unit, purchase_unit, sales_unit, conversion_factor, purchase_price, retail_price, wholesale_price, current_stock, min_stock_level, track_expiry, purchase_carton_price, sale_carton_price, default_purchase_unit, default_sale_unit, notes) VALUES
+      (1, 1, '${auditTenantId}', ${lcId}, 'P1001', '6221001234567', 'حليب كامل الدسم 1 لتر', 'Whole Milk 1L', 'ألبان / Dairy', 'الجنيدي / Juneidi', 'حبة / Pcs', 'كرتونة / Box', 'حبة / Pcs', 24.0, 2.0, 3.0, 2.5, 2400.0, 120.0, 1, 48.0, 70.0, 'carton', 'piece', 'Whole milk cartons'),
+      (2, 1, '${auditTenantId}', ${lcId}, 'P1002', '6221009876543', 'أرز مصري ممتاز 5 كغم', 'Egyptian Rice 5kg', 'بقوليات / Grains', 'الشمس / Al-Shams', 'شوال / Bag', 'شوال / Bag', 'شوال / Bag', 1.0, 22.0, 30.0, 27.0, 50.0, 5.0, 0, 22.0, 30.0, 'piece', 'piece', 'Premium rice bags'),
+      (3, 1, '${auditTenantId}', ${lcId}, 'P1003', '6223001122334', 'زيت نباتي سعة 3 لتر', 'Vegetable Oil 3L', 'زيوت / Oils', 'الصافي / Al-Safi', 'حبة / Bottle', 'كرتونة / Box', 'حبة / Bottle', 6.0, 20.0, 28.0, 24.0, 1200.0, 90.0, 0, 120.0, 160.0, 'carton', 'piece', 'Seeded veg oil bottles')
+      ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, legal_company_id = EXCLUDED.legal_company_id;
+    `);
+    await db.execute(`DELETE FROM product_warehouse_stock WHERE product_id IN (1, 2, 3);`);
+    await db.execute(`
+      INSERT INTO product_warehouse_stock (company_id, tenant_id, legal_company_id, product_id, warehouse_id, quantity_on_hand, average_cost) VALUES
+      (1, '${auditTenantId}', ${lcId}, 1, ${defaultWhId}, 2400.0, 2.0),
+      (1, '${auditTenantId}', ${lcId}, 2, ${defaultWhId}, 50.0, 22.0),
+      (1, '${auditTenantId}', ${lcId}, 3, ${defaultWhId}, 1200.0, 20.0);
+    `);
+    await db.execute(`
+      INSERT INTO accounts (account_code, company_id, tenant_id, legal_company_id, name_ar, name_en, parent_code, account_type, nature, currency, opening_balance, current_balance, status, notes) VALUES
+      ('1000', 1, '${auditTenantId}', ${lcId}, 'الأصول', 'Assets', NULL, 'Asset', 'Debit', 'ILS', 0, 0, 'Active', 'Control Account'),
+      ('1001', 1, '${auditTenantId}', ${lcId}, 'الصندوق', 'Cashbox', '1000', 'Asset', 'Debit', 'ILS', 50000, 50000, 'Active', 'Cash Account'),
+      ('1002', 1, '${auditTenantId}', ${lcId}, 'البنك', 'Bank', '1000', 'Asset', 'Debit', 'ILS', 250000, 250000, 'Active', 'Bank Account'),
+      ('1100', 1, '${auditTenantId}', ${lcId}, 'أصول ثابتة', 'Fixed Assets', '1000', 'Asset', 'Debit', 'ILS', 0, 0, 'Active', 'Fixed Assets'),
+      ('1101', 1, '${auditTenantId}', ${lcId}, 'مجمع استهلاك', 'Accumulated Depr', '1000', 'Asset', 'Credit', 'ILS', 0, 0, 'Active', 'Accum Depr'),
+      ('1200', 1, '${auditTenantId}', ${lcId}, 'ذمم العملاء', 'Customer Receivables', '1000', 'Asset', 'Debit', 'ILS', 0, 0, 'Active', 'A/R Ledger'),
+      ('1201', 1, '${auditTenantId}', ${lcId}, 'سلف الموظفين', 'Employee Advances', '1000', 'Asset', 'Debit', 'ILS', 0, 0, 'Active', 'Staff Advances'),
+      ('1300', 1, '${auditTenantId}', ${lcId}, 'المخزون', 'Inventory', '1000', 'Asset', 'Debit', 'ILS', 0, 0, 'Active', 'Inventory'),
+      ('2000', 1, '${auditTenantId}', ${lcId}, 'الالتزامات', 'Liabilities', NULL, 'Liability', 'Credit', 'ILS', 0, 0, 'Active', 'Control Account'),
+      ('2100', 1, '${auditTenantId}', ${lcId}, 'ذمم الموردين', 'Supplier Payables', '2000', 'Liability', 'Credit', 'ILS', 0, 0, 'Active', 'A/P Ledger'),
+      ('2101', 1, '${auditTenantId}', ${lcId}, 'رواتب مستحقة', 'Employee Payables', '2000', 'Liability', 'Credit', 'ILS', 0, 0, 'Active', 'Accrued Payables'),
+      ('2200', 1, '${auditTenantId}', ${lcId}, 'أمانات ضريبة', 'VAT Tax Liability', '2000', 'Liability', 'Credit', 'ILS', 0, 0, 'Active', 'VAT Liability'),
+      ('3000', 1, '${auditTenantId}', ${lcId}, 'حقوق الملكية', 'Equity', NULL, 'Equity', 'Credit', 'ILS', 300000, 300000, 'Active', 'Control Account'),
+      ('3001', 1, '${auditTenantId}', ${lcId}, 'رأس المال', 'Capital', '3000', 'Equity', 'Credit', 'ILS', 300000, 300000, 'Active', 'Capital'),
+      ('4000', 1, '${auditTenantId}', ${lcId}, 'الإيرادات', 'Revenue', NULL, 'Revenue', 'Credit', 'ILS', 0, 0, 'Active', 'Control Account'),
+      ('4001', 1, '${auditTenantId}', ${lcId}, 'إيرادات المبيعات', 'Sales Revenue', '4000', 'Revenue', 'Credit', 'ILS', 0, 0, 'Active', 'Sales Revenue'),
+      ('5000', 1, '${auditTenantId}', ${lcId}, 'المشتريات', 'Purchases & COGS', NULL, 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'Control Account'),
+      ('5001', 1, '${auditTenantId}', ${lcId}, 'المشتريات', 'Purchases', '5000', 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'Purchases'),
+      ('5003', 1, '${auditTenantId}', ${lcId}, 'تكلفة البضاعة', 'Cost of Goods Sold', '5000', 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'COGS'),
+      ('5100', 1, '${auditTenantId}', ${lcId}, 'المصاريف التشغيلية', 'Operating Expenses', NULL, 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'Control Account'),
+      ('5102', 1, '${auditTenantId}', ${lcId}, 'الرواتب', 'Salaries', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'Salaries'),
+      ('5109', 1, '${auditTenantId}', ${lcId}, 'مصروف استهلاك', 'Depreciation Expense', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'Depreciation Expense')
+      ON CONFLICT (account_code) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, legal_company_id = EXCLUDED.legal_company_id;
+    `);
+
+    await db.execute(`
+      UPDATE accounts SET tenant_id = '${auditTenantId}', legal_company_id = ${lcId};
+    `);
 
     await db.execute('UPDATE accounts SET current_balance = opening_balance;');
     await db.execute('UPDATE customers SET current_balance = opening_balance;');
