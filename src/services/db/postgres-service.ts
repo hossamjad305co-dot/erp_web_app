@@ -9,6 +9,29 @@ import { getActiveContext, contextStorage } from '../context-store';
 // Module-level pool reference to share the connection pool across request instances
 let globalPool: Pool | null = null;
 
+export async function getClient(): Promise<PoolClient> {
+  if (!globalPool) {
+    const connectionString = (process.env.DATABASE_URL || '').replace(/\?sslmode=require$/, '');
+    globalPool = new Pool({
+      connectionString,
+      ssl: { rejectUnauthorized: false },
+      max: 10,
+      connectionTimeoutMillis: 5000,
+      idleTimeoutMillis: 2000,
+    });
+  }
+  return await globalPool.connect();
+}
+
+export async function executeQuery(sql: string, params: any[] = []): Promise<any> {
+  const client = await getClient();
+  try {
+    return await client.query(sql, params);
+  } finally {
+    client.release();
+  }
+}
+
 // Cache for prepared standard SQL query strings to bypass regex replacements
 const sqlCache = new Map<string, string>();
 

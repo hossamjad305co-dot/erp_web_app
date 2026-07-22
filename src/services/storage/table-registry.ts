@@ -1156,6 +1156,30 @@ export const tableRegistry: Record<string, TableRegistryEntry> = {
     reason: 'Account-level dimension posting requirement rules.',
     reconciliationMethod: 'row_count',
     testIds: ['VAL-P7-05']
+  },
+  'journal_number_sequences': {
+    tableName: 'journal_number_sequences',
+    ownershipType: 'legal_company',
+    directScopeColumns: ['tenant_id', 'legal_company_id'],
+    exportOrder: 27,
+    restoreOrder: 27,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['legal_companies', 'fiscal_years'],
+    reason: 'Atomic document counter sequences per fiscal year and journal type.',
+    reconciliationMethod: 'row_count',
+    testIds: ['VAL-P8-01']
+  },
+  'security_event_outbox': {
+    tableName: 'security_event_outbox',
+    ownershipType: 'direct_tenant',
+    directScopeColumns: ['tenant_id'],
+    exportOrder: 28,
+    restoreOrder: 28,
+    deleteBehavior: 'scoped_delete',
+    dependencies: ['tenants'],
+    reason: 'Durable outbox for rejected security events and posting failures.',
+    reconciliationMethod: 'row_count',
+    testIds: ['VAL-P8-02']
   }
 };
 
