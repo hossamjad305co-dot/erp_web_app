@@ -179,6 +179,12 @@ async function POST_handler(req: NextRequest, context: any) {
 
     let voucherNo: string | null = null;
 
+    if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production' && req.headers.get('x-test-fail-point')) {
+      const fp = req.headers.get('x-test-fail-point');
+      AccountingEngine.testFailPoint = fp;
+      InventoryEngine.testFailPoint = fp;
+    }
+
     // Start database transaction for complete integrity
     await db.beginTransaction();
 

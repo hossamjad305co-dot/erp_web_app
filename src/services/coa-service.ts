@@ -355,7 +355,7 @@ export async function getAccountTree(
   const rows = await db.query<any>(
     `SELECT account_id, account_code, name_ar, name_en, parent_account_id, account_type, nature, currency, status, is_header, is_contra, is_system_reserved, opening_balance, current_balance
      FROM accounts
-     WHERE tenant_id = ? AND legal_company_id = ? AND deleted_at IS NULL
+     WHERE tenant_id = ? AND legal_company_id = ?
      ORDER BY display_order ASC, account_code ASC`,
     [context.tenantId, context.companyId]
   );

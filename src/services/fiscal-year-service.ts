@@ -41,13 +41,54 @@ export async function getFiscalYearById(id: number): Promise<FiscalYear | null> 
   return rows[0] || null;
 }
 
+export interface CreatePeriodInput {
+  periodNumber: number;
+  periodName: string;
+  startDate: string;
+  endDate: string;
+}
+
 /**
- * Generates configurable fiscal periods (e.g. 12 monthly periods or custom periods) for a fiscal year.
+ * Creates an explicit custom fiscal period with date overlap validation.
+ */
+export async function createFiscalPeriod(
+  context: { tenantId: string; companyId: number; userId: string | number; username: string },
+  fiscalYearId: number,
+  input: CreatePeriodInput
+): Promise<FiscalPeriod> {
+  const db = await getDb();
+  if (input.startDate > input.endDate) {
+    throw new Error('INVALID_DATE_RANGE: end_date must be greater than or equal to start_date.');
+  }
+
+  const overlap = await db.query<any>(
+    `SELECT id FROM fiscal_periods
+     WHERE tenant_id = ? AND legal_company_id = ?
+       AND start_date <= ? AND end_date >= ?`,
+    [context.tenantId, context.companyId, input.endDate, input.startDate]
+  );
+  if (overlap.length > 0) {
+    throw new Error(`FISCAL_PERIOD_OVERLAP: Period date range [${input.startDate}, ${input.endDate}] overlaps with an existing period.`);
+  }
+
+  const res = await db.query<any>(
+    `INSERT INTO fiscal_periods (
+      tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Open')
+    RETURNING id, period_number as "periodNumber", period_name as "periodName", start_date as "startDate", end_date as "endDate", status`,
+    [context.tenantId, context.companyId, fiscalYearId, input.periodNumber, input.periodName, input.startDate, input.endDate]
+  );
+  return res[0];
+}
+
+/**
+ * Generates configurable fiscal periods (e.g. 12 monthly, 4-4-5, 13-period, or custom periods) for a fiscal year.
  */
 export async function generateFiscalPeriods(
   context: { tenantId: string; companyId: number; userId: string | number; username: string },
   fiscalYearId: number,
-  periodCount: number = 12
+  periodCount: number = 12,
+  templatePattern: 'CalendarMonth' | '4-4-5' | '13-Period' | 'Custom' = 'CalendarMonth'
 ): Promise<FiscalPeriod[]> {
   const fy = await getFiscalYearById(fiscalYearId);
   if (!fy) {
@@ -55,28 +96,94 @@ export async function generateFiscalPeriods(
   }
 
   const db = await getDb();
-  const start = new Date(fy.startDate);
+  const rawDate = fy.startDate as any;
+  const dateStr = typeof rawDate === 'string'
+    ? rawDate.split('T')[0]
+    : (rawDate instanceof Date
+        ? `${rawDate.getFullYear()}-${String(rawDate.getMonth() + 1).padStart(2, '0')}-${String(rawDate.getDate()).padStart(2, '0')}`
+        : String(rawDate).split('T')[0]);
+  const [startY, startM, startD] = dateStr.split('-').map(Number);
+  const start = new Date(Date.UTC(startY, startM - 1, startD));
   const periods: FiscalPeriod[] = [];
 
-  for (let i = 1; i <= periodCount; i++) {
-    const pStart = new Date(start.getFullYear(), start.getMonth() + (i - 1), 1);
-    const pEnd = new Date(start.getFullYear(), start.getMonth() + i, 0);
+  if (templatePattern === '4-4-5') {
+    let cur = new Date(start);
+    const weeksPattern = [4, 4, 5, 4, 4, 5, 4, 4, 5, 4, 4, 5];
+    for (let i = 1; i <= Math.min(periodCount, 12); i++) {
+      const pStart = new Date(cur);
+      const weeks = weeksPattern[i - 1] || 4;
+      const pEnd = new Date(cur.getTime() + (weeks * 7 - 1) * 86400000);
+      cur = new Date(pEnd.getTime() + 86400000);
 
-    const pStartStr = pStart.toISOString().split('T')[0];
-    const pEndStr = pEnd.toISOString().split('T')[0];
-    const pName = `Period ${i} (${pStart.toLocaleString('default', { month: 'short' })} ${pStart.getFullYear()})`;
+      const pStartStr = pStart.toISOString().split('T')[0];
+      const pEndStr = pEnd.toISOString().split('T')[0];
+      const pName = `Period ${i} (4-4-5 P${i})`;
 
-    const res = await db.query<any>(
-      `INSERT INTO fiscal_periods (
-        tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Open')
-      ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, period_number)
-      DO UPDATE SET period_name = EXCLUDED.period_name
-      RETURNING id, period_number as "periodNumber", period_name as "periodName", start_date as "startDate", end_date as "endDate", status`,
-      [context.tenantId, context.companyId, fiscalYearId, i, pName, pStartStr, pEndStr]
-    );
+      const res = await db.query<any>(
+        `INSERT INTO fiscal_periods (
+          tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Open')
+        ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, period_number)
+        DO UPDATE SET period_name = EXCLUDED.period_name, start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date
+        RETURNING id, period_number as "periodNumber", period_name as "periodName", start_date as "startDate", end_date as "endDate", status`,
+        [context.tenantId, context.companyId, fiscalYearId, i, pName, pStartStr, pEndStr]
+      );
+      periods.push(res[0]);
+    }
+  } else if (templatePattern === '13-Period') {
+    let cur = new Date(start);
+    for (let i = 1; i <= Math.min(periodCount, 13); i++) {
+      const pStart = new Date(cur);
+      const days = i === 13 ? 29 : 28;
+      const pEnd = new Date(cur.getTime() + (days - 1) * 86400000);
+      cur = new Date(pEnd.getTime() + 86400000);
 
-    periods.push(res[0]);
+      const pStartStr = pStart.toISOString().split('T')[0];
+      const pEndStr = pEnd.toISOString().split('T')[0];
+      const pName = `Period ${i} (13P P${i})`;
+
+      const res = await db.query<any>(
+        `INSERT INTO fiscal_periods (
+          tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Open')
+        ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, period_number)
+        DO UPDATE SET period_name = EXCLUDED.period_name, start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date
+        RETURNING id, period_number as "periodNumber", period_name as "periodName", start_date as "startDate", end_date as "endDate", status`,
+        [context.tenantId, context.companyId, fiscalYearId, i, pName, pStartStr, pEndStr]
+      );
+      periods.push(res[0]);
+    }
+  } else {
+    for (let i = 1; i <= periodCount; i++) {
+      let pStartStr: string;
+      let pEndStr: string;
+      let pName: string;
+
+      if (i <= 12) {
+        const pStart = new Date(Date.UTC(startY, startM - 1 + (i - 1), 1));
+        const pEnd = new Date(Date.UTC(startY, startM - 1 + i, 0));
+        pStartStr = pStart.toISOString().split('T')[0];
+        pEndStr = pEnd.toISOString().split('T')[0];
+        pName = `Period ${i} (${pStart.toLocaleString('default', { month: 'short', timeZone: 'UTC' })} ${pStart.getUTCFullYear()})`;
+      } else {
+        const fyEndStr = typeof fy.endDate === 'string' ? fy.endDate : new Date(fy.endDate).toISOString().split('T')[0];
+        pStartStr = fyEndStr;
+        pEndStr = fyEndStr;
+        pName = `Period ${i} (Year-End Adjustment)`;
+      }
+
+      const res = await db.query<any>(
+        `INSERT INTO fiscal_periods (
+          tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Open')
+        ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, period_number)
+        DO UPDATE SET period_name = EXCLUDED.period_name, start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date
+        RETURNING id, period_number as "periodNumber", period_name as "periodName", start_date as "startDate", end_date as "endDate", status`,
+        [context.tenantId, context.companyId, fiscalYearId, i, pName, pStartStr, pEndStr]
+      );
+
+      periods.push(res[0]);
+    }
   }
 
   await logAuditEvent({
@@ -84,7 +191,7 @@ export async function generateFiscalPeriods(
     entityType: 'FiscalYear',
     entityId: String(fiscalYearId),
     result: 'Success',
-    metadata: { periodCount }
+    metadata: { periodCount, templatePattern }
   });
 
   return periods;
