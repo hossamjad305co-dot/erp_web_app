@@ -222,8 +222,23 @@ BEGIN
 END $$;
 
 -- 9. Explicitly update accounts RLS write policies and masked_accounts view to block support impersonation writes and include Phase 7 fields
+-- REVOKE raw access to accounts and all raw financial tables from platform_support_role and PUBLIC
+REVOKE ALL ON accounts FROM platform_support_role, PUBLIC;
+REVOKE ALL ON exchange_rates FROM platform_support_role, PUBLIC;
+REVOKE ALL ON fiscal_years FROM platform_support_role, PUBLIC;
+REVOKE ALL ON fiscal_periods FROM platform_support_role, PUBLIC;
+REVOKE ALL ON cost_centers FROM platform_support_role, PUBLIC;
+REVOKE ALL ON account_dimension_rules FROM platform_support_role, PUBLIC;
+REVOKE ALL ON account_code_history FROM platform_support_role, PUBLIC;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON accounts, exchange_rates, fiscal_years, fiscal_periods, cost_centers, account_dimension_rules TO authenticated, app_runtime_role;
+GRANT SELECT ON account_code_history TO authenticated, app_runtime_role;
+
+ALTER DEFAULT PRIVILEGES REVOKE ALL ON TABLES FROM platform_support_role;
+ALTER DEFAULT PRIVILEGES REVOKE ALL ON TABLES FROM PUBLIC;
+
 DROP VIEW IF EXISTS masked_accounts;
-CREATE VIEW masked_accounts WITH (security_invoker = true) AS
+CREATE VIEW masked_accounts AS
 SELECT
   account_code, company_id, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency,
   0::numeric AS opening_balance,
@@ -232,11 +247,44 @@ SELECT
   tenant_id, legal_company_id, account_id
 FROM accounts;
 
-GRANT SELECT ON accounts TO platform_support_role;
+REVOKE ALL ON masked_accounts FROM PUBLIC;
 GRANT SELECT ON masked_accounts TO platform_support_role;
 
-ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE accounts FORCE ROW LEVEL SECURITY;
+-- Date overlap trigger for fiscal_periods
+CREATE OR REPLACE FUNCTION check_fiscal_period_date_overlap() RETURNS TRIGGER AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM fiscal_periods
+    WHERE tenant_id = NEW.tenant_id
+      AND legal_company_id = NEW.legal_company_id
+      AND id <> COALESCE(NEW.id, -1)
+      AND daterange(start_date, end_date, '[]') && daterange(NEW.start_date, NEW.end_date, '[]')
+  ) THEN
+    RAISE EXCEPTION 'FISCAL_PERIOD_OVERLAP: Fiscal period date range [%, %] overlaps with an existing period for tenant % company %',
+      NEW.start_date, NEW.end_date, NEW.tenant_id, NEW.legal_company_id;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SET search_path = public, pg_temp;
+
+DROP TRIGGER IF EXISTS trg_check_fiscal_period_overlap ON fiscal_periods;
+CREATE TRIGGER trg_check_fiscal_period_overlap
+  BEFORE INSERT OR UPDATE ON fiscal_periods
+  FOR EACH ROW EXECUTE FUNCTION check_fiscal_period_date_overlap();
+
+-- Account code history immutability trigger
+CREATE OR REPLACE FUNCTION prevent_account_code_history_mutation() RETURNS TRIGGER AS $$
+BEGIN
+  RAISE EXCEPTION 'ACCOUNT_CODE_HISTORY_IMMUTABLE: account_code_history records are immutable and cannot be updated or deleted.';
+END;
+$$ LANGUAGE plpgsql SET search_path = public, pg_temp;
+
+DROP TRIGGER IF EXISTS trg_prevent_account_code_history_mutation ON account_code_history;
+CREATE TRIGGER trg_prevent_account_code_history_mutation
+  BEFORE UPDATE OR DELETE ON account_code_history
+  FOR EACH ROW EXECUTE FUNCTION prevent_account_code_history_mutation();
+
+REVOKE UPDATE, DELETE ON account_code_history FROM PUBLIC, platform_support_role;
 
 -- 10. Update is_active_tenant_member helper function to handle support impersonation without requiring user_id
 CREATE OR REPLACE FUNCTION is_active_tenant_member(p_tenant_id UUID) RETURNS BOOLEAN AS $$
