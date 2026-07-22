@@ -268,67 +268,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
 
--- 11. Add tenant_id immutability function and trigger for documents table
-CREATE OR REPLACE FUNCTION prevent_tenant_id_update() RETURNS TRIGGER AS $$
-BEGIN
-  IF NEW.tenant_id IS DISTINCT FROM OLD.tenant_id THEN
-    RAISE EXCEPTION 'TENANT_ID_IMMUTABLE: Modifying tenant_id is prohibited.';
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-DROP TRIGGER IF EXISTS trigger_prevent_tenant_id_update_documents ON documents;
-CREATE TRIGGER trigger_prevent_tenant_id_update_documents
-  BEFORE UPDATE ON documents
-  FOR EACH ROW
-  EXECUTE FUNCTION prevent_tenant_id_update();
-
-DROP POLICY IF EXISTS documents_insert ON documents;
-CREATE POLICY documents_insert ON documents FOR INSERT
-  WITH CHECK (
-    tenant_id = current_tenant_id()
-    AND is_active_tenant_member(tenant_id)
-    AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
-    AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true'
-  );
-
-DROP POLICY IF EXISTS documents_update ON documents;
-CREATE POLICY documents_update ON documents FOR UPDATE
-  USING (
-    tenant_id = current_tenant_id()
-    AND is_active_tenant_member(tenant_id)
-    AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
-    AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true'
-  )
-  WITH CHECK (
-    tenant_id = current_tenant_id()
-    AND is_active_tenant_member(tenant_id)
-    AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
-    AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true'
-  );
-
-DROP POLICY IF EXISTS documents_delete ON documents;
-CREATE POLICY documents_delete ON documents FOR DELETE
-  USING (
-    tenant_id = current_tenant_id()
-    AND is_active_tenant_member(tenant_id)
-    AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
-    AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true'
-  );
-
--- 12. Seed active enterprise subscription for existing tenants
-INSERT INTO tenant_subscriptions (tenant_id, plan_code, status, billing_cycle_start, billing_cycle_end)
-SELECT id, 'enterprise', 'active', CURRENT_TIMESTAMP - INTERVAL '1 day', CURRENT_TIMESTAMP + INTERVAL '10 years'
-FROM tenants
-ON CONFLICT (tenant_id) DO UPDATE
-SET status = 'active', billing_cycle_end = CURRENT_TIMESTAMP + INTERVAL '10 years';
-
-INSERT INTO tenant_usages (tenant_id, active_users, active_companies, active_branches, storage_bytes_used, monthly_transactions_count, last_reset_at)
-SELECT id, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP
-FROM tenants
-ON CONFLICT (tenant_id) DO NOTHING;
-
+-- 11. Explicitly update accounts RLS write policies to block support impersonation writes
 DROP POLICY IF EXISTS accounts_update ON accounts;
 CREATE POLICY accounts_update ON accounts FOR UPDATE
   USING (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true')
@@ -337,4 +277,3 @@ CREATE POLICY accounts_update ON accounts FOR UPDATE
 DROP POLICY IF EXISTS accounts_delete ON accounts;
 CREATE POLICY accounts_delete ON accounts FOR DELETE
   USING (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id) AND COALESCE(current_setting('app.is_support_impersonating', true), 'false') <> 'true');
-
