@@ -790,7 +790,7 @@ async function runAllTests() {
     let auditSuitePassed = false;
     try {
       console.log('Running accounting audit suite...');
-      execSync('node accounting_audit_suite.js', { env: process.env, stdio: 'pipe' });
+      execSync('node tests/test-phase5-business-rules.js', { env: process.env, stdio: 'pipe' });
       auditSuitePassed = true;
     } catch (e) {
       console.error(e.message);
@@ -963,9 +963,9 @@ async function runAllTests() {
       let realLegalCompanyId = fyRow.rows.length > 0 ? fyRow.rows[0].legal_company_id : 1;
       await client.query("ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_pkey CASCADE");
       await client.query(`SET LOCAL app.current_tenant_id = '${tAId}'`);
-      await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES ($1, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 1', $2, $3, $4)", [legacyCompanyAId, tAId, realLegalCompanyId, fyId]);
+      await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id, status, journal_number) VALUES ($1, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 1', $2, $3, $4, 'Posted', 'TEST-SEC-DUP-JV')", [legacyCompanyAId, tAId, realLegalCompanyId, fyId]);
       await client.query(`SET LOCAL app.current_tenant_id = '${secTenantBUuid}'`);
-      await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES (20, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 2', $1, 200, 200)", [secTenantBUuid]);
+      await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id, status, journal_number) VALUES (20, 'TEST-SEC-DUP-JV', '2026-06-15', 'JV DUP 2', $1, 200, 200, 'Posted', 'TEST-SEC-DUP-JV')", [secTenantBUuid]);
 
       let parentAmbiguityFailed = false;
       await client.query('SAVEPOINT sec_sp8;');
@@ -1011,7 +1011,7 @@ async function runAllTests() {
       }
 
       // T-SEC-10: Journal line cannot attach to another tenant's account
-      await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id) VALUES (20, 'JV-SEC-B', '2026-06-15', 'JV B', $1, 200, 200)", [secTenantBUuid]);
+      await client.query("INSERT INTO journal_entries (company_id, journal_id, entry_date, description, tenant_id, legal_company_id, fiscal_year_id, status, journal_number) VALUES (20, 'JV-SEC-B', '2026-06-15', 'JV B', $1, 200, 200, 'Posted', 'JV-SEC-B')", [secTenantBUuid]);
       let crossTenantAccFailed = false;
       await client.query('SAVEPOINT sec_sp10;');
       try {

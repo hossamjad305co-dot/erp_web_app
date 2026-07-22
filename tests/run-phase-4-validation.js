@@ -135,7 +135,7 @@ async function runDatabaseTests() {
 
     // Seed active fiscal year
     await client.query("INSERT INTO fiscal_years (id, tenant_id, legal_company_id, fiscal_code, start_date, end_date, status) VALUES (111, $1, 111, 'FY2026', '2026-01-01', '2026-12-31', 'Open') ON CONFLICT DO NOTHING", [tAId]);
-    await client.query("INSERT INTO journal_entries (tenant_id, company_id, legal_company_id, fiscal_year_id, journal_id, entry_date, description) VALUES ($1, 111, 111, 111, 'JV-TEST-A', CURRENT_TIMESTAMP, 'Test journal entry') ON CONFLICT DO NOTHING", [tAId]);
+    await client.query("INSERT INTO journal_entries (tenant_id, company_id, legal_company_id, fiscal_year_id, journal_id, entry_date, description, status, journal_number) VALUES ($1, 111, 111, 111, 'JV-TEST-A', CURRENT_TIMESTAMP, 'Test journal entry', 'Posted', 'JV-TEST-A') ON CONFLICT DO NOTHING", [tAId]);
 
     // Seed dummy audit event for immutability tests
     await client.query("INSERT INTO audit_events (tenant_id, actor_type, actor_username, action, entity_type, entity_id, result, correlation_id) VALUES ($1, 'User', 'operator_alpha', 'View Account', 'Account', '101', 'Success', gen_random_uuid())", [tAId]);

@@ -21,6 +21,12 @@ async function runBusinessRuleTests() {
   const tenantId = 'a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1';
   const companyId = 111;
 
+  const { dbService } = require('../dist/services/db');
+  dbService.initialize({ connectionString: process.env.DATABASE_URL.replace(/\?sslmode=require$/, ''), ssl: { rejectUnauthorized: false } });
+
+  // Seed tenant if not existing
+  await dbService.execute("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES (?, 'TEST_A1', 'Tenant A1', 'م أ', 'T A1') ON CONFLICT DO NOTHING;", [tenantId]);
+
   // Ensure tenant subscription and usage exist
   await SubscriptionService.initializeTenantSubscription(tenantId, 'enterprise');
 
@@ -54,8 +60,8 @@ async function runBusinessRuleTests() {
   try {
     const db = await getDb();
     await db.execute(
-      `INSERT INTO journal_entries (company_id, entry_date, description, created_by)
-       VALUES (?, CURRENT_DATE, 'Failed Test JV', 'test_user')`,
+      `INSERT INTO journal_entries (company_id, entry_date, description, status, journal_number)
+       VALUES (?, CURRENT_DATE, 'Failed Test JV', 'Posted', 'jv_failed_test')`,
       [companyId]
     );
     // Force intentional error to trigger rollback

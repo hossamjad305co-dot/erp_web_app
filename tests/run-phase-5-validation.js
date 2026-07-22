@@ -57,6 +57,7 @@ async function run() {
     await client.query("ALTER TABLE support_sessions DISABLE TRIGGER trigger_prevent_support_sessions_modification;");
     await client.query("ALTER TABLE metering_logs DISABLE TRIGGER trigger_prevent_metering_modification;");
     await client.query("ALTER TABLE audit_events DISABLE TRIGGER trigger_prevent_audit_modification;");
+    await client.query("ALTER TABLE journal_entries DISABLE TRIGGER trg_prevent_posted_journal_mutation;");
 
     await client.query("DELETE FROM support_sessions;");
     await client.query("DELETE FROM accounts WHERE company_id IN (111, 222) OR company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($1, $2))", [tA, tB]);
@@ -105,6 +106,7 @@ async function run() {
     await client.query("INSERT INTO tenant_memberships (user_id, tenant_id, role, status) VALUES ($1, $2, 'Owner', 'Active');", [uA1, tA]);
     await client.query("INSERT INTO tenant_memberships (user_id, tenant_id, role, status) VALUES ($1, $2, 'Owner', 'Active');", [uB1, tB]);
 
+    await client.query("ALTER TABLE journal_entries ENABLE TRIGGER trg_prevent_posted_journal_mutation;");
     await client.query('COMMIT;');
 
     const { SubscriptionService } = require('../dist/services/subscription-service');
@@ -310,12 +312,12 @@ async function run() {
       await client.query("UPDATE subscription_plans SET max_monthly_transactions = 3 WHERE code = 'trial';");
       await SubscriptionService.syncTenantUsage(tA);
 
-      await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES ('jv1', 111, CURRENT_DATE, 'JV', '1', 'd1', 'op');");
-      await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES ('jv2', 111, CURRENT_DATE, 'JV', '2', 'd2', 'op');");
-      await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES ('jv3', 111, CURRENT_DATE, 'JV', '3', 'd3', 'op');");
+      await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES ('jv1', 111, CURRENT_DATE, 'JV', '1', 'd1', 'op', 'Posted', 'jv1');");
+      await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES ('jv2', 111, CURRENT_DATE, 'JV', '2', 'd2', 'op', 'Posted', 'jv2');");
+      await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES ('jv3', 111, CURRENT_DATE, 'JV', '3', 'd3', 'op', 'Posted', 'jv3');");
 
       try {
-        await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES ('jv4', 111, CURRENT_DATE, 'JV', '4', 'd4', 'op');");
+        await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES ('jv4', 111, CURRENT_DATE, 'JV', '4', 'd4', 'op', 'Posted', 'jv4');");
       } catch (e) {
         voucherQuotaOk = e.message.includes('QUOTA_EXCEEDED');
       }
@@ -374,10 +376,10 @@ async function run() {
     const ctx = { userId: uA1, tenantId: tA, companyId: 111, branchId: 11, fiscalYearId: 1, permissions: {} };
 
     const p1 = contextStorage.run(ctx, () =>
-      dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES ('jv_c1', 111, CURRENT_DATE, 'JV', '101', 'concurrent 1', 'op');")
+      dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES ('jv_c1', 111, CURRENT_DATE, 'JV', '101', 'concurrent 1', 'op', 'Posted', 'jv_c1');")
     );
     const p2 = contextStorage.run(ctx, () =>
-      dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES ('jv_c2', 111, CURRENT_DATE, 'JV', '102', 'concurrent 2', 'op');")
+      dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES ('jv_c2', 111, CURRENT_DATE, 'JV', '102', 'concurrent 2', 'op', 'Posted', 'jv_c2');")
     );
 
     try {
@@ -418,12 +420,12 @@ async function run() {
 
       try {
         // Insert a unique JV key
-        await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES ('jv_retry', 111, CURRENT_DATE, 'JV', '20', 'retry', 'op');");
+        await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES ('jv_retry', 111, CURRENT_DATE, 'JV', '20', 'retry', 'op', 'Posted', 'jv_retry');");
       } catch (e) {}
 
       try {
         // Retry exact insertion (should fail on unique constraint)
-        await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES ('jv_retry', 111, CURRENT_DATE, 'JV', '20', 'retry', 'op');");
+        await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES ('jv_retry', 111, CURRENT_DATE, 'JV', '20', 'retry', 'op', 'Posted', 'jv_retry');");
       } catch (e) {}
 
       await SubscriptionService.syncTenantUsage(tA);
@@ -661,7 +663,7 @@ async function run() {
       try {
         // Insert balancing journal lines underBasic plan
         const jvId = 'jv_regress';
-        await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator) VALUES (?, 111, CURRENT_DATE, 'JV', '100', 'balanced entry', 'op');", [jvId]);
+        await dbService.execute("INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status, journal_number) VALUES (?, 111, CURRENT_DATE, 'JV', '100', 'balanced entry', 'op', 'Posted', ?);", [jvId, jvId]);
         accountingRegressOk = true;
       } catch (e) {
         console.error('Accounting regression error:', e);

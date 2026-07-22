@@ -31,8 +31,10 @@ const allowReset = process.env.ALLOW_DESTRUCTIVE_RESET === 'true';
 
 // Guard 3: Explicit approved patterns allowlist
 const isApprovedPattern =
+  dbName === 'phase8_acceptance_clean' ||
   dbName === 'phase7_acceptance_clean' ||
   dbName === 'phase7_repro_clean' ||
+  dbName.startsWith('phase8_sandbox_') ||
   dbName.startsWith('phase7_sandbox_');
 
 // Guard 4: Explicit rejection list

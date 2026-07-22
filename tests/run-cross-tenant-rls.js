@@ -52,6 +52,7 @@ async function run() {
     // Disable triggers for test cleanup
     await client.query("ALTER TABLE metering_logs DISABLE TRIGGER trigger_prevent_metering_modification;");
     await client.query("ALTER TABLE audit_events DISABLE TRIGGER trigger_prevent_audit_modification;");
+    await client.query("ALTER TABLE journal_entries DISABLE TRIGGER trg_prevent_posted_journal_mutation;");
 
     await client.query("DELETE FROM document_versions WHERE document_id IN (SELECT id FROM documents WHERE tenant_id IN ($1, $2))", [tAId, tBId]);
     await client.query("DELETE FROM documents WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
@@ -99,6 +100,7 @@ async function run() {
     await client.query("INSERT INTO documents (id, tenant_id, legal_company_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d1d1d1d1-d1d1-d1d1-d1d1-d1d1d1d1d1d1', $1, $2, 'journal_entry', '101', 'receipt', 'doc_a.pdf', $3)", [tAId, cAId, uAId]);
     await client.query("INSERT INTO documents (id, tenant_id, legal_company_id, source_entity_type, source_entity_id, document_category, safe_display_name, uploader_user_id) VALUES ('d2d2d2d2-d2d2-d2d2-d2d2-d2d2d2d2d2d2', $1, $2, 'journal_entry', '102', 'receipt', 'doc_b.pdf', $3)", [tBId, cBId, uBId]);
 
+    await client.query("ALTER TABLE journal_entries ENABLE TRIGGER trg_prevent_posted_journal_mutation;");
     await client.query('COMMIT;');
 
     // Setup function to apply session context local to transaction
