@@ -232,6 +232,9 @@ SELECT
   tenant_id, legal_company_id, account_id
 FROM accounts;
 
+GRANT SELECT ON accounts TO platform_support_role;
+GRANT SELECT ON masked_accounts TO platform_support_role;
+
 ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE accounts FORCE ROW LEVEL SECURITY;
 

@@ -23,6 +23,6 @@
     "0019_backup_restore_schema.sql": "cd27c75d4c8a1deb5b8ef9003e634d44af0aa0336501ae2af5d83b9dfce0ea22",
     "0020_subscriptions_metering.sql": "3a289c55ca1bd5b467afc372bf418baedb795f4bead88032f8618ce91d4e064e",
     "0021_tenant_onboarding_support.sql": "3485b15d989e472d1501b18426a3ee9d5518b2928bf99cccb9b327dd8b2d0611",
-    "0022_accounting_foundation.sql": "5dc05d445e9fb2e5612643b92a4723a18997fa061eccf41248d4201b6d33dc01"
+    "0022_accounting_foundation.sql": "c8c57968d24d2b1b29992748ecf9b33524d67493b921a9f58e1666e3f614c76b"
   }
 }
