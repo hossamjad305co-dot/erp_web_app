@@ -225,10 +225,10 @@ END $$;
 DROP VIEW IF EXISTS masked_accounts;
 CREATE VIEW masked_accounts WITH (security_invoker = true) AS
 SELECT
-  account_code, company_id, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency, 
-  0::numeric AS opening_balance, 
-  0::numeric AS current_balance, 
-  status, is_header, is_contra, is_system_reserved, notes, created_at, updated_at, deleted_at, created_by, updated_by, 
+  account_code, company_id, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency,
+  0::numeric AS opening_balance,
+  0::numeric AS current_balance,
+  status, is_header, is_contra, is_system_reserved, notes, created_at, updated_at, deleted_at, created_by, updated_by,
   tenant_id, legal_company_id, account_id
 FROM accounts;
 

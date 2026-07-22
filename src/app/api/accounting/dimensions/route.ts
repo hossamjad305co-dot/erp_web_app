@@ -10,22 +10,22 @@ async function GET_handler(req: NextRequest, context: any) {
     const db = await getDb();
 
     const branches = await db.query<any>(
-      `SELECT id, branch_code as code, name_ar, name_en 
-       FROM branches 
+      `SELECT id, branch_code as code, name_ar, name_en
+       FROM branches
        WHERE tenant_id = ? AND legal_company_id = ?`,
       [context.tenantId, context.companyId]
     );
 
     const costCenters = await db.query<any>(
-      `SELECT id, code, name_ar, name_en, branch_id as "branchId", department_id as "departmentId", status 
-       FROM cost_centers 
+      `SELECT id, code, name_ar, name_en, branch_id as "branchId", department_id as "departmentId", status
+       FROM cost_centers
        WHERE tenant_id = ? AND legal_company_id = ?`,
       [context.tenantId, context.companyId]
     );
 
     const rules = await db.query<any>(
-      `SELECT id, account_id as "accountId", dimension_type as "dimensionType", is_required as "isRequired" 
-       FROM account_dimension_rules 
+      `SELECT id, account_id as "accountId", dimension_type as "dimensionType", is_required as "isRequired"
+       FROM account_dimension_rules
        WHERE tenant_id = ? AND legal_company_id = ?`,
       [context.tenantId, context.companyId]
     );

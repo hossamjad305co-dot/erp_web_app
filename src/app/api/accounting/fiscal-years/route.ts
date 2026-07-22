@@ -10,8 +10,8 @@ async function GET_handler(req: NextRequest, context: any) {
     const db = await getDb();
     const years = await db.query<any>(
       `SELECT id, fiscal_code as "fiscalCode", start_date as "startDate", end_date as "endDate", status, is_closed as "isClosed"
-       FROM fiscal_years 
-       WHERE tenant_id = ? AND legal_company_id = ? 
+       FROM fiscal_years
+       WHERE tenant_id = ? AND legal_company_id = ?
        ORDER BY start_date DESC`,
       [context.tenantId, context.companyId]
     );
@@ -23,7 +23,7 @@ async function GET_handler(req: NextRequest, context: any) {
     if (fiscalYearId) {
       periods = await db.query<any>(
         `SELECT id, period_number as "periodNumber", period_name as "periodName", start_date as "startDate", end_date as "endDate", status
-         FROM fiscal_periods 
+         FROM fiscal_periods
          WHERE tenant_id = ? AND legal_company_id = ? AND fiscal_year_id = ?
          ORDER BY period_number ASC`,
         [context.tenantId, context.companyId, Number(fiscalYearId)]

@@ -89,8 +89,8 @@ export async function createAccount(
   // 4. Insert Account
   const res = await db.query<any>(
     `INSERT INTO accounts (
-      tenant_id, legal_company_id, company_id, account_code, name_ar, name_en, 
-      parent_code, parent_account_id, account_type, nature, currency, 
+      tenant_id, legal_company_id, company_id, account_code, name_ar, name_en,
+      parent_code, parent_account_id, account_type, nature, currency,
       opening_balance, current_balance, status, is_header, is_contra, is_system_reserved, notes
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     RETURNING account_id, account_code, name_ar, name_en, parent_account_id, account_type, nature, currency, status, is_header, is_contra, is_system_reserved`,
@@ -158,8 +158,8 @@ export async function deactivateOrDeleteAccount(
 
   // 1. Check account existence
   const accRes = await db.query<any>(
-    `SELECT account_id, account_code, current_balance, is_system_reserved, status 
-     FROM accounts 
+    `SELECT account_id, account_code, current_balance, is_system_reserved, status
+     FROM accounts
      WHERE account_id = ? AND tenant_id = ? AND legal_company_id = ?`,
     [accountId, context.tenantId, context.companyId]
   );
@@ -252,8 +252,8 @@ export async function updateAccount(
   const db = await getDb();
 
   const current = await db.query<any>(
-    `SELECT account_id, account_code, account_type, is_system_reserved, parent_account_id 
-     FROM accounts 
+    `SELECT account_id, account_code, account_type, is_system_reserved, parent_account_id
+     FROM accounts
      WHERE account_id = ? AND tenant_id = ? AND legal_company_id = ?`,
     [accountId, context.tenantId, context.companyId]
   );
@@ -286,7 +286,7 @@ export async function updateAccount(
   }
 
   await db.query(
-    `UPDATE accounts 
+    `UPDATE accounts
      SET account_code = COALESCE(?, account_code),
          name_ar = COALESCE(?, name_ar),
          name_en = COALESCE(?, name_en),

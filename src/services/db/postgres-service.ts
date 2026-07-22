@@ -140,7 +140,7 @@ export class PostgresDbService implements DbService {
     const isSupport = context.isSupportImpersonating ? 'true' : 'false';
 
     const res = await client.query(`
-      SELECT 
+      SELECT
         set_config('app.current_tenant_id', $1, true),
         set_config('app.current_company_id', $2, true),
         set_config('app.current_user_id', $3, true),

@@ -88,7 +88,7 @@ async function runPhase7ExpandedValidationSuite() {
     // Helper to check column existence in pg_attribute
     async function hasColumn(table, col) {
       const res = await client.query(`
-        SELECT 1 FROM information_schema.columns 
+        SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2
       `, [table, col]);
       return res.rows.length > 0;
@@ -493,9 +493,9 @@ async function runPhase7ExpandedValidationSuite() {
 
     // 49: masked_accounts security invoker enforcement
     const viewOptions = await client.query(`
-      SELECT c.reloptions 
-      FROM pg_class c 
-      JOIN pg_namespace n ON n.oid = c.relnamespace 
+      SELECT c.reloptions
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE c.relname = 'masked_accounts' AND n.nspname = 'public';
     `);
     const opts = viewOptions.rows[0]?.reloptions || [];

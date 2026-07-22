@@ -52,12 +52,12 @@ export async function getEffectiveExchangeRate(
 
   const db = await getDb();
   const res = await db.query<any>(
-    `SELECT rate_base_per_target 
-     FROM exchange_rates 
-     WHERE tenant_id = ? AND legal_company_id = ? 
-       AND base_currency = ? AND target_currency = ? 
-       AND effective_date <= ? 
-     ORDER BY effective_date DESC 
+    `SELECT rate_base_per_target
+     FROM exchange_rates
+     WHERE tenant_id = ? AND legal_company_id = ?
+       AND base_currency = ? AND target_currency = ?
+       AND effective_date <= ?
+     ORDER BY effective_date DESC
      LIMIT 1`,
     [tenantId, legalCompanyId, baseCurrency.toUpperCase(), targetCurrency.toUpperCase(), effectiveDate]
   );
@@ -86,7 +86,7 @@ export async function addExchangeRate(
     `INSERT INTO exchange_rates (
       tenant_id, legal_company_id, base_currency, target_currency, rate_base_per_target, effective_date, source_type, is_approved, approved_by
     ) VALUES (?, ?, ?, ?, ?, ?, ?, true, ?)
-    ON CONFLICT (tenant_id, legal_company_id, base_currency, target_currency, effective_date) 
+    ON CONFLICT (tenant_id, legal_company_id, base_currency, target_currency, effective_date)
     DO UPDATE SET rate_base_per_target = EXCLUDED.rate_base_per_target, created_at = CURRENT_TIMESTAMP
     RETURNING id, base_currency, target_currency, rate_base_per_target, effective_date, source_type`,
     [

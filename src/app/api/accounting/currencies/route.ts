@@ -18,9 +18,9 @@ async function GET_handler(req: NextRequest, context: any) {
 
     // Fetch rates
     const rates = await db.query<any>(
-      `SELECT id, base_currency as "baseCurrency", target_currency as "targetCurrency", 
+      `SELECT id, base_currency as "baseCurrency", target_currency as "targetCurrency",
               rate_base_per_target as "rateBasePerTarget", effective_date as "effectiveDate", source_type as "sourceType"
-       FROM exchange_rates 
+       FROM exchange_rates
        WHERE tenant_id = ? AND legal_company_id = ?
        ORDER BY effective_date DESC`,
       [context.tenantId, context.companyId]

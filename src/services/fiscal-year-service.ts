@@ -33,7 +33,7 @@ export interface FiscalPeriod {
 export async function getFiscalYearById(id: number): Promise<FiscalYear | null> {
   const db = await getDb();
   const rows = await db.query<any>(
-    `SELECT id, tenant_id as "tenantId", legal_company_id as "legalCompanyId", fiscal_code as "fiscalCode", 
+    `SELECT id, tenant_id as "tenantId", legal_company_id as "legalCompanyId", fiscal_code as "fiscalCode",
             start_date as "startDate", end_date as "endDate", status, is_default as "isDefault", is_closed as "isClosed"
      FROM fiscal_years WHERE id = ?`,
     [id]
@@ -113,8 +113,8 @@ export async function updatePeriodStatus(
   const oldStatus = current[0].status;
 
   const res = await db.query<any>(
-    `UPDATE fiscal_periods 
-     SET status = ?, 
+    `UPDATE fiscal_periods
+     SET status = ?,
          closed_at = CASE WHEN ? = 'Closed' THEN NOW() ELSE closed_at END,
          closed_by = CASE WHEN ? = 'Closed' THEN ? ELSE closed_by END,
          reopened_at = CASE WHEN ? = 'Open' AND ? = 'Closed' THEN NOW() ELSE reopened_at END,
@@ -163,9 +163,9 @@ export class PostingDateGuard {
 
     // 1. Check matching fiscal period
     const res = await db.query<any>(
-      `SELECT status, period_name 
-       FROM fiscal_periods 
-       WHERE tenant_id = ? AND legal_company_id = ? 
+      `SELECT status, period_name
+       FROM fiscal_periods
+       WHERE tenant_id = ? AND legal_company_id = ?
          AND start_date <= ? AND end_date >= ?`,
       [tenantId, companyId, postingDateStr, postingDateStr]
     );

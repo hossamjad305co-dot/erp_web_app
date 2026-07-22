@@ -17,7 +17,7 @@ async function GET_handler(req: NextRequest, context: any) {
       if (code && history === 'true') {
         // Fetch journal entries involving this account
         const jvs = await db.query<any>(
-          `SELECT 
+          `SELECT
             je.journal_id as journal_id,
             je.ref_no,
             je.entry_date as date,
@@ -34,7 +34,7 @@ async function GET_handler(req: NextRequest, context: any) {
 
         // Fetch audit logs for balance adjustments of this account
         const audits = await db.query<any>(
-          `SELECT 
+          `SELECT
             id,
             operator as user,
             action_type,
@@ -50,8 +50,8 @@ async function GET_handler(req: NextRequest, context: any) {
       }
 
       const rows = await db.query<any>(
-        `SELECT account_id, account_code, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency, opening_balance, current_balance, status, is_header, is_contra, is_system_reserved, notes 
-         FROM accounts 
+        `SELECT account_id, account_code, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency, opening_balance, current_balance, status, is_header, is_contra, is_system_reserved, notes
+         FROM accounts
          WHERE (company_id = ? OR legal_company_id = ?)
          ORDER BY account_code ASC`,
         [context.companyId, context.companyId]
