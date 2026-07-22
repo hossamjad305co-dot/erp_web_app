@@ -74,7 +74,18 @@ export async function createCostCenter(
     metadata: { code: cc.code, nameEn: cc.name_en }
   });
 
-  return cc;
+  return {
+    id: cc.id,
+    tenantId: context.tenantId,
+    legalCompanyId: context.companyId,
+    code: cc.code,
+    nameAr: cc.name_ar,
+    nameEn: cc.name_en,
+    branchId: cc.branch_id,
+    departmentId: cc.department_id,
+    parentId: input.parentId || null,
+    status: cc.status
+  };
 }
 
 /**
@@ -98,4 +109,54 @@ export async function setAccountDimensionRule(
   );
 
   return res[0];
+}
+
+export async function setDimensionRule(
+  context: { tenantId: string; companyId: number; userId: string | number; username: string },
+  accountId: number,
+  dimensionType: 'Branch' | 'Department' | 'CostCenter',
+  isRequired: boolean
+) {
+  return setAccountDimensionRule(context, accountId, dimensionType, isRequired);
+}
+
+/**
+ * Validates dimension rules before posting transaction lines.
+ */
+export async function validateDimensionsForPosting(
+  context: { tenantId: string; companyId: number },
+  line: { accountId?: number; branchId?: number | null; departmentId?: number | null; costCenterId?: number | null }
+): Promise<void> {
+  const db = await getDb();
+
+  if (line.costCenterId) {
+    const cc = await db.query<any>(
+      `SELECT status FROM cost_centers WHERE id = ? AND tenant_id = ? AND legal_company_id = ?`,
+      [line.costCenterId, context.tenantId, context.companyId]
+    );
+    if (cc.length === 0) {
+      throw new Error(`COST_CENTER_NOT_FOUND: Cost center ${line.costCenterId} does not exist.`);
+    }
+    if (cc[0].status === 'Inactive') {
+      throw new Error(`INACTIVE_COST_CENTER: Cost center ${line.costCenterId} is inactive.`);
+    }
+  }
+
+  if (line.accountId) {
+    const rules = await db.query<any>(
+      `SELECT dimension_type, is_required FROM account_dimension_rules WHERE account_id = ? AND tenant_id = ? AND legal_company_id = ? AND is_required = true`,
+      [line.accountId, context.tenantId, context.companyId]
+    );
+    for (const rule of rules) {
+      if (rule.dimension_type === 'Branch' && !line.branchId) {
+        throw new Error(`MANDATORY_DIMENSION_MISSING: Branch dimension is required for account ${line.accountId}.`);
+      }
+      if (rule.dimension_type === 'Department' && !line.departmentId) {
+        throw new Error(`MANDATORY_DIMENSION_MISSING: Department dimension is required for account ${line.accountId}.`);
+      }
+      if (rule.dimension_type === 'CostCenter' && !line.costCenterId) {
+        throw new Error(`MANDATORY_DIMENSION_MISSING: CostCenter dimension is required for account ${line.accountId}.`);
+      }
+    }
+  }
 }

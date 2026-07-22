@@ -186,3 +186,49 @@ export class PostingDateGuard {
     return { allowed: true };
   }
 }
+
+/**
+ * Retrieves all fiscal periods for a fiscal year.
+ */
+export async function getFiscalPeriodsForYear(
+  tenantId: string,
+  companyId: number,
+  fiscalYearId: number
+): Promise<FiscalPeriod[]> {
+  const db = await getDb();
+  const rows = await db.query<any>(
+    `SELECT id, tenant_id as "tenantId", legal_company_id as "legalCompanyId", fiscal_year_id as "fiscalYearId",
+            period_number as "periodNumber", period_name as "periodName", start_date as "startDate", end_date as "endDate",
+            status, closed_at as "closedAt", closed_by as "closedBy"
+     FROM fiscal_periods
+     WHERE tenant_id = ? AND legal_company_id = ? AND fiscal_year_id = ?
+     ORDER BY period_number ASC`,
+    [tenantId, companyId, fiscalYearId]
+  );
+  return rows;
+}
+
+/**
+ * Closes a fiscal year after ensuring all periods in the year are closed.
+ */
+export async function closeFiscalYear(
+  context: { tenantId: string; companyId: number; userId: string | number; username: string },
+  fiscalYearId: number
+): Promise<FiscalYear> {
+  const db = await getDb();
+  const unclosed = await db.query<any>(
+    `SELECT id FROM fiscal_periods WHERE fiscal_year_id = ? AND tenant_id = ? AND legal_company_id = ? AND status != 'Closed'`,
+    [fiscalYearId, context.tenantId, context.companyId]
+  );
+  if (unclosed.length > 0) {
+    throw new Error(`UNCLOSED_PERIODS_EXIST: Cannot close fiscal year ${fiscalYearId} because ${unclosed.length} period(s) are not closed.`);
+  }
+
+  await db.query(
+    `UPDATE fiscal_years SET is_closed = true, closed_at = NOW(), closed_by = ? WHERE id = ? AND tenant_id = ? AND legal_company_id = ?`,
+    [context.username, fiscalYearId, context.tenantId, context.companyId]
+  );
+
+  const updated = await getFiscalYearById(fiscalYearId);
+  return updated!;
+}

@@ -118,7 +118,6 @@ export async function createAccount(
 
   const newAcc = res[0];
 
-  // 5. Immutable Audit Event Logging
   await logAuditEvent({
     action: 'ACCOUNT_CREATED',
     entityType: 'Account',
@@ -127,7 +126,24 @@ export async function createAccount(
     metadata: { accountCode: newAcc.account_code, accountType: newAcc.account_type }
   });
 
-  return newAcc;
+  return {
+    accountId: newAcc.account_id,
+    tenantId: context.tenantId,
+    legalCompanyId: context.companyId,
+    accountCode: newAcc.account_code,
+    nameAr: newAcc.name_ar,
+    nameEn: newAcc.name_en,
+    parentAccountId: newAcc.parent_account_id,
+    accountType: newAcc.account_type,
+    nature: newAcc.nature,
+    currency: newAcc.currency,
+    status: newAcc.status,
+    isHeader: newAcc.is_header,
+    isContra: newAcc.is_contra,
+    isSystemReserved: newAcc.is_system_reserved,
+    openingBalance: Number(newAcc.opening_balance || 0),
+    currentBalance: Number(newAcc.current_balance || 0)
+  };
 }
 
 /**
@@ -158,7 +174,16 @@ export async function deactivateOrDeleteAccount(
     throw new Error('SYSTEM_RESERVED_PROTECTED: System-reserved accounts cannot be deleted or deactivated.');
   }
 
-  // 2. Check journal references
+  // 2. Check child account existence
+  const childRes = await db.query<any>(
+    `SELECT account_id FROM accounts WHERE parent_account_id = ? AND tenant_id = ? AND legal_company_id = ? AND status = 'Active' LIMIT 1`,
+    [accountId, context.tenantId, context.companyId]
+  );
+  if (childRes.length > 0) {
+    throw new Error('PARENT_HAS_CHILDREN: Cannot delete or deactivate parent account while active child accounts exist.');
+  }
+
+  // 3. Check journal references
   const jelRes = await db.query<any>(
     `SELECT id FROM journal_entry_lines WHERE account_id = ? AND tenant_id = ? AND legal_company_id = ? LIMIT 1`,
     [accountId, context.tenantId, context.companyId]
@@ -204,4 +229,152 @@ export async function deactivateOrDeleteAccount(
 
     return { success: true, actionApplied: 'deactivated' };
   }
+}
+
+/**
+ * Deactivates an account helper.
+ */
+export async function deactivateAccount(
+  context: { tenantId: string; companyId: number; userId: string | number; username: string },
+  accountId: number
+) {
+  return deactivateOrDeleteAccount(context, accountId, 'deactivate');
+}
+
+/**
+ * Updates an existing account in Chart of Accounts, logging code changes to account_code_history.
+ */
+export async function updateAccount(
+  context: { tenantId: string; companyId: number; userId: string | number; username: string },
+  accountId: number,
+  input: Partial<AccountRecord> & { reason?: string }
+): Promise<AccountRecord> {
+  const db = await getDb();
+
+  const current = await db.query<any>(
+    `SELECT account_id, account_code, account_type, is_system_reserved, parent_account_id 
+     FROM accounts 
+     WHERE account_id = ? AND tenant_id = ? AND legal_company_id = ?`,
+    [accountId, context.tenantId, context.companyId]
+  );
+
+  if (current.length === 0) {
+    throw new Error('ACCOUNT_NOT_FOUND: Account does not exist in this tenant/company.');
+  }
+
+  const oldAcc = current[0];
+
+  if (oldAcc.is_system_reserved) {
+    if (input.accountCode && input.accountCode !== oldAcc.account_code) {
+      throw new Error('SYSTEM_RESERVED_PROTECTED: System-reserved account code cannot be modified.');
+    }
+    if (input.accountType && input.accountType !== oldAcc.account_type) {
+      throw new Error('SYSTEM_RESERVED_PROTECTED: System-reserved account type cannot be modified.');
+    }
+  }
+
+  if (input.parentAccountId !== undefined) {
+    await validateAccountParent(context.tenantId, context.companyId, accountId, input.parentAccountId);
+  }
+
+  if (input.accountCode && input.accountCode !== oldAcc.account_code) {
+    await db.query(
+      `INSERT INTO account_code_history (tenant_id, legal_company_id, account_id, previous_code, new_code, changed_by, reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [context.tenantId, context.companyId, accountId, oldAcc.account_code, input.accountCode, context.username, input.reason || 'Code Update']
+    );
+  }
+
+  await db.query(
+    `UPDATE accounts 
+     SET account_code = COALESCE(?, account_code),
+         name_ar = COALESCE(?, name_ar),
+         name_en = COALESCE(?, name_en),
+         parent_account_id = CASE WHEN ?::integer IS NOT NULL THEN ?::integer ELSE parent_account_id END,
+         is_header = COALESCE(?, is_header),
+         is_contra = COALESCE(?, is_contra),
+         updated_at = NOW(),
+         updated_by = ?
+     WHERE account_id = ? AND tenant_id = ? AND legal_company_id = ?`,
+    [
+      input.accountCode || null,
+      input.nameAr || null,
+      input.nameEn || null,
+      input.parentAccountId !== undefined ? input.parentAccountId : null,
+      input.parentAccountId !== undefined ? input.parentAccountId : null,
+      input.isHeader !== undefined ? input.isHeader : null,
+      input.isContra !== undefined ? input.isContra : null,
+      context.username,
+      accountId, context.tenantId, context.companyId
+    ]
+  );
+
+  const updated = await db.query<any>(
+    `SELECT account_id, account_code, name_ar, name_en, parent_account_id, account_type, nature, currency, status, is_header, is_contra, is_system_reserved
+     FROM accounts WHERE account_id = ? AND tenant_id = ? AND legal_company_id = ?`,
+    [accountId, context.tenantId, context.companyId]
+  );
+
+  const upAcc = updated[0];
+
+  await logAuditEvent({
+    action: 'ACCOUNT_UPDATED',
+    entityType: 'Account',
+    entityId: String(accountId),
+    result: 'Success',
+    metadata: { accountCode: upAcc.account_code }
+  });
+
+  return {
+    accountId: upAcc.account_id,
+    tenantId: context.tenantId,
+    legalCompanyId: context.companyId,
+    accountCode: upAcc.account_code,
+    nameAr: upAcc.name_ar,
+    nameEn: upAcc.name_en,
+    parentAccountId: upAcc.parent_account_id,
+    accountType: upAcc.account_type,
+    nature: upAcc.nature,
+    currency: upAcc.currency,
+    status: upAcc.status,
+    isHeader: upAcc.is_header,
+    isContra: upAcc.is_contra,
+    isSystemReserved: upAcc.is_system_reserved,
+    openingBalance: Number(upAcc.opening_balance || 0),
+    currentBalance: Number(upAcc.current_balance || 0)
+  };
+}
+
+/**
+ * Fetches the full Chart of Accounts tree structure for a company.
+ */
+export async function getAccountTree(
+  context: { tenantId: string; companyId: number }
+): Promise<AccountRecord[]> {
+  const db = await getDb();
+  const rows = await db.query<any>(
+    `SELECT account_id, account_code, name_ar, name_en, parent_account_id, account_type, nature, currency, status, is_header, is_contra, is_system_reserved, opening_balance, current_balance
+     FROM accounts
+     WHERE tenant_id = ? AND legal_company_id = ? AND deleted_at IS NULL
+     ORDER BY display_order ASC, account_code ASC`,
+    [context.tenantId, context.companyId]
+  );
+  return rows.map((r: any) => ({
+    accountId: r.account_id,
+    tenantId: context.tenantId,
+    legalCompanyId: context.companyId,
+    accountCode: r.account_code,
+    nameAr: r.name_ar,
+    nameEn: r.name_en,
+    parentAccountId: r.parent_account_id,
+    accountType: r.account_type,
+    nature: r.nature,
+    currency: r.currency,
+    status: r.status,
+    isHeader: r.is_header,
+    isContra: r.is_contra,
+    isSystemReserved: r.is_system_reserved,
+    openingBalance: Number(r.opening_balance || 0),
+    currentBalance: Number(r.current_balance || 0)
+  }));
 }
