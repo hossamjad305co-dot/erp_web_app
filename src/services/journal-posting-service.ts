@@ -164,6 +164,19 @@ export class JournalPostingService {
         throw new Error('SOFT_LOCKED_PERIOD: Soft-locked period posting requires period:soft_lock_override permission.');
       }
 
+      // 2b. Validate Company Base Currency
+      const compRes = await client.query(
+        `SELECT base_currency FROM legal_companies WHERE tenant_id = $1 AND id = $2;`,
+        [input.tenantId, input.legalCompanyId]
+      );
+
+      if (compRes.rows.length === 0 || !compRes.rows[0].base_currency) {
+        await client.query('ROLLBACK;');
+        throw new Error('MISSING_COMPANY_BASE_CURRENCY: Legal company base currency is not configured or company does not exist.');
+      }
+
+      const baseCurrency = compRes.rows[0].base_currency;
+
       // 3. Validate Accounts & System-Reserved Accounts
       if (!input.lines || input.lines.length < 2) {
         await client.query('ROLLBACK;');
@@ -223,16 +236,36 @@ export class JournalPostingService {
           throw new Error('INVALID_LINE_SIDE: Each line must have exactly one positive side (debit OR credit > 0).');
         }
 
-        const currency = line.currencyCode || input.currencyCode || 'ILS';
-        const rateMicro = line.exchangeRate !== undefined ? toMicroUnits(line.exchangeRate) : (input.exchangeRate !== undefined ? toMicroUnits(input.exchangeRate) : BigInt(1000000));
-        if (rateMicro <= zero) {
+        const currency = line.currencyCode || input.currencyCode;
+        if (!currency) {
           await client.query('ROLLBACK;');
-          throw new Error('INVALID_EXCHANGE_RATE: Exchange rate must be strictly positive.');
+          throw new Error('MISSING_TRANSACTION_CURRENCY: Transaction currency code must be explicitly specified.');
         }
 
-        // Base currency calculation: 200.00 USD * 3.700000 ILS/USD = 740.00 ILS
-        const dMicro = currency === 'ILS' ? origDMicro : (origDMicro * rateMicro) / BigInt(1000000);
-        const cMicro = currency === 'ILS' ? origCMicro : (origCMicro * rateMicro) / BigInt(1000000);
+        const currCheck = await client.query(
+          `SELECT status FROM currencies WHERE currency_code = $1 LIMIT 1;`,
+          [currency]
+        );
+        if (currCheck.rows.length > 0 && currCheck.rows[0].status !== 'Active') {
+          await client.query('ROLLBACK;');
+          throw new Error(`CURRENCY_DISABLED: Currency ${currency} is disabled.`);
+        }
+
+        let rateMicro: bigint;
+        if (currency === baseCurrency) {
+          rateMicro = BigInt(1000000);
+        } else {
+          const rawRate = line.exchangeRate !== undefined ? line.exchangeRate : input.exchangeRate;
+          if (rawRate === undefined || rawRate === null || Number(rawRate) <= 0) {
+            await client.query('ROLLBACK;');
+            throw new Error(`MISSING_EXCHANGE_RATE: Foreign currency transaction in ${currency} requires an explicit positive exchange rate.`);
+          }
+          rateMicro = toMicroUnits(rawRate);
+        }
+
+        // Base currency calculation: e.g. 200.00 USD * 3.700000 ILS/USD = 740.00 ILS
+        const dMicro = currency === baseCurrency ? origDMicro : (origDMicro * rateMicro) / BigInt(1000000);
+        const cMicro = currency === baseCurrency ? origCMicro : (origCMicro * rateMicro) / BigInt(1000000);
 
         totalDebitMicro += dMicro;
         totalCreditMicro += cMicro;

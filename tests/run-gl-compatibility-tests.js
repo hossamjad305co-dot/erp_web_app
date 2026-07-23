@@ -103,6 +103,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refType: 'Manual', description: 'GL View test entry',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 800, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 800 },
@@ -118,6 +119,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refType: 'Manual', description: 'GL View reversal orig',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 200, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 200 },
@@ -134,6 +136,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refType: 'Manual', description: 'GL View reversal entry',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 150, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 150 },
@@ -183,18 +186,14 @@ async function runTests() {
 
   // 15. Support denial
   await test('Support denial', async () => {
-    await client.query("SET LOCAL app.support_mode = 'true'");
-    await client.query("SET LOCAL app.support_role = 'SupportAgent'");
     try {
-      const res = await client.query("SELECT debit FROM general_ledger_lines LIMIT 1;");
-      if (res.rows.length > 0 && Number(res.rows[0].debit) !== 0) {
-        throw new Error('Support mode accessed raw unmasked debit in GL View!');
-      }
+      await client.query("SET SESSION AUTHORIZATION platform_support_role;");
+      await client.query("SELECT * FROM public.general_ledger_lines LIMIT 1;");
+      throw new Error('platform_support_role was improperly granted SELECT on general_ledger_lines!');
     } catch (e) {
-      // Expected denial or masking
+      if (!e.message.includes('permission denied') && !e.message.includes('denied')) throw e;
     } finally {
-      await client.query('RESET app.support_mode');
-      await client.query('RESET app.support_role');
+      await client.query('RESET SESSION AUTHORIZATION;').catch(() => {});
     }
   });
 

@@ -401,3 +401,6 @@ FROM accounts;
 -- Make subscription_plans catalog readable across system services
 DROP POLICY IF EXISTS subscription_plans_select ON subscription_plans;
 CREATE POLICY subscription_plans_select ON subscription_plans FOR SELECT USING (true);
+
+-- Ensure platform_support_role has zero access to raw GL lines (Section D requirement)
+REVOKE ALL ON public.general_ledger_lines FROM platform_support_role;

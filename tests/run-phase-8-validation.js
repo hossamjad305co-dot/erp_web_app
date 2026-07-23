@@ -89,6 +89,7 @@ async function runTests() {
     const res = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
       refType: 'Manual', description: 'Composite FK test',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 100 }
@@ -148,6 +149,7 @@ async function runTests() {
     const res = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
       refType: 'Manual', description: 'Balanced decimal',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: '125.500000', credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: '125.500000' }
@@ -163,7 +165,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Unbalanced',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 90 }
         ],
@@ -181,7 +184,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Dual positive',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 100 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 200 }
         ],
@@ -199,7 +203,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Dual zero',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 0, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 0 }
         ],
@@ -217,7 +222,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Header account post',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: headerAcc, accountCode: '10000', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 100 }
         ],
@@ -235,7 +241,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Inactive account post',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: inactiveAcc, accountCode: '10102', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 100 }
         ],
@@ -253,7 +260,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'System reserved post',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: retAcc, accountCode: '30101', debit: 0, credit: 100 }
         ],
@@ -271,7 +279,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: 9999, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Missing company currency',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 100 }
         ],
@@ -290,7 +299,8 @@ async function runTests() {
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Missing transaction currency',
         currencyCode: '',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 100 }
         ],
@@ -316,7 +326,7 @@ async function runTests() {
       });
       throw new Error('Zero exchange rate accepted');
     } catch (e) {
-      if (!e.message.includes('INVALID_EXCHANGE_RATE') && !e.message.includes('INVALID_LINE_SIDE') && !e.message.includes('UNBALANCED')) throw e;
+      if (!e.message.includes('INVALID_EXCHANGE_RATE') && !e.message.includes('MISSING_EXCHANGE_RATE') && !e.message.includes('INVALID_LINE_SIDE') && !e.message.includes('UNBALANCED')) throw e;
     }
   });
 
@@ -335,6 +345,7 @@ async function runTests() {
     const post1 = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
       refType: 'Manual', description: 'Replay test',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 300, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 300 }
@@ -344,6 +355,7 @@ async function runTests() {
     const post2 = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
       refType: 'Manual', description: 'Replay test',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 300, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 300 }
@@ -359,6 +371,7 @@ async function runTests() {
     await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
       refType: 'Manual', description: 'Conflict test 1',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 300, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 300 }
@@ -369,7 +382,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Conflict test 2 - altered',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 400, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 400 }
         ],
@@ -387,6 +401,7 @@ async function runTests() {
     await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
       refType: 'SalesInvoice', refNo, description: 'Source doc 1',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 50, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 50 }
@@ -397,7 +412,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'SalesInvoice', refNo, description: 'Source doc 2 - duplicate',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 50, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 50 }
         ],
@@ -414,6 +430,7 @@ async function runTests() {
     const promises = [1, 2, 3].map(i => JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
       refType: 'Manual', description: `Concurrent ${i}`,
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 10, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 10 }
@@ -432,7 +449,8 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Failing transaction',
-        lines: [
+        currencyCode: 'ILS',
+      lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 999 }
         ],
@@ -452,6 +470,7 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Rollback test',
+        currencyCode: 'ILS',
         lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 99 }
@@ -472,6 +491,7 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Metering rollback test',
+        currencyCode: 'ILS',
         lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 99 }
@@ -492,6 +512,7 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Suspended sub test',
+        currencyCode: 'ILS',
         lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 100 }
@@ -512,6 +533,7 @@ async function runTests() {
       await JournalPostingService.postJournal({
         tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
         refType: 'Manual', description: 'Expired sub test',
+        currencyCode: 'ILS',
         lines: [
           { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
           { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 100 }
@@ -531,6 +553,7 @@ async function runTests() {
     const res = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-15',
       refType: 'Manual', description: 'Grace period post',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 10, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 10 }
@@ -554,6 +577,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-16',
       refType: 'Manual', description: 'Header immutability test',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 10, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 10 }
@@ -573,6 +597,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-16',
       refType: 'Manual', description: 'Line immutability test',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 10, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 10 }
@@ -592,6 +617,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-16',
       refType: 'Manual', description: 'Reversal target',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 50, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 50 }
@@ -607,6 +633,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-16',
       refType: 'Manual', description: 'Double reversal target',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 50, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 50 }
@@ -627,6 +654,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-16',
       refType: 'Manual', description: 'Visibility test',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 20, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 20 }
@@ -643,6 +671,7 @@ async function runTests() {
     const postRes = await JournalPostingService.postJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-16',
       refType: 'Manual', description: 'Net zero test',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 77, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 77 }

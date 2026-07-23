@@ -67,6 +67,7 @@ async function runTests() {
     const res = await ManualJVAdapter.postManualJV({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       description: 'Adapter Manual JV',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 100, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 100 }
@@ -82,6 +83,7 @@ async function runTests() {
     const res = await SalesInvoiceAdapter.postSalesInvoice({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refNo: 'SI-ADAPT-' + Date.now(), description: 'Adapter Sales Invoice',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 200, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 200 }
@@ -97,6 +99,7 @@ async function runTests() {
     const res = await PurchaseInvoiceAdapter.postPurchaseInvoice({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refNo: 'PI-ADAPT-' + Date.now(), description: 'Adapter Purchase Invoice',
+      currencyCode: 'ILS',
       lines: [
         { accountId: salesAcc, accountCode: '40101', debit: 300, credit: 0 },
         { accountId: cashAcc, accountCode: '10101', debit: 0, credit: 300 }
@@ -112,6 +115,7 @@ async function runTests() {
     const res = await ReceiptVoucherAdapter.postReceiptVoucher({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refNo: 'RV-ADAPT-' + Date.now(), description: 'Adapter Receipt Voucher',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 400, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 400 }
@@ -127,6 +131,7 @@ async function runTests() {
     const res = await PaymentVoucherAdapter.postPaymentVoucher({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refNo: 'PV-ADAPT-' + Date.now(), description: 'Adapter Payment Voucher',
+      currencyCode: 'ILS',
       lines: [
         { accountId: salesAcc, accountCode: '40101', debit: 500, credit: 0 },
         { accountId: cashAcc, accountCode: '10101', debit: 0, credit: 500 }
@@ -149,6 +154,7 @@ async function runTests() {
     const res = await ExpenseVoucherAdapter.postExpenseVoucher({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refNo: 'EV-ADAPT-' + Date.now(), description: 'Adapter Expense Voucher',
+      currencyCode: 'ILS',
       lines: [
         { accountId: salesAcc, accountCode: '40101', debit: 600, credit: 0 },
         { accountId: cashAcc, accountCode: '10101', debit: 0, credit: 600 }
@@ -164,6 +170,7 @@ async function runTests() {
     const res = await PayrollJournalAdapter.postPayrollJournal({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refNo: 'PR-ADAPT-' + Date.now(), description: 'Adapter Payroll Journal',
+      currencyCode: 'ILS',
       lines: [
         { accountId: salesAcc, accountCode: '40101', debit: 700, credit: 0 },
         { accountId: cashAcc, accountCode: '10101', debit: 0, credit: 700 }
@@ -179,6 +186,7 @@ async function runTests() {
     const res = await InventoryMovementAdapter.postInventoryMovement({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refNo: 'IM-ADAPT-' + Date.now(), description: 'Adapter Inventory Movement',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 800, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 800 }
@@ -194,6 +202,7 @@ async function runTests() {
     const res = await OpeningBalanceAdapter.postOpeningBalance({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-01',
       refNo: 'OB-ADAPT-' + Date.now(), description: 'Adapter Opening Balance',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 900, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 900 }
@@ -209,6 +218,7 @@ async function runTests() {
     const res = await AdjustmentAdapter.postAdjustment({
       tenantId, legalCompanyId: companyId, fiscalYearId, entryDate: '2026-01-20',
       refNo: 'ADJ-ADAPT-' + Date.now(), description: 'Adapter Adjustment',
+      currencyCode: 'ILS',
       lines: [
         { accountId: cashAcc, accountCode: '10101', debit: 1000, credit: 0 },
         { accountId: salesAcc, accountCode: '40101', debit: 0, credit: 1000 }
