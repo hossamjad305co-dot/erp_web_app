@@ -34,14 +34,16 @@ import {
   comparativeProfitLossPluginV1,
   warehouseStockPluginV1,
   warehouseMovementsPluginV1,
-  inventoryValuationWarehousePluginV1
+  inventoryValuationWarehousePluginV1,
+  accountListPluginV1,
+  accountTypeSummaryPluginV1
 } from './plugins/default-reports';
 
 import { VALID_REPORT_IDS, PHASE9_REPORT_CATALOG } from './report-list';
 
 // Alias mapping for Phase 9 catalog entries to foundational accounting engines
 const BASE_PLUGIN_MAPPING: Record<string, ReportPlugin> = {
-  'account_list': trialBalancePluginV1,
+  'account_list': accountListPluginV1,
   'balance_sheet_for_accountant': balanceSheetPluginV1,
   'balance_sheet_comp_for_accountant': comparativeBalanceSheetPluginV1,
   'cash_flow_for_accountant': cashFlowPluginV1,
@@ -61,7 +63,7 @@ const BASE_PLUGIN_MAPPING: Record<string, ReportPlugin> = {
   'business_performance_ratios': profitLossPluginV1,
   'movement_of_equity': balanceSheetPluginV1,
   'account_transactions': generalLedgerPluginV1,
-  'account_type_summary': trialBalancePluginV1,
+  'account_type_summary': accountTypeSummaryPluginV1,
   'general_ledger_acct': generalLedgerPluginV1,
   'detailed_general_ledger': generalLedgerPluginV1,
   'journal_report_acct': journalEntriesPluginV1,
