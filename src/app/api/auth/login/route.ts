@@ -60,8 +60,9 @@ export const POST = handleApiRoute(
        WHERE user_id = ? AND status = 'Active' 
          AND start_date <= CURRENT_TIMESTAMP 
          AND (expiration_date IS NULL OR expiration_date > CURRENT_TIMESTAMP)
+       ORDER BY (CASE WHEN role = ? THEN 1 ELSE 2 END) ASC, created_at ASC
        LIMIT 1`,
-      [user.id]
+      [user.id, user.role]
     );
 
     if (memberships.length === 0) {

@@ -2483,7 +2483,7 @@ export const accountListPluginV1: ReportPlugin = {
   id: 'account_list',
   version: '1.0.0',
   isTrusted: true,
-  category: 'GL',
+  category: 'ACCOUNTING',
   nameAr: 'قائمة الحسابات',
   nameEn: 'Account List',
   descriptionAr: 'دليل كامل بجميع الحسابات المالية وطبيعتها وأرصدتها الحالية',
@@ -2497,7 +2497,7 @@ export const accountListPluginV1: ReportPlugin = {
     { key: 'name_en', labelAr: 'اسم الحساب (إنجليزي)', labelEn: 'Account Name (EN)', type: 'text' },
     { key: 'account_type', labelAr: 'نوع الحساب', labelEn: 'Account Type', type: 'text' },
     { key: 'nature', labelAr: 'طبيعة الحساب', labelEn: 'Nature', type: 'text' },
-    { key: 'is_header', labelAr: 'حساب رئيسي', labelEn: 'Is Header', type: 'boolean' },
+    { key: 'is_header', labelAr: 'حساب رئيسي', labelEn: 'Is Header', type: 'text' },
     { key: 'opening_balance', labelAr: 'الرصيد الافتتاحي', labelEn: 'Opening Balance', type: 'number', isSummaryField: true, summaryType: 'SUM' },
     { key: 'current_balance', labelAr: 'الرصيد الحالي', labelEn: 'Current Balance', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
   ],
@@ -2516,7 +2516,7 @@ export const accountListPluginV1: ReportPlugin = {
       FROM accounts a
       WHERE a.company_id = ? AND a.deleted_at IS NULL
     `;
-    const params = [companyId];
+    const params: any[] = [companyId];
     if (filters.accountCode) {
       sql += ` AND a.account_code LIKE ? `;
       params.push(`%${filters.accountCode}%`);
@@ -2531,7 +2531,7 @@ export const accountTypeSummaryPluginV1: ReportPlugin = {
   id: 'account_type_summary',
   version: '1.0.0',
   isTrusted: true,
-  category: 'GL',
+  category: 'ACCOUNTING',
   nameAr: 'ملخص أنواع الحسابات',
   nameEn: 'Account Type Summary',
   descriptionAr: 'ملخص الأرصدة الإجمالية مجمعة بحسب نوع الحساب في شجرة الحسابات',
