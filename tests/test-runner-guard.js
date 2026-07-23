@@ -47,8 +47,8 @@ function validateTestRunner(dbName = '') {
     throw new Error('TEST RUNNER GUARD FAILED: Could not resolve current git branch');
   }
 
-  if (currentBranch !== 'phase5/subscriptions-entitlements' && currentBranch !== 'phase6/tenant-onboarding-admin' && currentBranch !== 'phase7/accounting-foundation-coa') {
-    throw new Error(`TEST RUNNER GUARD FAILED: Current branch '${currentBranch}' is not an authorized test branch ('phase5/subscriptions-entitlements', 'phase6/tenant-onboarding-admin', or 'phase7/accounting-foundation-coa')`);
+  if (currentBranch !== 'phase5/subscriptions-entitlements' && currentBranch !== 'phase6/tenant-onboarding-admin' && currentBranch !== 'phase7/accounting-foundation-coa' && currentBranch !== 'phase8/journal-posting-double-entry') {
+    throw new Error(`TEST RUNNER GUARD FAILED: Current branch '${currentBranch}' is not an authorized test branch ('phase5/subscriptions-entitlements', 'phase6/tenant-onboarding-admin', 'phase7/accounting-foundation-coa', or 'phase8/journal-posting-double-entry')`);
   }
 
   // Get current HEAD

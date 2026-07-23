@@ -31,8 +31,10 @@ const allowReset = process.env.ALLOW_DESTRUCTIVE_RESET === 'true';
 
 // Guard 3: Explicit approved patterns allowlist
 const isApprovedPattern =
+  dbName === 'phase8_acceptance_clean' ||
   dbName === 'phase7_acceptance_clean' ||
   dbName === 'phase7_repro_clean' ||
+  dbName.startsWith('phase8_sandbox_') ||
   dbName.startsWith('phase7_sandbox_');
 
 // Guard 4: Explicit rejection list
@@ -112,9 +114,13 @@ async function run() {
 
     // 3. Apply migrations in order
     const migrationsDir = path.join(__dirname, '../database/migrations');
-    const files = fs.readdirSync(migrationsDir)
+    let files = fs.readdirSync(migrationsDir)
       .filter(f => f.endsWith('.sql'))
       .sort();
+
+    if (process.env.MAX_MIGRATION) {
+      files = files.filter(f => f <= process.env.MAX_MIGRATION);
+    }
 
     console.log(`Found ${files.length} migrations. Applying sequentially...`);
 
