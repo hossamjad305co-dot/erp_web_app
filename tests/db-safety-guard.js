@@ -3,7 +3,7 @@
 
 require('dotenv').config();
 
-function runSafetyCheck() {
+function runSafetyCheck(targetDbName = '') {
   const connStr = process.env.DATABASE_URL;
 
   if (!connStr) {
@@ -37,9 +37,19 @@ function runSafetyCheck() {
     process.exit(1);
   }
 
-  const isApproved = dbName === 'phase7_acceptance_clean' || dbName === 'phase7_repro_clean' || dbName.startsWith('phase7_sandbox_');
+  if (targetDbName && dbName !== targetDbName) {
+    console.error(`FATAL: Database name is '${dbName}', expected target database '${targetDbName}'!`);
+    process.exit(1);
+  }
+
+  const isApproved =
+    dbName === 'phase8_acceptance_clean' ||
+    dbName === 'phase7_acceptance_clean' ||
+    dbName === 'phase7_repro_clean' ||
+    dbName.startsWith('phase8_sandbox_') ||
+    dbName.startsWith('phase7_sandbox_');
   if (!isApproved) {
-    console.error(`FATAL: Database name is '${dbName}', which is not an approved test database for Phase 7!`);
+    console.error(`FATAL: Database name is '${dbName}', which is not an approved test database!`);
     process.exit(1);
   }
 

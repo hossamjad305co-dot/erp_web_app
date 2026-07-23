@@ -387,3 +387,17 @@ BEGIN
   RETURN v_new_entry_id;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public;
+
+-- Update masked_accounts view to include Phase 8 schema fields
+CREATE OR REPLACE VIEW masked_accounts WITH (security_invoker = true) AS
+SELECT
+  account_code, company_id, name_ar, name_en, parent_code, parent_account_id, account_type, nature, currency,
+  0::numeric AS opening_balance,
+  0::numeric AS current_balance,
+  status, is_header, is_contra, is_system_reserved, notes, created_at, updated_at, deleted_at, created_by, updated_by,
+  tenant_id, legal_company_id, account_id
+FROM accounts;
+
+-- Make subscription_plans catalog readable across system services
+DROP POLICY IF EXISTS subscription_plans_select ON subscription_plans;
+CREATE POLICY subscription_plans_select ON subscription_plans FOR SELECT USING (true);

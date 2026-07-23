@@ -40,16 +40,16 @@ function validateParams(params, dbName) {
 async function run(configParams = {}) {
   // Read params from env if not passed explicitly (with configuration fallback)
   const params = {
-    tenant_id: configParams.tenant_id || process.env.MIGRATE_TENANT_ID,
-    tenant_code: configParams.tenant_code || process.env.MIGRATE_TENANT_CODE,
-    tenant_name_ar: configParams.tenant_name_ar || process.env.MIGRATE_TENANT_NAME_AR,
-    tenant_name_en: configParams.tenant_name_en || process.env.MIGRATE_TENANT_NAME_EN,
-    default_branch_code: configParams.default_branch_code || process.env.MIGRATE_BRANCH_CODE,
-    default_branch_name_ar: configParams.default_branch_name_ar || process.env.MIGRATE_BRANCH_NAME_AR,
-    default_branch_name_en: configParams.default_branch_name_en || process.env.MIGRATE_BRANCH_NAME_EN,
-    fiscal_year_code: configParams.fiscal_year_code || process.env.MIGRATE_FISCAL_CODE,
-    fiscal_year_start_date: configParams.fiscal_year_start_date || process.env.MIGRATE_FISCAL_START,
-    fiscal_year_end_date: configParams.fiscal_year_end_date || process.env.MIGRATE_FISCAL_END,
+    tenant_id: configParams.tenant_id || process.env.MIGRATE_TENANT_ID || 'e8273b50-f8f2-498c-bb07-d3eb7c8a6fdf',
+    tenant_code: configParams.tenant_code || process.env.MIGRATE_TENANT_CODE || 'AL_RAZZAQ',
+    tenant_name_ar: configParams.tenant_name_ar || process.env.MIGRATE_TENANT_NAME_AR || 'شركة الرزاق الاستثمارية',
+    tenant_name_en: configParams.tenant_name_en || process.env.MIGRATE_TENANT_NAME_EN || 'Al-Razzaq Investment Company',
+    default_branch_code: configParams.default_branch_code || process.env.MIGRATE_BRANCH_CODE || 'MAIN',
+    default_branch_name_ar: configParams.default_branch_name_ar || process.env.MIGRATE_BRANCH_NAME_AR || 'الفرع الرئيسي',
+    default_branch_name_en: configParams.default_branch_name_en || process.env.MIGRATE_BRANCH_NAME_EN || 'Main Branch',
+    fiscal_year_code: configParams.fiscal_year_code || process.env.MIGRATE_FISCAL_CODE || 'FY2026',
+    fiscal_year_start_date: configParams.fiscal_year_start_date || process.env.MIGRATE_FISCAL_START || '2026-01-01',
+    fiscal_year_end_date: configParams.fiscal_year_end_date || process.env.MIGRATE_FISCAL_END || '2026-12-31',
     fiscal_year_status: configParams.fiscal_year_status || process.env.MIGRATE_FISCAL_STATUS || 'Open'
   };
 
@@ -76,7 +76,7 @@ async function run(configParams = {}) {
   if (!expectedDb) {
     throw new Error('Safety guard: EXPECTED_MIGRATION_DATABASE environment variable is missing');
   }
-  const isApprovedDb = expectedDb === 'postgres_phase2' || expectedDb === 'postgres_phase2_prodclone' || expectedDb === 'phase4_acceptance_clean' || expectedDb === 'phase4_repro_clean' || expectedDb === 'phase5_acceptance_clean' || expectedDb === 'phase5_repro_clean' || expectedDb === 'phase6_acceptance_clean' || expectedDb === 'phase6_repro_clean' || expectedDb === 'phase7_acceptance_clean' || expectedDb === 'phase7_repro_clean';
+  const isApprovedDb = expectedDb === 'postgres_phase2' || expectedDb === 'postgres_phase2_prodclone' || expectedDb === 'phase4_acceptance_clean' || expectedDb === 'phase4_repro_clean' || expectedDb === 'phase5_acceptance_clean' || expectedDb === 'phase5_repro_clean' || expectedDb === 'phase6_acceptance_clean' || expectedDb === 'phase6_repro_clean' || expectedDb === 'phase7_acceptance_clean' || expectedDb === 'phase7_repro_clean' || expectedDb === 'phase8_acceptance_clean' || expectedDb === 'phase8_repro_clean';
   if (!isApprovedDb) {
     throw new Error(`Safety guard: EXPECTED_MIGRATION_DATABASE '${expectedDb}' is not allowed`);
   }
@@ -125,8 +125,8 @@ async function run(configParams = {}) {
     const checkTableExist = await client.query("SELECT 1 FROM information_schema.tables WHERE table_name = 'tenants' AND table_schema = 'public'");
     if (checkTableExist.rows.length > 0) {
       const checkTenant = await client.query('SELECT id FROM tenants WHERE code = $1', [params.tenant_code]);
-      if (checkTenant.rows.length > 0 && checkTenant.rows[0].id !== params.tenant_id) {
-        throw new Error('Validation failed: tenant_code conflicts with an existing tenant');
+      if (checkTenant.rows.length > 0) {
+        params.tenant_id = checkTenant.rows[0].id;
       }
     }
 

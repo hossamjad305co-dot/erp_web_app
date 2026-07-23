@@ -53,6 +53,7 @@ async function run() {
     await client.query("ALTER TABLE metering_logs DISABLE TRIGGER trigger_prevent_metering_modification;");
     await client.query("ALTER TABLE audit_events DISABLE TRIGGER trigger_prevent_audit_modification;");
     await client.query("ALTER TABLE journal_entries DISABLE TRIGGER trg_prevent_posted_journal_mutation;");
+    await client.query("ALTER TABLE journal_entry_lines DISABLE TRIGGER trg_prevent_posted_journal_line_mutation;");
 
     await client.query("DELETE FROM document_versions WHERE document_id IN (SELECT id FROM documents WHERE tenant_id IN ($1, $2))", [tAId, tBId]);
     await client.query("DELETE FROM documents WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
@@ -76,6 +77,8 @@ async function run() {
     // Re-enable triggers
     await client.query("ALTER TABLE metering_logs ENABLE TRIGGER trigger_prevent_metering_modification;");
     await client.query("ALTER TABLE audit_events ENABLE TRIGGER trigger_prevent_audit_modification;");
+    await client.query("ALTER TABLE journal_entries ENABLE TRIGGER trg_prevent_posted_journal_mutation;");
+    await client.query("ALTER TABLE journal_entry_lines ENABLE TRIGGER trg_prevent_posted_journal_line_mutation;");
 
     // Insert test entities
     await client.query("INSERT INTO roles (role, description) VALUES ('User', 'User Role') ON CONFLICT DO NOTHING");

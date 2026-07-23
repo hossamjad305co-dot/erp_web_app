@@ -114,9 +114,13 @@ async function run() {
 
     // 3. Apply migrations in order
     const migrationsDir = path.join(__dirname, '../database/migrations');
-    const files = fs.readdirSync(migrationsDir)
+    let files = fs.readdirSync(migrationsDir)
       .filter(f => f.endsWith('.sql'))
       .sort();
+
+    if (process.env.MAX_MIGRATION) {
+      files = files.filter(f => f <= process.env.MAX_MIGRATION);
+    }
 
     console.log(`Found ${files.length} migrations. Applying sequentially...`);
 

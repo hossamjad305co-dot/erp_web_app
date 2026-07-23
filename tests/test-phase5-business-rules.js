@@ -11,7 +11,7 @@ const { getDb } = require('../dist/services/db');
 
 // Validate guards
 runSafetyCheck();
-validateTestRunner('phase5_acceptance_clean');
+validateTestRunner('phase8_acceptance_clean');
 
 async function runBusinessRuleTests() {
   console.log('\n==================================================');

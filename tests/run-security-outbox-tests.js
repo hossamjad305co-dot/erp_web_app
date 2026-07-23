@@ -19,7 +19,7 @@ const { SecurityOutboxWorker } = require('../dist/services/security-outbox-worke
 
 const dbUrl = process.env.DATABASE_URL;
 runSafetyCheck();
-validateTestRunner('phase7_acceptance_clean');
+validateTestRunner('phase8_acceptance_clean');
 
 async function runTests() {
   console.log('==================================================');
