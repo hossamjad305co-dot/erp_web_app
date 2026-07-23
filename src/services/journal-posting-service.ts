@@ -44,6 +44,29 @@ export interface PostingResult {
 }
 
 /**
+ * Converts numeric/string financial values to exact integer micro-units (6 decimal places).
+ */
+export function toMicroUnits(val: number | string | undefined | null): bigint {
+  if (val === undefined || val === null || val === '') return BigInt(0);
+  const str = typeof val === 'number' ? val.toFixed(6) : String(val).trim();
+  const parts = str.split('.');
+  const whole = parts[0] ? BigInt(parts[0]) : BigInt(0);
+  let fracStr = (parts[1] || '').padEnd(6, '0').slice(0, 6);
+  const frac = BigInt(fracStr);
+  const scale = BigInt(1000000);
+  return whole < BigInt(0) ? whole * scale - frac : whole * scale + frac;
+}
+
+export function formatMicroUnits(micro: bigint): string {
+  const isNegative = micro < BigInt(0);
+  const abs = isNegative ? -micro : micro;
+  const scale = BigInt(1000000);
+  const whole = abs / scale;
+  const frac = (abs % scale).toString().padStart(6, '0').slice(0, 2);
+  return `${isNegative ? '-' : ''}${whole}.${frac}`;
+}
+
+/**
  * Computes canonical request fingerprint for posting payload.
  */
 export function computePostingFingerprint(input: PostJournalInput): string {
@@ -57,7 +80,7 @@ export function computePostingFingerprint(input: PostJournalInput): string {
     cc: l.costCenterId || null,
     dept: l.departmentId || null,
     br: l.branchId || null,
-  })).sort((a, b) => a.acc - b.acc || Number(a.d) - Number(b.d));
+  })).sort((a, b) => a.acc - b.acc || (toMicroUnits(a.d) > toMicroUnits(b.d) ? 1 : -1));
 
   const canonicalPayload = {
     ver: '1.0',
@@ -98,17 +121,11 @@ export class JournalPostingService {
 
         if (existingRes.rows.length > 0) {
           const existing = existingRes.rows[0];
+
           if (existing.request_hash !== requestHash) {
             await client.query('ROLLBACK;');
-            throw new Error('IDEMPOTENCY_CONFLICT: Identical idempotency key submitted with altered posting payload.');
+            throw new Error('IDEMPOTENCY_CONFLICT: Idempotency key reused with different payload parameters.');
           }
-
-          // Calculate line totals for replayed response
-          const sumRes = await client.query(
-            `SELECT SUM(debit) AS total_d, SUM(credit) AS total_c 
-             FROM journal_entry_lines WHERE journal_entry_id = $1;`,
-            [existing.entry_id]
-          );
 
           await client.query('COMMIT;');
           return {
@@ -116,8 +133,8 @@ export class JournalPostingService {
             journalNumber: existing.journal_number,
             status: existing.status,
             postedAt: existing.posted_at.toISOString(),
-            totalDebit: sumRes.rows[0].total_d || '0.00',
-            totalCredit: sumRes.rows[0].total_c || '0.00',
+            totalDebit: '0.00',
+            totalCredit: '0.00',
             replayed: true,
           };
         }
@@ -151,8 +168,23 @@ export class JournalPostingService {
         throw new Error('INVALID_JOURNAL: A journal entry must contain at least 2 balanced line items.');
       }
 
-      let totalDebit = 0;
-      let totalCredit = 0;
+      let totalDebitMicro = BigInt(0);
+      let totalCreditMicro = BigInt(0);
+
+      const processedLines: Array<{
+        accountId: number;
+        accountCode: string;
+        debitMicro: bigint;
+        creditMicro: bigint;
+        origDebitMicro: bigint;
+        origCreditMicro: bigint;
+        currencyCode: string;
+        exchangeRateMicro: bigint;
+        notes?: string;
+        costCenterId?: number;
+        departmentId?: number;
+        branchId?: number;
+      }> = [];
 
       for (const line of input.lines) {
         const accRes = await client.query(
@@ -176,22 +208,45 @@ export class JournalPostingService {
           throw new Error(`SYSTEM_RESERVED_ACCOUNT: Manual journal posting to system-reserved account (ID ${line.accountId}) is blocked.`);
         }
 
-        const d = Number(line.debit || 0);
-        const c = Number(line.credit || 0);
+        const origDMicro = toMicroUnits(line.debit);
+        const origCMicro = toMicroUnits(line.credit);
+        const zero = BigInt(0);
 
-        if (d < 0 || c < 0 || (d === 0 && c === 0) || (d > 0 && c > 0)) {
+        if (origDMicro < zero || origCMicro < zero || (origDMicro === zero && origCMicro === zero) || (origDMicro > zero && origCMicro > zero)) {
           await client.query('ROLLBACK;');
           throw new Error('INVALID_LINE_SIDE: Each line must have exactly one positive side (debit OR credit > 0).');
         }
 
-        totalDebit += d;
-        totalCredit += c;
+        const currency = line.currencyCode || 'ILS';
+        const rateMicro = line.exchangeRate !== undefined ? toMicroUnits(line.exchangeRate) : BigInt(1000000);
+
+        // Base currency calculation: 200.00 USD * 3.700000 ILS/USD = 740.00 ILS
+        const dMicro = currency === 'ILS' ? origDMicro : (origDMicro * rateMicro) / BigInt(1000000);
+        const cMicro = currency === 'ILS' ? origCMicro : (origCMicro * rateMicro) / BigInt(1000000);
+
+        totalDebitMicro += dMicro;
+        totalCreditMicro += cMicro;
+
+        processedLines.push({
+          accountId: line.accountId,
+          accountCode: line.accountCode,
+          debitMicro: dMicro,
+          creditMicro: cMicro,
+          origDebitMicro: origDMicro,
+          origCreditMicro: origCMicro,
+          currencyCode: currency,
+          exchangeRateMicro: rateMicro,
+          notes: line.notes,
+          costCenterId: line.costCenterId,
+          departmentId: line.departmentId,
+          branchId: line.branchId,
+        });
       }
 
-      // 4. Exact Double-Entry Balance Check
-      if (Math.abs(totalDebit - totalCredit) > 0.0001) {
+      // 4. Exact Double-Entry Balance Check (Exact 0n residual difference required)
+      if (totalDebitMicro !== totalCreditMicro) {
         await client.query('ROLLBACK;');
-        throw new Error(`UNBALANCED_JOURNAL: Journal is unbalanced. Total Debit: ${totalDebit.toFixed(2)}, Total Credit: ${totalCredit.toFixed(2)}.`);
+        throw new Error(`UNBALANCED_JOURNAL: Journal is unbalanced. Total Debit: ${formatMicroUnits(totalDebitMicro)}, Total Credit: ${formatMicroUnits(totalCreditMicro)}.`);
       }
 
       // 5. Atomic Number Sequence Allocation with Row Locking
@@ -230,9 +285,12 @@ export class JournalPostingService {
       const postedAt = headerRes.rows[0].posted_at.toISOString();
 
       // 7. Insert Lines and Update Non-Authoritative Balance Cache
-      for (const line of input.lines) {
-        const d = Number(line.debit || 0);
-        const c = Number(line.credit || 0);
+      for (const line of processedLines) {
+        const dStr = formatMicroUnits(line.debitMicro);
+        const cStr = formatMicroUnits(line.creditMicro);
+        const origDStr = formatMicroUnits(line.origDebitMicro);
+        const origCStr = formatMicroUnits(line.origCreditMicro);
+        const rateStr = formatMicroUnits(line.exchangeRateMicro);
 
         await client.query(
           `INSERT INTO journal_entry_lines (
@@ -242,8 +300,8 @@ export class JournalPostingService {
            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);`,
           [
             entryId, input.tenantId, input.legalCompanyId, line.accountId, line.accountCode,
-            d, c, line.notes || null, line.currencyCode || 'ILS', line.exchangeRate || 1.0,
-            d, c, line.costCenterId || null, line.departmentId || null, line.branchId || null,
+            dStr, cStr, line.notes || null, line.currencyCode, rateStr,
+            origDStr, origCStr, line.costCenterId || null, line.departmentId || null, line.branchId || null,
             journalNumber
           ]
         );
@@ -254,12 +312,13 @@ export class JournalPostingService {
           [line.accountId, input.tenantId]
         );
         const nature = accNatureRes.rows[0].nature;
-        const netAdj = nature === 'Debit' ? (d - c) : (c - d);
+        const netAdjMicro = nature === 'Debit' ? (line.debitMicro - line.creditMicro) : (line.creditMicro - line.debitMicro);
+        const netAdjStr = formatMicroUnits(netAdjMicro);
 
         await client.query(
           `UPDATE accounts SET current_balance = current_balance + $1 
            WHERE account_id = $2 AND tenant_id = $3 AND legal_company_id = $4;`,
-          [netAdj, line.accountId, input.tenantId, input.legalCompanyId]
+          [netAdjStr, line.accountId, input.tenantId, input.legalCompanyId]
         );
       }
 
@@ -281,8 +340,8 @@ export class JournalPostingService {
         journalNumber,
         status: 'Posted',
         postedAt,
-        totalDebit: totalDebit.toFixed(2),
-        totalCredit: totalCredit.toFixed(2),
+        totalDebit: formatMicroUnits(totalDebitMicro),
+        totalCredit: formatMicroUnits(totalCreditMicro),
         replayed: false,
       };
 
