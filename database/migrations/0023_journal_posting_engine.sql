@@ -13,7 +13,7 @@ BEGIN
   -- Check 1: Detect orphan lines matching 0 journal headers
   SELECT COUNT(*) INTO v_orphan_count
   FROM journal_entry_lines l
-  LEFT JOIN journal_entries e 
+  LEFT JOIN journal_entries e
     ON l.journal_id = e.journal_id AND l.tenant_id = e.tenant_id AND l.legal_company_id = e.legal_company_id
   WHERE e.entry_id IS NULL;
 
@@ -26,7 +26,7 @@ BEGIN
   FROM (
     SELECT l.id, COUNT(e.entry_id) AS header_matches
     FROM journal_entry_lines l
-    JOIN journal_entries e 
+    JOIN journal_entries e
       ON l.journal_id = e.journal_id AND l.tenant_id = e.tenant_id AND l.legal_company_id = e.legal_company_id
     GROUP BY l.id
     HAVING COUNT(e.entry_id) > 1
@@ -48,7 +48,7 @@ END $$;
 -- ============================================================================
 -- 2. ALTER JOURNAL_ENTRIES WITH LIFECYCLE & IDENTITY COLUMNS
 -- ============================================================================
-ALTER TABLE journal_entries 
+ALTER TABLE journal_entries
   ADD COLUMN IF NOT EXISTS status VARCHAR(20) NULL,
   ADD COLUMN IF NOT EXISTS posted_at TIMESTAMP WITH TIME ZONE NULL,
   ADD COLUMN IF NOT EXISTS posted_by_user_id INT NULL REFERENCES users(id),
@@ -60,8 +60,8 @@ ALTER TABLE journal_entries
   ADD COLUMN IF NOT EXISTS journal_number VARCHAR(50) NULL;
 
 -- Deterministic backfill of historical journal headers
-UPDATE journal_entries 
-SET 
+UPDATE journal_entries
+SET
   status = 'Posted',
   posted_at = COALESCE(posted_at, created_at, CURRENT_TIMESTAMP),
   posted_by_username = COALESCE(posted_by_username, authorized_operator, 'SYSTEM_BACKFILL'),
@@ -70,39 +70,39 @@ SET
 WHERE status IS NULL;
 
 -- Apply NOT NULL constraints after deterministic backfill
-ALTER TABLE journal_entries 
+ALTER TABLE journal_entries
   ALTER COLUMN status SET NOT NULL,
   ALTER COLUMN journal_type SET NOT NULL,
   ALTER COLUMN journal_number SET NOT NULL;
 
 -- Add status check constraint
 ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS chk_journal_entries_status;
-ALTER TABLE journal_entries ADD CONSTRAINT chk_journal_entries_status 
+ALTER TABLE journal_entries ADD CONSTRAINT chk_journal_entries_status
   CHECK (status IN ('Draft', 'Validated', 'Approved', 'Posted', 'Reversed', 'Voided'));
 
 -- Ensure entry_id unique constraint exists on parent table
 ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS fk_journal_entries_reversal;
 ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS uq_journal_entries_entry_id;
-ALTER TABLE journal_entries ADD CONSTRAINT uq_journal_entries_entry_id 
+ALTER TABLE journal_entries ADD CONSTRAINT uq_journal_entries_entry_id
   UNIQUE (entry_id);
 
 -- Self-referential reversal FK after unique constraint creation
-ALTER TABLE journal_entries ADD CONSTRAINT fk_journal_entries_reversal 
+ALTER TABLE journal_entries ADD CONSTRAINT fk_journal_entries_reversal
   FOREIGN KEY (reversal_of_entry_id) REFERENCES journal_entries(entry_id) ON DELETE RESTRICT;
 
 -- Composite unique constraints for scoped journal number and idempotency
 ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS uq_journal_entries_scoped_number;
-ALTER TABLE journal_entries ADD CONSTRAINT uq_journal_entries_scoped_number 
+ALTER TABLE journal_entries ADD CONSTRAINT uq_journal_entries_scoped_number
   UNIQUE (tenant_id, legal_company_id, fiscal_year_id, ref_type, journal_number);
 
 ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS uq_journal_entries_idempotency;
-ALTER TABLE journal_entries ADD CONSTRAINT uq_journal_entries_idempotency 
+ALTER TABLE journal_entries ADD CONSTRAINT uq_journal_entries_idempotency
   UNIQUE (tenant_id, legal_company_id, idempotency_key);
 
 -- ============================================================================
 -- 3. ALTER JOURNAL_ENTRY_LINES WITH SURROGATES & COMPOSITE FKs
 -- ============================================================================
-ALTER TABLE journal_entry_lines 
+ALTER TABLE journal_entry_lines
   ADD COLUMN IF NOT EXISTS journal_entry_id INT NULL,
   ADD COLUMN IF NOT EXISTS cost_center_id INT NULL,
   ADD COLUMN IF NOT EXISTS department_id INT NULL,
@@ -112,8 +112,8 @@ ALTER TABLE journal_entry_lines
 UPDATE journal_entry_lines l
 SET journal_entry_id = e.entry_id
 FROM journal_entries e
-WHERE l.journal_id = e.journal_id 
-  AND l.tenant_id = e.tenant_id 
+WHERE l.journal_id = e.journal_id
+  AND l.tenant_id = e.tenant_id
   AND l.legal_company_id = e.legal_company_id
   AND l.journal_entry_id IS NULL;
 
@@ -129,33 +129,33 @@ ALTER TABLE journal_entry_lines ALTER COLUMN journal_entry_id SET NOT NULL;
 
 -- Composite & single foreign keys
 ALTER TABLE journal_entry_lines DROP CONSTRAINT IF EXISTS fk_journal_lines_composite_header;
-ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_composite_header 
-  FOREIGN KEY (tenant_id, legal_company_id, journal_entry_id) 
+ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_composite_header
+  FOREIGN KEY (tenant_id, legal_company_id, journal_entry_id)
   REFERENCES journal_entries(tenant_id, legal_company_id, entry_id) ON DELETE RESTRICT;
 
 ALTER TABLE journal_entry_lines DROP CONSTRAINT IF EXISTS fk_journal_lines_account_composite;
-ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_account_composite 
-  FOREIGN KEY (tenant_id, legal_company_id, account_id) 
+ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_account_composite
+  FOREIGN KEY (tenant_id, legal_company_id, account_id)
   REFERENCES accounts(tenant_id, legal_company_id, account_id) ON DELETE RESTRICT;
 
 ALTER TABLE journal_entry_lines DROP CONSTRAINT IF EXISTS fk_journal_lines_cost_center;
-ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_cost_center 
-  FOREIGN KEY (cost_center_id) 
+ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_cost_center
+  FOREIGN KEY (cost_center_id)
   REFERENCES cost_centers(id) ON DELETE RESTRICT;
 
 ALTER TABLE journal_entry_lines DROP CONSTRAINT IF EXISTS fk_journal_lines_department;
-ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_department 
-  FOREIGN KEY (department_id) 
+ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_department
+  FOREIGN KEY (department_id)
   REFERENCES departments(id) ON DELETE RESTRICT;
 
 ALTER TABLE journal_entry_lines DROP CONSTRAINT IF EXISTS fk_journal_lines_branch;
-ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_branch 
-  FOREIGN KEY (branch_id) 
+ALTER TABLE journal_entry_lines ADD CONSTRAINT fk_journal_lines_branch
+  FOREIGN KEY (branch_id)
   REFERENCES branches(id) ON DELETE RESTRICT;
 
 -- Single-side non-negative line constraint
 ALTER TABLE journal_entry_lines DROP CONSTRAINT IF EXISTS chk_journal_line_single_side;
-ALTER TABLE journal_entry_lines ADD CONSTRAINT chk_journal_line_single_side 
+ALTER TABLE journal_entry_lines ADD CONSTRAINT chk_journal_line_single_side
   CHECK (
     debit >= 0 AND credit >= 0 AND (
       (debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)
@@ -179,20 +179,37 @@ ALTER TABLE journal_number_sequences ENABLE ROW LEVEL SECURITY;
 ALTER TABLE journal_number_sequences FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS p_journal_seq_tenant ON journal_number_sequences;
-CREATE POLICY p_journal_seq_tenant ON journal_number_sequences 
+CREATE POLICY p_journal_seq_tenant ON journal_number_sequences
   FOR ALL USING (tenant_id = current_tenant_id()) WITH CHECK (tenant_id = current_tenant_id());
 
 -- ============================================================================
--- 5. GENERAL LEDGER COMPATIBILITY VIEWS (LEGACY CONTRACT & VERSIONED V2)
+-- 5. RESTRICTED FINANCIAL OWNERS & GENERAL LEDGER VIEWS
 -- ============================================================================
+
+-- Create dedicated non-superuser financial owners
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'accounting_journal_executor_owner') THEN
+    CREATE ROLE accounting_journal_executor_owner WITH NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT NOCREATEDB NOCREATEROLE NOREPLICATION;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'accounting_gl_projection_owner') THEN
+    CREATE ROLE accounting_gl_projection_owner WITH NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT NOCREATEDB NOCREATEROLE NOREPLICATION;
+  END IF;
+END $$;
+
+-- Grant owner membership to current migration role so ownership can be transferred
+GRANT accounting_journal_executor_owner TO CURRENT_USER;
+GRANT accounting_gl_projection_owner TO CURRENT_USER;
+GRANT USAGE, CREATE ON SCHEMA public TO accounting_journal_executor_owner, accounting_gl_projection_owner;
+
 DROP VIEW IF EXISTS public.general_ledger_lines_v2 CASCADE;
 DROP VIEW IF EXISTS public.general_ledger_lines CASCADE;
 DROP TABLE IF EXISTS public.general_ledger_lines CASCADE;
 
 -- Legacy View: Exposes exact original 8 columns only
-CREATE OR REPLACE VIEW public.general_ledger_lines 
-WITH (security_barrier = true, security_invoker = true) AS
-SELECT 
+CREATE OR REPLACE VIEW public.general_ledger_lines
+WITH (security_barrier = true, security_invoker = false) AS
+SELECT
   l.id AS id,
   l.tenant_id,
   l.legal_company_id,
@@ -207,7 +224,7 @@ WHERE e.status IN ('Posted', 'Reversed');
 
 -- Versioned View V2: Includes Phase 8 reversal & entry status metadata
 CREATE OR REPLACE VIEW public.general_ledger_lines_v2
-WITH (security_barrier = true, security_invoker = true) AS
+WITH (security_barrier = true, security_invoker = false) AS
 SELECT
   l.id AS id,
   l.tenant_id,
@@ -223,6 +240,10 @@ SELECT
 FROM public.journal_entry_lines l
 JOIN public.journal_entries e ON l.journal_entry_id = e.entry_id
 WHERE e.status IN ('Posted', 'Reversed');
+
+-- Assign view ownership to accounting_gl_projection_owner
+ALTER VIEW public.general_ledger_lines OWNER TO accounting_gl_projection_owner;
+ALTER VIEW public.general_ledger_lines_v2 OWNER TO accounting_gl_projection_owner;
 
 -- Role Grants & Revocations for General Ledger Views
 GRANT SELECT ON public.general_ledger_lines TO authenticated, app_runtime_role;
@@ -243,7 +264,7 @@ CREATE TABLE IF NOT EXISTS public.security_event_outbox (
   redacted_metadata JSONB NOT NULL,
   request_correlation_id UUID NULL,
   deduplication_key VARCHAR(128) NULL UNIQUE,
-  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' 
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
     CHECK (status IN ('PENDING', 'PROCESSING', 'PROCESSED', 'FAILED', 'DEAD_LETTER')),
   attempt_count INT NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
   next_attempt_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -262,7 +283,7 @@ DROP POLICY IF EXISTS p_security_outbox_app_insert ON public.security_event_outb
 CREATE POLICY p_security_outbox_app_insert ON public.security_event_outbox
   FOR INSERT TO app_runtime_role
   WITH CHECK (
-    tenant_id = current_tenant_id() 
+    tenant_id = current_tenant_id()
     AND (legal_company_id IS NULL OR legal_company_id = current_company_id())
   );
 
@@ -279,9 +300,9 @@ BEGIN
       RAISE EXCEPTION 'POSTED_JOURNAL_IMMUTABLE: Posted journal entries cannot be deleted.' USING ERRCODE = '42501';
     ELSIF TG_OP = 'UPDATE' THEN
       -- Allow controlled transition Posted -> Reversed strictly via sp_reverse_journal_entry
-      IF OLD.status = 'Posted' AND NEW.status = 'Reversed' 
-         AND NEW.entry_id = OLD.entry_id 
-         AND NEW.tenant_id = OLD.tenant_id 
+      IF OLD.status = 'Posted' AND NEW.status = 'Reversed'
+         AND NEW.entry_id = OLD.entry_id
+         AND NEW.tenant_id = OLD.tenant_id
          AND NEW.legal_company_id = OLD.legal_company_id THEN
         RETURN NEW;
       ELSE
@@ -292,6 +313,8 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SET search_path = pg_catalog, public;
+
+ALTER FUNCTION prevent_posted_journal_mutation() OWNER TO accounting_journal_executor_owner;
 
 DROP TRIGGER IF EXISTS trg_prevent_posted_journal_mutation ON journal_entries;
 CREATE TRIGGER trg_prevent_posted_journal_mutation
@@ -309,6 +332,8 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SET search_path = pg_catalog, public;
+
+ALTER FUNCTION prevent_posted_journal_line_mutation() OWNER TO accounting_journal_executor_owner;
 
 DROP TRIGGER IF EXISTS trg_prevent_posted_journal_line_mutation ON journal_entry_lines;
 CREATE TRIGGER trg_prevent_posted_journal_line_mutation
@@ -337,8 +362,23 @@ DECLARE
   v_net_adj NUMERIC;
   v_nature VARCHAR(10);
 BEGIN
+  IF p_tenant_id IS NULL THEN
+    RAISE EXCEPTION 'MISSING_TENANT_CONTEXT: Tenant ID is required for journal reversal.' USING ERRCODE = '22000';
+  END IF;
+
+  IF p_legal_company_id IS NULL THEN
+    RAISE EXCEPTION 'MISSING_COMPANY_CONTEXT: Legal company ID is required for journal reversal.' USING ERRCODE = '22000';
+  END IF;
+
+  -- Authoritatively set session tenant, company, and user context for SECURITY DEFINER execution
+  PERFORM set_config('app.current_tenant_id', p_tenant_id::text, true);
+  PERFORM set_config('app.current_company_id', p_legal_company_id::text, true);
+  IF p_user_id IS NOT NULL THEN
+    PERFORM set_config('app.current_user_id', p_user_id::text, true);
+  END IF;
+
   -- Lock original header for update
-  SELECT * INTO v_orig FROM journal_entries 
+  SELECT * INTO v_orig FROM journal_entries
   WHERE entry_id = p_entry_id AND tenant_id = p_tenant_id AND legal_company_id = p_legal_company_id
   FOR UPDATE;
 
@@ -351,8 +391,8 @@ BEGIN
   END IF;
 
   -- Validate reversal date falls within an Open fiscal period
-  SELECT fiscal_year_id INTO v_fiscal_year_id FROM fiscal_periods 
-  WHERE tenant_id = p_tenant_id AND legal_company_id = p_legal_company_id 
+  SELECT fiscal_year_id INTO v_fiscal_year_id FROM fiscal_periods
+  WHERE tenant_id = p_tenant_id AND legal_company_id = p_legal_company_id
     AND p_reversal_date::date BETWEEN start_date AND end_date AND status = 'Open' LIMIT 1;
 
   IF v_fiscal_year_id IS NULL THEN
@@ -401,7 +441,7 @@ BEGIN
       v_net_adj := v_line.debit - v_line.credit;
     END IF;
 
-    UPDATE accounts SET current_balance = current_balance + v_net_adj 
+    UPDATE accounts SET current_balance = current_balance + v_net_adj
     WHERE account_id = v_line.account_id AND tenant_id = p_tenant_id AND legal_company_id = p_legal_company_id;
   END LOOP;
 
@@ -411,6 +451,8 @@ BEGIN
   RETURN v_new_entry_id;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public;
+
+ALTER FUNCTION sp_reverse_journal_entry(UUID, INT, INT, INT, VARCHAR, TIMESTAMP WITH TIME ZONE) OWNER TO accounting_journal_executor_owner;
 
 -- Update masked_accounts view to include Phase 8 schema fields
 CREATE OR REPLACE VIEW masked_accounts WITH (security_invoker = true) AS
@@ -426,10 +468,16 @@ FROM accounts;
 DROP POLICY IF EXISTS subscription_plans_select ON subscription_plans;
 CREATE POLICY subscription_plans_select ON subscription_plans FOR SELECT USING (true);
 
--- Ensure platform_support_role, anon, and PUBLIC have zero access to raw GL lines and versioned views
-REVOKE ALL ON public.general_ledger_lines FROM PUBLIC, anon, platform_support_role, service_role;
-REVOKE ALL ON public.general_ledger_lines_v2 FROM PUBLIC, anon, platform_support_role, service_role;
+-- Revoke direct raw table access from authenticated, anon, PUBLIC, platform_support_role, service_role
+REVOKE ALL ON public.journal_entries, public.journal_entry_lines FROM authenticated, anon, PUBLIC, platform_support_role, service_role;
+GRANT SELECT, INSERT, UPDATE ON public.journal_entries, public.journal_entry_lines TO app_runtime_role, accounting_journal_executor_owner;
+GRANT SELECT ON public.journal_entries, public.journal_entry_lines TO accounting_gl_projection_owner;
 
--- Revoke function execution from untrusted roles
-REVOKE EXECUTE ON FUNCTION sp_reverse_journal_entry(UUID, INT, INT, INT, VARCHAR, TIMESTAMP WITH TIME ZONE) FROM PUBLIC, anon, platform_support_role;
-GRANT EXECUTE ON FUNCTION sp_reverse_journal_entry(UUID, INT, INT, INT, VARCHAR, TIMESTAMP WITH TIME ZONE) TO authenticated, app_runtime_role, service_role;
+GRANT SELECT, INSERT, UPDATE ON public.journal_number_sequences, public.accounts TO accounting_journal_executor_owner, app_runtime_role;
+GRANT SELECT ON public.fiscal_periods, public.legal_companies, public.tenants TO accounting_journal_executor_owner;
+
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO accounting_journal_executor_owner, app_runtime_role;
+
+-- Revoke function execution from untrusted roles & authenticated
+REVOKE EXECUTE ON FUNCTION sp_reverse_journal_entry(UUID, INT, INT, INT, VARCHAR, TIMESTAMP WITH TIME ZONE) FROM PUBLIC, anon, platform_support_role, service_role, authenticated;
+GRANT EXECUTE ON FUNCTION sp_reverse_journal_entry(UUID, INT, INT, INT, VARCHAR, TIMESTAMP WITH TIME ZONE) TO app_runtime_role;
