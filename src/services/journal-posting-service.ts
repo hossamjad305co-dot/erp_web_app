@@ -25,6 +25,8 @@ export interface PostJournalInput {
   refType: string;
   refNo?: string;
   description: string;
+  currencyCode?: string;
+  exchangeRate?: number;
   lines: JournalLineInput[];
   userId: number;
   username: string;
@@ -189,7 +191,7 @@ export class JournalPostingService {
       for (const line of input.lines) {
         const accRes = await client.query(
           `SELECT is_header, is_system_reserved, status FROM accounts 
-           WHERE account_id = $1 AND tenant_id = $2 AND legal_company_id = $3;`,
+           WHERE account_id = $1 AND tenant_id = $2 AND (legal_company_id = $3 OR company_id = $3);`,
           [line.accountId, input.tenantId, input.legalCompanyId]
         );
 
@@ -202,6 +204,10 @@ export class JournalPostingService {
         if (acc.is_header) {
           await client.query('ROLLBACK;');
           throw new Error(`INVALID_ACCOUNT_POSTING: Direct posting to header account (ID ${line.accountId}) is strictly forbidden.`);
+        }
+        if (acc.status === 'Inactive') {
+          await client.query('ROLLBACK;');
+          throw new Error(`ACCOUNT_INACTIVE: Account ID ${line.accountId} is inactive and cannot be posted to.`);
         }
         if (acc.is_system_reserved && input.refType === 'Manual') {
           await client.query('ROLLBACK;');
@@ -217,8 +223,12 @@ export class JournalPostingService {
           throw new Error('INVALID_LINE_SIDE: Each line must have exactly one positive side (debit OR credit > 0).');
         }
 
-        const currency = line.currencyCode || 'ILS';
-        const rateMicro = line.exchangeRate !== undefined ? toMicroUnits(line.exchangeRate) : BigInt(1000000);
+        const currency = line.currencyCode || input.currencyCode || 'ILS';
+        const rateMicro = line.exchangeRate !== undefined ? toMicroUnits(line.exchangeRate) : (input.exchangeRate !== undefined ? toMicroUnits(input.exchangeRate) : BigInt(1000000));
+        if (rateMicro <= zero) {
+          await client.query('ROLLBACK;');
+          throw new Error('INVALID_EXCHANGE_RATE: Exchange rate must be strictly positive.');
+        }
 
         // Base currency calculation: 200.00 USD * 3.700000 ILS/USD = 740.00 ILS
         const dMicro = currency === 'ILS' ? origDMicro : (origDMicro * rateMicro) / BigInt(1000000);
@@ -249,7 +259,20 @@ export class JournalPostingService {
         throw new Error(`UNBALANCED_JOURNAL: Journal is unbalanced. Total Debit: ${formatMicroUnits(totalDebitMicro)}, Total Credit: ${formatMicroUnits(totalCreditMicro)}.`);
       }
 
-      // 5. Atomic Number Sequence Allocation with Row Locking
+      // 5. Check Duplicate Source Document
+      if (input.refType && input.refNo) {
+        const dupRefCheck = await client.query(
+          `SELECT entry_id FROM journal_entries
+           WHERE tenant_id = $1 AND legal_company_id = $2 AND ref_type = $3 AND ref_no = $4 LIMIT 1;`,
+          [input.tenantId, input.legalCompanyId, input.refType, input.refNo]
+        );
+        if (dupRefCheck.rows.length > 0) {
+          await client.query('ROLLBACK;');
+          throw new Error(`DUPLICATE_SOURCE_DOCUMENT: Journal entry for ${input.refType} ${input.refNo} already exists (Entry ID: ${dupRefCheck.rows[0].entry_id}).`);
+        }
+      }
+
+      // 6. Atomic Number Sequence Allocation with Row Locking
       const jType = input.journalType || 'JV';
       const year = new Date(input.entryDate).getFullYear();
 
