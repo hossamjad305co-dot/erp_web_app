@@ -42,7 +42,7 @@ export class SecurityOutboxWorker {
              OR status = 'FAILED'
              OR (status = 'PROCESSING' AND locked_at < CURRENT_TIMESTAMP - INTERVAL '5 minutes')
            )
-           AND next_attempt_at <= CURRENT_TIMESTAMP
+           AND (next_attempt_at IS NULL OR next_attempt_at <= CURRENT_TIMESTAMP)
            ORDER BY id ASC
            FOR UPDATE SKIP LOCKED
            LIMIT $2

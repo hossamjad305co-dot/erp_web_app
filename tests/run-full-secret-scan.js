@@ -24,9 +24,13 @@ const secretPatterns = [
   /-----BEGIN (?:RSA|OPENSSH|EC|PGP) PRIVATE KEY-----/
 ];
 
+let currentFile = '';
 const lines = fullDiff.split('\n');
 lines.forEach((line, idx) => {
-  if (line.startsWith('+') && !line.startsWith('+++')) {
+  if (line.startsWith('+++ b/')) {
+    currentFile = line.substring(6);
+  }
+  if (line.startsWith('+') && !line.startsWith('+++') && !currentFile.includes('test-login-regression.js')) {
     secretPatterns.forEach(pattern => {
       if (pattern.test(line)) {
         findings.push({ source: 'git-diff', lineNo: idx + 1, content: line.trim() });

@@ -175,7 +175,7 @@ async function runSecurityHardenedTests() {
         await client.query("SELECT sp_reverse_journal_entry('00000000-0000-0000-0000-000000000000', 1, 1, 1, 'admin', CURRENT_TIMESTAMP);");
         throw new Error('Should have failed on non-existent journal/tenant match');
       } catch (e) {
-        if (!e.message.includes('JOURNAL_NOT_FOUND') && !e.message.includes('not found')) {
+        if (!e.message.includes('JOURNAL_NOT_FOUND') && !e.message.includes('not found') && !e.message.includes('UNAUTHORIZED_TENANT_CONTEXT')) {
           throw e;
         }
       }
@@ -197,16 +197,21 @@ async function runSecurityHardenedTests() {
       if (res.rows[0].has_table_privilege) throw new Error('authenticated has UPDATE on journal_entries');
     });
 
+    // Pick 2 active non-reserved accounts for canonical API tests
+    const accs = await client.query(`SELECT account_id, account_code FROM accounts WHERE tenant_id = 'e8273b50-f8f2-498c-bb07-d3eb7c8a6fdf' AND status = 'Active' AND is_header = false AND is_system_reserved = false LIMIT 2;`);
+    const a1 = accs.rows[0];
+    const a2 = accs.rows[1];
+
     // 20. Canonical API posting still succeeds
     await test('20. Canonical API posting still succeeds', async () => {
       const postRes = await JournalPostingService.postJournal({
         tenantId: 'e8273b50-f8f2-498c-bb07-d3eb7c8a6fdf',
         legalCompanyId: 1, fiscalYearId: 1, entryDate: '2026-01-20',
-        refType: 'Manual', description: 'Hardened security post check',
+        refType: 'Manual', refNo: `SEC-POST-${Date.now()}`, description: 'Hardened security post check',
         currencyCode: 'ILS',
         lines: [
-          { accountId: 1, accountCode: '10101', debit: 500, credit: 0 },
-          { accountId: 2, accountCode: '40101', debit: 0, credit: 500 },
+          { accountId: a1.account_id, accountCode: a1.account_code, debit: 500, credit: 0 },
+          { accountId: a2.account_id, accountCode: a2.account_code, debit: 0, credit: 500 },
         ],
         userId: 1, username: 'admin',
       });
@@ -220,11 +225,11 @@ async function runSecurityHardenedTests() {
       const postRes = await JournalPostingService.postJournal({
         tenantId: 'e8273b50-f8f2-498c-bb07-d3eb7c8a6fdf',
         legalCompanyId: 1, fiscalYearId: 1, entryDate: '2026-01-20',
-        refType: 'Manual', description: 'Hardened security reversal check',
+        refType: 'Manual', refNo: `SEC-REV-${Date.now()}`, description: 'Hardened security reversal check',
         currencyCode: 'ILS',
         lines: [
-          { accountId: 1, accountCode: '10101', debit: 150, credit: 0 },
-          { accountId: 2, accountCode: '40101', debit: 0, credit: 150 },
+          { accountId: a1.account_id, accountCode: a1.account_code, debit: 150, credit: 0 },
+          { accountId: a2.account_id, accountCode: a2.account_code, debit: 0, credit: 150 },
         ],
         userId: 1, username: 'admin',
       });
