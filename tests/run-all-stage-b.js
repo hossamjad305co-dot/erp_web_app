@@ -24,7 +24,7 @@ const targetDbName = urlObj.pathname.replace(/^\//, '') || 'unknown_db';
 // Enforce Safety Guard & Test Runner Validation
 runSafetyCheck();
 const { validateTestRunner } = require('./test-runner-guard');
-validateTestRunner('phase5_acceptance_clean');
+validateTestRunner('phase9_acceptance_clean');
 
 // Global metrics tracker
 const testResults = [];
@@ -812,7 +812,7 @@ async function runAllTests() {
       // Setup temporary .env pointing to postgres_phase2
       fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${isolatedUrl}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\nALBARAKA_MAINTENANCE_MODE=off\n`);
 
-      nextProcess = require('child_process').spawn('npm', ['run', 'dev', '--', '-p', '3001'], {
+      nextProcess = require('child_process').spawn('npx', ['next', 'dev', '-p', '3001'], {
         shell: true,
         env: { ...process.env, PORT: '3001' }
       });
