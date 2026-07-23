@@ -24,7 +24,7 @@
     "0020_subscriptions_metering.sql": "3a289c55ca1bd5b467afc372bf418baedb795f4bead88032f8618ce91d4e064e",
     "0021_tenant_onboarding_support.sql": "3485b15d989e472d1501b18426a3ee9d5518b2928bf99cccb9b327dd8b2d0611",
     "0022_accounting_foundation.sql": "2a865193859729a7c391f155ccfc8210e8c314ffca988aec8dab62f4e566813a",
-    "0023_journal_posting_engine.sql": "ff8c6aec76f63a8a68979c6932f51bf22a5060412819d2e9b0492751c82c4a2a"
+    "0023_journal_posting_engine.sql": "0f0e9711e45ac6dffc1918cd657f1bb25e61f453836c8e3d4a330d2a4c57ceab"
   },
-  "0023_journal_posting_engine.sql": "ff8c6aec76f63a8a68979c6932f51bf22a5060412819d2e9b0492751c82c4a2a"
+  "0023_journal_posting_engine.sql": "0f0e9711e45ac6dffc1918cd657f1bb25e61f453836c8e3d4a330d2a4c57ceab"
 }

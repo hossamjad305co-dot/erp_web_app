@@ -89,8 +89,9 @@ async function runTests() {
     await client.query('RESET app.current_tenant_id');
   });
 
-  // 6. Support Mode Read-Only Financial Value Masking
+  // 6. Support Mode Read-Only Financial Value Masking & Total Access Denial
   await test('Support Mode Read-Only Financial Value Masking', async () => {
+    // 1. Confirm masking applies to masked_accounts
     await client.query("SET LOCAL app.support_mode = 'true'");
     await client.query("SET LOCAL app.support_role = 'SupportAgent'");
     const res = await client.query("SELECT opening_balance, current_balance FROM masked_accounts LIMIT 1");
@@ -101,6 +102,19 @@ async function runTests() {
     }
     await client.query('RESET app.support_mode');
     await client.query('RESET app.support_role');
+
+    // 2. Confirm permission denied for platform_support_role on ledger views & raw tables
+    const privCheck = await client.query(`
+      SELECT
+        has_table_privilege('platform_support_role', 'public.general_ledger_lines', 'SELECT') AS gl_legacy,
+        has_table_privilege('platform_support_role', 'public.general_ledger_lines_v2', 'SELECT') AS gl_v2,
+        has_table_privilege('platform_support_role', 'public.journal_entries', 'SELECT') AS je,
+        has_table_privilege('platform_support_role', 'public.journal_entry_lines', 'SELECT') AS jel;
+    `);
+    const row = privCheck.rows[0];
+    if (row.gl_legacy || row.gl_v2 || row.je || row.jel) {
+      throw new Error(`platform_support_role has unauthorized SELECT privilege on ledger objects: legacy=${row.gl_legacy}, v2=${row.gl_v2}, je=${row.je}, jel=${row.jel}`);
+    }
   });
 
   // 7. PlatformOperator Direct Accounting Data Denial

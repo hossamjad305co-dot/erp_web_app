@@ -81,12 +81,12 @@ ALTER TABLE journal_entries ADD CONSTRAINT chk_journal_entries_status
   CHECK (status IN ('Draft', 'Validated', 'Approved', 'Posted', 'Reversed', 'Voided'));
 
 -- Ensure entry_id unique constraint exists on parent table
+ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS fk_journal_entries_reversal;
 ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS uq_journal_entries_entry_id;
 ALTER TABLE journal_entries ADD CONSTRAINT uq_journal_entries_entry_id 
   UNIQUE (entry_id);
 
 -- Self-referential reversal FK after unique constraint creation
-ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS fk_journal_entries_reversal;
 ALTER TABLE journal_entries ADD CONSTRAINT fk_journal_entries_reversal 
   FOREIGN KEY (reversal_of_entry_id) REFERENCES journal_entries(entry_id) ON DELETE RESTRICT;
 
@@ -183,10 +183,13 @@ CREATE POLICY p_journal_seq_tenant ON journal_number_sequences
   FOR ALL USING (tenant_id = current_tenant_id()) WITH CHECK (tenant_id = current_tenant_id());
 
 -- ============================================================================
--- 5. GENERAL LEDGER COMPATIBILITY VIEW
+-- 5. GENERAL LEDGER COMPATIBILITY VIEWS (LEGACY CONTRACT & VERSIONED V2)
 -- ============================================================================
-DROP TABLE IF EXISTS general_ledger_lines CASCADE;
+DROP VIEW IF EXISTS public.general_ledger_lines_v2 CASCADE;
+DROP VIEW IF EXISTS public.general_ledger_lines CASCADE;
+DROP TABLE IF EXISTS public.general_ledger_lines CASCADE;
 
+-- Legacy View: Exposes exact original 8 columns only
 CREATE OR REPLACE VIEW public.general_ledger_lines 
 WITH (security_barrier = true, security_invoker = true) AS
 SELECT 
@@ -197,15 +200,36 @@ SELECT
   e.entry_id AS journal_entry_id,
   l.account_id,
   l.debit,
-  l.credit,
-  e.status AS entry_status,
-  e.reversal_of_entry_id
+  l.credit
 FROM public.journal_entry_lines l
 JOIN public.journal_entries e ON l.journal_entry_id = e.entry_id
 WHERE e.status IN ('Posted', 'Reversed');
 
-GRANT SELECT ON public.general_ledger_lines TO app_runtime_role;
-REVOKE ALL ON public.general_ledger_lines FROM PUBLIC, platform_support_role;
+-- Versioned View V2: Includes Phase 8 reversal & entry status metadata
+CREATE OR REPLACE VIEW public.general_ledger_lines_v2
+WITH (security_barrier = true, security_invoker = true) AS
+SELECT
+  l.id AS id,
+  l.tenant_id,
+  l.legal_company_id,
+  e.entry_date AS posting_date,
+  e.entry_id AS journal_entry_id,
+  l.account_id,
+  l.debit,
+  l.credit,
+  e.status AS entry_status,
+  (e.reversal_of_entry_id IS NOT NULL) AS is_reversal,
+  e.reversal_of_entry_id AS reversed_entry_id
+FROM public.journal_entry_lines l
+JOIN public.journal_entries e ON l.journal_entry_id = e.entry_id
+WHERE e.status IN ('Posted', 'Reversed');
+
+-- Role Grants & Revocations for General Ledger Views
+GRANT SELECT ON public.general_ledger_lines TO authenticated, app_runtime_role;
+GRANT SELECT ON public.general_ledger_lines_v2 TO authenticated, app_runtime_role;
+
+REVOKE ALL ON public.general_ledger_lines FROM PUBLIC, anon, platform_support_role, service_role;
+REVOKE ALL ON public.general_ledger_lines_v2 FROM PUBLIC, anon, platform_support_role, service_role;
 
 -- ============================================================================
 -- 6. DURABLE SECURITY EVENT OUTBOX TABLE & POLICIES
@@ -402,5 +426,10 @@ FROM accounts;
 DROP POLICY IF EXISTS subscription_plans_select ON subscription_plans;
 CREATE POLICY subscription_plans_select ON subscription_plans FOR SELECT USING (true);
 
--- Ensure platform_support_role has zero access to raw GL lines (Section D requirement)
-REVOKE ALL ON public.general_ledger_lines FROM platform_support_role;
+-- Ensure platform_support_role, anon, and PUBLIC have zero access to raw GL lines and versioned views
+REVOKE ALL ON public.general_ledger_lines FROM PUBLIC, anon, platform_support_role, service_role;
+REVOKE ALL ON public.general_ledger_lines_v2 FROM PUBLIC, anon, platform_support_role, service_role;
+
+-- Revoke function execution from untrusted roles
+REVOKE EXECUTE ON FUNCTION sp_reverse_journal_entry(UUID, INT, INT, INT, VARCHAR, TIMESTAMP WITH TIME ZONE) FROM PUBLIC, anon, platform_support_role;
+GRANT EXECUTE ON FUNCTION sp_reverse_journal_entry(UUID, INT, INT, INT, VARCHAR, TIMESTAMP WITH TIME ZONE) TO authenticated, app_runtime_role, service_role;

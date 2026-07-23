@@ -81,12 +81,20 @@ async function runTests() {
     // Migration 0023 uses CREATE OR REPLACE VIEW, no DROP VIEW CASCADE
   });
 
-  // 5. Exact legacy column names
+  // 5. Exact legacy column names & 8-column count contract
   await test('Exact legacy column names', async () => {
-    const cols = await client.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'general_ledger_lines'");
+    const cols = await client.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'general_ledger_lines' ORDER BY ordinal_position");
     const names = cols.rows.map(r => r.column_name);
-    if (!names.includes('journal_entry_id') || !names.includes('account_id') || !names.includes('debit') || !names.includes('credit')) {
-      throw new Error('GL View missing expected legacy column names');
+    const expectedLegacyCols = ['id', 'tenant_id', 'legal_company_id', 'posting_date', 'journal_entry_id', 'account_id', 'debit', 'credit'];
+    if (names.length !== 8) throw new Error(`Legacy general_ledger_lines must have exactly 8 columns, got ${names.length}`);
+    for (let i = 0; i < expectedLegacyCols.length; i++) {
+      if (names[i] !== expectedLegacyCols[i]) throw new Error(`Column mismatch at index ${i}: expected ${expectedLegacyCols[i]}, got ${names[i]}`);
+    }
+
+    const v2Cols = await client.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'general_ledger_lines_v2'");
+    const v2Names = v2Cols.rows.map(r => r.column_name);
+    if (!v2Names.includes('entry_status') || !v2Names.includes('is_reversal') || !v2Names.includes('reversed_entry_id')) {
+      throw new Error('Versioned View general_ledger_lines_v2 missing Phase 8 metadata columns');
     }
   });
 
@@ -127,7 +135,7 @@ async function runTests() {
       userId, username,
     });
     await JournalPostingService.reverseJournal(tenantId, companyId, postRes.entryId, userId, username, '2026-01-21');
-    const viewRes = await client.query("SELECT entry_status FROM general_ledger_lines WHERE tenant_id = $1 AND journal_entry_id = $2", [tenantId, postRes.entryId]);
+    const viewRes = await client.query("SELECT entry_status FROM general_ledger_lines_v2 WHERE tenant_id = $1 AND journal_entry_id = $2", [tenantId, postRes.entryId]);
     if (viewRes.rows[0].entry_status !== 'Reversed') throw new Error(`Expected entry_status 'Reversed', got ${viewRes.rows[0].entry_status}`);
   });
 
