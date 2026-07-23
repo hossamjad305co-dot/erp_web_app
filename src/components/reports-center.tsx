@@ -6,7 +6,7 @@ import { ERPFormatter } from '@/services/formatter';
 import { useLoading } from './loading-provider';
 import { ReportNavigationRequest } from '@/types/report-navigation';
 import { REPORT_METADATA, isValidReportId, REPORT_CATEGORIES, ReportCategoryIcon } from '@/services/reports/report-list';
-import { Scale, ShoppingBag, Percent, DollarSign, Users } from 'lucide-react';
+import { Scale, ShoppingBag, Percent, DollarSign, Users, Briefcase, Calculator, UserCheck } from 'lucide-react';
 import { 
   Search, Printer, FileSpreadsheet, Play, Download, AlertCircle, 
   ArrowRightLeft, FileDown, X, RefreshCw, Eye, Pin, PinOff,
@@ -27,7 +27,10 @@ const CategoryIconMap: Record<ReportCategoryIcon, React.ComponentType<any>> = {
   cash: DollarSign,
   assets: Building2,
   expenses: Info,
-  tax: Percent
+  tax: Percent,
+  briefcase: Briefcase,
+  calculator: Calculator,
+  'user-check': UserCheck
 };
 
 const currencies = ['ILS', 'USD', 'JOD', 'EUR'];
