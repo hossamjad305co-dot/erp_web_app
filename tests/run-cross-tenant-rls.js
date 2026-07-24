@@ -14,7 +14,7 @@ if (!dbUrl) {
 
 // Safety guard & test runner validation
 runSafetyCheck();
-validateTestRunner('phase5_acceptance_clean');
+validateTestRunner('phase9_acceptance_clean');
 
 const testResults = [];
 function report(testId, name, status, details = '') {

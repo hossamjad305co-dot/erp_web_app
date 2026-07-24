@@ -2478,4 +2478,88 @@ export const inventoryValuationWarehousePluginV1: ReportPlugin = {
   }
 };
 
+// 32. Account List Plugin v1
+export const accountListPluginV1: ReportPlugin = {
+  id: 'account_list',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'ACCOUNTING',
+  nameAr: 'قائمة الحسابات',
+  nameEn: 'Account List',
+  descriptionAr: 'دليل كامل بجميع الحسابات المالية وطبيعتها وأرصدتها الحالية',
+  descriptionEn: 'Complete Chart of Accounts directory with normal balance and current balances',
+  icon: 'BookOpen',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['accountCode'],
+  columns: [
+    { key: 'account_code', labelAr: 'كود الحساب', labelEn: 'Account Code', type: 'text' },
+    { key: 'name_ar', labelAr: 'اسم الحساب (عربي)', labelEn: 'Account Name (AR)', type: 'text' },
+    { key: 'name_en', labelAr: 'اسم الحساب (إنجليزي)', labelEn: 'Account Name (EN)', type: 'text' },
+    { key: 'account_type', labelAr: 'نوع الحساب', labelEn: 'Account Type', type: 'text' },
+    { key: 'nature', labelAr: 'طبيعة الحساب', labelEn: 'Nature', type: 'text' },
+    { key: 'is_header', labelAr: 'حساب رئيسي', labelEn: 'Is Header', type: 'text' },
+    { key: 'opening_balance', labelAr: 'الرصيد الافتتاحي', labelEn: 'Opening Balance', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'current_balance', labelAr: 'الرصيد الحالي', labelEn: 'Current Balance', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'account_code', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    let sql = `
+      SELECT 
+        a.account_code,
+        a.name_ar,
+        a.name_en,
+        a.account_type,
+        a.nature,
+        a.is_header,
+        a.opening_balance,
+        COALESCE(a.current_balance, a.opening_balance) as current_balance
+      FROM accounts a
+      WHERE a.company_id = ? AND a.deleted_at IS NULL
+    `;
+    const params: any[] = [companyId];
+    if (filters.accountCode) {
+      sql += ` AND a.account_code LIKE ? `;
+      params.push(`%${filters.accountCode}%`);
+    }
+    sql += ` ORDER BY a.account_code ASC `;
+    return { sql, params };
+  }
+};
+
+// 33. Account Type Summary Plugin v1
+export const accountTypeSummaryPluginV1: ReportPlugin = {
+  id: 'account_type_summary',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'ACCOUNTING',
+  nameAr: 'ملخص أنواع الحسابات',
+  nameEn: 'Account Type Summary',
+  descriptionAr: 'ملخص الأرصدة الإجمالية مجمعة بحسب نوع الحساب في شجرة الحسابات',
+  descriptionEn: 'Aggregated balance summary categorized by account classification type',
+  icon: 'Layers',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate'],
+  columns: [
+    { key: 'account_type', labelAr: 'نوع الحساب', labelEn: 'Account Type', type: 'text' },
+    { key: 'account_count', labelAr: 'عدد الحسابات', labelEn: 'Account Count', type: 'number', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'total_opening', labelAr: 'إجمالي الرصيد الافتتاحي', labelEn: 'Total Opening', type: 'currency', isSummaryField: true, summaryType: 'SUM' },
+    { key: 'total_current', labelAr: 'إجمالي الرصيد الحالي', labelEn: 'Total Current Balance', type: 'currency', isSummaryField: true, summaryType: 'SUM' }
+  ],
+  defaultSort: { key: 'account_type', direction: 'ASC' },
+  buildSql(companyId: number, filters: any) {
+    const sql = `
+      SELECT 
+        a.account_type,
+        COUNT(a.id) as account_count,
+        SUM(a.opening_balance) as total_opening,
+        SUM(COALESCE(a.current_balance, a.opening_balance)) as total_current
+      FROM accounts a
+      WHERE a.company_id = ? AND a.deleted_at IS NULL
+      GROUP BY a.account_type
+      ORDER BY a.account_type ASC
+    `;
+    return { sql, params: [companyId] };
+  }
+};
+
 export function registerDefaultPlugins() {}

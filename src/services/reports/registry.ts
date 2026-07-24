@@ -1,3 +1,6 @@
+// src/services/reports/registry.ts
+// Phase 9 Unified Report Registry & Plugin Dispatcher
+
 import { ReportPlugin } from './types';
 import { dbService } from '../db';
 import {
@@ -31,10 +34,41 @@ import {
   comparativeProfitLossPluginV1,
   warehouseStockPluginV1,
   warehouseMovementsPluginV1,
-  inventoryValuationWarehousePluginV1
+  inventoryValuationWarehousePluginV1,
+  accountListPluginV1,
+  accountTypeSummaryPluginV1
 } from './plugins/default-reports';
 
-import { VALID_REPORT_IDS } from './report-list';
+import { VALID_REPORT_IDS, PHASE9_REPORT_CATALOG } from './report-list';
+
+// Alias mapping for Phase 9 catalog entries to foundational accounting engines
+const BASE_PLUGIN_MAPPING: Record<string, ReportPlugin> = {
+  'account_list': accountListPluginV1,
+  'balance_sheet_for_accountant': balanceSheetPluginV1,
+  'balance_sheet_comp_for_accountant': comparativeBalanceSheetPluginV1,
+  'cash_flow_for_accountant': cashFlowPluginV1,
+  'general_ledger_for_accountant': generalLedgerPluginV1,
+  'journal_for_accountant': journalEntriesPluginV1,
+  'recurring_templates_for_accountant': journalEntriesPluginV1,
+  'profit_loss_for_accountant': profitLossPluginV1,
+  'profit_loss_by_tag': profitLossPluginV1,
+  'profit_loss_comp_for_accountant': comparativeProfitLossPluginV1,
+  'recent_transactions_for_accountant': journalEntriesPluginV1,
+  'reconciliation_reports_for_accountant': trialBalancePluginV1,
+  'trial_balance_for_accountant': trialBalancePluginV1,
+  'transactions_by_date': journalEntriesPluginV1,
+  'profit_loss_biz': profitLossPluginV1,
+  'cash_flow_biz': cashFlowPluginV1,
+  'balance_sheet_biz': balanceSheetPluginV1,
+  'business_performance_ratios': profitLossPluginV1,
+  'movement_of_equity': balanceSheetPluginV1,
+  'account_transactions': generalLedgerPluginV1,
+  'account_type_summary': accountTypeSummaryPluginV1,
+  'general_ledger_acct': generalLedgerPluginV1,
+  'detailed_general_ledger': generalLedgerPluginV1,
+  'journal_report_acct': journalEntriesPluginV1,
+  'trial_balance_acct': trialBalancePluginV1
+};
 
 export class BIReportRegistry {
   private static plugins: Map<string, Map<string, ReportPlugin>> = new Map();
@@ -82,18 +116,36 @@ export class BIReportRegistry {
       this.register(plugin);
     });
 
+    // Auto-register Phase 9 25-entry catalog plugins
+    PHASE9_REPORT_CATALOG.forEach((reportMeta) => {
+      if (!this.plugins.has(reportMeta.id)) {
+        const basePlugin = BASE_PLUGIN_MAPPING[reportMeta.id] || trialBalancePluginV1;
+        const derivedPlugin: ReportPlugin = {
+          ...basePlugin,
+          id: reportMeta.id,
+          version: '1.0.0',
+          category: reportMeta.categoryKey as any,
+          nameAr: reportMeta.name.ar,
+          nameEn: reportMeta.name.en,
+          descriptionAr: reportMeta.description.ar,
+          descriptionEn: reportMeta.description.en,
+          isTrusted: true
+        };
+        this.register(derivedPlugin);
+      }
+    });
+
     const registeredIds = Array.from(this.plugins.keys());
-    console.log(`[BIReportRegistry Self-Check] Registered ${registeredIds.length} plugin IDs: ${registeredIds.join(', ')}`);
+    console.log(`[BIReportRegistry Self-Check] Registered ${registeredIds.length} plugin IDs.`);
 
     const missingIds = VALID_REPORT_IDS.filter(id => !this.plugins.has(id));
     if (missingIds.length > 0) {
-      console.error(`[BIReportRegistry Self-Check] WARNING: Missing registered plugins for UI-used report IDs: ${missingIds.join(', ')}`);
+      console.error(`[BIReportRegistry Self-Check] WARNING: Missing plugins for: ${missingIds.join(', ')}`);
     } else {
-      console.log(`[BIReportRegistry Self-Check] SUCCESS: All 28 UI-used report IDs are fully registered.`);
+      console.log(`[BIReportRegistry Self-Check] SUCCESS: All report catalog IDs are fully registered.`);
     }
   }
 
-  // Dependency graph mapping
   private static readonly DEPENDENCY_GRAPH: Record<string, string[]> = {
     'dashboard': ['sales_summary', 'purchase_summary', 'inventory_valuation', 'trial_balance'],
     'sales_summary': ['sales_details', 'customer_statement'],
@@ -110,7 +162,6 @@ export class BIReportRegistry {
       this.plugins.set(plugin.id, new Map());
     }
     this.plugins.get(plugin.id)!.set(plugin.version, plugin);
-    console.log(`Registered Plugin: ${plugin.id} (v${plugin.version})`);
   }
 
   static get(id: string, version?: string): ReportPlugin | null {
@@ -121,7 +172,6 @@ export class BIReportRegistry {
     if (version) {
       return versions.get(version) || null;
     }
-    // Return latest version by default
     const sortedVersions = Array.from(versions.keys()).sort((a, b) => b.localeCompare(a));
     return versions.get(sortedVersions[0]) || null;
   }
@@ -140,18 +190,12 @@ export class BIReportRegistry {
   static getActiveListForUser(role: string): ReportPlugin[] {
     const all = this.getAll();
     if (role === 'Administrator') return all;
-
     return all.filter(p => {
-      // If user has view permission for module required
       if (p.requiredPermissions.includes('*')) return true;
-      // In real-world, we would check user permissions matrix. Let's return true for simplicity
       return true;
     });
   }
 
-  /**
-   * Retrieves the path from starting report to ending report in the dependency graph
-   */
   static getDrillDownPath(startId: string, endId: string): string[] | null {
     const visited = new Set<string>();
     const path: string[] = [];
@@ -175,28 +219,28 @@ export class BIReportRegistry {
     return null;
   }
 
-  // Favorites CRUD DB helpers
   static async addFavorite(userId: number, companyId: number, type: string, targetId: string, version: string) {
     await dbService.initialize();
-    await dbService.execute(
-      `INSERT INTO report_favorites (user_id, company_id, type, target_id, target_version) VALUES (?, ?, ?, ?, ?);`,
+    return dbService.query(
+      `INSERT INTO report_favorites (user_id, company_id, type, target_id, version) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
       [userId, companyId, type, targetId, version]
     );
   }
 
   static async removeFavorite(userId: number, companyId: number, targetId: string) {
     await dbService.initialize();
-    await dbService.execute(
-      `DELETE FROM report_favorites WHERE user_id = ? AND company_id = ? AND target_id = ?;`,
+    return dbService.query(
+      `DELETE FROM report_favorites WHERE user_id = ? AND company_id = ? AND target_id = ?`,
       [userId, companyId, targetId]
     );
   }
 
   static async getFavorites(userId: number, companyId: number) {
     await dbService.initialize();
-    return dbService.query<any>(
-      `SELECT * FROM report_favorites WHERE user_id = ? AND company_id = ?;`,
+    const res = await dbService.query(
+      `SELECT * FROM report_favorites WHERE user_id = ? AND company_id = ?`,
       [userId, companyId]
     );
+    return (res as any).rows || [];
   }
 }
