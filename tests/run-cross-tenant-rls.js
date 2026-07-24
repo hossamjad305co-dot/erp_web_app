@@ -14,7 +14,12 @@ if (!dbUrl) {
 
 // Safety guard & test runner validation
 runSafetyCheck();
-validateTestRunner('phase9_acceptance_clean');
+const targetDbName = process.argv[2] || process.env.EXPECTED_MIGRATION_DATABASE || process.env.TARGET_DATABASE;
+if (!targetDbName) {
+  console.error('FATAL: No target database supplied. Pass via CLI argument (e.g., node tests/run-cross-tenant-rls.js phase9_acceptance_clean) or EXPECTED_MIGRATION_DATABASE env var.');
+  process.exit(1);
+}
+validateTestRunner(targetDbName);
 
 const testResults = [];
 function report(testId, name, status, details = '') {

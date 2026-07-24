@@ -24,7 +24,12 @@ const targetDbName = urlObj.pathname.replace(/^\//, '') || 'unknown_db';
 // Enforce Safety Guard & Test Runner Validation
 runSafetyCheck();
 const { validateTestRunner } = require('./test-runner-guard');
-validateTestRunner('phase9_acceptance_clean');
+const stageBDbName = process.argv[2] || process.env.EXPECTED_MIGRATION_DATABASE || process.env.TARGET_DATABASE;
+if (!stageBDbName) {
+  console.error('FATAL: No target database supplied. Pass via CLI argument (e.g., node tests/run-all-stage-b.js phase9_acceptance_clean) or EXPECTED_MIGRATION_DATABASE env var.');
+  process.exit(1);
+}
+validateTestRunner(stageBDbName);
 
 // Global metrics tracker
 const testResults = [];

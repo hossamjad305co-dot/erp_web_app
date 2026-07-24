@@ -64,6 +64,17 @@ function validateTestRunner(dbName = '') {
     currentHead = execSync('git rev-parse HEAD', { cwd: projectRoot, encoding: 'utf8' }).trim();
   } catch (e) {}
 
+  // 4. Validate Target Database Parameter
+  if (!dbName || typeof dbName !== 'string' || !dbName.trim()) {
+    throw new Error('TEST RUNNER GUARD FAILED: Target database parameter is missing or empty. An explicit isolated target database is required.');
+  }
+
+  const forbiddenDbs = ['postgres', 'production', 'prod', 'main', 'main_db', 'master', 'primary'];
+  const lowerDb = dbName.toLowerCase().trim();
+  if (forbiddenDbs.includes(lowerDb) || lowerDb.includes('prod') || lowerDb.includes('production')) {
+    throw new Error(`TEST RUNNER GUARD FAILED: Database target '${dbName}' is production-like or forbidden.`);
+  }
+
   // 4. Validate Migration Baseline Manifest (0001 - 0019)
   const manifestPath = path.join(projectRoot, 'database', 'migration_baseline_manifest.json');
   if (!fs.existsSync(manifestPath)) {
