@@ -45,7 +45,10 @@ export interface ReportCategoryMeta {
 export const PHASE9_CATEGORIES: ReportCategoryMeta[] = [
   { key: 'FOR_MY_ACCOUNTANT', name: { ar: 'لأجل محاسبي', en: 'For My Accountant' }, icon: 'calculator' },
   { key: 'BUSINESS_OVERVIEW', name: { ar: 'نظرة عامة على الأعمال', en: 'Business Overview' }, icon: 'briefcase' },
-  { key: 'ACCOUNTANT', name: { ar: 'المحاسب', en: 'Accountant' }, icon: 'user-check' }
+  { key: 'ACCOUNTANT', name: { ar: 'المحاسب', en: 'Accountant' }, icon: 'user-check' },
+  { key: 'CRM', name: { ar: 'إدارة علاقات العملاء', en: 'CRM & Pipeline' }, icon: 'briefcase' },
+  { key: 'SALES_CUSTOMERS', name: { ar: 'المبيعات والعملاء', en: 'Sales & Customers' }, icon: 'ar' },
+  { key: 'SALES', name: { ar: 'المبيعات والربحية', en: 'Sales & Profitability' }, icon: 'sales' }
 ];
 
 export const PHASE9_REPORT_CATALOG: ReportMeta[] = [
@@ -259,7 +262,33 @@ export const PHASE9_REPORT_CATALOG: ReportMeta[] = [
     description: { ar: 'ميزان المراجعة بالمجاميع والأرصدة لجميع حسابات الشجرة.', en: 'Full Trial Balance report showing totals and net balances.' },
     createdBy: 'System',
     isSystem: true
-  }
+  },
+  // --------------------------------------------------------------------------
+  // PHASE 10 CRM & SALES REPORTS (21 Reports)
+  // --------------------------------------------------------------------------
+  { id: 'crm_pipeline_by_stage', categoryKey: 'CRM', name: { ar: 'خط أنابيب المبيعات حسب المرحلة', en: 'CRM Pipeline by Stage' }, description: { ar: 'تقرير يوضح توزيع فرص المبيعات عبر المراحل المختلفة.', en: 'Opportunity distribution across pipeline stages.' }, isSystem: true },
+  { id: 'opportunity_forecast', categoryKey: 'CRM', name: { ar: 'توقعات الفرص التنافسية', en: 'Opportunity Forecast' }, description: { ar: 'توقعات الإيرادات الموزونة بحسب الاحتمال تاريخ الإغلاق المتوقع.', en: 'Weighted revenue forecasts based on stage probabilities.' }, isSystem: true },
+  { id: 'lead_conversion_summary', categoryKey: 'CRM', name: { ar: 'ملخص تحويل العملاء المحتملين', en: 'Lead Conversion Summary' }, description: { ar: 'معدلات تحويل العملاء المحتملين لعملاء دائمين وفرص جديدة.', en: 'Lead conversion velocity and success rates.' }, isSystem: true },
+  { id: 'won_lost_opportunities', categoryKey: 'CRM', name: { ar: 'الفرص الفائزة والمفقودة', en: 'Won and Lost Opportunities' }, description: { ar: 'تحليل الفرص الرابحة والخاسرة وأسباب الفوز والخسارة.', en: 'Analysis of won vs lost opportunities and reasons.' }, isSystem: true },
+  { id: 'sales_activities_by_owner', categoryKey: 'CRM', name: { ar: 'أنشطة المبيعات حسب المسؤول', en: 'Sales Activities by Owner' }, description: { ar: 'مكالمات واجتماعات وملاحظات فريق المبيعات.', en: 'Sales team interaction logs and activity rates.' }, isSystem: true },
+  { id: 'followup_overdue_tasks', categoryKey: 'CRM', name: { ar: 'المهام المتابعة والمتأخرة', en: 'Follow-up and Overdue Tasks' }, description: { ar: 'المهام المعلقة والمتأخرة الموكلة لممثلي المبيعات.', en: 'Pending and overdue task tracking by assignee.' }, isSystem: true },
+  { id: 'crm_quote_conversion', categoryKey: 'CRM', name: { ar: 'تحويل الفرص إلى عروض وأوامر', en: 'CRM-to-Quote/Invoice Conversion' }, description: { ar: 'تتبع تحويل فرص CRM إلى عروض أسعار وفواتير مبيعات.', en: 'Pipeline to financial quotation conversion rates.' }, isSystem: true },
+  { id: 'customer_360_summary', categoryKey: 'CRM', name: { ar: 'ملخص أنشطة العميل 360', en: 'Customer 360 Activity Summary' }, description: { ar: 'عرض شامل لجميع تفاعلات ومعاملات وقيم العميل.', en: 'Unified 360 view of customer interactions and sales.' }, isSystem: true },
+
+  { id: 'estimates_progress_invoicing', categoryKey: 'SALES_CUSTOMERS', name: { ar: 'ملخص عروض الأسعار والفلترة حسب العميل', en: 'Estimates & Progress Invoicing Summary by Customer' }, description: { ar: 'تتبع عروض الأسعار ونسب الفوترة المرحلية المنجزة.', en: 'Estimates and progress billing stage breakdown.' }, isSystem: true },
+  { id: 'customer_contact_list', categoryKey: 'SALES_CUSTOMERS', name: { ar: 'قائمة جهات اتصال العملاء', en: 'Customer Contact List' }, description: { ar: 'دليل كامل ببيانات اتصال العملاء والسقوف الائتمانية.', en: 'Complete customer contact directory and credit terms.' }, isSystem: true },
+  { id: 'sales_by_customer_summary', categoryKey: 'SALES_CUSTOMERS', name: { ar: 'ملخص المبيعات حسب العميل', en: 'Sales by Customer Summary' }, description: { ar: 'إجمالي قيمة المبيعات وعدد الفواتير لكل عميل.', en: 'Summary sales volume and invoice count per customer.' }, isSystem: true },
+  { id: 'deposit_detail', categoryKey: 'SALES_CUSTOMERS', name: { ar: 'تفاصيل الدفعات المقدمة', en: 'Deposit Detail' }, description: { ar: 'الدفعات المقدمة المستلمة والتطبيقات على الفواتير.', en: 'Customer advances and invoice applications.' }, isSystem: true },
+  { id: 'estimates_by_customer', categoryKey: 'SALES_CUSTOMERS', name: { ar: 'عروض الأسعار حسب العميل', en: 'Estimates by Customer' }, description: { ar: 'قائمة عروض الأسعار وحالاتها لكل عميل.', en: 'Quotations and acceptance status grouped by customer.' }, isSystem: true },
+  { id: 'product_service_list', categoryKey: 'SALES_CUSTOMERS', name: { ar: 'قائمة المنتجات والخدمات', en: 'Product/Service List' }, description: { ar: 'كتالوج المنتجات والخدمات والأسعار والمخزون الحالي.', en: 'Product master directory with prices and stock.' }, isSystem: true },
+  { id: 'sales_by_product_summary', categoryKey: 'SALES_CUSTOMERS', name: { ar: 'ملخص المبيعات حسب المنتج/الخدمة', en: 'Sales by Product/Service Summary' }, description: { ar: 'الكميات والمبالغ المباعة من كل منتج أو خدمة.', en: 'Aggregated quantities and revenues by item.' }, isSystem: true },
+  { id: 'transactions_by_tag_group', categoryKey: 'SALES_CUSTOMERS', name: { ar: 'قائمة المعاملات حسب الوسوم', en: 'Transaction List by Tag Group' }, description: { ar: 'المعاملات المصنفة بحسب الوسوم ووسوم المبيعات.', en: 'Transactions tagged by campaign or classification tag.' }, isSystem: true },
+
+  { id: 'sales_by_customer_detailed', categoryKey: 'SALES', name: { ar: 'المبيعات حسب العميل تفصيلي', en: 'Sales by Customer' }, description: { ar: 'تفاصيل فواتير المبيعات لكل عميل.', en: 'Detailed sales invoices broken down by customer.' }, isSystem: true },
+  { id: 'sales_by_item_detailed', categoryKey: 'SALES', name: { ar: 'المبيعات حسب الصنف تفصيلي', en: 'Sales by Item' }, description: { ar: 'تفاصيل بنود الصنف المباعة في فواتير المبيعات.', en: 'Item level breakdown of invoice sales.' }, isSystem: true },
+  { id: 'sales_by_salesperson', categoryKey: 'SALES', name: { ar: 'المبيعات حسب مندوب المبيعات', en: 'Sales by Sales Person' }, description: { ar: 'مبيعات وإنجازات مندوبي المبيعات.', en: 'Sales performance and invoice totals by sales rep.' }, isSystem: true },
+  { id: 'sales_summary_overall', categoryKey: 'SALES', name: { ar: 'ملخص المبيعات الإجمالي', en: 'Sales Summary' }, description: { ar: 'ملخص إجمالي المبيعات والخصومات والضرائب والربح.', en: 'Total revenue, discounts, tax, and gross sales.' }, isSystem: true },
+  { id: 'profit_by_item', categoryKey: 'SALES', name: { ar: 'الربحية حسب الصنف', en: 'Profit By Item' }, description: { ar: 'هامش الربح لكل صنف (تظهر حالة غير متاح إن غاب التكلفة).', en: 'Profit margin per item (displays explicit unavailable state if cost missing).' }, isSystem: true }
 ];
 
 export const REPORT_CATEGORIES: ReportCategoryMeta[] = [

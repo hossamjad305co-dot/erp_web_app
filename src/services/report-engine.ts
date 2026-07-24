@@ -84,6 +84,51 @@ export class ReportEngine {
         return this.getCustomerDebtsReport(companyId);
       case 'supplier_debts':
         return this.getSupplierDebtsReport(companyId);
+
+      // Phase 10 CRM & Sales Reports
+      case 'crm_pipeline_by_stage':
+        return this.getCrmPipelineByStageReport(companyId);
+      case 'opportunity_forecast':
+        return this.getOpportunityForecastReport(companyId);
+      case 'lead_conversion_summary':
+        return this.getLeadConversionSummaryReport(companyId);
+      case 'won_lost_opportunities':
+        return this.getWonLostOpportunitiesReport(companyId);
+      case 'sales_activities_by_owner':
+        return this.getSalesActivitiesByOwnerReport(companyId);
+      case 'followup_overdue_tasks':
+        return this.getFollowupOverdueTasksReport(companyId);
+      case 'crm_quote_conversion':
+        return this.getCrmQuoteConversionReport(companyId);
+      case 'customer_360_summary':
+        return this.getCustomer360SummaryReport(companyId, params.customerId || 0);
+      case 'estimates_progress_invoicing':
+        return this.getEstimatesProgressInvoicingReport(companyId);
+      case 'customer_contact_list':
+        return this.getCustomerContactListReport(companyId);
+      case 'sales_by_customer_summary':
+        return this.getSalesByCustomerSummaryReport(companyId, start, end);
+      case 'deposit_detail':
+        return this.getDepositDetailReport(companyId, start, end);
+      case 'estimates_by_customer':
+        return this.getEstimatesByCustomerReport(companyId, start, end);
+      case 'product_service_list':
+        return this.getProductServiceListReport(companyId);
+      case 'sales_by_product_summary':
+        return this.getSalesByProductSummaryReport(companyId, start, end);
+      case 'transactions_by_tag_group':
+        return this.getTransactionsByTagGroupReport(companyId);
+      case 'sales_by_customer_detailed':
+        return this.getSalesByCustomerDetailedReport(companyId, start, end);
+      case 'sales_by_item_detailed':
+        return this.getSalesByItemDetailedReport(companyId, start, end);
+      case 'sales_by_salesperson':
+        return this.getSalesBySalespersonReport(companyId, start, end);
+      case 'sales_summary_overall':
+        return this.getSalesSummaryOverallReport(companyId, start, end);
+      case 'profit_by_item':
+        return this.getProfitByItemReport(companyId, start, end);
+
       default:
         throw new Error(`Report type '${reportType}' is not supported.`);
     }
@@ -1550,6 +1595,464 @@ export class ReportEngine {
       ],
       rows,
       summary: { totalILS: totalDebts }
+    };
+  }
+
+  // Phase 10 Reports Implementation
+  private static async getCrmPipelineByStageReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT s.name_ar as stage_name, COUNT(o.id) as opportunity_count, SUM(o.expected_amount) as total_amount
+      FROM crm_pipeline_stages s
+      LEFT JOIN crm_opportunities o ON o.stage_id = s.id AND o.status = 'Open'
+      GROUP BY s.name_ar, s.display_order
+      ORDER BY s.display_order ASC
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'تقرير خط أنابيب المبيعات حسب المرحلة',
+      titleEn: 'CRM Pipeline by Stage',
+      headers: [
+        { key: 'stage_name', labelAr: 'المرحلة', labelEn: 'Stage Name' },
+        { key: 'opportunity_count', labelAr: 'عدد الفرص', labelEn: 'Opportunity Count', type: 'number' },
+        { key: 'total_amount', labelAr: 'القيمة المتوقعة', labelEn: 'Total Expected Amount', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getOpportunityForecastReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT o.opportunity_code, o.title, c.name as customer_name, o.expected_amount, o.probability,
+             (o.expected_amount * (o.probability / 100.0)) as weighted_amount, o.expected_close_date
+      FROM crm_opportunities o
+      LEFT JOIN customers c ON o.customer_id = c.id
+      WHERE o.status = 'Open'
+      ORDER BY o.expected_close_date ASC
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'توقعات الفرص التنافسية', titleEn: 'Opportunity Forecast',
+      headers: [
+        { key: 'opportunity_code', labelAr: 'كود الفرصة', labelEn: 'Opportunity Code' },
+        { key: 'title', labelAr: 'عنوان الفرصة', labelEn: 'Title' },
+        { key: 'customer_name', labelAr: 'العميل', labelEn: 'Customer' },
+        { key: 'expected_amount', labelAr: 'المبلغ الإجمالي', labelEn: 'Expected Amount', type: 'number' },
+        { key: 'probability', labelAr: 'الاحتمالية (%)', labelEn: 'Probability (%)', type: 'number' },
+        { key: 'weighted_amount', labelAr: 'القيمة الموزونة', labelEn: 'Weighted Amount', type: 'currency' },
+        { key: 'expected_close_date', labelAr: 'تاريخ الإغلاق المتوقع', labelEn: 'Expected Close Date', type: 'date' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getLeadConversionSummaryReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT status, COUNT(id) as lead_count
+      FROM crm_leads
+      GROUP BY status
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'ملخص تحويل العملاء المحتملين', titleEn: 'Lead Conversion Summary',
+      headers: [
+        { key: 'status', labelAr: 'الحالة', labelEn: 'Status' },
+        { key: 'lead_count', labelAr: 'عدد العملاء المحتملين', labelEn: 'Lead Count', type: 'number' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getWonLostOpportunitiesReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT status, COUNT(id) as total_count, SUM(expected_amount) as total_amount
+      FROM crm_opportunities
+      WHERE status IN ('Won', 'Lost')
+      GROUP BY status
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'الفرص الفائزة والمفقودة', titleEn: 'Won and Lost Opportunities',
+      headers: [
+        { key: 'status', labelAr: 'الحالة', labelEn: 'Status' },
+        { key: 'total_count', labelAr: 'العدد الإجمالي', labelEn: 'Count', type: 'number' },
+        { key: 'total_amount', labelAr: 'القيمة الإجمالية', labelEn: 'Total Amount', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getSalesActivitiesByOwnerReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT u.username as owner, a.activity_type, COUNT(a.id) as activity_count
+      FROM crm_activities a
+      JOIN users u ON a.user_id = u.id
+      GROUP BY u.username, a.activity_type
+      ORDER BY u.username
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'أنشطة المبيعات حسب المسؤول', titleEn: 'Sales Activities by Owner',
+      headers: [
+        { key: 'owner', labelAr: 'المسؤول', labelEn: 'Owner' },
+        { key: 'activity_type', labelAr: 'نوع النشاط', labelEn: 'Activity Type' },
+        { key: 'activity_count', labelAr: 'عدد الأنشطة', labelEn: 'Activity Count', type: 'number' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getFollowupOverdueTasksReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT t.title, t.priority, t.status, t.due_date, u.username as assigned_to
+      FROM crm_tasks t
+      JOIN users u ON t.assigned_to_user_id = u.id
+      WHERE t.status IN ('Pending', 'In Progress')
+      ORDER BY t.due_date ASC
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'المهام المتابعة والمتأخرة', titleEn: 'Follow-up and Overdue Tasks',
+      headers: [
+        { key: 'title', labelAr: 'عنوان المهمة', labelEn: 'Task Title' },
+        { key: 'priority', labelAr: 'الأولوية', labelEn: 'Priority' },
+        { key: 'status', labelAr: 'الحالة', labelEn: 'Status' },
+        { key: 'due_date', labelAr: 'تاريخ الاستحقاق', labelEn: 'Due Date', type: 'date' },
+        { key: 'assigned_to', labelAr: 'المسند إليه', labelEn: 'Assigned To' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getCrmQuoteConversionReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT o.opportunity_code, o.title, q.quote_number, q.status as quote_status, q.total_amount
+      FROM crm_opportunities o
+      JOIN quotes q ON q.opportunity_id = o.id
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'تحويل الفرص إلى عروض وأوامر', titleEn: 'CRM-to-Quote/Invoice Conversion',
+      headers: [
+        { key: 'opportunity_code', labelAr: 'كود الفرصة', labelEn: 'Opportunity Code' },
+        { key: 'title', labelAr: 'عنوان الفرصة', labelEn: 'Title' },
+        { key: 'quote_number', labelAr: 'رقم عرض السعر', labelEn: 'Quote Number' },
+        { key: 'quote_status', labelAr: 'حالة العرض', labelEn: 'Quote Status' },
+        { key: 'total_amount', labelAr: 'قيمة العرض', labelEn: 'Total Amount', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getCustomer360SummaryReport(companyId: number, customerId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT c.name, c.code, c.phone, c.current_balance, c.credit_limit
+      FROM customers c
+      WHERE c.company_id = ? AND (? = 0 OR c.id = ?)
+    `;
+    const rows = await dbService.query<any>(sql, [companyId, customerId, customerId]);
+    return {
+      titleAr: 'ملخص أنشطة العميل 360', titleEn: 'Customer 360 Activity Summary',
+      headers: [
+        { key: 'code', labelAr: 'كود العميل', labelEn: 'Customer Code' },
+        { key: 'name', labelAr: 'اسم العميل', labelEn: 'Customer Name' },
+        { key: 'phone', labelAr: 'الهاتف', labelEn: 'Phone' },
+        { key: 'current_balance', labelAr: 'الرصيد الحالي', labelEn: 'Current Balance', type: 'currency' },
+        { key: 'credit_limit', labelAr: 'سقف الائتمان', labelEn: 'Credit Limit', type: 'number' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getEstimatesProgressInvoicingReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT q.quote_number, c.name as customer_name, q.total_amount as estimated_total,
+             COALESCE(SUM(i.grand_total), 0) as invoiced_total,
+             (q.total_amount - COALESCE(SUM(i.grand_total), 0)) as remaining_total
+      FROM quotes q
+      JOIN customers c ON q.customer_id = c.id
+      LEFT JOIN sales_invoices i ON i.quote_id = q.id
+      GROUP BY q.quote_number, c.name, q.total_amount
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'ملخص عروض الأسعار والفلترة حسب العميل', titleEn: 'Estimates & Progress Invoicing Summary by Customer',
+      headers: [
+        { key: 'quote_number', labelAr: 'رقم العرض', labelEn: 'Quote Number' },
+        { key: 'customer_name', labelAr: 'اسم العميل', labelEn: 'Customer Name' },
+        { key: 'estimated_total', labelAr: 'إجمالي العرض', labelEn: 'Estimated Total', type: 'currency' },
+        { key: 'invoiced_total', labelAr: 'المفوتر فعلياً', labelEn: 'Invoiced Total', type: 'currency' },
+        { key: 'remaining_total', labelAr: 'المتبقي للفوترة', labelEn: 'Remaining Total', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getCustomerContactListReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT code, name, phone, address, tax_number, payment_terms, credit_limit
+      FROM customers
+      WHERE company_id = ? AND deleted_at IS NULL
+      ORDER BY name ASC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId]);
+    return {
+      titleAr: 'قائمة جهات اتصال العملاء', titleEn: 'Customer Contact List',
+      headers: [
+        { key: 'code', labelAr: 'كود العميل', labelEn: 'Customer Code' },
+        { key: 'name', labelAr: 'اسم العميل', labelEn: 'Customer Name' },
+        { key: 'phone', labelAr: 'الهاتف', labelEn: 'Phone' },
+        { key: 'address', labelAr: 'العنوان', labelEn: 'Address' },
+        { key: 'tax_number', labelAr: 'الرقم الضريبي', labelEn: 'Tax Number' },
+        { key: 'credit_limit', labelAr: 'سقف الائتمان', labelEn: 'Credit Limit', type: 'number' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getSalesByCustomerSummaryReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT c.name as customer_name, COUNT(s.invoice_id) as invoice_count, SUM(s.grand_total) as total_sales
+      FROM sales_invoices s
+      JOIN customers c ON s.customer_id = c.id
+      WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
+      GROUP BY c.name
+      ORDER BY total_sales DESC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId, start, end]);
+    return {
+      titleAr: 'ملخص المبيعات حسب العميل', titleEn: 'Sales by Customer Summary',
+      headers: [
+        { key: 'customer_name', labelAr: 'اسم العميل', labelEn: 'Customer Name' },
+        { key: 'invoice_count', labelAr: 'عدد الفواتير', labelEn: 'Invoice Count', type: 'number' },
+        { key: 'total_sales', labelAr: 'إجمالي المبيعات', labelEn: 'Total Sales', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getDepositDetailReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT d.deposit_number, d.deposit_date, c.name as customer_name, d.amount, d.applied_amount,
+             (d.amount - d.applied_amount) as unapplied_amount, d.status
+      FROM customer_deposits d
+      JOIN customers c ON d.customer_id = c.id
+      WHERE d.deposit_date BETWEEN ? AND ?
+      ORDER BY d.deposit_date DESC
+    `;
+    const rows = await dbService.query<any>(sql, [start, end]);
+    return {
+      titleAr: 'تفاصيل الدفعات المقدمة', titleEn: 'Deposit Detail',
+      headers: [
+        { key: 'deposit_number', labelAr: 'رقم الإيداع', labelEn: 'Deposit Number' },
+        { key: 'deposit_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+        { key: 'customer_name', labelAr: 'اسم العميل', labelEn: 'Customer Name' },
+        { key: 'amount', labelAr: 'المبلغ الأساسي', labelEn: 'Deposit Amount', type: 'currency' },
+        { key: 'applied_amount', labelAr: 'المطبق علي فواتير', labelEn: 'Applied Amount', type: 'currency' },
+        { key: 'unapplied_amount', labelAr: 'الرصيد المتبقي', labelEn: 'Unapplied Amount', type: 'currency' },
+        { key: 'status', labelAr: 'الحالة', labelEn: 'Status' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getEstimatesByCustomerReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT q.quote_number, q.quote_date, c.name as customer_name, q.total_amount, q.status
+      FROM quotes q
+      JOIN customers c ON q.customer_id = c.id
+      WHERE q.quote_date BETWEEN ? AND ?
+      ORDER BY q.quote_date DESC
+    `;
+    const rows = await dbService.query<any>(sql, [start, end]);
+    return {
+      titleAr: 'عروض الأسعار حسب العميل', titleEn: 'Estimates by Customer',
+      headers: [
+        { key: 'quote_number', labelAr: 'رقم العرض', labelEn: 'Quote Number' },
+        { key: 'quote_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+        { key: 'customer_name', labelAr: 'اسم العميل', labelEn: 'Customer Name' },
+        { key: 'total_amount', labelAr: 'المبلغ الإجمالي', labelEn: 'Total Amount', type: 'currency' },
+        { key: 'status', labelAr: 'الحالة', labelEn: 'Status' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getProductServiceListReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT code, name_ar, name_en, category, retail_price, current_stock, item_type
+      FROM products
+      WHERE company_id = ? AND deleted_at IS NULL
+      ORDER BY code ASC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId]);
+    return {
+      titleAr: 'قائمة المنتجات والخدمات', titleEn: 'Product/Service List',
+      headers: [
+        { key: 'code', labelAr: 'كود المنتج', labelEn: 'Product Code' },
+        { key: 'name_ar', labelAr: 'الاسم بالعربية', labelEn: 'Name (Ar)' },
+        { key: 'category', labelAr: 'التصنيف', labelEn: 'Category' },
+        { key: 'item_type', labelAr: 'النوع', labelEn: 'Item Type' },
+        { key: 'retail_price', labelAr: 'سعر البيع', labelEn: 'Retail Price', type: 'currency' },
+        { key: 'current_stock', labelAr: 'المخزون الحالي', labelEn: 'Current Stock', type: 'number' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getSalesByProductSummaryReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT p.code, p.name_ar as product_name, SUM(i.quantity) as total_quantity, SUM(i.subtotal) as total_revenue
+      FROM sales_invoice_items i
+      JOIN products p ON i.product_id = p.id
+      JOIN sales_invoices s ON i.invoice_no = s.invoice_no
+      WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
+      GROUP BY p.code, p.name_ar
+      ORDER BY total_revenue DESC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId, start, end]);
+    return {
+      titleAr: 'ملخص المبيعات حسب المنتج/الخدمة', titleEn: 'Sales by Product/Service Summary',
+      headers: [
+        { key: 'code', labelAr: 'كود المنتج', labelEn: 'Code' },
+        { key: 'product_name', labelAr: 'اسم المنتج', labelEn: 'Product Name' },
+        { key: 'total_quantity', labelAr: 'الكمية المباعة', labelEn: 'Total Qty', type: 'number' },
+        { key: 'total_revenue', labelAr: 'إجمالي الإيراد', labelEn: 'Total Revenue', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getTransactionsByTagGroupReport(companyId: number): Promise<ReportOutput> {
+    const sql = `
+      SELECT t.name as tag_name, et.entity_type, et.entity_id, et.created_at
+      FROM crm_entity_tags et
+      JOIN crm_tags t ON et.tag_id = t.id
+      ORDER BY t.name, et.created_at DESC
+    `;
+    const rows = await dbService.query<any>(sql, []);
+    return {
+      titleAr: 'قائمة المعاملات حسب الوسوم', titleEn: 'Transaction List by Tag Group',
+      headers: [
+        { key: 'tag_name', labelAr: 'اسم الوسم', labelEn: 'Tag Name' },
+        { key: 'entity_type', labelAr: 'نوع السجل', labelEn: 'Entity Type' },
+        { key: 'entity_id', labelAr: 'معرف المعاملة', labelEn: 'Entity ID' },
+        { key: 'created_at', labelAr: 'تاريخ الربط', labelEn: 'Tagged Date', type: 'date' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getSalesByCustomerDetailedReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT c.name as customer_name, s.invoice_no, s.invoice_date, s.grand_total, s.payment_status
+      FROM sales_invoices s
+      JOIN customers c ON s.customer_id = c.id
+      WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
+      ORDER BY c.name, s.invoice_date DESC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId, start, end]);
+    return {
+      titleAr: 'المبيعات حسب العميل تفصيلي', titleEn: 'Sales by Customer Detailed',
+      headers: [
+        { key: 'customer_name', labelAr: 'اسم العميل', labelEn: 'Customer Name' },
+        { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No' },
+        { key: 'invoice_date', labelAr: 'التاريخ', labelEn: 'Date', type: 'date' },
+        { key: 'grand_total', labelAr: 'المجموع الإجمالي', labelEn: 'Grand Total', type: 'currency' },
+        { key: 'payment_status', labelAr: 'حالة الدفع', labelEn: 'Payment Status' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getSalesByItemDetailedReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT p.name_ar as product_name, i.invoice_no, i.quantity, i.unit_price, i.subtotal
+      FROM sales_invoice_items i
+      JOIN products p ON i.product_id = p.id
+      JOIN sales_invoices s ON i.invoice_no = s.invoice_no
+      WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
+      ORDER BY p.name_ar, s.invoice_date DESC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId, start, end]);
+    return {
+      titleAr: 'المبيعات حسب الصنف تفصيلي', titleEn: 'Sales by Item Detailed',
+      headers: [
+        { key: 'product_name', labelAr: 'اسم الصنف', labelEn: 'Item Name' },
+        { key: 'invoice_no', labelAr: 'رقم الفاتورة', labelEn: 'Invoice No' },
+        { key: 'quantity', labelAr: 'الكمية', labelEn: 'Quantity', type: 'number' },
+        { key: 'unit_price', labelAr: 'سعر الوحدة', labelEn: 'Unit Price', type: 'currency' },
+        { key: 'subtotal', labelAr: 'المجموع الفرعي', labelEn: 'Subtotal', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getSalesBySalespersonReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT u.username as salesperson, COUNT(s.invoice_id) as invoice_count, SUM(s.grand_total) as total_sales
+      FROM sales_invoices s
+      JOIN users u ON s.salesperson_id = u.id
+      WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
+      GROUP BY u.username
+      ORDER BY total_sales DESC
+    `;
+    const rows = await dbService.query<any>(sql, [companyId, start, end]);
+    return {
+      titleAr: 'المبيعات حسب مندوب المبيعات', titleEn: 'Sales by Sales Person',
+      headers: [
+        { key: 'salesperson', labelAr: 'مندوب المبيعات', labelEn: 'Sales Person' },
+        { key: 'invoice_count', labelAr: 'عدد الفواتير', labelEn: 'Invoice Count', type: 'number' },
+        { key: 'total_sales', labelAr: 'إجمالي المبيعات', labelEn: 'Total Sales', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getSalesSummaryOverallReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT COUNT(invoice_id) as total_invoices, SUM(subtotal) as subtotal, SUM(discount) as total_discount,
+             SUM(tax) as total_tax, SUM(grand_total) as grand_total
+      FROM sales_invoices
+      WHERE company_id = ? AND invoice_date BETWEEN ? AND ? AND deleted_at IS NULL
+    `;
+    const rows = await dbService.query<any>(sql, [companyId, start, end]);
+    return {
+      titleAr: 'ملخص المبيعات الإجمالي', titleEn: 'Sales Summary Overall',
+      headers: [
+        { key: 'total_invoices', labelAr: 'عدد الفواتير', labelEn: 'Total Invoices', type: 'number' },
+        { key: 'subtotal', labelAr: 'المجموع قبل الخصم', labelEn: 'Subtotal', type: 'currency' },
+        { key: 'total_discount', labelAr: 'إجمالي الخصومات', labelEn: 'Total Discount', type: 'currency' },
+        { key: 'total_tax', labelAr: 'إجمالي الضرائب', labelEn: 'Total Tax', type: 'currency' },
+        { key: 'grand_total', labelAr: 'المجموع الإجمالي النهائي', labelEn: 'Grand Total', type: 'currency' }
+      ],
+      rows, summary: {}
+    };
+  }
+
+  private static async getProfitByItemReport(companyId: number, start: string, end: string): Promise<ReportOutput> {
+    const sql = `
+      SELECT p.code, p.name_ar as product_name, SUM(i.quantity) as sold_qty, SUM(i.subtotal) as total_sales,
+             SUM(i.cost_price * i.quantity) as total_cost,
+             CASE WHEN SUM(i.cost_price) IS NULL OR SUM(i.cost_price) = 0 THEN 'UNAVAILABLE'
+                  ELSE CAST(SUM(i.profit) AS VARCHAR) END as total_profit
+      FROM sales_invoice_items i
+      JOIN products p ON i.product_id = p.id
+      JOIN sales_invoices s ON i.invoice_no = s.invoice_no
+      WHERE s.company_id = ? AND s.invoice_date BETWEEN ? AND ? AND s.deleted_at IS NULL
+      GROUP BY p.code, p.name_ar
+    `;
+    const rows = await dbService.query<any>(sql, [companyId, start, end]);
+    return {
+      titleAr: 'الربحية حسب الصنف', titleEn: 'Profit By Item',
+      headers: [
+        { key: 'code', labelAr: 'كود المنتج', labelEn: 'Code' },
+        { key: 'product_name', labelAr: 'اسم المنتج', labelEn: 'Item Name' },
+        { key: 'sold_qty', labelAr: 'الكمية المباعة', labelEn: 'Sold Qty', type: 'number' },
+        { key: 'total_sales', labelAr: 'إجمالي المبيعات', labelEn: 'Total Sales', type: 'currency' },
+        { key: 'total_cost', labelAr: 'إجمالي التكلفة', labelEn: 'Total Cost', type: 'currency' },
+        { key: 'total_profit', labelAr: 'إجمالي الربح (أو غير متاح)', labelEn: 'Total Profit', type: 'text' }
+      ],
+      rows, summary: {}
     };
   }
 }
