@@ -54,15 +54,14 @@ export const POST = handleApiRoute(
       [new Date().toISOString(), user.id]
     );
 
-    // Get active tenant membership
-    const memberships = await db.query<{ tenant_id: string; version: number }>(
-      `SELECT tenant_id, version FROM tenant_memberships
+    // Get active tenant memberships for identity
+    const memberships = await db.query<{ tenant_id: string; role: string; version: number }>(
+      `SELECT tenant_id, role, version FROM tenant_memberships
        WHERE user_id = ? AND status = 'Active' 
          AND start_date <= CURRENT_TIMESTAMP 
          AND (expiration_date IS NULL OR expiration_date > CURRENT_TIMESTAMP)
-       ORDER BY (CASE WHEN role = ? THEN 1 ELSE 2 END) ASC, created_at ASC
-       LIMIT 1`,
-      [user.id, user.role]
+       ORDER BY created_at ASC`,
+      [user.id]
     );
 
     if (memberships.length === 0) {
@@ -71,7 +70,31 @@ export const POST = handleApiRoute(
         { status: 403 }
       );
     }
-    const membership = memberships[0];
+
+    let membership: { tenant_id: string; role: string; version: number } | undefined;
+    const reqBody = body as { tenantId?: string; tenant_id?: string };
+    const requestedTenantId = reqBody.tenantId || reqBody.tenant_id;
+
+    if (requestedTenantId) {
+      membership = memberships.find(m => m.tenant_id === requestedTenantId);
+      if (!membership) {
+        return NextResponse.json(
+          { message: 'Requested tenant membership is invalid or inactive. / عضوية المستأجر المطلوبة غير صالحة أو غير نشطة' },
+          { status: 403 }
+        );
+      }
+    } else if (memberships.length === 1) {
+      membership = memberships[0];
+    } else {
+      return NextResponse.json(
+        {
+          message: 'Multiple active memberships found. Explicit tenant selection required. / توجد عضويات متعددة. يلزم تحديد المستأجر الصريح',
+          requiresTenantSelection: true,
+          availableTenants: memberships.map(m => ({ tenant_id: m.tenant_id, role: m.role }))
+        },
+        { status: 400 }
+      );
+    }
 
     // Sign session token
     const token = AuthHelper.signToken({
