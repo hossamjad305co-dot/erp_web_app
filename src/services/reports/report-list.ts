@@ -48,7 +48,11 @@ export const PHASE9_CATEGORIES: ReportCategoryMeta[] = [
   { key: 'ACCOUNTANT', name: { ar: 'المحاسب', en: 'Accountant' }, icon: 'user-check' },
   { key: 'CRM', name: { ar: 'إدارة علاقات العملاء', en: 'CRM & Pipeline' }, icon: 'briefcase' },
   { key: 'SALES_CUSTOMERS', name: { ar: 'المبيعات والعملاء', en: 'Sales & Customers' }, icon: 'ar' },
-  { key: 'SALES', name: { ar: 'المبيعات والربحية', en: 'Sales & Profitability' }, icon: 'sales' }
+  { key: 'SALES', name: { ar: 'المبيعات والربحية', en: 'Sales & Profitability' }, icon: 'sales' },
+  { key: 'WHO_OWES_YOU', name: { ar: 'من يدين لك', en: 'Who Owes You' }, icon: 'ar' },
+  { key: 'RECEIVABLES', name: { ar: 'الحسابات المدينة', en: 'Receivables' }, icon: 'ar' },
+  { key: 'PAYMENTS_RECEIVED', name: { ar: 'الدفعات المستلمة', en: 'Payments Received' }, icon: 'cash' },
+  { key: 'RECURRING_INVOICES', name: { ar: 'الفواتير الدوريّة', en: 'Recurring Invoices' }, icon: 'sales' }
 ];
 
 export const PHASE9_REPORT_CATALOG: ReportMeta[] = [
@@ -340,6 +344,128 @@ export const REPORT_METADATA: Record<string, ReportMeta[]> = {
       categoryKey: 'FINANCIAL',
       name: { ar: 'قائمة الأرباح والخسائر المقارنة', en: 'Comparative Profit & Loss' },
       description: { ar: 'مقارنة الإيرادات والمصروفات للفترة الحالية بنفس الفترة للعام السابق.', en: 'Comparative income statement comparing current period with prior year same period.' }
+    }
+  ],
+  WHO_OWES_YOU: [
+    {
+      id: 'ar_aging_summary_who_owes_you',
+      categoryKey: 'WHO_OWES_YOU',
+      name: { ar: 'ملخص أعمار الديون (من يدين لك)', en: 'Accounts Receivable Aging Summary' },
+      description: { ar: 'ملخص تحليلي لفترات استحقاق ديون العملاء وأعمار الفواتير غير المسددة.', en: 'Summary of customer debt due dates and unpaid invoice aging buckets.' }
+    },
+    {
+      id: 'collections_report',
+      categoryKey: 'WHO_OWES_YOU',
+      name: { ar: 'تقرير التحصيلات', en: 'Collections Report' },
+      description: { ar: 'تقرير التحصيلات ومتابعة وعود الدفع والإجراءات القادمة للعملاء.', en: 'Collections tracking report detailing customer payment promises and follow-ups.' }
+    },
+    {
+      id: 'customer_balance_summary_who_owes_you',
+      categoryKey: 'WHO_OWES_YOU',
+      name: { ar: 'ملخص أرصدة العملاء (من يدين لك)', en: 'Customer Balance Summary' },
+      description: { ar: 'ملخص شامل لأرصدة العملاء والذمم المدينة المتبقية.', en: 'Comprehensive customer balance summary detailing outstanding receivables.' }
+    },
+    {
+      id: 'invoice_list',
+      categoryKey: 'WHO_OWES_YOU',
+      name: { ar: 'قائمة الفواتير', en: 'Invoice List' },
+      description: { ar: 'قائمة جميع فواتير المبيعات الصادرة وحالات سدادها.', en: 'Listing of all issued sales invoices and payment settlement statuses.' }
+    },
+    {
+      id: 'invoices_and_received_payments',
+      categoryKey: 'WHO_OWES_YOU',
+      name: { ar: 'الفواتير والدفعات المستلمة', en: 'Invoices and Received Payments' },
+      description: { ar: 'مطابقة الفواتير الصادرة بالدفعات والمقبوضات المستلمة.', en: 'Reconciliation of issued sales invoices with payments received.' }
+    },
+    {
+      id: 'open_invoices',
+      categoryKey: 'WHO_OWES_YOU',
+      name: { ar: 'الفواتير المفتوحة', en: 'Open Invoices' },
+      description: { ar: 'تقرير الفواتير غير المسددة والمسددة جزئياً المستحقة للتحصيل.', en: 'Unpaid and partially paid sales invoices eligible for collection.' }
+    },
+    {
+      id: 'statement_list',
+      categoryKey: 'WHO_OWES_YOU',
+      name: { ar: 'قائمة كشوفات الحسابات', en: 'Statement List' },
+      description: { ar: 'سجل وقائمة كشوفات حسابات العملاء المصدرة.', en: 'Registry and list of generated customer statement sheets.' }
+    }
+  ],
+  RECEIVABLES: [
+    {
+      id: 'ar_aging_summary_receivables',
+      categoryKey: 'RECEIVABLES',
+      name: { ar: 'ملخص أعمار الديون (مدينة)', en: 'AR Aging Summary' },
+      description: { ar: 'ملخص أعمار الحسابات المدينة حسب الشرائح الزمنية.', en: 'AR aging summary categorizing debt balances across aging buckets.' }
+    },
+    {
+      id: 'ar_aging_details',
+      categoryKey: 'RECEIVABLES',
+      name: { ar: 'تفاصيل أعمار الديون', en: 'AR Aging Details' },
+      description: { ar: 'تقرير تفصيلي بالفواتير المستحقة مع أعمار الديون لكل فاتورة.', en: 'Detailed breakdown of open invoices with invoice-level aging.' }
+    },
+    {
+      id: 'invoice_details',
+      categoryKey: 'RECEIVABLES',
+      name: { ar: 'تفاصيل الفاتورة', en: 'Invoice Details' },
+      description: { ar: 'تفاصيل بنود وقيم وفئات فواتير المبيعات.', en: 'Detailed invoice line items, prices, discounts, and taxes.' }
+    },
+    {
+      id: 'quote_details',
+      categoryKey: 'RECEIVABLES',
+      name: { ar: 'تفاصيل عروض الأسعار', en: 'Quote Details' },
+      description: { ar: 'سجل وتفاصيل عروض الأسعار الصادرة للعملاء.', en: 'Detailed view of sales quotes issued to prospective clients.' }
+    },
+    {
+      id: 'customer_balance_summary_receivables',
+      categoryKey: 'RECEIVABLES',
+      name: { ar: 'ملخص أرصدة العملاء (مدينة)', en: 'Customer Balance Summary' },
+      description: { ar: 'كشف ملخص أرصدة الذمم المدينة للعملاء.', en: 'Summary statement of customer accounts receivable balances.' }
+    },
+    {
+      id: 'receivable_summary',
+      categoryKey: 'RECEIVABLES',
+      name: { ar: 'ملخص الذمم المدينة', en: 'Receivable Summary' },
+      description: { ar: 'إجمالي وملخص الذمم المدينة حسب العملاء وفئاتهم.', en: 'Total receivables summary categorized by customer classification.' }
+    },
+    {
+      id: 'receivable_details',
+      categoryKey: 'RECEIVABLES',
+      name: { ar: 'تفاصيل الذمم المدينة', en: 'Receivable Details' },
+      description: { ar: 'تفاصيل حركات الذمم المدينة والقيود المؤثرة عليها.', en: 'Detailed transaction lines affecting accounts receivable subledger.' }
+    }
+  ],
+  PAYMENTS_RECEIVED: [
+    {
+      id: 'payments_received',
+      categoryKey: 'PAYMENTS_RECEIVED',
+      name: { ar: 'المقبوضات والدفعات المستلمة', en: 'Payments Received' },
+      description: { ar: 'سجل جميع المقبوضات والدفعات النقدية والبنكية المستلمة من العملاء.', en: 'Log of cash, bank, check, and reference payments received from customers.' }
+    },
+    {
+      id: 'time_to_get_paid',
+      categoryKey: 'PAYMENTS_RECEIVED',
+      name: { ar: 'مؤشر فترة التحصيل وتأخير الدفع', en: 'Time to Get Paid' },
+      description: { ar: 'تحليل وتحديد المتوسط الوزني لأيام التحصيل وفترة سداد الفواتير.', en: 'Weighted average collection days and payment latency analytics.' }
+    },
+    {
+      id: 'credit_note_details',
+      categoryKey: 'PAYMENTS_RECEIVED',
+      name: { ar: 'تفاصيل إشعارات الخصم والإشعارات الدائنة', en: 'Credit Note Details' },
+      description: { ar: 'سجل وتفاصيل الإشعارات الدائنة وإشعار التسوية الصادر للعملاء.', en: 'Details of credit notes and adjustments issued to customers.' }
+    },
+    {
+      id: 'refund_history',
+      categoryKey: 'PAYMENTS_RECEIVED',
+      name: { ar: 'سجل المبالغ المستردة للعملاء', en: 'Refund History' },
+      description: { ar: 'سجل المبالغ النقدية والبنكية المستردة والمرفوعة للعملاء.', en: 'Historical log of customer refunds and returned receipt payouts.' }
+    }
+  ],
+  RECURRING_INVOICES: [
+    {
+      id: 'recurring_invoice_details',
+      categoryKey: 'RECURRING_INVOICES',
+      name: { ar: 'تفاصيل الفواتير الدوريّة', en: 'Recurring Invoice Details' },
+      description: { ar: 'تفاصيل وجداول إصدار الفواتير الدوريّة التلقائية.', en: 'Detailed schedules and templates for recurring sales invoices.' }
     }
   ],
   GL: [

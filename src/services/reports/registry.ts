@@ -38,11 +38,31 @@ import {
   accountListPluginV1,
   accountTypeSummaryPluginV1
 } from './plugins/default-reports';
+import { phase11ReportPlugin } from './plugins/phase11-reports';
 
 import { VALID_REPORT_IDS, PHASE9_REPORT_CATALOG } from './report-list';
 
 // Alias mapping for Phase 9 catalog entries to foundational accounting engines
 const BASE_PLUGIN_MAPPING: Record<string, ReportPlugin> = {
+  'ar_aging_summary_who_owes_you': phase11ReportPlugin,
+  'collections_report': phase11ReportPlugin,
+  'customer_balance_summary_who_owes_you': phase11ReportPlugin,
+  'invoice_list': phase11ReportPlugin,
+  'invoices_and_received_payments': phase11ReportPlugin,
+  'open_invoices': phase11ReportPlugin,
+  'statement_list': phase11ReportPlugin,
+  'ar_aging_summary_receivables': phase11ReportPlugin,
+  'ar_aging_details': phase11ReportPlugin,
+  'invoice_details': phase11ReportPlugin,
+  'quote_details': phase11ReportPlugin,
+  'customer_balance_summary_receivables': phase11ReportPlugin,
+  'receivable_summary': phase11ReportPlugin,
+  'receivable_details': phase11ReportPlugin,
+  'payments_received': phase11ReportPlugin,
+  'time_to_get_paid': phase11ReportPlugin,
+  'credit_note_details': phase11ReportPlugin,
+  'refund_history': phase11ReportPlugin,
+  'recurring_invoice_details': phase11ReportPlugin,
   'account_list': accountListPluginV1,
   'balance_sheet_for_accountant': balanceSheetPluginV1,
   'balance_sheet_comp_for_accountant': comparativeBalanceSheetPluginV1,

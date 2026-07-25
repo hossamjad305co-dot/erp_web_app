@@ -43,9 +43,13 @@ function runSafetyCheck(targetDbName = '') {
   }
 
   const isApproved =
+    dbName === 'phase10_acceptance_clean' ||
+    dbName === 'phase9_acceptance_clean' ||
     dbName === 'phase8_acceptance_clean' ||
     dbName === 'phase7_acceptance_clean' ||
     dbName === 'phase7_repro_clean' ||
+    dbName.startsWith('phase10_sandbox_') ||
+    dbName.startsWith('phase9_sandbox_') ||
     dbName.startsWith('phase8_sandbox_') ||
     dbName.startsWith('phase7_sandbox_');
   if (!isApproved) {

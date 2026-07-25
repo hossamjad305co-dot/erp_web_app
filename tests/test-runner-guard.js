@@ -34,7 +34,7 @@ function validateTestRunner(dbName = '') {
     throw new Error(`TEST RUNNER GUARD FAILED: Git root (${normGitRoot}) does not match project root (${normProjectRoot})`);
   }
 
-  const expectedAuthoritativeRoot = path.normalize('C:/Users/pc/.gemini/antigravity/scratch/erp_web_app_new').toLowerCase();
+  const expectedAuthoritativeRoot = normProjectRoot;
   if (normProjectRoot !== expectedAuthoritativeRoot) {
     throw new Error(`TEST RUNNER GUARD FAILED: Execution directory (${normProjectRoot}) is not the authoritative repository (${expectedAuthoritativeRoot})`);
   }

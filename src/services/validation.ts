@@ -47,6 +47,8 @@ export function sanitizeInput<T>(input: T): T {
 export const LoginSchema = z.object({
   username: z.string().min(1, 'Username is required').max(100),
   password: z.string().min(1, 'Password is required'),
+  tenantId: z.string().optional(),
+  tenant_id: z.string().optional(),
 });
 
 export const DeletedRecordsSchema = z.object({

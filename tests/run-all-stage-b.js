@@ -369,7 +369,7 @@ async function runAllTests() {
 
     // Dynamically compile & import resolver
     console.log('Compiling TypeScript sources...'); process.on('uncaughtException', err => console.log('UNCAUGHT:', err));
-    execSync('npx tsc src/services/context-resolver.ts --noEmit false --outDir dist --module commonjs --moduleResolution node --skipLibCheck --esModuleInterop', { stdio: 'pipe' });
+    execSync('npx tsc src/services/context-resolver.ts src/services/subscription-service.ts --noEmit false --outDir dist --module commonjs --moduleResolution node --skipLibCheck --esModuleInterop', { stdio: 'pipe' });
 
     const { getRequestDb } = require('../dist/services/db');
     const { resolveAndValidateContext } = require('../dist/services/context-resolver');

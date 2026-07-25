@@ -28,6 +28,7 @@ async function GET_handler(req: NextRequest, context: any) {
   return NextResponse.json({
     user: {
       ...user,
+      tenantId: user.tenantId,
       companyName,
       permissions,
     },
