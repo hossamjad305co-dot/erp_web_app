@@ -2,7 +2,7 @@
 // Phase 9 Unified Report Registry & Plugin Dispatcher
 
 import { ReportPlugin } from './types';
-import { dbService } from '../db';
+import { dbService } from '../db/index';
 import {
   salesReportPluginV1,
   purchaseReportPluginV1,
