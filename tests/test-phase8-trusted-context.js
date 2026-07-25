@@ -26,16 +26,18 @@ async function runTests() {
   const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
   await client.connect();
 
-  const tenantRes = await client.query("SELECT id FROM tenants WHERE status = 'Active' LIMIT 1;");
-  const tenantId = tenantRes.rows[0] ? tenantRes.rows[0].id : '00000000-0000-0000-0000-000000000001';
+  const lcRes = await client.query("SELECT tenant_id FROM legal_companies WHERE id = 1 LIMIT 1;");
+  const tenantId = lcRes.rows[0] ? lcRes.rows[0].tenant_id : '00000000-0000-0000-0000-000000000001';
   const companyId = 1;
   const fyRes = await client.query("SELECT id FROM fiscal_years WHERE legal_company_id = 1 AND status = 'Open' LIMIT 1;");
-  const fiscalYearId = fyRes.rows[0] ? fyRes.rows[0].id : 14;
-
-  await client.query("INSERT INTO journal_number_sequences (tenant_id, legal_company_id, fiscal_year_id, journal_type, current_val) VALUES ($1, $2, $3, 'JV', 20000) ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, journal_type) DO UPDATE SET current_val = GREATEST(journal_number_sequences.current_val, 20000);", [tenantId, companyId, fiscalYearId]);
-  await client.query("SELECT setval(pg_get_serial_sequence('journal_entries', 'entry_id'), COALESCE((SELECT MAX(entry_id) FROM journal_entries), 0) + 100, false);");
-
+  let fiscalYearId = fyRes.rows[0] ? fyRes.rows[0].id : 1;
   const entryDate = '2026-01-15T00:00:00Z';
+
+  await client.query("DELETE FROM fiscal_periods WHERE tenant_id = $1 AND legal_company_id = $2 AND start_date <= '2026-01-15' AND end_date >= '2026-01-15';", [tenantId, companyId]);
+  await client.query(`
+    INSERT INTO fiscal_periods (tenant_id, legal_company_id, fiscal_year_id, period_name, period_number, start_date, end_date, status)
+    VALUES ($1, $2, $3, 'P-TEST-2026', 1, '2026-01-01', '2026-12-31', 'Open');
+  `, [tenantId, companyId, fiscalYearId]);
   const nonce = Date.now();
 
   try {

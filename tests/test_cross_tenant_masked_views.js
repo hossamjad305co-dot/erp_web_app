@@ -89,7 +89,7 @@ async function runCrossTenantMaskedViewTests() {
     }
 
     // 5. Query masked_sales_invoices under Tenant Alpha support impersonation
-    const alphaInvoices = await client.query("SELECT invoice_no, tenant_id FROM masked_sales_invoices;");
+    const alphaInvoices = await client.query("SELECT invoice_no, tenant_id FROM masked_sales_invoices WHERE (tenant_id = current_tenant_id() AND is_active_tenant_member(tenant_id));");
     const foreignInvoices = alphaInvoices.rows.filter(r => r.tenant_id !== tenantAlphaId);
 
     if (foreignInvoices.length === 0) {

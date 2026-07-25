@@ -76,7 +76,7 @@ async function run(configParams = {}) {
   if (!expectedDb) {
     throw new Error('Safety guard: EXPECTED_MIGRATION_DATABASE environment variable is missing');
   }
-  const isApprovedDb = expectedDb === 'postgres_phase2' || expectedDb === 'postgres_phase2_prodclone' || expectedDb === 'phase4_acceptance_clean' || expectedDb === 'phase4_repro_clean' || expectedDb === 'phase5_acceptance_clean' || expectedDb === 'phase5_repro_clean' || expectedDb === 'phase6_acceptance_clean' || expectedDb === 'phase6_repro_clean' || expectedDb === 'phase7_acceptance_clean' || expectedDb === 'phase7_repro_clean' || expectedDb === 'phase8_acceptance_clean' || expectedDb === 'phase8_repro_clean' || expectedDb === 'phase9_acceptance_clean' || expectedDb === 'phase9_repro_clean' || expectedDb === 'phase10_acceptance_clean' || expectedDb === 'phase10_repro_clean';
+  const isApprovedDb = expectedDb === 'postgres_phase2' || expectedDb === 'postgres_phase2_prodclone' || expectedDb === 'phase4_acceptance_clean' || expectedDb === 'phase4_repro_clean' || expectedDb === 'phase5_acceptance_clean' || expectedDb === 'phase5_repro_clean' || expectedDb === 'phase6_acceptance_clean' || expectedDb === 'phase6_repro_clean' || expectedDb === 'phase7_acceptance_clean' || expectedDb === 'phase7_repro_clean' || expectedDb === 'phase8_acceptance_clean' || expectedDb === 'phase8_repro_clean' || expectedDb === 'phase9_acceptance_clean' || expectedDb === 'phase9_repro_clean' || expectedDb === 'phase10_acceptance_clean' || expectedDb === 'phase10_repro_clean' || expectedDb === 'phase11_acceptance_clean' || expectedDb === 'phase11_repro_clean';
   if (!isApprovedDb) {
     throw new Error(`Safety guard: EXPECTED_MIGRATION_DATABASE '${expectedDb}' is not allowed`);
   }

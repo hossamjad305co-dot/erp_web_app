@@ -21,7 +21,7 @@ export const GET = handleApiRoute(
 export const POST = handleApiRoute(
   { requireAuth: true },
   async (req, { user, body }) => {
-    const receipt = await ReceiptService.createAndPostReceipt(
+    const receipt = await ReceiptService.createReceipt(
       { tenantId: user.tenantId, companyId: user.companyId || 1, username: user.username || 'user' },
       body as any
     );
