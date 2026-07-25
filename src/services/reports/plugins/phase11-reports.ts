@@ -1,0 +1,58 @@
+// src/services/reports/plugins/phase11-reports.ts
+// Authoritative Phase 11 Report Plugins Implementation
+
+import { ReportPlugin } from '../types';
+
+export const phase11ReportPlugin: ReportPlugin = {
+  id: 'phase11_report_plugin',
+  version: '1.0.0',
+  isTrusted: true,
+  category: 'CUSTOMERS',
+  nameAr: 'تقارير الذمم والتحصيلات',
+  nameEn: 'AR & Collections Reports',
+  descriptionAr: 'تقارير الذمم المدينة، الأعمار، الكشوفات، المقبوضات والتحصيلات',
+  descriptionEn: 'Accounts Receivable, Aging, Statements, Receipts, and Collections Reports',
+  icon: 'Receipt',
+  requiredPermissions: ['Reports'],
+  supportedFilters: ['startDate', 'endDate', 'customerId'],
+  columns: [
+    { key: 'customer_code', labelAr: 'كود العميل', labelEn: 'Customer Code', type: 'text' },
+    { key: 'customer_name', labelAr: 'اسم العميل', labelEn: 'Customer Name', type: 'text' },
+    { key: 'amount', labelAr: 'المبلغ', labelEn: 'Amount', type: 'currency' }
+  ],
+  defaultSort: { key: 'customer_code', direction: 'ASC' },
+
+  buildSql(companyId: number, filters: Record<string, any>) {
+    const reportId = filters.reportId || 'ar_aging_summary_who_owes_you';
+    if (reportId === 'collections_report') {
+      return {
+        sql: `SELECT c.name as customer_name, cr.priority, cr.recovery_status, cr.assigned_collector_id FROM collection_records cr JOIN customers c ON cr.customer_id = c.id WHERE cr.company_id = $1`,
+        params: [companyId]
+      };
+    } else if (reportId === 'customer_balance_summary_who_owes_you' || reportId === 'customer_balance_summary_receivables') {
+      return {
+        sql: `SELECT c.code as customer_code, c.name as customer_name, c.opening_balance, c.current_balance as amount FROM customers c WHERE c.company_id = $1`,
+        params: [companyId]
+      };
+    } else if (reportId === 'invoice_list' || reportId === 'open_invoices') {
+      return {
+        sql: `SELECT s.invoice_no, c.name as customer_name, s.invoice_date, s.grand_total, s.remaining_amount as amount, s.payment_status FROM sales_invoices s JOIN customers c ON s.customer_id = c.id WHERE s.company_id = $1 AND s.deleted_at IS NULL`,
+        params: [companyId]
+      };
+    } else if (reportId === 'payments_received') {
+      return {
+        sql: `SELECT r.receipt_no, c.name as customer_name, r.receipt_date, r.payment_method, r.amount, r.status FROM customer_receipts r JOIN customers c ON r.customer_id = c.id WHERE r.company_id = $1`,
+        params: [companyId]
+      };
+    } else if (reportId === 'refund_history') {
+      return {
+        sql: `SELECT rf.refund_no, c.name as customer_name, rf.refund_date, rf.amount, rf.payment_method, rf.reason FROM customer_refunds rf JOIN customers c ON rf.customer_id = c.id WHERE rf.company_id = $1`,
+        params: [companyId]
+      };
+    }
+    return {
+      sql: `SELECT c.code as customer_code, c.name as customer_name, c.current_balance as amount FROM customers c WHERE c.company_id = $1`,
+      params: [companyId]
+    };
+  }
+};

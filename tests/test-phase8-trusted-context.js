@@ -26,9 +26,15 @@ async function runTests() {
   const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
   await client.connect();
 
-  const tenantId = 'e8273b50-f8f2-498c-bb07-d3eb7c8a6fdf';
+  const tenantRes = await client.query("SELECT id FROM tenants WHERE status = 'Active' LIMIT 1;");
+  const tenantId = tenantRes.rows[0] ? tenantRes.rows[0].id : '00000000-0000-0000-0000-000000000001';
   const companyId = 1;
-  const fiscalYearId = 1;
+  const fyRes = await client.query("SELECT id FROM fiscal_years WHERE legal_company_id = 1 AND status = 'Open' LIMIT 1;");
+  const fiscalYearId = fyRes.rows[0] ? fyRes.rows[0].id : 14;
+
+  await client.query("INSERT INTO journal_number_sequences (tenant_id, legal_company_id, fiscal_year_id, journal_type, current_val) VALUES ($1, $2, $3, 'JV', 20000) ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, journal_type) DO UPDATE SET current_val = GREATEST(journal_number_sequences.current_val, 20000);", [tenantId, companyId, fiscalYearId]);
+  await client.query("SELECT setval(pg_get_serial_sequence('journal_entries', 'entry_id'), COALESCE((SELECT MAX(entry_id) FROM journal_entries), 0) + 100, false);");
+
   const entryDate = '2026-01-15T00:00:00Z';
   const nonce = Date.now();
 

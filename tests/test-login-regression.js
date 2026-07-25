@@ -42,7 +42,7 @@ async function runLoginTests() {
     const res = await fetch(`${BASE_URL}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.1' },
-      body: JSON.stringify({ username: 'admin', password: 'admin123' })
+      body: JSON.stringify({ username: 'admin', password: 'admin123', tenantId: '00000000-0000-0000-0000-000000000001' })
     });
     if (res.status !== 200) {
       const txt = await res.text();

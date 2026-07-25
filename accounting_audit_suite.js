@@ -27,7 +27,12 @@ if (DATABASE_URL.includes('sslmode')) {
   cleanUrl = DATABASE_URL.replace(/([?&])(sslmode|sslcert|sslkey|sslrootcert)=[^&]*/g, '').replace(/\?&/g, '?').replace(/\?$/g, '');
 }
 const url = new URL(cleanUrl);
+const argDb = process.argv[2];
+if (argDb && !argDb.startsWith('-')) {
+  url.pathname = '/' + argDb;
+}
 const databaseName = url.pathname.replace(/^\//, '');
+const effectiveDbUrl = url.toString();
 const host = url.hostname;
 
 // Redact credentials for logging
@@ -123,6 +128,10 @@ async function runSuite() {
   if (originalEnvExists) {
     envBackup = fs.readFileSync('.env', 'utf8');
   }
+  const originalEnvLocalExists = fs.existsSync('.env.local');
+  if (originalEnvLocalExists) {
+    fs.renameSync('.env.local', '.env.local.bak');
+  }
 
   const results = [];
   function report(testId, name, status, details = '') {
@@ -133,7 +142,7 @@ async function runSuite() {
   try {
     // 1. SETUP: Configure .env for Next.js to use database on port 3001
     console.log('Backing up .env and writing temporary .env.test...');
-    fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${DATABASE_URL}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\nALBARAKA_MAINTENANCE_MODE=off\n`);
+    fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${effectiveDbUrl}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\nALBARAKA_MAINTENANCE_MODE=off\n`);
 
     // 2. Start Next.js server locally if not already running on port 3001
     let alreadyRunning = false;
@@ -147,7 +156,7 @@ async function runSuite() {
       console.log(`Starting Next.js on port ${PORT}...`);
       serverProcess = spawn('npm', ['run', 'dev', '--', '-p', '3001'], {
         shell: true,
-        env: { ...process.env, DATABASE_URL: DATABASE_URL, PORT: '3001', RUNNING_E2E_TESTS: 'true' }
+        env: { ...process.env, DATABASE_URL: effectiveDbUrl, PORT: '3001', RUNNING_E2E_TESTS: 'true' }
       });
       const serverLog = fs.createWriteStream(path.join(__dirname, 'next_server.log'));
       serverProcess.stdout.pipe(serverLog);
@@ -169,6 +178,7 @@ async function runSuite() {
       if (!ready) {
         throw new Error('Failed to start local Next.js dev server on port 3001.');
       }
+      await new Promise(r => setTimeout(r, 3000));
       console.log('Next.js server is ready.');
     } else {
       console.log(`Next.js server is already running on port ${PORT}. Connecting...`);
@@ -186,19 +196,14 @@ async function runSuite() {
     await db.execute('DELETE FROM bom_items;');
     await db.execute('DELETE FROM bom_formulas;');
     await db.execute('DELETE FROM inventory_movements;');
-    await db.execute('DELETE FROM product_warehouse_stock;');
+    await db.execute('TRUNCATE TABLE receipt_allocations, customer_receipts, customer_refunds, bounced_payments, collection_records, collection_notes, promises_to_pay, customer_credit_limits, credit_overrides, journal_entry_lines, journal_entries, sales_invoice_items, sales_invoices, purchase_invoice_items, purchase_invoices, cashbox_transactions CASCADE;');
     await db.execute('DELETE FROM products;');
     await db.execute('DELETE FROM customers;');
     await db.execute('DELETE FROM suppliers;');
-    await db.execute('DELETE FROM cashbox_transactions;');
-    await db.execute('DELETE FROM journal_entry_lines;');
-    await db.execute('DELETE FROM journal_entries;');
-    await db.execute('DELETE FROM sales_invoice_items;');
-    await db.execute('DELETE FROM sales_invoices;');
-    await db.execute('DELETE FROM purchase_invoice_items;');
-    await db.execute('DELETE FROM purchase_invoices;');
+    await db.execute('DELETE FROM journal_number_sequences;');
     await db.execute('DELETE FROM warehouses;');
     await db.execute('DELETE FROM branches;');
+    await db.execute('DELETE FROM fiscal_periods;');
     await db.execute('DELETE FROM fiscal_years;');
     await db.execute('DELETE FROM currencies;');
     await db.execute('DELETE FROM employees;');
@@ -227,15 +232,14 @@ async function runSuite() {
     await db.execute(`
       INSERT INTO users (id, company_id, username, password_hash, fullname, role, status)
       VALUES (1, 1, 'admin', '$2b$10$rCW3SuH1hP4zfigcFp/pNOO9KUE/l2RKKd5Up1wolFaVj3t1r.8Oy', 'مدير النظام / System Admin', 'Administrator', 'Active')
-      ON CONFLICT (id) DO NOTHING;
+      ON CONFLICT (username) DO UPDATE SET password_hash = '$2b$10$rCW3SuH1hP4zfigcFp/pNOO9KUE/l2RKKd5Up1wolFaVj3t1r.8Oy', role = 'Administrator', status = 'Active';
     `);
     const adminUserRes = await db.query("SELECT id FROM users WHERE username = 'admin' LIMIT 1");
     const adminUserId = adminUserRes.length > 0 ? adminUserRes[0].id : 1;
-
+    await db.execute(`DELETE FROM tenant_memberships WHERE user_id = ${adminUserId};`);
     await db.execute(`
       INSERT INTO tenant_memberships (tenant_id, user_id, role, status)
-      VALUES ('${auditTenantId}', ${adminUserId}, 'TenantOwner', 'Active')
-      ON CONFLICT (tenant_id, user_id) DO NOTHING;
+      VALUES ('${auditTenantId}', ${adminUserId}, 'TenantOwner', 'Active');
     `);
 
     const branchRes = await db.query("SELECT id FROM branches WHERE legal_company_id = ? LIMIT 1", [lcId]);
@@ -1280,6 +1284,9 @@ async function runSuite() {
     if (originalEnvExists) {
       console.log('Restoring original .env file...');
       fs.writeFileSync('.env', envBackup);
+    }
+    if (fs.existsSync('.env.local.bak')) {
+      fs.renameSync('.env.local.bak', '.env.local');
     }
 
     await db.close();

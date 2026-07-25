@@ -94,9 +94,9 @@ export class AccountingEngine {
 
       // 2. Insert Journal Entry Header
       await db.execute(
-        `INSERT INTO journal_entries (journal_id, company_id, entry_date, ref_type, ref_no, description, authorized_operator)
-         VALUES (?, ?, ?, ?, ?, ?, ?);`,
-        [journalId, input.companyId, input.entryDate, input.refType, input.refNo, input.description, input.operator]
+        `INSERT INTO journal_entries (journal_id, journal_number, company_id, entry_date, ref_type, ref_no, description, authorized_operator, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [journalId, journalId, input.companyId, input.entryDate, input.refType, input.refNo, input.description, input.operator, 'Posted']
       );
 
       if (process.env.RUNNING_E2E_TESTS === 'true' && process.env.NODE_ENV !== 'production' && AccountingEngine.testFailPoint === 'ATOM-003') {
