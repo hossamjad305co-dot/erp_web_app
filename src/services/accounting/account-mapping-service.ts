@@ -55,33 +55,33 @@ export class AccountMappingService {
   ): Promise<number> {
     const tenantId = ctx.tenantId;
     const companyId = ctx.companyId || 1;
+    const clientId = params.accountingClientId || null;
+    const branchId = params.branchId || null;
+    const currencyId = params.currencyId || null;
     const asOf = params.asOfDate || new Date().toISOString().split('T')[0];
-
-    const executor = clientOverride || dbService;
 
     // 1. Fetch matching active mapping records
     let sql = `
-      SELECT m.*, a.status as account_status, a.is_header, a.tenant_id as account_tenant_id
+      SELECT m.*, a.status as account_status, a.is_header, a.tenant_id as account_tenant_id,
+        CASE
+          WHEN (m.accounting_client_id IS NOT DISTINCT FROM $5) AND (m.branch_id IS NOT DISTINCT FROM $6) AND (m.currency_id IS NOT DISTINCT FROM $7) THEN 1
+          WHEN (m.accounting_client_id IS NOT DISTINCT FROM $5) AND (m.currency_id IS NOT DISTINCT FROM $7) AND m.branch_id IS NULL THEN 2
+          WHEN m.accounting_client_id IS NULL AND (m.branch_id IS NOT DISTINCT FROM $6) AND (m.currency_id IS NOT DISTINCT FROM $7) THEN 3
+          WHEN m.accounting_client_id IS NULL AND m.branch_id IS NULL AND (m.currency_id IS NOT DISTINCT FROM $7 OR m.currency_id IS NULL) THEN 4
+          ELSE 5
+        END as precedence_tier
       FROM tenant_account_mappings m
       JOIN accounts a ON m.account_id = a.account_id AND m.tenant_id = a.tenant_id
       WHERE m.tenant_id = $1 
         AND m.legal_company_id = $2 
         AND m.mapping_key = $3
         AND m.effective_date <= $4
+        AND (m.accounting_client_id IS NULL OR m.accounting_client_id = $5)
+        AND (m.branch_id IS NULL OR m.branch_id = $6)
+        AND (m.currency_id IS NULL OR m.currency_id = $7)
+      ORDER BY precedence_tier ASC, m.effective_date DESC, m.mapping_id DESC
     `;
-    const qParams: any[] = [tenantId, companyId, params.mappingKey, asOf];
-
-    if (params.currencyId) {
-      qParams.push(params.currencyId);
-      sql += ` AND (m.currency_id IS NULL OR m.currency_id = $${qParams.length})`;
-    }
-    if (params.branchId) {
-      qParams.push(params.branchId);
-      sql += ` AND (m.branch_id IS NULL OR m.branch_id = $${qParams.length})`;
-    }
-
-    // Specific match order: exact currency & branch match first, then broader mappings
-    sql += ` ORDER BY m.currency_id DESC NULLS LAST, m.branch_id DESC NULLS LAST, m.mapping_id DESC`;
+    const qParams: any[] = [tenantId, companyId, params.mappingKey, asOf, clientId, branchId, currencyId];
 
     const rows = clientOverride
       ? (await clientOverride.query(sql, qParams)).rows
@@ -99,8 +99,8 @@ export class AccountMappingService {
     const topRow = rows[0];
     const topMatches = rows.filter(
       (r: any) =>
-        r.currency_id === topRow.currency_id &&
-        r.branch_id === topRow.branch_id &&
+        r.precedence_tier === topRow.precedence_tier &&
+        r.effective_date === topRow.effective_date &&
         r.account_id !== topRow.account_id
     );
 
@@ -156,12 +156,14 @@ export class AccountMappingService {
       currencyId?: string;
       branchId?: number;
       accountingClientId?: number;
+      effectiveDate?: string;
       isActive?: boolean;
     }
   ) {
     const tenantId = ctx.tenantId;
     const companyId = ctx.companyId || 1;
     const isActive = params.isActive !== undefined ? params.isActive : true;
+    const effectiveDate = params.effectiveDate || new Date().toISOString().split('T')[0];
 
     // Verify account exists & belongs to tenant & is active non-header
     const accRes = await dbService.query<any>(
@@ -178,10 +180,9 @@ export class AccountMappingService {
     const res = await dbService.query<any>(
       `INSERT INTO tenant_account_mappings (
         tenant_id, legal_company_id, accounting_client_id, mapping_key,
-        currency_id, branch_id, account_id, is_active, created_by
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-      ON CONFLICT (tenant_id, legal_company_id, mapping_key, COALESCE(currency_id, ''), COALESCE(branch_id, 0))
-      DO UPDATE SET account_id = EXCLUDED.account_id, is_active = EXCLUDED.is_active, updated_at = CURRENT_TIMESTAMP
+        currency_id, branch_id, account_id, effective_date, is_active, created_by
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      ON CONFLICT DO UPDATE SET account_id = EXCLUDED.account_id, is_active = EXCLUDED.is_active, updated_at = CURRENT_TIMESTAMP
       RETURNING *`,
       [
         tenantId,
@@ -191,6 +192,7 @@ export class AccountMappingService {
         params.currencyId || null,
         params.branchId || null,
         params.accountId,
+        effectiveDate,
         isActive,
         ctx.username || 'system'
       ]

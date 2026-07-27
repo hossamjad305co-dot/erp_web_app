@@ -154,6 +154,9 @@ async function runAccountMappingTests() {
       `, [tenantId, companyId, key, accountId, isActive, currencyId]);
     }
 
+    const company1 = lc1;
+    const company2 = lc2;
+
     // 1. Tenant Alpha Custom AR Mapping
     await setMappingSql(tenantAlpha, company1, 'ACCOUNTS_RECEIVABLE_CONTROL', 9101);
     const accAlpha = await resolveAccountSql(tenantAlpha, company1, 'ACCOUNTS_RECEIVABLE_CONTROL');
@@ -164,8 +167,8 @@ async function runAccountMappingTests() {
     }
 
     // 2. Tenant Beta Custom AR Mapping
-    await setMappingSql(tenantBeta, 10, 'ACCOUNTS_RECEIVABLE_CONTROL', 9201);
-    const accBeta = await resolveAccountSql(tenantBeta, 10, 'ACCOUNTS_RECEIVABLE_CONTROL');
+    await setMappingSql(tenantBeta, lcBeta, 'ACCOUNTS_RECEIVABLE_CONTROL', 9201);
+    const accBeta = await resolveAccountSql(tenantBeta, lcBeta, 'ACCOUNTS_RECEIVABLE_CONTROL');
     if (accBeta === 9201) {
       report('2. Different AR Account Code for Tenant Beta', 'PASS', `Resolved Account ID #${accBeta}`);
     } else {

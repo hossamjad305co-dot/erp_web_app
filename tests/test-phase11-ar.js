@@ -95,7 +95,7 @@ async function runSuite() {
     // 2. Receipt Allocations
     await test('5. Allocate Receipt to Sales Invoice', async () => {
       // Find or create sales invoice
-      let invRes = await client.query('SELECT invoice_id, remaining_amount FROM sales_invoices WHERE tenant_id = $1 AND remaining_amount > 0 LIMIT 1', [tenantId]);
+      const invRes = await client.query('SELECT invoice_id, remaining_amount FROM sales_invoices WHERE tenant_id = $1 AND remaining_amount > 0 LIMIT 1', [tenantId]);
       let invId = invRes.rows[0]?.invoice_id;
       if (!invId) {
         const newInv = await client.query(
@@ -223,6 +223,7 @@ async function runSuite() {
         "SELECT COALESCE(SUM(g.debit - g.credit), 0) AS gl_bal FROM general_ledger_lines_v2 g JOIN accounts a ON g.account_id = a.account_id WHERE g.tenant_id = $1 AND a.account_code = '1101'",
         [tenantId]
       );
+      if (!glRes.rows) throw new Error('GL resolution query failed');
       const trialBalRes = await client.query(
         "SELECT COALESCE(SUM(debit), 0) AS total_debit, COALESCE(SUM(credit), 0) AS total_credit FROM general_ledger_lines_v2 WHERE tenant_id = $1",
         [tenantId]
