@@ -61,7 +61,7 @@ export class AccountMappingService {
     const asOf = params.asOfDate || new Date().toISOString().split('T')[0];
 
     // 1. Fetch matching active mapping records
-    let sql = `
+    const sql = `
       SELECT m.*, a.status as account_status, a.is_header, a.tenant_id as account_tenant_id,
         CASE
           WHEN (m.accounting_client_id IS NOT DISTINCT FROM $5) AND (m.branch_id IS NOT DISTINCT FROM $6) AND (m.currency_id IS NOT DISTINCT FROM $7) THEN 1
@@ -223,7 +223,7 @@ export class AccountMappingService {
       } else {
         await dbService.execute(sql, params);
       }
-    } catch (err) {
+    } catch (_err) {
       // Ignore logging error to preserve main exception
     }
   }

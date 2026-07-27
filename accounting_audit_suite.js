@@ -196,7 +196,7 @@ async function runSuite() {
     await db.execute('DELETE FROM bom_items;');
     await db.execute('DELETE FROM bom_formulas;');
     await db.execute('DELETE FROM inventory_movements;');
-    await db.execute('TRUNCATE TABLE receipt_allocations, customer_receipts, customer_refunds, bounced_payments, collection_records, collection_notes, promises_to_pay, customer_credit_limits, credit_overrides, journal_entry_lines, journal_entries, sales_invoice_items, sales_invoices, purchase_invoice_items, purchase_invoices, cashbox_transactions CASCADE;');
+    await db.execute('TRUNCATE TABLE receipt_allocations, customer_receipts, customer_refunds, bounced_payments, collection_records, collection_notes, promises_to_pay, customer_credit_limits, credit_overrides, crm_activities, crm_contacts, crm_opportunities, crm_leads, journal_entry_lines, journal_entries, sales_invoice_items, sales_invoices, purchase_invoice_items, purchase_invoices, cashbox_transactions CASCADE;');
     await db.execute('DELETE FROM products;');
     await db.execute('DELETE FROM customers;');
     await db.execute('DELETE FROM suppliers;');

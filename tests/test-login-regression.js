@@ -1,12 +1,28 @@
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 require('dotenv').config();
 
+const { Client } = require('pg');
+const { URL } = require('url');
+const { spawn } = require('child_process');
+
+let nextProc = null;
+
 async function resolveBaseUrl() {
   const ports = [3099, 3000];
   for (const port of ports) {
     try {
       const res = await fetch(`http://localhost:${port}/api/health`, { signal: AbortSignal.timeout(1500) });
       if (res.status === 200) return `http://localhost:${port}`;
+    } catch {}
+  }
+  
+  console.log('Starting Next.js server on port 3099 for login regression test...');
+  nextProc = spawn('npx', ['next', 'dev', '-p', '3099'], { shell: true, stdio: 'ignore' });
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    try {
+      const res = await fetch(`http://localhost:3099/api/health`, { signal: AbortSignal.timeout(1500) });
+      if (res.status === 200) return `http://localhost:3099`;
     } catch {}
   }
   throw new Error('NO RUNNING SERVER DETECTED ON PORT 3099 OR 3000. Start next dev before running login regression.');
@@ -16,6 +32,33 @@ async function runLoginTests() {
   console.log('==================================================');
   console.log('RUNNING AUTHORITATIVE HTTP ROUTE LOGIN REGRESSION SUITE');
   console.log('==================================================\n');
+
+  const dbName = process.argv[2] || 'phase11_acceptance_clean';
+  const urlObj = new URL(process.env.DATABASE_URL.replace(/\?sslmode=require$/, ''));
+  const port = (urlObj.hostname.includes('pooler.supabase.com') && Number(urlObj.port) === 5432) ? 6543 : Number(urlObj.port || 5432);
+
+  const pgClient = new Client({
+    user: urlObj.username,
+    password: urlObj.password,
+    host: urlObj.hostname,
+    port,
+    database: dbName,
+    ssl: { rejectUnauthorized: false }
+  });
+  await pgClient.connect();
+  await pgClient.query(`
+    INSERT INTO tenants (id, code, name, name_ar, name_en)
+    VALUES ('00000000-0000-0000-0000-000000000001', 'DEFAULT_TENANT', 'Default Tenant', 'مستأجر افتراضي', 'Default Tenant')
+    ON CONFLICT DO NOTHING;
+    INSERT INTO companies (id, name_ar, name_en) VALUES (1, 'Default Company', 'Default Company') ON CONFLICT DO NOTHING;
+    INSERT INTO users (id, company_id, username, password_hash, fullname, role, status)
+    VALUES (1, 1, 'admin', '$2b$10$rCW3SuH1hP4zfigcFp/pNOO9KUE/l2RKKd5Up1wolFaVj3t1r.8Oy', 'System Admin', 'Administrator', 'Active')
+    ON CONFLICT (username) DO UPDATE SET password_hash = '$2b$10$rCW3SuH1hP4zfigcFp/pNOO9KUE/l2RKKd5Up1wolFaVj3t1r.8Oy', role = 'Administrator', status = 'Active';
+    INSERT INTO tenant_memberships (tenant_id, user_id, role, status)
+    VALUES ('00000000-0000-0000-0000-000000000001', 1, 'TenantOwner', 'Active')
+    ON CONFLICT DO NOTHING;
+  `);
+  await pgClient.end();
 
   const BASE_URL = await resolveBaseUrl();
   console.log(`Connected to live application server at: ${BASE_URL}\n`);
@@ -117,10 +160,15 @@ async function runLoginTests() {
   console.log(`LOGIN REGRESSION SUITE FINISHED: Passed ${passed}/${total} HTTP scenarios.`);
   console.log('==================================================\n');
 
+  if (nextProc) {
+    nextProc.kill();
+  }
+
   if (passed !== total) process.exit(1);
 }
 
 runLoginTests().catch(err => {
+  if (nextProc) nextProc.kill();
   console.error('Login regression suite failed:', err.message);
   process.exit(1);
 });

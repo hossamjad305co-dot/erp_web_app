@@ -59,7 +59,7 @@ export class ReceiptService {
           currencyId: currency,
           asOfDate: receiptDate
         });
-      } catch (err: any) {
+      } catch (_err: any) {
         // Fallback resolution for legacy seed databases without explicit tenant_account_mappings rows
         const accType = params.paymentMethod === 'cash' ? 'cash' : 'bank';
         const fallback = await dbService.query<any>(
@@ -77,7 +77,7 @@ export class ReceiptService {
         currencyId: currency,
         asOfDate: receiptDate
       });
-    } catch (err: any) {
+    } catch (_err: any) {
       const fallback = await dbService.query<any>(
         "SELECT account_id FROM accounts WHERE tenant_id = $1 AND (account_code IN ('1101', '1100', '1200') OR LOWER(account_type) LIKE '%receivable%') ORDER BY account_id ASC LIMIT 1",
         [tenantId]

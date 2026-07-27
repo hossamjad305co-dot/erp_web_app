@@ -24,12 +24,14 @@ export const phase11ReportPlugin: ReportPlugin = {
 
   buildSql(companyId: number, filters: Record<string, any>) {
     const reportId = filters.reportId || 'ar_aging_summary_who_owes_you';
+    const asOf = filters.asOfDate || filters.endDate || new Date().toISOString().split('T')[0];
+
     switch (reportId) {
       case 'ar_aging_summary_who_owes_you':
       case 'ar_aging_summary_receivables':
         return {
-          sql: `SELECT c.code as customer_code, c.name as customer_name, c.current_balance as total_debt FROM customers c WHERE c.company_id = $1 ORDER BY c.name ASC`,
-          params: [companyId]
+          sql: `SELECT c.code as customer_code, c.name as customer_name, (COALESCE(c.opening_balance, 0) + COALESCE(inv.total_inv, 0) - COALESCE(rec.total_rec, 0)) as total_debt FROM customers c LEFT JOIN (SELECT customer_id, SUM(grand_total) as total_inv FROM sales_invoices WHERE company_id = $1 AND invoice_date <= $2 AND deleted_at IS NULL GROUP BY customer_id) inv ON c.id = inv.customer_id LEFT JOIN (SELECT customer_id, SUM(amount) as total_rec FROM customer_receipts WHERE company_id = $1 AND receipt_date <= $2 AND status = 'posted' GROUP BY customer_id) rec ON c.id = rec.customer_id WHERE c.company_id = $1 ORDER BY c.name ASC`,
+          params: [companyId, asOf]
         };
       case 'collections_report':
         return {
@@ -38,8 +40,9 @@ export const phase11ReportPlugin: ReportPlugin = {
         };
       case 'customer_balance_summary_who_owes_you':
       case 'customer_balance_summary_receivables':
+      case 'statement_list':
         return {
-          sql: `SELECT c.code as customer_code, c.name as customer_name, c.opening_balance, c.current_balance FROM customers c WHERE c.company_id = $1`,
+          sql: `SELECT c.code as customer_code, c.name as customer_name, c.opening_balance, (COALESCE(c.opening_balance, 0) + COALESCE(inv.total_inv, 0) - COALESCE(rec.total_rec, 0)) as current_balance FROM customers c LEFT JOIN (SELECT customer_id, SUM(grand_total) as total_inv FROM sales_invoices WHERE company_id = $1 AND deleted_at IS NULL GROUP BY customer_id) inv ON c.id = inv.customer_id LEFT JOIN (SELECT customer_id, SUM(amount) as total_rec FROM customer_receipts WHERE company_id = $1 AND status = 'posted' GROUP BY customer_id) rec ON c.id = rec.customer_id WHERE c.company_id = $1`,
           params: [companyId]
         };
       case 'invoice_list':
@@ -49,7 +52,7 @@ export const phase11ReportPlugin: ReportPlugin = {
         };
       case 'invoices_and_received_payments':
         return {
-          sql: `SELECT s.invoice_no, c.name as customer_name, s.grand_total, s.paid_amount, s.remaining_amount FROM sales_invoices s JOIN customers c ON s.customer_id = c.id WHERE s.company_id = $1 AND s.deleted_at IS NULL`,
+          sql: `SELECT s.invoice_no, c.name as customer_name, s.grand_total, COALESCE(r.receipt_no, 'UNALLOCATED') as receipt_no, r.receipt_date, COALESCE(ra.applied_amount, s.paid_amount) as paid_amount, s.remaining_amount FROM sales_invoices s JOIN customers c ON s.customer_id = c.id LEFT JOIN receipt_allocations ra ON ra.invoice_id = s.invoice_id AND ra.status = 'active' LEFT JOIN customer_receipts r ON ra.receipt_id = r.receipt_id WHERE s.company_id = $1 AND s.deleted_at IS NULL`,
           params: [companyId]
         };
       case 'open_invoices':
@@ -57,15 +60,10 @@ export const phase11ReportPlugin: ReportPlugin = {
           sql: `SELECT s.invoice_no, c.name as customer_name, s.grand_total, s.remaining_amount FROM sales_invoices s JOIN customers c ON s.customer_id = c.id WHERE s.company_id = $1 AND s.remaining_amount > 0 AND s.deleted_at IS NULL`,
           params: [companyId]
         };
-      case 'statement_list':
-        return {
-          sql: `SELECT c.code as customer_code, c.name as customer_name, c.current_balance FROM customers c WHERE c.company_id = $1`,
-          params: [companyId]
-        };
       case 'ar_aging_details':
         return {
-          sql: `SELECT s.invoice_no, c.name as customer_name, s.invoice_date, s.remaining_amount FROM sales_invoices s JOIN customers c ON s.customer_id = c.id WHERE s.company_id = $1 AND s.remaining_amount > 0 AND s.deleted_at IS NULL`,
-          params: [companyId]
+          sql: `SELECT s.invoice_no, c.name as customer_name, s.invoice_date, s.remaining_amount FROM sales_invoices s JOIN customers c ON s.customer_id = c.id WHERE s.company_id = $1 AND s.invoice_date <= $2 AND s.remaining_amount > 0 AND s.deleted_at IS NULL`,
+          params: [companyId, asOf]
         };
       case 'invoice_details':
         return {
@@ -94,13 +92,13 @@ export const phase11ReportPlugin: ReportPlugin = {
         };
       case 'time_to_get_paid':
         return {
-          sql: `SELECT s.invoice_no, c.name as customer_name, s.invoice_date, s.grand_total, s.paid_amount FROM sales_invoices s JOIN customers c ON s.customer_id = c.id WHERE s.company_id = $1 AND s.paid_amount > 0 AND s.deleted_at IS NULL`,
+          sql: `SELECT s.invoice_no, c.name as customer_name, s.invoice_date, s.due_date, s.grand_total as invoice_amount, s.paid_amount, s.payment_status, GREATEST(0, EXTRACT(DAY FROM (COALESCE(MIN(ra.allocation_date), CURRENT_TIMESTAMP) - s.invoice_date)))::integer as days_to_first_payment, GREATEST(0, EXTRACT(DAY FROM (COALESCE(MAX(ra.allocation_date), CURRENT_TIMESTAMP) - s.invoice_date)))::integer as days_to_full_payment FROM sales_invoices s JOIN customers c ON s.customer_id = c.id LEFT JOIN receipt_allocations ra ON ra.invoice_id = s.invoice_id AND ra.status = 'active' WHERE s.company_id = $1 AND s.deleted_at IS NULL GROUP BY s.invoice_id, s.invoice_no, c.name, s.invoice_date, s.due_date, s.grand_total, s.paid_amount, s.payment_status`,
           params: [companyId]
         };
       case 'credit_note_details':
         return {
-          sql: `SELECT r.receipt_no, c.name as customer_name, r.amount, r.status FROM customer_receipts r JOIN customers c ON r.customer_id = c.id WHERE r.payment_method = 'advance'`,
-          params: []
+          sql: `SELECT sr.return_no as credit_note_no, c.name as customer_name, sr.return_date, sr.original_invoice_no, sr.currency, sr.grand_total as gross_amount, COALESCE(sr.grand_total, 0.00) as remaining_amount, 'posted' as status, sr.reason FROM sales_returns sr JOIN customers c ON sr.customer_id = c.id WHERE sr.company_id = $1 AND sr.deleted_at IS NULL`,
+          params: [companyId]
         };
       case 'refund_history':
         return {

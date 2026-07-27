@@ -2,7 +2,9 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 require('dotenv').config();
 const { Client } = require('pg');
 
-const connectionString = process.env.DATABASE_URL.replace(/\?sslmode=require$/, '');
+const { URL } = require('url');
+const urlObj = new URL(process.env.DATABASE_URL.replace(/\?sslmode=require$/, ''));
+const port = (urlObj.hostname.includes('pooler.supabase.com') && Number(urlObj.port) === 5432) ? 6543 : Number(urlObj.port || 5432);
 
 let testCount = 0;
 let passCount = 0;
@@ -23,7 +25,14 @@ async function runTests() {
   console.log('RUNNING TRUSTED-CONTEXT & RAW-DML CLOSURE SUITE');
   console.log('==================================================\n');
 
-  const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } });
+  const client = new Client({
+    user: urlObj.username,
+    password: urlObj.password,
+    host: urlObj.hostname,
+    port,
+    database: urlObj.pathname.slice(1) || 'phase11_acceptance_clean',
+    ssl: { rejectUnauthorized: false }
+  });
   await client.connect();
 
   const lcRes = await client.query("SELECT tenant_id FROM legal_companies WHERE id = 1 LIMIT 1;");
@@ -65,6 +74,12 @@ async function runTests() {
     // G.5 Canonical API posting succeeds
     let postedEntryId = null;
     try {
+      await client.query(`
+        INSERT INTO journal_number_sequences (tenant_id, legal_company_id, fiscal_year_id, journal_type, current_val)
+        VALUES ($1, $2, $3, 'JV', (SELECT COALESCE(MAX(entry_id), 0) + 1000 FROM journal_entries))
+        ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, journal_type)
+        DO UPDATE SET current_val = journal_number_sequences.current_val + 1000;
+      `, [tenantId, companyId, fiscalYearId]);
       await client.query('BEGIN;');
       await client.query("SELECT set_config('app.current_tenant_id', $1, true), set_config('app.current_company_id', $2, true), set_config('app.current_user_id', '1', true);", [tenantId, String(companyId)]);
 

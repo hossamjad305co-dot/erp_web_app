@@ -52,7 +52,7 @@ const REPORT_DEFINITIONS = [
   // PAYMENTS RECEIVED (4)
   { id: 'payments_received', category: 'PAYMENTS_RECEIVED', titleAr: 'المقبوضات والدفعات المستلمة', titleEn: 'Payments Received', sql: `SELECT r.receipt_no, c.name as customer_name, r.receipt_date, r.payment_method, r.amount, r.status FROM customer_receipts r JOIN customers c ON r.customer_id = c.id WHERE r.company_id = $1`, cols: ['receipt_no', 'customer_name', 'receipt_date', 'payment_method', 'amount', 'status'], hasParam: true },
   { id: 'time_to_get_paid', category: 'PAYMENTS_RECEIVED', titleAr: 'مؤشر فترة التحصيل وتأخير الدفع', titleEn: 'Time to Get Paid', sql: `SELECT s.invoice_no, c.name as customer_name, s.invoice_date, s.grand_total, s.paid_amount FROM sales_invoices s JOIN customers c ON s.customer_id = c.id WHERE s.company_id = $1 AND s.paid_amount > 0 AND s.deleted_at IS NULL`, cols: ['invoice_no', 'customer_name', 'invoice_date', 'grand_total', 'paid_amount'], hasParam: true },
-  { id: 'credit_note_details', category: 'PAYMENTS_RECEIVED', titleAr: 'تفاصيل إشعارات الخصم والإشعارات الدائنة', titleEn: 'Credit Note Details', sql: `SELECT r.receipt_no, c.name as customer_name, r.amount, r.status FROM customer_receipts r JOIN customers c ON r.customer_id = c.id WHERE r.payment_method = 'advance'`, cols: ['receipt_no', 'customer_name', 'amount', 'status'] },
+  { id: 'credit_note_details', category: 'PAYMENTS_RECEIVED', titleAr: 'تفاصيل إشعارات الخصم والإشعارات الدائنة', titleEn: 'Credit Note Details', sql: `SELECT sr.return_no as credit_note_no, c.name as customer_name, sr.return_date, sr.original_invoice_no, sr.currency, sr.grand_total as gross_amount, COALESCE(sr.grand_total, 0.00) as remaining_amount, 'posted' as status, sr.reason FROM sales_returns sr JOIN customers c ON sr.customer_id = c.id WHERE sr.company_id = $1 AND sr.deleted_at IS NULL`, cols: ['credit_note_no', 'customer_name', 'return_date', 'original_invoice_no', 'currency', 'gross_amount', 'remaining_amount', 'status', 'reason'], hasParam: true },
   { id: 'refund_history', category: 'PAYMENTS_RECEIVED', titleAr: 'سجل المبالغ المستردة للعملاء', titleEn: 'Refund History', sql: `SELECT rf.refund_no, c.name as customer_name, rf.refund_date, rf.amount, rf.payment_method, rf.reason FROM customer_refunds rf JOIN customers c ON rf.customer_id = c.id WHERE rf.company_id = $1`, cols: ['refund_no', 'customer_name', 'refund_date', 'amount', 'payment_method', 'reason'], hasParam: true },
 
   // RECURRING INVOICES (1)
@@ -123,6 +123,38 @@ async function runAudit() {
   if (!fs.existsSync(outDir)) {
     fs.mkdirSync(outDir, { recursive: true });
   }
+
+  // Seed acceptance test data for Credit Notes and Recurring Invoices
+  await pool.query(`
+    INSERT INTO sales_returns (return_no, company_id, return_date, original_invoice_no, customer_id, payment_type, currency, grand_total, refund_method, reason, created_by)
+    VALUES ('CN-2026-001', 1, CURRENT_TIMESTAMP, 'INV-1001', 1, 'Credit Note', 'ILS', 250.00, 'credit_note', 'Defective Goods Return', 'test')
+    ON CONFLICT DO NOTHING;
+  `);
+  await pool.query(`
+    INSERT INTO customer_receipts (tenant_id, company_id, receipt_no, customer_id, receipt_date, payment_method, amount, base_amount, applied_amount, unapplied_amount, status, created_by)
+    VALUES ('00000000-0000-0000-0000-000000000001', 1, 'REC-2026-001', 1, CURRENT_TIMESTAMP, 'cash', 500.00, 500.00, 500.00, 0.00, 'posted', 'test')
+    ON CONFLICT DO NOTHING;
+  `);
+  await pool.query(`
+    INSERT INTO customer_refunds (tenant_id, company_id, customer_id, refund_no, refund_date, payment_method, amount, base_amount, reason, status, created_by)
+    VALUES ('00000000-0000-0000-0000-000000000001', 1, 1, 'REF-2026-001', CURRENT_TIMESTAMP, 'cash', 100.00, 100.00, 'Overpayment refund', 'posted', 'test')
+    ON CONFLICT DO NOTHING;
+  `);
+  await pool.query(`
+    INSERT INTO collection_records (tenant_id, company_id, customer_id, priority, recovery_status, assigned_collector_id)
+    VALUES ('00000000-0000-0000-0000-000000000001', 1, 1, 'High', 'Active', 1)
+    ON CONFLICT DO NOTHING;
+  `);
+  await pool.query(`
+    INSERT INTO quotes (tenant_id, legal_company_id, quote_number, quote_date, valid_until, customer_id, currency, total_amount, status)
+    VALUES ('00000000-0000-0000-0000-000000000001', 1, 'Q-2026-001', CURRENT_DATE, CURRENT_DATE + INTERVAL '14 days', 1, 'ILS', 1500.00, 'Submitted')
+    ON CONFLICT DO NOTHING;
+  `);
+  await pool.query(`
+    INSERT INTO recurring_invoices (tenant_id, legal_company_id, profile_name, customer_id, frequency, start_date, next_issue_date, template_invoice_data, is_active)
+    VALUES ('00000000-0000-0000-0000-000000000001', 1, 'Monthly Retainer', 1, 'Monthly', CURRENT_DATE, CURRENT_DATE + INTERVAL '30 days', '{"total": 1200.00}'::jsonb, true)
+    ON CONFLICT DO NOTHING;
+  `);
 
   const browser = await puppeteer.launch({
     executablePath: edgePath,
