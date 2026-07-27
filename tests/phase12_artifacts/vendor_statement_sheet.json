@@ -1,0 +1,51 @@
+{
+  "reportId": "vendor_statement_sheet",
+  "titleAr": "كشف حساب المورد التجميعي",
+  "titleEn": "Vendor Statement Sheet",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:56:59.254Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "supplier_code",
+    "supplier_name",
+    "opening_balance",
+    "total_purchases",
+    "total_returns",
+    "closing_balance"
+  ],
+  "rows": [
+    {
+      "supplier_code": "SUP-101",
+      "supplier_name": "Acme Technology Supplies",
+      "opening_balance": "0.0000",
+      "total_purchases": "2300.0000",
+      "total_returns": "575.0000",
+      "closing_balance": "0.0000"
+    },
+    {
+      "supplier_code": "SUP-AUDIT-1",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "opening_balance": "1000.0000",
+      "total_purchases": "3450.0000",
+      "total_returns": "345.0000",
+      "closing_balance": "3300.0000"
+    },
+    {
+      "supplier_code": "SUP-AUDIT-2",
+      "supplier_name": "Global Hardware Trading Co",
+      "opening_balance": "500.0000",
+      "total_purchases": "0",
+      "total_returns": "0",
+      "closing_balance": "1500.0000"
+    },
+    {
+      "supplier_code": "S1001",
+      "supplier_name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "opening_balance": "0.0000",
+      "total_purchases": "0",
+      "total_returns": "0",
+      "closing_balance": "0.0000"
+    }
+  ],
+  "rowCount": 4
+}

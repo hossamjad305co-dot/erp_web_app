@@ -1,0 +1,41 @@
+{
+  "reportId": "vendor_balance_summary",
+  "titleAr": "ملخص أرصدة الموردين",
+  "titleEn": "Vendor Balance Summary",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:56:48.864Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "supplier_code",
+    "supplier_name",
+    "opening_balance",
+    "current_balance"
+  ],
+  "rows": [
+    {
+      "supplier_code": "SUP-101",
+      "supplier_name": "Acme Technology Supplies",
+      "opening_balance": "0.0000",
+      "current_balance": "0.0000"
+    },
+    {
+      "supplier_code": "SUP-AUDIT-1",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "opening_balance": "1000.0000",
+      "current_balance": "3300.0000"
+    },
+    {
+      "supplier_code": "SUP-AUDIT-2",
+      "supplier_name": "Global Hardware Trading Co",
+      "opening_balance": "500.0000",
+      "current_balance": "1500.0000"
+    },
+    {
+      "supplier_code": "S1001",
+      "supplier_name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "opening_balance": "0.0000",
+      "current_balance": "0.0000"
+    }
+  ],
+  "rowCount": 4
+}

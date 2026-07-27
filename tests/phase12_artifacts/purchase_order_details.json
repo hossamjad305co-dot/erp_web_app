@@ -1,0 +1,47 @@
+{
+  "reportId": "purchase_order_details",
+  "titleAr": "تفاصيل أوامر المشتريات",
+  "titleEn": "Purchase Order Details",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:56:53.384Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "po_no",
+    "order_date",
+    "supplier_name",
+    "product_name",
+    "quantity",
+    "unit_price",
+    "subtotal"
+  ],
+  "rows": [
+    {
+      "po_no": "PO-AUDIT-001",
+      "order_date": "2026-07-27T09:56:24.578Z",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "product_name": "مكينات ضغط هيدروليكي",
+      "quantity": "2.0000",
+      "unit_price": "1500.0000",
+      "subtotal": "3000.0000"
+    },
+    {
+      "po_no": "PO-AUDIT-001",
+      "order_date": "2026-07-27T09:56:24.578Z",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "product_name": "مكينات ضغط هيدروليكي",
+      "quantity": "2.0000",
+      "unit_price": "1500.0000",
+      "subtotal": "3000.0000"
+    },
+    {
+      "po_no": "PO-2026-001",
+      "order_date": "2026-07-27T09:53:24.514Z",
+      "supplier_name": "Acme Technology Supplies",
+      "product_name": "وحدة خادم",
+      "quantity": "2.0000",
+      "unit_price": "1000.0000",
+      "subtotal": "2000.0000"
+    }
+  ],
+  "rowCount": 3
+}

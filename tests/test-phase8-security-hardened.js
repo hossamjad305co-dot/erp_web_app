@@ -3,7 +3,11 @@ require('dotenv').config();
 const { Client } = require('pg');
 const { JournalPostingService } = require('../dist/services/journal-posting-service');
 
-const connectionString = process.env.DATABASE_URL.replace(/\?sslmode=require$/, '');
+const targetDb = process.argv[2] || 'phase11_acceptance_clean';
+if (process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = process.env.DATABASE_URL.replace(/phase1[01]_acceptance_clean/, targetDb);
+}
+const connectionString = (process.env.DATABASE_URL || '').replace(/\?sslmode=require$/, '');
 
 async function runSecurityHardenedTests() {
   console.log('==================================================');
@@ -198,25 +202,44 @@ async function runSecurityHardenedTests() {
     });
 
     // Pick 2 active non-reserved accounts for canonical API tests
-    const tRes = await client.query("SELECT id FROM tenants WHERE status = 'Active' LIMIT 1;");
-    const secTenantId = tRes.rows[0] ? tRes.rows[0].id : '00000000-0000-0000-0000-000000000001';
-    const fyRes = await client.query("SELECT id FROM fiscal_years WHERE legal_company_id = 1 AND status = 'Open' LIMIT 1;");
-    const secFiscalYearId = fyRes.rows[0] ? fyRes.rows[0].id : 14;
-
-    await client.query("INSERT INTO journal_number_sequences (tenant_id, legal_company_id, fiscal_year_id, journal_type, current_val) VALUES ($1, 1, $2, 'JV', 20000) ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, journal_type) DO UPDATE SET current_val = GREATEST(journal_number_sequences.current_val, 20000);", [secTenantId, secFiscalYearId]);
-    await client.query("SELECT setval(pg_get_serial_sequence('journal_entries', 'entry_id'), COALESCE((SELECT MAX(entry_id) FROM journal_entries), 0) + 100, false);");
-
-    const secEntryDate = '2026-01-15';
-
-    const accs = await client.query(`SELECT account_id, account_code FROM accounts WHERE tenant_id = $1 AND status = 'Active' AND is_header = false AND is_system_reserved = false LIMIT 2;`, [secTenantId]);
+    const accs = await client.query(`
+      SELECT a.account_id, a.account_code, a.tenant_id, lc.id as legal_company_id
+      FROM accounts a
+      JOIN legal_companies lc ON a.tenant_id = lc.tenant_id
+      WHERE a.status = 'Active' AND a.is_header = false AND a.is_system_reserved = false
+      LIMIT 2;
+    `);
     const a1 = accs.rows[0];
     const a2 = accs.rows[1];
+    const secTenantId = a1.tenant_id;
+    const secLegalCompanyId = a1.legal_company_id;
+
+    const fyRes = await client.query(`
+      INSERT INTO fiscal_years (tenant_id, legal_company_id, fiscal_code, start_date, end_date, status)
+      VALUES ('${secTenantId}', ${secLegalCompanyId}, 'FY2026', '2026-01-01', '2026-12-31', 'Open')
+      ON CONFLICT (legal_company_id, fiscal_code) DO UPDATE SET status = 'Open'
+      RETURNING id, start_date, end_date;
+    `);
+    const secFiscalYearId = fyRes.rows[0].id;
+    const fyStart = fyRes.rows[0].start_date ? new Date(fyRes.rows[0].start_date).toISOString().split('T')[0] : '2026-01-01';
+    const fyEnd = fyRes.rows[0].end_date ? new Date(fyRes.rows[0].end_date).toISOString().split('T')[0] : '2026-12-31';
+
+    await client.query("DELETE FROM fiscal_periods WHERE legal_company_id = $1;", [secLegalCompanyId]);
+    await client.query(`
+      INSERT INTO fiscal_periods (tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status)
+      VALUES ('${secTenantId}', ${secLegalCompanyId}, ${secFiscalYearId}, 1, 'P1-2026', '${fyStart}', '${fyEnd}', 'Open');
+    `);
+
+    const secEntryDate = '2026-06-15';
+
+    await client.query("INSERT INTO journal_number_sequences (tenant_id, legal_company_id, fiscal_year_id, journal_type, current_val) VALUES ($1, $2, $3, 'JV', 50000) ON CONFLICT (tenant_id, legal_company_id, fiscal_year_id, journal_type) DO UPDATE SET current_val = GREATEST(journal_number_sequences.current_val, 50000);", [secTenantId, secLegalCompanyId, secFiscalYearId]);
+    await client.query("SELECT setval('journal_entries_entry_id_seq', (SELECT COALESCE(MAX(entry_id), 0) + 1000 FROM journal_entries), true);");
 
     // 20. Canonical API posting still succeeds
     await test('20. Canonical API posting still succeeds', async () => {
       const postRes = await JournalPostingService.postJournal({
         tenantId: secTenantId,
-        legalCompanyId: 1, fiscalYearId: secFiscalYearId, entryDate: secEntryDate,
+        legalCompanyId: secLegalCompanyId, fiscalYearId: secFiscalYearId, entryDate: secEntryDate,
         refType: 'Manual', refNo: `SEC-POST-${Date.now()}`, description: 'Hardened security post check',
         currencyCode: 'ILS',
         lines: [
@@ -234,7 +257,7 @@ async function runSecurityHardenedTests() {
     await test('21. Canonical reversal still succeeds', async () => {
       const postRes = await JournalPostingService.postJournal({
         tenantId: secTenantId,
-        legalCompanyId: 1, fiscalYearId: secFiscalYearId, entryDate: secEntryDate,
+        legalCompanyId: secLegalCompanyId, fiscalYearId: secFiscalYearId, entryDate: secEntryDate,
         refType: 'Manual', refNo: `SEC-REV-${Date.now()}`, description: 'Hardened security reversal check',
         currencyCode: 'ILS',
         lines: [
@@ -243,7 +266,7 @@ async function runSecurityHardenedTests() {
         ],
         userId: 1, username: 'admin',
       });
-      const revId = await JournalPostingService.reverseJournal(secTenantId, 1, postRes.entryId, 1, 'admin', secEntryDate);
+      const revId = await JournalPostingService.reverseJournal(secTenantId, secLegalCompanyId, postRes.entryId, 1, 'admin', secEntryDate);
       if (!revId) throw new Error('Reversal did not return new entryId');
     });
 
@@ -281,7 +304,7 @@ async function runSecurityHardenedTests() {
             tries++;
           }
         }
-        const out = execSync('node tests/test-login-regression.js', { encoding: 'utf8', env: { ...process.env, PORT: '3099' } });
+        const out = execSync(`node tests/test-login-regression.js ${targetDb}`, { encoding: 'utf8', env: { ...process.env, PORT: '3099' } });
         if (!out.includes('Passed') && !out.includes('PASSED')) throw new Error(`Login regression failed output: ${out}`);
       } finally {
         if (serverProc) {

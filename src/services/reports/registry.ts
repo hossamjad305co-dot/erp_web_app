@@ -39,11 +39,25 @@ import {
   accountTypeSummaryPluginV1
 } from './plugins/default-reports';
 import { phase11ReportPlugin } from './plugins/phase11-reports';
+import { phase12ReportPlugin } from './plugins/phase12-reports';
 
 import { VALID_REPORT_IDS, PHASE9_REPORT_CATALOG } from './report-list';
 
 // Alias mapping for Phase 9 catalog entries to foundational accounting engines
 const BASE_PLUGIN_MAPPING: Record<string, ReportPlugin> = {
+  'vendor_contact_list': phase12ReportPlugin,
+  'ap_aging_summary': phase12ReportPlugin,
+  'ap_aging_details': phase12ReportPlugin,
+  'vendor_balance_summary': phase12ReportPlugin,
+  'open_bills_list': phase12ReportPlugin,
+  'purchase_order_summary': phase12ReportPlugin,
+  'purchase_order_details': phase12ReportPlugin,
+  'bill_details': phase12ReportPlugin,
+  'vendor_credit_details': phase12ReportPlugin,
+  'vendor_payments_log': phase12ReportPlugin,
+  'vendor_statement_sheet': phase12ReportPlugin,
+  'purchase_by_vendor_summary': phase12ReportPlugin,
+  'purchase_by_product_summary': phase12ReportPlugin,
   'ar_aging_summary_who_owes_you': phase11ReportPlugin,
   'collections_report': phase11ReportPlugin,
   'customer_balance_summary_who_owes_you': phase11ReportPlugin,

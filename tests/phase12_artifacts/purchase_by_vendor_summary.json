@@ -1,0 +1,41 @@
+{
+  "reportId": "purchase_by_vendor_summary",
+  "titleAr": "ملخص المشتريات حسب المورد",
+  "titleEn": "Purchases by Vendor Summary",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:57:00.729Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "supplier_code",
+    "supplier_name",
+    "total_invoices",
+    "total_amount"
+  ],
+  "rows": [
+    {
+      "supplier_code": "SUP-AUDIT-1",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "total_invoices": "1",
+      "total_amount": "3450.0000"
+    },
+    {
+      "supplier_code": "SUP-101",
+      "supplier_name": "Acme Technology Supplies",
+      "total_invoices": "1",
+      "total_amount": "2300.0000"
+    },
+    {
+      "supplier_code": "S1001",
+      "supplier_name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "total_invoices": "0",
+      "total_amount": "0"
+    },
+    {
+      "supplier_code": "SUP-AUDIT-2",
+      "supplier_name": "Global Hardware Trading Co",
+      "total_invoices": "0",
+      "total_amount": "0"
+    }
+  ],
+  "rowCount": 4
+}

@@ -1,0 +1,35 @@
+{
+  "reportId": "vendor_payments_log",
+  "titleAr": "سجل مدفوعات الموردين",
+  "titleEn": "Vendor Payments Log",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:56:57.978Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "voucher_no",
+    "voucher_date",
+    "supplier_name",
+    "payment_mode",
+    "amount",
+    "status"
+  ],
+  "rows": [
+    {
+      "voucher_no": "VPAY-AUDIT-001",
+      "voucher_date": "2026-07-27T09:56:24.578Z",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "payment_mode": "Bank",
+      "amount": "1000.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "VPAY-2026-001",
+      "voucher_date": "2026-07-27T09:53:27.364Z",
+      "supplier_name": "Acme Technology Supplies",
+      "payment_mode": "Bank",
+      "amount": "1725.0000",
+      "status": "Approved"
+    }
+  ],
+  "rowCount": 2
+}

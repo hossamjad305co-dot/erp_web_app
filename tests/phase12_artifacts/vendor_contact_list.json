@@ -1,0 +1,61 @@
+{
+  "reportId": "vendor_contact_list",
+  "titleAr": "دليل جهات اتصال الموردين",
+  "titleEn": "Vendor Contact List",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:56:44.241Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "code",
+    "name",
+    "phone",
+    "address",
+    "tax_number",
+    "payment_terms",
+    "opening_balance",
+    "current_balance"
+  ],
+  "rows": [
+    {
+      "code": "SUP-101",
+      "name": "Acme Technology Supplies",
+      "phone": "+966500001111",
+      "address": "Riyadh, KSA",
+      "tax_number": "310009999900003",
+      "payment_terms": "Net 30",
+      "opening_balance": "0.0000",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "SUP-AUDIT-1",
+      "name": "Al-Safwa Industrial Supplies",
+      "phone": "+96650000991",
+      "address": "Riyadh, KSA",
+      "tax_number": "310009999900001",
+      "payment_terms": "Net 30",
+      "opening_balance": "1000.0000",
+      "current_balance": "3300.0000"
+    },
+    {
+      "code": "SUP-AUDIT-2",
+      "name": "Global Hardware Trading Co",
+      "phone": "+96650000992",
+      "address": "Jeddah, KSA",
+      "tax_number": "310009999900002",
+      "payment_terms": "Net 15",
+      "opening_balance": "500.0000",
+      "current_balance": "1500.0000"
+    },
+    {
+      "code": "S1001",
+      "name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "phone": "059-888-222",
+      "address": "Hebron, Palestine",
+      "tax_number": "562134",
+      "payment_terms": "Net 30",
+      "opening_balance": "0.0000",
+      "current_balance": "0.0000"
+    }
+  ],
+  "rowCount": 4
+}
