@@ -493,21 +493,6 @@ export const REPORT_METADATA: Record<string, ReportMeta[]> = {
       name: { ar: 'ميزان المراجعة المقارن', en: 'Comparative Trial Balance' },
       description: { ar: 'مقارنة حركات وأرصدة ميزان المراجعة للفترة الحالية بالعام السابق.', en: 'Comparative trial balance comparing account balances with prior year same period.' }
     }
-  ],
-  AP: [
-    { id: 'vendor_contact_list', categoryKey: 'AP', name: { ar: 'دليل جهات اتصال الموردين', en: 'Vendor Contact List' }, description: { ar: 'دليل جهات اتصال الموردين.', en: 'Vendor contact directory.' } },
-    { id: 'ap_aging_summary', categoryKey: 'AP', name: { ar: 'ملخص أعمار ديون الموردين', en: 'AP Aging Summary' }, description: { ar: 'ملخص أعمار ديون الموردين.', en: 'Accounts Payable Aging Summary.' } },
-    { id: 'ap_aging_details', categoryKey: 'AP', name: { ar: 'تفاصيل أعمار ديون الموردين', en: 'AP Aging Details' }, description: { ar: 'تفاصيل أعمار ديون الموردين.', en: 'Accounts Payable Aging Details.' } },
-    { id: 'vendor_balance_summary', categoryKey: 'AP', name: { ar: 'ملخص أرصدة الموردين', en: 'Vendor Balance Summary' }, description: { ar: 'ملخص أرصدة الموردين.', en: 'Vendor Balance Summary.' } },
-    { id: 'open_bills_list', categoryKey: 'AP', name: { ar: 'قائمة فواتير المشتريات المفتوحة', en: 'Open Bills List' }, description: { ar: 'فواتير المشتريات المفتوحة غير المسددة.', en: 'Open Unpaid Bills.' } },
-    { id: 'purchase_order_summary', categoryKey: 'AP', name: { ar: 'ملخص أوامر المشتريات', en: 'Purchase Order Summary' }, description: { ar: 'ملخص أوامر المشتريات.', en: 'Purchase Order Summary.' } },
-    { id: 'purchase_order_details', categoryKey: 'AP', name: { ar: 'تفاصيل أوامر المشتريات', en: 'Purchase Order Details' }, description: { ar: 'تفاصيل أوامر المشتريات.', en: 'Purchase Order Details.' } },
-    { id: 'bill_details', categoryKey: 'AP', name: { ar: 'تفاصيل فواتير المشتريات', en: 'Bill Details' }, description: { ar: 'تفاصيل فواتير المشتريات.', en: 'Bill Details.' } },
-    { id: 'vendor_credit_details', categoryKey: 'AP', name: { ar: 'تفاصيل الإشعارات الدائنة للموردين', en: 'Vendor Credit Details' }, description: { ar: 'تفاصيل الإشعارات الدائنة للموردين.', en: 'Vendor Credit Details.' } },
-    { id: 'vendor_payments_log', categoryKey: 'AP', name: { ar: 'سجل مدفوعات الموردين', en: 'Vendor Payments Log' }, description: { ar: 'سجل مدفوعات الموردين.', en: 'Vendor Payments Log.' } },
-    { id: 'vendor_statement_sheet', categoryKey: 'AP', name: { ar: 'كشف حساب المورد التجميعي', en: 'Vendor Statement Sheet' }, description: { ar: 'كشف حساب المورد التجميعي.', en: 'Vendor Statement Sheet.' } },
-    { id: 'purchase_by_vendor_summary', categoryKey: 'AP', name: { ar: 'ملخص المشتريات حسب المورد', en: 'Purchases by Vendor Summary' }, description: { ar: 'ملخص المشتريات حسب المورد.', en: 'Purchases by Vendor Summary.' } },
-    { id: 'purchase_by_product_summary', categoryKey: 'AP', name: { ar: 'ملخص المشتريات حسب المنتج', en: 'Purchases by Product Summary' }, description: { ar: 'ملخص المشتريات حسب المنتج.', en: 'Purchases by Product Summary.' } }
   ]
 };
 

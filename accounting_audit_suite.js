@@ -210,8 +210,7 @@ async function runSuite() {
     await db.execute('DELETE FROM crm_contacts;');
     await db.execute('DELETE FROM crm_opportunities;');
     await db.execute('DELETE FROM crm_leads;');
-    await db.execute('DELETE FROM journal_entry_lines;');
-    await db.execute('DELETE FROM journal_entries;');
+    await db.execute('TRUNCATE journal_entries, journal_entry_lines CASCADE;');
     await db.execute('DELETE FROM sales_invoice_items;');
     await db.execute('DELETE FROM sales_invoices;');
     await db.execute('DELETE FROM sales_return_items;');
