@@ -20,6 +20,7 @@ export interface JournalLineInput {
 export interface PostJournalInput {
   tenantId: string;
   legalCompanyId: number;
+  branchId?: number;
   fiscalYearId: number;
   entryDate: string; // ISO date string YYYY-MM-DD
   refType: string;

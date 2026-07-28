@@ -3,6 +3,7 @@
 
 import { getDb } from '../db';
 import { JournalPostingService } from '../journal-posting-service';
+import { AccountMappingService } from './account-mapping-service';
 
 export interface ReturnItemInput {
   product_id: number;
@@ -45,7 +46,7 @@ export class VendorCreditService {
     }
 
     const discount = input.discount || 0;
-    const taxRate = input.tax_rate || 0.15;
+    const taxRate = input.tax_rate !== undefined ? input.tax_rate : 0.15;
     const taxableSubtotal = subtotal - discount;
     const taxAmount = taxableSubtotal * taxRate;
     const grandTotal = taxableSubtotal + taxAmount;
@@ -100,28 +101,47 @@ export class VendorCreditService {
       );
     }
 
-    // Post GL Journal Entry for Vendor Credit / Return:
-    // Debit Accounts Payable (2101), Credit Purchase Returns (5103) & Credit VAT Input Tax (2201)
+    // Resolve Configured Mappings
+    const apMapping = await AccountMappingService.getAccountMapping({
+      tenantId: tenant_id,
+      legalCompanyId: legal_company_id,
+      mappingKey: 'ACCOUNTS_PAYABLE'
+    });
+
+    const returnMapping = await AccountMappingService.getAccountMapping({
+      tenantId: tenant_id,
+      legalCompanyId: legal_company_id,
+      mappingKey: 'PURCHASE_RETURN'
+    });
+
+    const vatMapping = await AccountMappingService.getAccountMapping({
+      tenantId: tenant_id,
+      legalCompanyId: legal_company_id,
+      mappingKey: 'VAT_INPUT_TAX'
+    });
+
+    // Post GL Journal Entry
     const lines = [
-      { accountId: 2101, accountCode: '2101', debit: grandTotal, credit: 0, notes: `Accounts Payable - Vendor Credit ${credit.return_no}` },
-      { accountId: 5103, accountCode: '5103', debit: 0, credit: taxableSubtotal, notes: `Purchase Return - ${credit.return_no}` },
-      ...(taxAmount > 0 ? [{ accountId: 2201, accountCode: '2201', debit: 0, credit: taxAmount, notes: `VAT Input Tax Reversal - ${credit.return_no}` }] : [])
+      { accountId: apMapping.accountId, accountCode: apMapping.accountCode, debit: grandTotal, credit: 0, notes: `Accounts Payable - Vendor Credit ${credit.return_no}` },
+      { accountId: returnMapping.accountId, accountCode: returnMapping.accountCode, debit: 0, credit: taxableSubtotal, notes: `Purchase Return - ${credit.return_no}` },
+      ...(taxAmount > 0 ? [{ accountId: vatMapping.accountId, accountCode: vatMapping.accountCode, debit: 0, credit: taxAmount, notes: `VAT Input Tax Reversal - ${credit.return_no}` }] : [])
     ];
 
     await JournalPostingService.postJournal({
       tenantId: tenant_id,
       legalCompanyId: legal_company_id,
+      branchId: branch_id,
       fiscalYearId: fiscal_year_id,
       entryDate: input.return_date ? input.return_date.slice(0, 10) : new Date().toISOString().slice(0, 10),
       refType: 'PurchaseReturn',
-      refNo: String(returnId),
+      refNo: credit.return_no,
       description: `Vendor Credit / Purchase Return ${credit.return_no}`,
       lines,
       userId: 1,
       username: input.created_by || 'system'
     });
 
-    // Reduce supplier balance
+    // Update supplier cached balance
     await db.execute(
       `UPDATE suppliers SET current_balance = COALESCE(current_balance, 0) - ? WHERE id = ? AND tenant_id = ?`,
       [grandTotal, input.supplier_id, tenant_id]
@@ -130,7 +150,118 @@ export class VendorCreditService {
     return this.getVendorCreditById(returnId, tenant_id, legal_company_id);
   }
 
-  static async getVendorCreditById(returnId: number, tenant_id: string, legal_company_id: number) {
+  static async applyCreditToBill(input: {
+    vendor_credit_id: number;
+    bill_id: number;
+    amount: number;
+    created_by: string;
+    tenant_id: string;
+    legal_company_id: number;
+    branch_id?: number;
+    fiscal_year_id?: number;
+  }) {
+    const db = await getDb();
+    const credit = await this.getVendorCreditById(input.vendor_credit_id, input.tenant_id, input.legal_company_id);
+    if (!credit) throw new Error(`Vendor Credit ${input.vendor_credit_id} not found.`);
+
+    const bills = await db.query(
+      `SELECT * FROM purchase_invoices WHERE invoice_id = ? AND tenant_id = ? AND legal_company_id = ?`,
+      [input.bill_id, input.tenant_id, input.legal_company_id]
+    );
+    if (!bills.length) throw new Error(`Bill ${input.bill_id} not found.`);
+    const bill = bills[0] as any;
+
+    if (Number(input.amount) <= 0) {
+      throw new Error(`APPLICATION_INVALID: Applied amount must be greater than zero.`);
+    }
+
+    if (Number(input.amount) > Number(bill.remaining_amount)) {
+      throw new Error(`OVER_APPLICATION_REJECTED: Applied amount (${input.amount}) exceeds open bill remaining balance (${bill.remaining_amount}).`);
+    }
+
+    const existingApps = await db.query(
+      `SELECT COALESCE(SUM(applied_amount), 0) as sum FROM vendor_credit_applications WHERE vendor_credit_id = ? AND status = 'Active'`,
+      [input.vendor_credit_id]
+    );
+    const totalApplied = Number((existingApps[0] as any).sum);
+    const creditRemaining = Number(credit.grand_total) - totalApplied;
+
+    if (Number(input.amount) > creditRemaining) {
+      throw new Error(`OVER_APPLICATION_REJECTED: Applied amount (${input.amount}) exceeds remaining credit balance (${creditRemaining}).`);
+    }
+
+    const appCountRes = await db.query(
+      `SELECT COUNT(*) as count FROM vendor_credit_applications WHERE tenant_id = ? AND legal_company_id = ?`,
+      [input.tenant_id, input.legal_company_id]
+    );
+    const appCount = Number((appCountRes[0] as any).count) + 1;
+    const appNo = `VCA-${new Date().getFullYear()}-${String(appCount).padStart(4, '0')}`;
+
+    const appRes = await db.query(
+      `INSERT INTO vendor_credit_applications (
+        application_no, tenant_id, legal_company_id, branch_id, fiscal_year_id,
+        vendor_credit_id, credit_no, bill_id, bill_no, supplier_id,
+        applied_amount, amount_transaction, amount_base, exchange_rate, application_date,
+        correlation_id, status, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0, CURRENT_TIMESTAMP, ?, 'Active', ?)
+      RETURNING id, application_no`,
+      [
+        appNo,
+        input.tenant_id,
+        input.legal_company_id,
+        input.branch_id || 1,
+        input.fiscal_year_id || 1,
+        credit.return_id,
+        credit.return_no,
+        bill.invoice_id,
+        bill.invoice_no,
+        credit.supplier_id,
+        input.amount,
+        input.amount,
+        input.amount,
+        `CORR-${Date.now()}`,
+        input.created_by
+      ]
+    );
+
+    const newRemaining = Number(bill.remaining_amount) - Number(input.amount);
+    const newPaid = Number(bill.paid_amount) + Number(input.amount);
+    const newStatus = newRemaining <= 0.0001 ? 'Paid' : 'PartiallyPaid';
+
+    await db.execute(
+      `UPDATE purchase_invoices SET remaining_amount = ?, paid_amount = ?, payment_status = ? WHERE invoice_id = ?`,
+      [newRemaining, newPaid, newStatus, bill.invoice_id]
+    );
+
+    return { application: appRes[0], remaining_bill_balance: newRemaining };
+  }
+
+  static async reverseCreditApplication(application_id: number, created_by: string, tenant_id: string, legal_company_id: number) {
+    const db = await getDb();
+    const apps = await db.query(
+      `SELECT * FROM vendor_credit_applications WHERE id = ? AND tenant_id = ? AND legal_company_id = ? AND status = 'Active'`,
+      [application_id, tenant_id, legal_company_id]
+    );
+    if (!apps.length) throw new Error(`Active vendor credit application ${application_id} not found.`);
+    const app = apps[0] as any;
+
+    await db.execute(
+      `UPDATE vendor_credit_applications SET status = 'Reversed', updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [application_id]
+    );
+
+    await db.execute(
+      `UPDATE purchase_invoices
+       SET remaining_amount = remaining_amount + ?, paid_amount = GREATEST(0, paid_amount - ?),
+           payment_status = CASE WHEN remaining_amount + ? >= grand_total THEN 'Unpaid' ELSE 'PartiallyPaid' END
+       WHERE invoice_id = ?`,
+      [app.applied_amount, app.applied_amount, app.applied_amount, app.bill_id]
+    );
+
+    return { reversed_application_id: application_id, status: 'Reversed' };
+  }
+
+  static async getVendorCreditById(returnId: number, tenant_id: string, legal_company_id: number): Promise<any> {
     const db = await getDb();
     const credits = await db.query(
       `SELECT pr.*, s.name as supplier_name, s.code as supplier_code

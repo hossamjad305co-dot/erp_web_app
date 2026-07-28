@@ -30,9 +30,25 @@ async function runSuite() {
     }
   }
 
-  // Baseline setup
+  // Baseline setup & seed
   const tenantId = '00000000-0000-0000-0000-000000000001';
   const companyId = 1;
+
+  await client.query(`
+    INSERT INTO tenants (id, code, name, name_ar, name_en, status) VALUES ('${tenantId}', 'TENANT-001', 'Tenant 1', 'مستأجر 1', 'Tenant 1', 'Active') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO companies (id, name_ar, name_en) VALUES (1, 'شركة 1', 'Company 1') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO legal_companies (id, tenant_id, name_ar, name_en, base_currency, legacy_company_id) VALUES (1, '${tenantId}', 'شركة 1', 'Company 1 Legal', 'ILS', 1) ON CONFLICT (id) DO NOTHING;
+    INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en) VALUES (1, '${tenantId}', 1, 'BR-1', 'فرع 1', 'Branch 1') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO fiscal_years (id, tenant_id, legal_company_id, fiscal_code, start_date, end_date, status) VALUES (1, '${tenantId}', 1, 'FY2026', '2026-01-01', '2026-12-31', 'Open') ON CONFLICT DO NOTHING;
+    DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM fiscal_periods WHERE tenant_id = '${tenantId}' AND legal_company_id = 1 AND '2026-07-15'::date BETWEEN start_date AND end_date) THEN INSERT INTO fiscal_periods (tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status) VALUES ('${tenantId}', 1, 1, 7, '2026-07', '2026-07-01', '2026-07-31', 'Open'); END IF; END $$;
+    INSERT INTO customers (id, tenant_id, company_id, code, name) VALUES (1, '${tenantId}', 1, 'CUST-001', 'Customer 1') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO accounts (account_id, account_code, name_ar, name_en, account_type, nature, currency, status, company_id, legal_company_id, tenant_id)
+    VALUES 
+      (1001, '1001', 'الصندوق', 'Cashbox', 'Asset', 'Debit', 'ILS', 'active', 1, 1, '${tenantId}'),
+      (1002, '1002', 'البنك', 'Bank', 'Asset', 'Debit', 'ILS', 'active', 1, 1, '${tenantId}'),
+      (1101, '1101', 'ذمم العملاء', 'Accounts Receivable', 'Asset', 'Debit', 'ILS', 'active', 1, 1, '${tenantId}')
+    ON CONFLICT DO NOTHING;
+  `);
 
   try {
     // 1. Receipt Creation & Atomic Posting
@@ -99,8 +115,8 @@ async function runSuite() {
       let invId = invRes.rows[0]?.invoice_id;
       if (!invId) {
         const newInv = await client.query(
-          `INSERT INTO sales_invoices (tenant_id, company_id, invoice_no, customer_id, grand_total, paid_amount, remaining_amount, payment_status)
-           VALUES ($1, $2, 'INV-TEST-001', 1, 1000.00, 0.00, 1000.00, 'Unpaid') RETURNING invoice_id`,
+          `INSERT INTO sales_invoices (tenant_id, company_id, invoice_no, customer_id, invoice_date, payment_type, currency, grand_total, paid_amount, remaining_amount, payment_status)
+           VALUES ($1, $2, 'INV-TEST-001', 1, '2026-07-15', 'Credit', 'ILS', 1000.00, 0.00, 1000.00, 'Unpaid') RETURNING invoice_id`,
           [tenantId, companyId]
         );
         invId = newInv.rows[0].invoice_id;

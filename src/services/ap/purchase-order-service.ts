@@ -1,5 +1,5 @@
 // src/services/ap/purchase-order-service.ts
-// Phase 12 Accounts Payable — Purchase Order Lifecycle Service
+// Phase 12 Accounts Payable — Purchase Order & Receipt Service
 
 import { getDb } from '../db';
 
@@ -100,7 +100,95 @@ export class PurchaseOrderService {
     return this.getPOById(po.id, tenant_id, legal_company_id);
   }
 
-  static async getPOById(id: number, tenant_id: string, legal_company_id: number) {
+  static async recordReceipt(input: {
+    po_id: number;
+    receipt_type?: 'Goods' | 'Service';
+    warehouse_id?: number;
+    created_by: string;
+    items: { po_item_id: number; accepted_quantity: number; rejected_quantity?: number }[];
+    tenant_id: string;
+    legal_company_id: number;
+  }) {
+    const db = await getDb();
+    const po = await this.getPOById(input.po_id, input.tenant_id, input.legal_company_id);
+    if (!po) throw new Error(`PO ${input.po_id} not found.`);
+    if (po.status === 'Cancelled' || po.status === 'Closed') {
+      throw new Error(`RECEIPT_DENIED: Cannot record receipt for ${po.status} PO.`);
+    }
+
+    const prcCountRes = await db.query(
+      `SELECT COUNT(*) as count FROM purchase_receipts WHERE tenant_id = ? AND legal_company_id = ?`,
+      [input.tenant_id, input.legal_company_id]
+    );
+    const prcCount = Number((prcCountRes[0] as any).count) + 1;
+    const receiptNo = `RC-${new Date().getFullYear()}-${String(prcCount).padStart(4, '0')}`;
+
+    const receiptRes = await db.query(
+      `INSERT INTO purchase_receipts (receipt_no, company_id, legal_company_id, tenant_id, branch_id, fiscal_year_id, po_id, po_no, supplier_id, warehouse_id, receipt_type, created_by)
+       VALUES (?, 1, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
+       RETURNING id, receipt_no, receipt_type`,
+      [
+        receiptNo,
+        input.legal_company_id,
+        input.tenant_id,
+        po.branch_id || 1,
+        po.id,
+        po.po_no,
+        po.supplier_id,
+        input.warehouse_id || 1,
+        input.receipt_type || 'Goods',
+        input.created_by
+      ]
+    );
+
+    const receipt = receiptRes[0] as any;
+
+    for (const item of input.items) {
+      const poItems = (po.items as any[]).filter(i => i.id === item.po_item_id);
+      if (!poItems.length) throw new Error(`PO item ${item.po_item_id} not found in PO ${po.id}.`);
+      const poItem = poItems[0];
+
+      const remainingAllowed = Number(poItem.quantity) - Number(poItem.received_quantity);
+      if (item.accepted_quantity > remainingAllowed) {
+        throw new Error(`OVER_RECEIPT_BLOCKED: Accepted quantity (${item.accepted_quantity}) exceeds ordered remaining quantity (${remainingAllowed}).`);
+      }
+
+      await db.execute(
+        `INSERT INTO purchase_receipt_items (receipt_id, receipt_no, po_item_id, product_id, accepted_quantity, rejected_quantity, unit_price, unit_used, subtotal, warehouse_id, tenant_id, legal_company_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          receipt.id,
+          receipt.receipt_no,
+          poItem.id,
+          poItem.product_id,
+          item.accepted_quantity,
+          item.rejected_quantity || 0,
+          poItem.unit_price,
+          poItem.unit_used || 'PCS',
+          Number(item.accepted_quantity) * Number(poItem.unit_price),
+          input.warehouse_id || 1,
+          input.tenant_id,
+          input.legal_company_id
+        ]
+      );
+
+      await db.execute(
+        `UPDATE purchase_order_items SET received_quantity = received_quantity + ? WHERE id = ?`,
+        [item.accepted_quantity, poItem.id]
+      );
+    }
+
+    // Check if fully received
+    const updatedPo = await this.getPOById(po.id, input.tenant_id, input.legal_company_id);
+    const allFullyReceived = (updatedPo?.items as any[]).every(i => Number(i.received_quantity) >= Number(i.quantity));
+    if (allFullyReceived) {
+      await this.updatePOStatus(po.id, 'Received', input.tenant_id, input.legal_company_id);
+    }
+
+    return { receipt, purchase_order: await this.getPOById(po.id, input.tenant_id, input.legal_company_id) };
+  }
+
+  static async getPOById(id: number, tenant_id: string, legal_company_id: number): Promise<any> {
     const db = await getDb();
     const pos = await db.query(
       `SELECT po.*, s.name as supplier_name, s.code as supplier_code

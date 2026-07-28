@@ -59,12 +59,24 @@ async function run() {
     await client.query("ALTER TABLE audit_events DISABLE TRIGGER trigger_prevent_audit_modification;");
     await client.query("ALTER TABLE journal_entries DISABLE TRIGGER trg_prevent_posted_journal_mutation;");
     await client.query("ALTER TABLE journal_entry_lines DISABLE TRIGGER trg_prevent_posted_journal_line_mutation;");
+    await client.query("ALTER TABLE crm_stage_history DISABLE TRIGGER trg_prevent_crm_stage_history_mutation;");
 
     await client.query("DELETE FROM document_versions WHERE document_id IN (SELECT id FROM documents WHERE tenant_id IN ($1, $2))", [tAId, tBId]);
     await client.query("DELETE FROM documents WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM tenant_backup_packages WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
     await client.query("DELETE FROM accounts WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR account_code IN ('9991', '9992', '9999')", [tAId, tBId, cAId, cBId]);
     await client.query("DELETE FROM user_access_assignments WHERE user_id IN ($1, $2) OR user_id IN (SELECT id FROM users WHERE company_id IN ($3, $4))", [uAId, uBId, cAId, cBId]);
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='sales_invoice_items') THEN DELETE FROM sales_invoice_items; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='sales_invoices') THEN DELETE FROM sales_invoices; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='sales_order_items') THEN DELETE FROM sales_order_items; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='sales_orders') THEN DELETE FROM sales_orders; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='quote_items') THEN DELETE FROM quote_items; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='quotes') THEN DELETE FROM quotes; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='crm_stage_history') THEN DELETE FROM crm_stage_history; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='crm_deals') THEN DELETE FROM crm_deals; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='crm_leads') THEN DELETE FROM crm_leads; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='recurring_invoices') THEN DELETE FROM recurring_invoices; END IF; END $$;");
+    await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='customers') THEN DELETE FROM customers; END IF; END $$;");
     await client.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2) OR user_id IN ($3, $4) OR user_id IN (SELECT id FROM users WHERE company_id IN ($5, $6))", [tAId, tBId, uAId, uBId, cAId, cBId]);
     await client.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
     await client.query("DELETE FROM journal_entry_lines WHERE journal_id IN (SELECT journal_id FROM journal_entries WHERE company_id IN ($1, $2) OR company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($3, $4)))", [cAId, cBId, tAId, tBId]);
@@ -84,6 +96,7 @@ async function run() {
     await client.query("ALTER TABLE audit_events ENABLE TRIGGER trigger_prevent_audit_modification;");
     await client.query("ALTER TABLE journal_entries ENABLE TRIGGER trg_prevent_posted_journal_mutation;");
     await client.query("ALTER TABLE journal_entry_lines ENABLE TRIGGER trg_prevent_posted_journal_line_mutation;");
+    await client.query("ALTER TABLE crm_stage_history ENABLE TRIGGER trg_prevent_crm_stage_history_mutation;");
 
     // Insert test entities
     await client.query("INSERT INTO roles (role, description) VALUES ('User', 'User Role') ON CONFLICT DO NOTHING");
