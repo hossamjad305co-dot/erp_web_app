@@ -1,0 +1,71 @@
+{
+  "reportId": "expenses_by_vendor_summary",
+  "titleEn": "Expenses by Vendor Summary",
+  "titleAr": "ملخص المصروفات حسب المورد",
+  "rows": [
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "شركة المورد الأول",
+      "total_expense_amount": "0"
+    },
+    {
+      "vendor_name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "total_expense_amount": "0"
+    }
+  ]
+}

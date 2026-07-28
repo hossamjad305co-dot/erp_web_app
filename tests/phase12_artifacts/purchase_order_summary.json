@@ -3,7 +3,7 @@
   "titleAr": "ملخص أوامر المشتريات",
   "titleEn": "Purchase Order Summary",
   "categoryKey": "AP",
-  "generatedAt": "2026-07-27T12:56:51.899Z",
+  "generatedAt": "2026-07-28T14:45:51.367Z",
   "tenantId": "00000000-0000-0000-0000-000000000001",
   "columns": [
     "po_no",
@@ -16,20 +16,36 @@
   "rows": [
     {
       "po_no": "PO-AUDIT-001",
-      "order_date": "2026-07-27T09:56:24.578Z",
+      "order_date": "2026-07-28T11:45:35.954Z",
       "supplier_name": "Al-Safwa Industrial Supplies",
       "currency": "SAR",
       "grand_total": "3450.0000",
       "status": "Approved"
     },
     {
-      "po_no": "PO-2026-001",
-      "order_date": "2026-07-27T09:53:24.514Z",
-      "supplier_name": "Acme Technology Supplies",
+      "po_no": "PO-SVC-TEST",
+      "order_date": "2026-07-28T11:44:32.499Z",
+      "supplier_name": "شركة المورد الأول",
       "currency": "SAR",
-      "grand_total": "2300.0000",
-      "status": "Approved"
+      "grand_total": "500.0000",
+      "status": "Received"
+    },
+    {
+      "po_no": "PO-DRAFT-TEST",
+      "order_date": "2026-07-28T11:44:24.087Z",
+      "supplier_name": "شركة المورد الأول",
+      "currency": "SAR",
+      "grand_total": "500.0000",
+      "status": "Draft"
+    },
+    {
+      "po_no": "PO-2026-0001",
+      "order_date": "2026-07-28T11:44:08.821Z",
+      "supplier_name": "شركة المورد الأول",
+      "currency": "SAR",
+      "grand_total": "1150.0000",
+      "status": "Received"
     }
   ],
-  "rowCount": 2
+  "rowCount": 4
 }

@@ -3,7 +3,7 @@
   "titleAr": "قائمة فواتير المشتريات المفتوحة",
   "titleEn": "Open Bills List",
   "categoryKey": "AP",
-  "generatedAt": "2026-07-27T12:56:50.387Z",
+  "generatedAt": "2026-07-28T14:45:49.796Z",
   "tenantId": "00000000-0000-0000-0000-000000000001",
   "columns": [
     "invoice_no",
@@ -17,18 +17,28 @@
   ],
   "rows": [
     {
-      "invoice_no": "BILL-2026-001",
-      "invoice_date": "2026-07-27T09:53:25.911Z",
-      "supplier_name": "Acme Technology Supplies",
+      "invoice_no": "INV-VEND-101",
+      "invoice_date": "2026-07-28T11:44:48.313Z",
+      "supplier_name": "شركة المورد الأول",
       "currency": "SAR",
-      "grand_total": "2300.0000",
-      "paid_amount": "1725.0000",
-      "remaining_amount": "575.0000",
-      "payment_status": "Partially Paid"
+      "grand_total": "1150.0000",
+      "paid_amount": "0.0000",
+      "remaining_amount": "1150.0000",
+      "payment_status": "Unpaid"
+    },
+    {
+      "invoice_no": "INV-SVC-201",
+      "invoice_date": "2026-07-28T11:44:58.843Z",
+      "supplier_name": "شركة المورد الأول",
+      "currency": "SAR",
+      "grand_total": "230.0000",
+      "paid_amount": "0.0000",
+      "remaining_amount": "230.0000",
+      "payment_status": "Unpaid"
     },
     {
       "invoice_no": "BILL-AUDIT-001",
-      "invoice_date": "2026-07-27T09:56:24.578Z",
+      "invoice_date": "2026-07-28T11:45:35.954Z",
       "supplier_name": "Al-Safwa Industrial Supplies",
       "currency": "SAR",
       "grand_total": "3450.0000",
@@ -37,5 +47,5 @@
       "payment_status": "Unpaid"
     }
   ],
-  "rowCount": 2
+  "rowCount": 3
 }

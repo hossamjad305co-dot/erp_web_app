@@ -1,0 +1,11 @@
+{
+  "reportId": "expenses_by_project",
+  "titleEn": "Expenses by Project",
+  "titleAr": "المصروفات حسب المشروع",
+  "rows": [
+    {
+      "info": "No data or table placeholder",
+      "status": "OK"
+    }
+  ]
+}

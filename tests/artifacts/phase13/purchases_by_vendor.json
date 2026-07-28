@@ -1,0 +1,87 @@
+{
+  "reportId": "purchases_by_vendor",
+  "titleEn": "Purchases by Vendor",
+  "titleAr": "المشتريات حسب المورد",
+  "rows": [
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "0",
+      "total_amount": "0"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "0",
+      "total_amount": "0"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "0",
+      "total_amount": "0"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "0",
+      "total_amount": "0"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "total_purchases_count": "1",
+      "total_amount": "1000.0000"
+    },
+    {
+      "supplier_name": "شركة المورد الأول",
+      "total_purchases_count": "2",
+      "total_amount": "1380.0000"
+    },
+    {
+      "supplier_name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "total_purchases_count": "0",
+      "total_amount": "0"
+    }
+  ]
+}

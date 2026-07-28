@@ -3,7 +3,7 @@
   "titleAr": "تفاصيل الإشعارات الدائنة للموردين",
   "titleEn": "Vendor Credit Details",
   "categoryKey": "AP",
-  "generatedAt": "2026-07-27T12:56:56.476Z",
+  "generatedAt": "2026-07-28T14:45:56.107Z",
   "tenantId": "00000000-0000-0000-0000-000000000001",
   "columns": [
     "return_no",
@@ -17,7 +17,7 @@
   "rows": [
     {
       "return_no": "VCR-AUDIT-001",
-      "return_date": "2026-07-27T09:56:24.578Z",
+      "return_date": "2026-07-28T11:45:35.954Z",
       "supplier_name": "Al-Safwa Industrial Supplies",
       "original_invoice_no": "BILL-AUDIT-001",
       "currency": "SAR",
@@ -25,13 +25,13 @@
       "reason": null
     },
     {
-      "return_no": "VCR-2026-001",
-      "return_date": "2026-07-27T09:53:26.759Z",
-      "supplier_name": "Acme Technology Supplies",
-      "original_invoice_no": "BILL-2026-001",
+      "return_no": "RET-VEND-001",
+      "return_date": "2026-07-28T11:45:14.487Z",
+      "supplier_name": "شركة المورد الأول",
+      "original_invoice_no": "INV-VEND-101",
       "currency": "SAR",
-      "grand_total": "575.0000",
-      "reason": null
+      "grand_total": "230.0000",
+      "reason": "Defective goods return"
     }
   ],
   "rowCount": 2

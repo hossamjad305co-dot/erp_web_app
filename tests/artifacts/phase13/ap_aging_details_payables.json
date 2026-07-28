@@ -1,0 +1,79 @@
+{
+  "reportId": "ap_aging_details_payables",
+  "titleEn": "AP Aging Details - Payables",
+  "titleAr": "تفاصيل أعمار الذمم الدائمة",
+  "rows": [
+    {
+      "invoice_no": "INV-VEND-101",
+      "supplier_name": "شركة المورد الأول",
+      "grand_total": "1150.0000",
+      "remaining_amount": "1150.0000"
+    },
+    {
+      "invoice_no": "INV-SVC-201",
+      "supplier_name": "شركة المورد الأول",
+      "grand_total": "230.0000",
+      "remaining_amount": "230.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-P13-01",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248634619",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248656971",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248687448",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248723814",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248756437",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248792124",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248847869",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248865274",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248894426",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "400.0000"
+    }
+  ]
+}

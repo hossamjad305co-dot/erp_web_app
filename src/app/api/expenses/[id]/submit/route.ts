@@ -1,0 +1,14 @@
+// src/app/api/expenses/[id]/submit/route.ts
+import { NextResponse } from 'next/server';
+import { ExpenseService } from '@/services/ap/expense-service';
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    const tenantId = req.headers.get('x-tenant-id') || '00000000-0000-0000-0000-000000000001';
+    const result = await ExpenseService.submitExpense(Number(id), tenantId, 'system');
+    return NextResponse.json({ success: true, data: result });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+  }
+}

@@ -41,10 +41,22 @@ export class AccountMappingService {
       'GOODS_RECEIVED_NOT_INVOICED': '2105',
       'PURCHASE_EXPENSE': '5101',
       'VAT_INPUT_TAX': '2201',
+      'INPUT_VAT': '2201',
       'PURCHASE_DISCOUNT': '5102',
       'PURCHASE_RETURN': '5103',
       'PURCHASE_PRICE_VARIANCE': '5104',
-      'PURCHASE_TAX_VARIANCE': '5105'
+      'PURCHASE_TAX_VARIANCE': '5105',
+      'CASHBOX': '1101',
+      'BANK': '1102',
+      'CHECKS_PAYABLE': '2102',
+      'VENDOR_ADVANCES': '1202',
+      'UNAPPLIED_VENDOR_PAYMENTS': '2103',
+      'VENDOR_REFUNDS': '2104',
+      'EMPLOYEE_REIMBURSEMENTS_PAYABLE': '2106',
+      'EXPENSE_CLEARING': '5101',
+      'BANK_CHARGES_EXPENSE': '5202',
+      'REALIZED_FX_GAIN': '4201',
+      'REALIZED_FX_LOSS': '5301'
     };
 
     const targetCode = fallbackMap[params.mappingKey];

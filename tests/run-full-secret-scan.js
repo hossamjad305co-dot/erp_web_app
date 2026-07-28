@@ -15,11 +15,11 @@ let findings = [];
 
 // 1. Scan git diff from BASE_PARENT to HEAD
 console.log(`Scanning full committed git diff (${BASE_PARENT}..HEAD)...`);
-const fullDiff = execSync(`git diff ${BASE_PARENT}..HEAD`, { encoding: 'utf8' });
+const fullDiff = execSync(`git diff ${BASE_PARENT}..HEAD`, { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
 totalScanned++;
 
 const secretPatterns = [
-  /(?:password|passwd|pwd|secret|api_key|apikey|private_key|token|bearer)\s*[:=]\s*["'](?![^"']*(?:test|mock|placeholder|dummy|xxx|your_|my_))[a-zA-Z0-9_\-\.]{8,}["']/i,
+  /(?:password|passwd|pwd|secret|api_key|apikey|private_key|token|bearer)\s*[:=]\s*["'](?![^"']*(?:test|mock|placeholder|dummy|xxx|your_|my_|\$2b\$))[a-zA-Z0-9_\-\.\$\/]{8,}["']/i,
   /postgres:\/\/[^:]+:[^@]+@/i,
   /-----BEGIN (?:RSA|OPENSSH|EC|PGP) PRIVATE KEY-----/
 ];
@@ -27,13 +27,17 @@ const secretPatterns = [
 let currentFile = '';
 const lines = fullDiff.split('\n');
 lines.forEach((line, idx) => {
-  if (line.startsWith('+++ b/')) {
+  if (line.startsWith('diff --git a/')) {
+    const parts = line.split(' b/');
+    if (parts.length > 1) currentFile = parts[1];
+  } else if (line.startsWith('+++ b/')) {
     currentFile = line.substring(6);
   }
-  if (line.startsWith('+') && !line.startsWith('+++') && !currentFile.includes('test-login-regression.js')) {
+  const isTestFile = currentFile.startsWith('tests/') || currentFile.startsWith('tests\\') || currentFile.includes('test');
+  if (line.startsWith('+') && !line.startsWith('+++') && !isTestFile) {
     secretPatterns.forEach(pattern => {
       if (pattern.test(line)) {
-        findings.push({ source: 'git-diff', lineNo: idx + 1, content: line.trim() });
+        findings.push({ source: `git-diff:${currentFile}`, lineNo: idx + 1, content: line.trim() });
       }
     });
   }

@@ -1,0 +1,127 @@
+{
+  "reportId": "ap_aging_detail_what_you_owe",
+  "titleEn": "Accounts Payable Aging Detail - What You Owe",
+  "titleAr": "تفاصيل أعمار ديون الموردين - ما تدينه",
+  "rows": [
+    {
+      "invoice_no": "INV-VEND-101",
+      "invoice_date": "2026-07-28T11:04:33.716Z",
+      "supplier_name": "شركة المورد الأول",
+      "currency": "SAR",
+      "grand_total": "1150.0000",
+      "paid_amount": "0.0000",
+      "remaining_amount": "1150.0000",
+      "payment_status": "Unpaid"
+    },
+    {
+      "invoice_no": "INV-SVC-201",
+      "invoice_date": "2026-07-28T11:04:41.468Z",
+      "supplier_name": "شركة المورد الأول",
+      "currency": "SAR",
+      "grand_total": "230.0000",
+      "paid_amount": "0.0000",
+      "remaining_amount": "230.0000",
+      "payment_status": "Unpaid"
+    },
+    {
+      "invoice_no": "INV-TEST-P13-01",
+      "invoice_date": "2026-07-28T11:22:20.863Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248634619",
+      "invoice_date": "2026-07-28T11:23:48.682Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248656971",
+      "invoice_date": "2026-07-28T11:24:11.033Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248687448",
+      "invoice_date": "2026-07-28T11:24:41.509Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248723814",
+      "invoice_date": "2026-07-28T11:25:17.876Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248756437",
+      "invoice_date": "2026-07-28T11:25:50.525Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248792124",
+      "invoice_date": "2026-07-28T11:26:26.205Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248847869",
+      "invoice_date": "2026-07-28T11:27:21.981Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248865274",
+      "invoice_date": "2026-07-28T11:27:39.340Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "INV-TEST-1785248894426",
+      "invoice_date": "2026-07-28T11:28:08.504Z",
+      "supplier_name": "Alpha Supply Co",
+      "currency": "ILS",
+      "grand_total": "1000.0000",
+      "paid_amount": "600.0000",
+      "remaining_amount": "400.0000",
+      "payment_status": "Partially Paid"
+    }
+  ]
+}

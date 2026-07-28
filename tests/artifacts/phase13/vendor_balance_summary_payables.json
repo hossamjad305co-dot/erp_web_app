@@ -1,0 +1,87 @@
+{
+  "reportId": "vendor_balance_summary_payables",
+  "titleEn": "Vendor Balance Summary - Payables",
+  "titleAr": "ملخص أرصدة الذمم الدائمة",
+  "rows": [
+    {
+      "code": "VEND-TEST-1785248687222",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248756291",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248791936",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248847705",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248865123",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248894299",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248656770",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248723624",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-P13",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248425140",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248460667",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248545322",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248611882",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248634468",
+      "name": "Alpha Supply Co",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-P12-001",
+      "name": "شركة المورد الأول",
+      "current_balance": "1150.0000"
+    },
+    {
+      "code": "S1001",
+      "name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "current_balance": "0.0000"
+    }
+  ]
+}
