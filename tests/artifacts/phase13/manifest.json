@@ -1,0 +1,936 @@
+{
+  "phase": "Phase 13",
+  "generatedAt": "2026-07-28T14:32:20.768Z",
+  "reportCount": 29,
+  "artifactCount": 145,
+  "reports": {
+    "ap_aging_summary_what_you_owe": {
+      "titleAr": "ملخص أعمار ديون الموردين - ما تدينه",
+      "titleEn": "Accounts Payable Aging Summary - What You Owe",
+      "category": "WHAT_YOU_OWE",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_what_you_owe.json",
+          "size": 4435,
+          "sha256": "dd6647a559fbf736fb5049b655930e45bc396877c9397bb1cf4c047181f35f4b"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_what_you_owe.csv",
+          "size": 1362,
+          "sha256": "082e9c3757bec2b67f9789fad315e14e6a6657462eb25e475981cab3d861419d"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_what_you_owe.xlsx",
+          "size": 21110,
+          "sha256": "479a745f83b130dbba8871dca547e27c93d00c07f6bfae67412d7fdac3efcb40"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_what_you_owe.html",
+          "size": 3242,
+          "sha256": "c3ac70bca5a3bae8e8bc064e9b2aba8d58cbb035a4216e9456696bf146257da0"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_what_you_owe.pdf",
+          "size": 94766,
+          "sha256": "afe00f4e54727a1cc6b5625cb01204e6e35fca2b328cd7fbace19edf1ac3c124"
+        }
+      }
+    },
+    "ap_aging_detail_what_you_owe": {
+      "titleAr": "تفاصيل أعمار ديون الموردين - ما تدينه",
+      "titleEn": "Accounts Payable Aging Detail - What You Owe",
+      "category": "WHAT_YOU_OWE",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_detail_what_you_owe.json",
+          "size": 4059,
+          "sha256": "95a848c33bf0919296f13620c1503ace4d443b79d22a786a866a8a112ef0eac5"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_detail_what_you_owe.csv",
+          "size": 2092,
+          "sha256": "11b3d5a42dbfe91e4b664ee37376d74b82f806537ccd82cb80f903ef2d5c4380"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_detail_what_you_owe.xlsx",
+          "size": 20902,
+          "sha256": "e3255ee035cf37bbcde586b4c264eb446212c3353e5a308d931b0223bbb59c88"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_detail_what_you_owe.html",
+          "size": 3750,
+          "sha256": "04c216ecda127ad43fc994569ce82b36e9a21e3b60e6bb74eeda2377a52073ee"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_detail_what_you_owe.pdf",
+          "size": 88316,
+          "sha256": "575be8fd58a29433040b06cecbfd742c658c875ca336a2207279df84f803f570"
+        }
+      }
+    },
+    "bills_and_applied_payments": {
+      "titleAr": "الفواتير والمدفوعات المطبقة",
+      "titleEn": "Bills and Applied Payments",
+      "category": "WHAT_YOU_OWE",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bills_and_applied_payments.json",
+          "size": 172,
+          "sha256": "9964bbce2c0c6dbb086358deac6b535576f6c80ce767cfc1f5e94c0958cc00ba"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bills_and_applied_payments.csv",
+          "size": 52,
+          "sha256": "e0a7ff9687903259ab61690531d1347a3712ebe7b00e46a8c3f61f441dfb552f"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bills_and_applied_payments.xlsx",
+          "size": 15809,
+          "sha256": "f317100cbb998a53e54b241dacdba97c50885b02cf2f9fc4ec49f312c9b15de7"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bills_and_applied_payments.html",
+          "size": 928,
+          "sha256": "80849e361222e18ae748ce426fe205018ddd59ea2c2de9a4c62276a5945cdf15"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bills_and_applied_payments.pdf",
+          "size": 24105,
+          "sha256": "0182e2570d27f31c032342277e8757b70fe124bb947cf74a475f55d6a184cbfc"
+        }
+      }
+    },
+    "bill_payment_list": {
+      "titleAr": "قائمة مدفوعات الفواتير",
+      "titleEn": "Bill Payment List",
+      "category": "WHAT_YOU_OWE",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_payment_list.json",
+          "size": 2519,
+          "sha256": "d22ab7619372e93cb019426b71665ce4848f1ab6372797f8b7d15794ed9ab869"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_payment_list.csv",
+          "size": 1440,
+          "sha256": "d6248ae421dc4508a2bcac4864e29b2ce1fee766ee6f2d010f9869f79852f02a"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_payment_list.xlsx",
+          "size": 19180,
+          "sha256": "ed1ffb682d4f76a27f796131f5ab69ba65837410017c83af9d3287df80e20d65"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_payment_list.html",
+          "size": 2744,
+          "sha256": "0c111b524280d373456453714131d184df08bf84961533d5a46d82fb45da709e"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_payment_list.pdf",
+          "size": 72373,
+          "sha256": "f890ba1d0ca8763c128a27db68faad5952a2e26fc38e891b83595a98663af759"
+        }
+      }
+    },
+    "unpaid_bills": {
+      "titleAr": "الفواتير غير المدفوعة",
+      "titleEn": "Unpaid Bills",
+      "category": "WHAT_YOU_OWE",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\unpaid_bills.json",
+          "size": 3292,
+          "sha256": "5012ad52da775ca2180cfbd7cf10422284c92f79d0e462a9ff1d04bc2fe294fa"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\unpaid_bills.csv",
+          "size": 1871,
+          "sha256": "fe47e23760ad61914bc4704aaf782353f009f80d102f0a21d9bed9ace2d383f7"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\unpaid_bills.xlsx",
+          "size": 19961,
+          "sha256": "bb12a42cb9a6e5d1df96e35050808fbae606e2f5e01d3d97edc34fbc37fff33f"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\unpaid_bills.html",
+          "size": 3251,
+          "sha256": "d5b020d83e5cb2a9e180fffa361d7804667e77be1382fcea35eee14cda055a33"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\unpaid_bills.pdf",
+          "size": 80068,
+          "sha256": "9427fbbb8be96500c65f542092e88841bac1a9ef07fc7521db35c6a1d05eb065"
+        }
+      }
+    },
+    "vendor_balance_summary_what_you_owe": {
+      "titleAr": "ملخص أرصدة الموردين - ما تدينه",
+      "titleEn": "Vendor Balance Summary - What You Owe",
+      "category": "WHAT_YOU_OWE",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_what_you_owe.json",
+          "size": 2447,
+          "sha256": "bb8b0fc06316a381eec345646e4c2c43aa6470324fe2a58e9002bfc7e44a4f58"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_what_you_owe.csv",
+          "size": 918,
+          "sha256": "c19f71beab597b2826d73f38253461fb7b20fdc052bb70b718ab5f7c11f5f2bc"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_what_you_owe.xlsx",
+          "size": 18410,
+          "sha256": "44c904d749ef28f7c819d1b8ec2a09c4b16462013e5a3ae4098c51cbd4af03f9"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_what_you_owe.html",
+          "size": 2244,
+          "sha256": "852bb3e1c9443bb54448b73b31ea69ca82c65df929a9a08657a5bd81badc67d3"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_what_you_owe.pdf",
+          "size": 71560,
+          "sha256": "5e6bbe85c3f7499bd62091b4255315ad08c4c7157846a85b851fa55ce010279f"
+        }
+      }
+    },
+    "vendor_balance_detail": {
+      "titleAr": "تفاصيل أرصدة الموردين",
+      "titleEn": "Vendor Balance Detail",
+      "category": "WHAT_YOU_OWE",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_detail.json",
+          "size": 3278,
+          "sha256": "224653bd53f968037e82e91ed62df7bed3b1c018d70727095fefe8a1c2f49333"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_detail.csv",
+          "size": 1809,
+          "sha256": "19296eb6212ccae2b1eb4fbfffa295e1aaf088f648caa5acc15875f309c468de"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_detail.xlsx",
+          "size": 20261,
+          "sha256": "3be0a20d3bbe7c5ce53440bf2b28090ef8c5c472d556cc9378da4bbc0838b324"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_detail.html",
+          "size": 3287,
+          "sha256": "27cb1380140eaaf21c6658c07009317a6f5822826aa2954f10bb67b016c60dc1"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_detail.pdf",
+          "size": 85231,
+          "sha256": "3c55bce016278b6c84e81bb65b5aea14b190f3a2eb827be150534257657f7c0c"
+        }
+      }
+    },
+    "check_detail": {
+      "titleAr": "تفاصيل الشيكات",
+      "titleEn": "Check Detail",
+      "category": "EXPENSES_AND_VENDORS",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\check_detail.json",
+          "size": 119,
+          "sha256": "a7760f70d0d60a8019a031bf80eb44298457c639e49457dcdf75b5531d85c1c9"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\check_detail.csv",
+          "size": 54,
+          "sha256": "9e137279d0dc160bdd27a06d35a5357174c04ce932d0f34b8fb72774510defad"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\check_detail.xlsx",
+          "size": 15781,
+          "sha256": "15dc39cfaac3ec6cb1d85255d37dde8881041d9c1fa24f61a421333db042a9d3"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\check_detail.html",
+          "size": 860,
+          "sha256": "dcc1b702e3ccc320715894e9e91df7f1c37e20eb5b8f3db4c73d461aaafc640b"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\check_detail.pdf",
+          "size": 23455,
+          "sha256": "5e9aa08f05df425cc41c5f2943620276557fdc54cde276fedfb536536358dfbc"
+        }
+      }
+    },
+    "report_1099_transaction_detail": {
+      "titleAr": "تقرير تفاصيل معاملات 1099",
+      "titleEn": "1099 Transaction Detail Report",
+      "category": "EXPENSES_AND_VENDORS",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\report_1099_transaction_detail.json",
+          "size": 2144,
+          "sha256": "8bc2644d0ae2357e778bdd62dc4f38de6ae413aac873d1c0fa23db596820db1a"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\report_1099_transaction_detail.csv",
+          "size": 623,
+          "sha256": "8391e6fba01812de7e944d213e9cf4c339d9e27ddaf7d68fb56849c083fb41c4"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\report_1099_transaction_detail.xlsx",
+          "size": 18113,
+          "sha256": "16b62220cacaff07466d98235dfc4385751dca1ab33158c224f0d55110088be5"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\report_1099_transaction_detail.html",
+          "size": 1913,
+          "sha256": "96b7c8ffe8e3e3cf02ea7ece74b86c9d200522a63a77a715889b41466b589e71"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\report_1099_transaction_detail.pdf",
+          "size": 61729,
+          "sha256": "cbc534c950c73d71ca8115276064424b06b5284b98b71562e637d0bb1955619f"
+        }
+      }
+    },
+    "transaction_list_by_vendor": {
+      "titleAr": "قائمة المعاملات حسب المورد",
+      "titleEn": "Transaction List by Vendor",
+      "category": "EXPENSES_AND_VENDORS",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\transaction_list_by_vendor.json",
+          "size": 2516,
+          "sha256": "c70b23db32100b3059e6b822ff2244706c855b7839eb9699eed580fd32a25d22"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\transaction_list_by_vendor.csv",
+          "size": 1596,
+          "sha256": "9231a3eed0baca40ffe42f269c257f4fdc2903f986e5d8de5a733c41c57e2f97"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\transaction_list_by_vendor.xlsx",
+          "size": 19370,
+          "sha256": "b63d43f1f3ba89e9a5f09903ce4d5d1847831e8bf31cd92dac340a43e6398822"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\transaction_list_by_vendor.html",
+          "size": 2942,
+          "sha256": "9868cca0e63d1646209a6aac1ac330f0ea0358dca957d347fbaea6810807c642"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\transaction_list_by_vendor.pdf",
+          "size": 74618,
+          "sha256": "e85d3e025ce32784c2ca4dac41b068e43bbf92df2e1cd3ef1fc4c770cde2a0bc"
+        }
+      }
+    },
+    "vendor_contact_list_exp": {
+      "titleAr": "قائمة بيانات الموردين",
+      "titleEn": "Vendor Contact List",
+      "category": "EXPENSES_AND_VENDORS",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_contact_list_exp.json",
+          "size": 3263,
+          "sha256": "08b54b2fa3dc870e441a912026a3c09d6919a630dc5a34d81a1577a77f18e0fc"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_contact_list_exp.csv",
+          "size": 1103,
+          "sha256": "ac6340c06a15586a4377c4f0ef503a310d31ae784242454f53ea4bbbc20f6e1f"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_contact_list_exp.xlsx",
+          "size": 19935,
+          "sha256": "0934caa43f3ced16d52be513d3313352998944f2e1910ba698c5788741b790cd"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_contact_list_exp.html",
+          "size": 2677,
+          "sha256": "3e5f23d35159070852d0e4396298ab677e7651eed7d3cde70f0e48dd33fa37f9"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_contact_list_exp.pdf",
+          "size": 73040,
+          "sha256": "3864a056f423efb328725e832aecf19589e47687a4141a73e15f718a21b49b4b"
+        }
+      }
+    },
+    "expenses_by_vendor_summary": {
+      "titleAr": "ملخص المصروفات حسب المورد",
+      "titleEn": "Expenses by Vendor Summary",
+      "category": "EXPENSES_AND_VENDORS",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_vendor_summary.json",
+          "size": 1624,
+          "sha256": "8acb86c4f53ae66bb5e366486f5da95cb91dc3df41605ac200ae18162f7242fe"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_vendor_summary.csv",
+          "size": 447,
+          "sha256": "baced5cdf0b1a7298351dcfd7cac1a7e68902712546b0cb17b93f21569e77ff0"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_vendor_summary.xlsx",
+          "size": 17477,
+          "sha256": "f10b4f0defc6bb37aace8f24b896c34196d1cfa6d5aa02044ce7c860cf43a750"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_vendor_summary.html",
+          "size": 1633,
+          "sha256": "c5ddf09cc95a77d313072b27dbe51d9a4e77a42d68935706cb7016b3c861a2e4"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_vendor_summary.pdf",
+          "size": 58292,
+          "sha256": "e0e2cc72d54df38db55282358fd418ae937032944499c61a47de9d898f023d08"
+        }
+      }
+    },
+    "vendor_balance_summary_payables": {
+      "titleAr": "ملخص أرصدة الذمم الدائمة",
+      "titleEn": "Vendor Balance Summary - Payables",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_payables.json",
+          "size": 2142,
+          "sha256": "3702fe9d0853d3f28191802aaf96f9023ec1d841e4edbded082bbdbf5fa3150e"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_payables.csv",
+          "size": 900,
+          "sha256": "b0f94a89c58ae61f4c2da9c564c697254c45c7d070cd738b5645aba8951600c4"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_payables.xlsx",
+          "size": 18392,
+          "sha256": "58a26e8ca9808111c34e3a5b428a1e59f51ff79333b80a263a7a4131a244f18a"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_payables.html",
+          "size": 2200,
+          "sha256": "f4fd58cf730512cff355127f7c3d3df4831af3a90062f13f6de38fdc6eec1a4c"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_balance_summary_payables.pdf",
+          "size": 68896,
+          "sha256": "a26a782d33460afd62edb8f65d52005dae0bc5901f383d58207b0a018af34537"
+        }
+      }
+    },
+    "ap_aging_summary_payables": {
+      "titleAr": "ملخص أعمار الذمم الدائمة",
+      "titleEn": "AP Aging Summary - Payables",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_payables.json",
+          "size": 3163,
+          "sha256": "05503622e15d86051a8ceb4d6426aad77c7618c8b9f6c0f5ec729a5d89711be2"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_payables.csv",
+          "size": 1135,
+          "sha256": "89c834bc2bea1e88dcd5def7452308a33e8a14c5af065f4e5d13843f61ef520c"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_payables.xlsx",
+          "size": 19519,
+          "sha256": "4de02b0b900582504ae8c39b21a61678b05cba169b7a2155df2d9f14016e9216"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_payables.html",
+          "size": 2631,
+          "sha256": "6a093bfe843f156402521fde38ab3ae8c4c23fbf578f48b4f4e736fdf52bf0b1"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_summary_payables.pdf",
+          "size": 80944,
+          "sha256": "5c7c35b4bd3b20b704ccedcfa47e1258cd008f2aa09eaf637d02b6ccc09894ea"
+        }
+      }
+    },
+    "ap_aging_details_payables": {
+      "titleAr": "تفاصيل أعمار الذمم الدائمة",
+      "titleEn": "AP Aging Details - Payables",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_details_payables.json",
+          "size": 2241,
+          "sha256": "dad82c84c7746640694084e6b7140edef36e744ef25367359031a709b130934f"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_details_payables.csv",
+          "size": 851,
+          "sha256": "e79b1621bcbd879bac1211c630a51077619cd16d8232e8445fdd9cc5131e8226"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_details_payables.xlsx",
+          "size": 18279,
+          "sha256": "7376220072dc0ccd0aeac4662e10f7978773878028e28619467f4cb5ac94d05b"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_details_payables.html",
+          "size": 2119,
+          "sha256": "dc5cb2b4bda5e20839d288fd08a7d0fb9809d82228bdd4fb808a249be3e0c456"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\ap_aging_details_payables.pdf",
+          "size": 65831,
+          "sha256": "ed57cb875a098aeb596ba4f213c00f665eeb96b472d6aaa15326aeaff5583e6a"
+        }
+      }
+    },
+    "bill_details_payables": {
+      "titleAr": "تفاصيل فواتير الشراء",
+      "titleEn": "Bill Details - Payables",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_details_payables.json",
+          "size": 2853,
+          "sha256": "6f0a29b279f5b75226f39334458dce7185438c19c80e733ae60cc4224af0bfe2"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_details_payables.csv",
+          "size": 1721,
+          "sha256": "af45771d2be46e740a29ecbbde9699c4b18a308306209e3fcdec69118c9260f1"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_details_payables.xlsx",
+          "size": 19485,
+          "sha256": "ed67e7782eff14fe0c9fd7179e664ca0f1f9dc86ecb7867bb92fe2917ffdb406"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_details_payables.html",
+          "size": 3039,
+          "sha256": "6403422afd707de407b1e5e2ab9ac52235281f14037a8a850b120b394c39b868"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\bill_details_payables.pdf",
+          "size": 76807,
+          "sha256": "9329406bf94295db988b5979459dde3f82847e79f4314593ed36dcfd87bcffb3"
+        }
+      }
+    },
+    "vendor_credit_details_payables": {
+      "titleAr": "تفاصيل إشعارات دائن الموردين",
+      "titleEn": "Vendor Credit Details - Payables",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_credit_details_payables.json",
+          "size": 265,
+          "sha256": "1af90bc3c3c870bebabe85cbb09d236340989b653a06528a09d41b3500d81aa8"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_credit_details_payables.csv",
+          "size": 60,
+          "sha256": "3819ef3163fa49682e0a4b7b80944723801d39aba683ae8c94be0fe90fd42ee7"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_credit_details_payables.xlsx",
+          "size": 16145,
+          "sha256": "f54c6a8d76eb95f95182707ac1989ddab5b5509394291d4caf2ccaab05c06e58"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_credit_details_payables.html",
+          "size": 983,
+          "sha256": "c3531081a2a46492d7eb528209137de078db0e3981416e4bb9de157dbfdf44b7"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\vendor_credit_details_payables.pdf",
+          "size": 35539,
+          "sha256": "4deefe480a86294bd8ad548f6d69d134755bb3d84a9992a3858e5b432e4deef5"
+        }
+      }
+    },
+    "payments_made": {
+      "titleAr": "المدفوعات المنفذة",
+      "titleEn": "Payments Made",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payments_made.json",
+          "size": 2222,
+          "sha256": "3cf9a3e3e91426f1947e2f13c8b574fe24701213efa3e691b46130cd83837713"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payments_made.csv",
+          "size": 1323,
+          "sha256": "2f3875ca7ebc00628387ff589720b345f541a66eb210ccbcbcf8995bc82f4f7d"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payments_made.xlsx",
+          "size": 18765,
+          "sha256": "1e95809dc29551dd66d211d3116f84ab843e404c190ae09db1a2776d562b1350"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payments_made.html",
+          "size": 2533,
+          "sha256": "3390735c2695355061e3186cca77dbee0a0d028b8513cf311a1d4c79a9a78d89"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payments_made.pdf",
+          "size": 65174,
+          "sha256": "604868c389970db2c0cd00ef1d5907aa7a405a636c8db88e30c12266869b5897"
+        }
+      }
+    },
+    "refund_history_payables": {
+      "titleAr": "سجل الاستردادات",
+      "titleEn": "Refund History - Payables",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\refund_history_payables.json",
+          "size": 145,
+          "sha256": "1a29bdae1e4049c719435af2e35614d8a779c28fd59c6ef43d12fbf6be3886f7"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\refund_history_payables.csv",
+          "size": 54,
+          "sha256": "f945900599244f8e8b1176552db332d059822dbb7d4a02d8d532d22be5bd727e"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\refund_history_payables.xlsx",
+          "size": 15803,
+          "sha256": "9a47127756ca9bd982cfd9ed2f1cc0bf2190e8b7334a69e76ac01254b1ebfba9"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\refund_history_payables.html",
+          "size": 890,
+          "sha256": "ed8e51dbb2430d9db378f47b3674647574b853ea5974dbc6d199c439da7e7c5b"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\refund_history_payables.pdf",
+          "size": 22876,
+          "sha256": "c5a818c036d87983fd0e4b0e03d18e3220037c44b9b912b9e6373e30fe4551a1"
+        }
+      }
+    },
+    "payable_summary": {
+      "titleAr": "ملخص الحسابات الدائنة",
+      "titleEn": "Payable Summary",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_summary.json",
+          "size": 258,
+          "sha256": "040ae0b75263fc15d7da74030d3cdad7e89e95355d22a01eceb8b518a2736c69"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_summary.csv",
+          "size": 75,
+          "sha256": "5946a24aef29a0da392ab3e0284d08d3b4766c5922b300d37c9e21f29141b2ea"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_summary.xlsx",
+          "size": 16076,
+          "sha256": "63f54d0640acef590c9d961de6d8ab87b5d48ccd39134660127517c31c9a69f4"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_summary.html",
+          "size": 924,
+          "sha256": "f67e50ab6d4f916d892990b465c2f45472f8c234ec913017ebadf6eb3144050c"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_summary.pdf",
+          "size": 35495,
+          "sha256": "dec1420dfbef6fa5b712d91422392e755b929f993288821446041be237d5f5b7"
+        }
+      }
+    },
+    "payable_details": {
+      "titleAr": "تفاصيل الحسابات الدائنة",
+      "titleEn": "Payable Details",
+      "category": "PAYABLES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_details.json",
+          "size": 2407,
+          "sha256": "3c5683d7449b2528313fca9d8c4a94392484b332065ca270e7429b9b0a31b82e"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_details.csv",
+          "size": 1513,
+          "sha256": "b7a2a22241ee29a72f6dc5e60ca2392c5449252e18519e61743d2ab8eaa58512"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_details.xlsx",
+          "size": 18921,
+          "sha256": "35f92d284648d2441170fa9b76765be87903c5cd7841badbd3ba3e9f07ac04c7"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_details.html",
+          "size": 2747,
+          "sha256": "37b01e8b84628634d433d85feb05a706fd8d7209859e16999f2379edb03d52d0"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\payable_details.pdf",
+          "size": 69799,
+          "sha256": "735f8a6e020c61c593486dfb1e07e560172fdc9509168dcc3836468e8844d400"
+        }
+      }
+    },
+    "purchases_by_vendor": {
+      "titleAr": "المشتريات حسب المورد",
+      "titleEn": "Purchases by Vendor",
+      "category": "PURCHASES_AND_EXPENSES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_vendor.json",
+          "size": 2169,
+          "sha256": "064cd70c5c964c51a31b2ef0d8da7c2ca6dbc737fd3914f3a474b5326bc519a1"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_vendor.csv",
+          "size": 615,
+          "sha256": "291eca985e5b24015d09019ecd1376c7b272e3d5dc634d6f3977b8a66a891fc8"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_vendor.xlsx",
+          "size": 18083,
+          "sha256": "6ff82f3caed784617b8bf77bd8d5ba4dd9edbce5e3515bbc6a6da3e5c2c79a87"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_vendor.html",
+          "size": 1873,
+          "sha256": "6719ebd5d13c8f932ad6e70f04e647d2ba0cf3aec60dcfad3a416f54a1c1cbd0"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_vendor.pdf",
+          "size": 64313,
+          "sha256": "b9ce735dc73b351142949c7dbb08ee212ed0c8c2b5948412eeb428d205c3fec9"
+        }
+      }
+    },
+    "purchases_by_item": {
+      "titleAr": "المشتريات حسب الصنف",
+      "titleEn": "Purchases by Item",
+      "category": "PURCHASES_AND_EXPENSES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_item.json",
+          "size": 220,
+          "sha256": "6a7106e67bd8bd3caafb5e5ae2dcc1e01e17e8acd4469384b2f2cd48a2b37a4f"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_item.csv",
+          "size": 40,
+          "sha256": "5b82eacd9618330588d076bf3666f38400b9b6d69b412b61b0e85303253fd019"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_item.xlsx",
+          "size": 16045,
+          "sha256": "7816f78dd63c14354f03711045088acbb0017caaf1e27373e07fa936e0923819"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_item.html",
+          "size": 885,
+          "sha256": "d158648fabcf5a490c5bb8ef58abf32560989246ede48d66803dd7ec2429ddf0"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\purchases_by_item.pdf",
+          "size": 22469,
+          "sha256": "f7b8daadd0e25b35f00426df40ba593dba1bd238c5d7e7077d33624c433653ba"
+        }
+      }
+    },
+    "expense_details": {
+      "titleAr": "تفاصيل المصروفات",
+      "titleEn": "Expense Details",
+      "category": "PURCHASES_AND_EXPENSES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expense_details.json",
+          "size": 129,
+          "sha256": "77c35646dc035d19aa1215daa551c93f0f78ae2b9337617b6260f591b32c0bc5"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expense_details.csv",
+          "size": 65,
+          "sha256": "2aa375df8e04b047882e263f809bf03b4f8581921df32b1a8e4a00d61cf553a3"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expense_details.xlsx",
+          "size": 15787,
+          "sha256": "e643a5cdfc852430e22553f6b9303ec16b2fa81da77f35d459214004d95e131f"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expense_details.html",
+          "size": 893,
+          "sha256": "52b6c20af3c952c9de1b56ada1c7eea5df54b2a875f4afde8409c9d241610e2c"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expense_details.pdf",
+          "size": 23848,
+          "sha256": "0684821b7c37644b74368ca95bc5098d8a680b9e3090051bf0b4cd7e64773279"
+        }
+      }
+    },
+    "expenses_by_category": {
+      "titleAr": "المصروفات حسب الفئة",
+      "titleEn": "Expenses by Category",
+      "category": "PURCHASES_AND_EXPENSES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_category.json",
+          "size": 144,
+          "sha256": "f1795373db209ec6d3b1127fa02d7e2e07598d2b3c3c4c721d77a458a95834aa"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_category.csv",
+          "size": 26,
+          "sha256": "17e26fa648e358f984869fb00bae5b6b742a8d458164d249503e8b9a437ff3ee"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_category.xlsx",
+          "size": 15797,
+          "sha256": "ed0ec2b5b198c476813a8d7b07ac2fca2e5b13940885fa2d1743d18d03bfbc6d"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_category.html",
+          "size": 842,
+          "sha256": "87c144c57c4acc886107d8d55c5aef358dfedf0a60f3d1a9c84b7c208a7dfa9b"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_category.pdf",
+          "size": 23232,
+          "sha256": "42b1997be47f40a560a3364472afe882418b75cb59359bcc4b5da67919f33cde"
+        }
+      }
+    },
+    "expenses_by_customer": {
+      "titleAr": "المصروفات حسب الزبون",
+      "titleEn": "Expenses by Customer",
+      "category": "PURCHASES_AND_EXPENSES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_customer.json",
+          "size": 146,
+          "sha256": "02580910e50bbed763b27346bb2308ac2b8db7a16aedc9476be1b8eb99141906"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_customer.csv",
+          "size": 26,
+          "sha256": "d1333d8b33f25a76d9eafe800c8a373a21c0c158554c1008a18c8f6f881746fc"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_customer.xlsx",
+          "size": 15797,
+          "sha256": "7213009dacf72cccd1b4c66a284826c7a5a26d521cefe7312861e3f6ea12be5d"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_customer.html",
+          "size": 846,
+          "sha256": "46eef9f2267665a0f098acb632083331152a993bc1ccb2525246a57bca08acf3"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_customer.pdf",
+          "size": 22386,
+          "sha256": "df7c8bab90f26f3e26f3d8775efe052562333fc422d808577d9b1bca2ca9eb1a"
+        }
+      }
+    },
+    "expenses_by_project": {
+      "titleAr": "المصروفات حسب المشروع",
+      "titleEn": "Expenses by Project",
+      "category": "PURCHASES_AND_EXPENSES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_project.json",
+          "size": 228,
+          "sha256": "8414d7af5a9c3b9aeacc8d40d92872acf60bb238362187aad8e12fcb41264f74"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_project.csv",
+          "size": 31,
+          "sha256": "1c2bce498b96011d1abb4c7ef5a958cfef9265060e8db408147920db276702c2"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_project.xlsx",
+          "size": 15986,
+          "sha256": "973bf28b1744940c156a2bbf6f24d18b0544ef98d3ec90ef9775f214a1a044e6"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_project.html",
+          "size": 874,
+          "sha256": "cf73dd7ec23457749b4496c82da5b41c7192d909f30837f38937511323880012"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_project.pdf",
+          "size": 22440,
+          "sha256": "d5cd510f54a37c1d2f47f59edd066e63b086874fd698bc6a1a818036c0cdc837"
+        }
+      }
+    },
+    "expenses_by_employee": {
+      "titleAr": "المصروفات حسب الموظف",
+      "titleEn": "Expenses by Employee",
+      "category": "PURCHASES_AND_EXPENSES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_employee.json",
+          "size": 228,
+          "sha256": "0d0ca8dc789319c8aeae4b529d39917a2dc7ac8542c453b2fcae81793e60102d"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_employee.csv",
+          "size": 32,
+          "sha256": "ba95911289de1ca5186b297f1b733ac518f19ac6780d08c1015aec283991ef33"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_employee.xlsx",
+          "size": 15989,
+          "sha256": "e0be212d4ace6767a99e220942389b33846f648d143defbb802e36e1ce821b0d"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_employee.html",
+          "size": 873,
+          "sha256": "53bc9e3bd7e01ee31cd7826a86294971ca2792d70fb57eafbc689f499c35e307"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\expenses_by_employee.pdf",
+          "size": 21962,
+          "sha256": "9dcf38c66865a0673c738ec2fac63ad2084968f4aaa18061dda62c4a9f3e4759"
+        }
+      }
+    },
+    "billable_expense_details": {
+      "titleAr": "تفاصيل المصروفات القابلة للفوترة",
+      "titleEn": "Billable Expense Details",
+      "category": "PURCHASES_AND_EXPENSES",
+      "artifacts": {
+        "json": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\billable_expense_details.json",
+          "size": 177,
+          "sha256": "807fde250338a74fb4341b5c1cc82ff0f9d6dd6b5062b080fba6a34f760d13dc"
+        },
+        "csv": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\billable_expense_details.csv",
+          "size": 59,
+          "sha256": "f758c842122e4daacf9615cadf1deb8a9bd7a77e88badb585f8fe7fc6625d0cf"
+        },
+        "xlsx": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\billable_expense_details.xlsx",
+          "size": 15805,
+          "sha256": "66286b8915de02af09514a0484f4ff09b19ab9ff5ad9b12212777805763b5619"
+        },
+        "html": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\billable_expense_details.html",
+          "size": 957,
+          "sha256": "1c5f087959c4a61d1faa6e1c3a3812753ca32ca63e56a267064a950ecfa4236f"
+        },
+        "pdf": {
+          "path": "C:\\Users\\pc\\.gemini\\antigravity\\scratch\\erp_web_app\\tests\\artifacts\\phase13\\billable_expense_details.pdf",
+          "size": 25120,
+          "sha256": "ed35e8dcbe63ce60f0149d15e71e623a87e0365e154099c1cb9505b91794ecd1"
+        }
+      }
+    }
+  }
+}

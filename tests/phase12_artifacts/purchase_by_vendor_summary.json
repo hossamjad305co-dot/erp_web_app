@@ -3,7 +3,7 @@
   "titleAr": "ملخص المشتريات حسب المورد",
   "titleEn": "Purchases by Vendor Summary",
   "categoryKey": "AP",
-  "generatedAt": "2026-07-27T12:57:00.729Z",
+  "generatedAt": "2026-07-28T14:46:00.780Z",
   "tenantId": "00000000-0000-0000-0000-000000000001",
   "columns": [
     "supplier_code",
@@ -19,10 +19,10 @@
       "total_amount": "3450.0000"
     },
     {
-      "supplier_code": "SUP-101",
-      "supplier_name": "Acme Technology Supplies",
-      "total_invoices": "1",
-      "total_amount": "2300.0000"
+      "supplier_code": "VEND-P12-001",
+      "supplier_name": "شركة المورد الأول",
+      "total_invoices": "2",
+      "total_amount": "1380.0000"
     },
     {
       "supplier_code": "S1001",

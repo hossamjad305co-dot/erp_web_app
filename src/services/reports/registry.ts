@@ -39,6 +39,7 @@ import {
   accountTypeSummaryPluginV1
 } from './plugins/default-reports';
 import { phase11ReportPlugin } from './plugins/phase11-reports';
+import { phase13ReportPlugin, PHASE13_MANDATORY_REPORTS } from './plugins/phase13-reports';
 
 import { VALID_REPORT_IDS, PHASE9_REPORT_CATALOG } from './report-list';
 
@@ -153,6 +154,19 @@ export class BIReportRegistry {
         };
         this.register(derivedPlugin);
       }
+    });
+
+    // Auto-register Phase 13 29-entry catalog plugins
+    PHASE13_MANDATORY_REPORTS.forEach((meta) => {
+      const derivedPlugin: ReportPlugin = {
+        ...phase13ReportPlugin,
+        id: meta.id,
+        category: meta.category as any,
+        nameAr: meta.nameAr,
+        nameEn: meta.nameEn,
+        isTrusted: true
+      };
+      this.register(derivedPlugin);
     });
 
     const registeredIds = Array.from(this.plugins.keys());

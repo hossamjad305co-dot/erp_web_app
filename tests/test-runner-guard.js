@@ -55,7 +55,8 @@ function validateTestRunner(dbName = '') {
     'phase9/reporting-platform-financial-statements',
     'phase10/crm-sales-invoicing',
     'phase11/accounts-receivable-collections',
-    'phase12/vendors-purchase-orders-bills'
+    'phase12/vendors-purchase-orders-bills',
+    'phase13/accounts-payable-vendor-payments-expenses'
   ];
   if (!authorizedBranches.includes(currentBranch)) {
     throw new Error(`TEST RUNNER GUARD FAILED: Current branch '${currentBranch}' is not an authorized test branch (${authorizedBranches.join(', ')})`);

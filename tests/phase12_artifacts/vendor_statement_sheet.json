@@ -3,7 +3,7 @@
   "titleAr": "كشف حساب المورد التجميعي",
   "titleEn": "Vendor Statement Sheet",
   "categoryKey": "AP",
-  "generatedAt": "2026-07-27T12:56:59.254Z",
+  "generatedAt": "2026-07-28T14:45:59.227Z",
   "tenantId": "00000000-0000-0000-0000-000000000001",
   "columns": [
     "supplier_code",
@@ -14,14 +14,6 @@
     "closing_balance"
   ],
   "rows": [
-    {
-      "supplier_code": "SUP-101",
-      "supplier_name": "Acme Technology Supplies",
-      "opening_balance": "0.0000",
-      "total_purchases": "2300.0000",
-      "total_returns": "575.0000",
-      "closing_balance": "0.0000"
-    },
     {
       "supplier_code": "SUP-AUDIT-1",
       "supplier_name": "Al-Safwa Industrial Supplies",
@@ -37,6 +29,14 @@
       "total_purchases": "0",
       "total_returns": "0",
       "closing_balance": "1500.0000"
+    },
+    {
+      "supplier_code": "VEND-P12-001",
+      "supplier_name": "شركة المورد الأول",
+      "opening_balance": "0.0000",
+      "total_purchases": "1380.0000",
+      "total_returns": "460.0000",
+      "closing_balance": "1150.0000"
     },
     {
       "supplier_code": "S1001",

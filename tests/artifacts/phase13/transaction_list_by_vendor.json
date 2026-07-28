@@ -1,0 +1,91 @@
+{
+  "reportId": "transaction_list_by_vendor",
+  "titleEn": "Transaction List by Vendor",
+  "titleAr": "قائمة المعاملات حسب المورد",
+  "rows": [
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-P13-01",
+      "doc_date": "2026-07-28T11:22:20.863Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248634619",
+      "doc_date": "2026-07-28T11:23:48.682Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248656971",
+      "doc_date": "2026-07-28T11:24:11.033Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248687448",
+      "doc_date": "2026-07-28T11:24:41.509Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248723814",
+      "doc_date": "2026-07-28T11:25:17.876Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248756437",
+      "doc_date": "2026-07-28T11:25:50.525Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248792124",
+      "doc_date": "2026-07-28T11:26:26.205Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248847869",
+      "doc_date": "2026-07-28T11:27:21.981Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248865274",
+      "doc_date": "2026-07-28T11:27:39.340Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "INV-TEST-1785248894426",
+      "doc_date": "2026-07-28T11:28:08.504Z",
+      "amount": "1000.0000"
+    },
+    {
+      "vendor_name": "شركة المورد الأول",
+      "doc_type": "BILL",
+      "doc_no": "INV-VEND-101",
+      "doc_date": "2026-07-28T11:04:33.716Z",
+      "amount": "1150.0000"
+    },
+    {
+      "vendor_name": "شركة المورد الأول",
+      "doc_type": "BILL",
+      "doc_no": "INV-SVC-201",
+      "doc_date": "2026-07-28T11:04:41.468Z",
+      "amount": "230.0000"
+    }
+  ]
+}

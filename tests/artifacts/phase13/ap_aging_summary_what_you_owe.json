@@ -1,0 +1,167 @@
+{
+  "reportId": "ap_aging_summary_what_you_owe",
+  "titleEn": "Accounts Payable Aging Summary - What You Owe",
+  "titleAr": "ملخص أعمار ديون الموردين - ما تدينه",
+  "rows": [
+    {
+      "supplier_code": "VEND-TEST-1785248894299",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248847705",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248865123",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-P13",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "0",
+      "current": "0",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248425140",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "0",
+      "current": "0",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248460667",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "0",
+      "current": "0",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248545322",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248611882",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "0",
+      "current": "0",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248634468",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248656770",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248687222",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248723624",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248756291",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-TEST-1785248791936",
+      "supplier_name": "Alpha Supply Co",
+      "total_balance": "400.0000",
+      "current": "400.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "VEND-P12-001",
+      "supplier_name": "شركة المورد الأول",
+      "total_balance": "1380.0000",
+      "current": "1380.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "S1001",
+      "supplier_name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "total_balance": "0",
+      "current": "0",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    }
+  ]
+}

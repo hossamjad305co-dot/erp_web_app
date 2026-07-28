@@ -1,0 +1,13 @@
+supplier_name,transaction_type,doc_no,doc_date,debit,credit,running_balance
+"Alpha Supply Co","BILL","INV-TEST-P13-01","Tue Jul 28 2026 14:22:20 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248634619","Tue Jul 28 2026 14:23:48 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248656971","Tue Jul 28 2026 14:24:11 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248687448","Tue Jul 28 2026 14:24:41 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248723814","Tue Jul 28 2026 14:25:17 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248756437","Tue Jul 28 2026 14:25:50 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248792124","Tue Jul 28 2026 14:26:26 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248847869","Tue Jul 28 2026 14:27:21 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248865274","Tue Jul 28 2026 14:27:39 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"Alpha Supply Co","BILL","INV-TEST-1785248894426","Tue Jul 28 2026 14:28:08 GMT+0300 (Eastern European Summer Time)","0","1000.0000","400.0000"
+"شركة المورد الأول","BILL","INV-VEND-101","Tue Jul 28 2026 14:04:33 GMT+0300 (Eastern European Summer Time)","0","1150.0000","1150.0000"
+"شركة المورد الأول","BILL","INV-SVC-201","Tue Jul 28 2026 14:04:41 GMT+0300 (Eastern European Summer Time)","0","230.0000","230.0000"

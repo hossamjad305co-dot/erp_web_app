@@ -1,0 +1,87 @@
+{
+  "reportId": "bill_payment_list",
+  "titleEn": "Bill Payment List",
+  "titleAr": "قائمة مدفوعات الفواتير",
+  "rows": [
+    {
+      "voucher_no": "PV-TEST-1785248894950",
+      "voucher_date": "2026-07-28T11:28:09.014Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-1785248865440",
+      "voucher_date": "2026-07-28T11:27:39.505Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-1785248848069",
+      "voucher_date": "2026-07-28T11:27:22.150Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-1785248792321",
+      "voucher_date": "2026-07-28T11:26:26.403Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-1785248756619",
+      "voucher_date": "2026-07-28T11:25:50.701Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-1785248723987",
+      "voucher_date": "2026-07-28T11:25:18.049Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-1785248687600",
+      "voucher_date": "2026-07-28T11:24:41.670Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-1785248657163",
+      "voucher_date": "2026-07-28T11:24:11.220Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-1785248634727",
+      "voucher_date": "2026-07-28T11:23:48.797Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    },
+    {
+      "voucher_no": "PV-TEST-P13-01",
+      "voucher_date": "2026-07-28T11:22:21.060Z",
+      "beneficiary_name": "Alpha Supply Co",
+      "payment_mode": "Cash",
+      "amount": "600.0000",
+      "status": "Approved"
+    }
+  ]
+}

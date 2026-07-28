@@ -3,7 +3,7 @@
   "titleAr": "دليل جهات اتصال الموردين",
   "titleEn": "Vendor Contact List",
   "categoryKey": "AP",
-  "generatedAt": "2026-07-27T12:56:44.241Z",
+  "generatedAt": "2026-07-28T14:45:42.931Z",
   "tenantId": "00000000-0000-0000-0000-000000000001",
   "columns": [
     "code",
@@ -16,16 +16,6 @@
     "current_balance"
   ],
   "rows": [
-    {
-      "code": "SUP-101",
-      "name": "Acme Technology Supplies",
-      "phone": "+966500001111",
-      "address": "Riyadh, KSA",
-      "tax_number": "310009999900003",
-      "payment_terms": "Net 30",
-      "opening_balance": "0.0000",
-      "current_balance": "0.0000"
-    },
     {
       "code": "SUP-AUDIT-1",
       "name": "Al-Safwa Industrial Supplies",
@@ -45,6 +35,16 @@
       "payment_terms": "Net 15",
       "opening_balance": "500.0000",
       "current_balance": "1500.0000"
+    },
+    {
+      "code": "VEND-P12-001",
+      "name": "شركة المورد الأول",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "payment_terms": null,
+      "opening_balance": "0.0000",
+      "current_balance": "1150.0000"
     },
     {
       "code": "S1001",

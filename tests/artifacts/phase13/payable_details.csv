@@ -1,0 +1,13 @@
+invoice_no,supplier_name,invoice_date,remaining_amount
+"INV-VEND-101","شركة المورد الأول","Tue Jul 28 2026 14:04:33 GMT+0300 (Eastern European Summer Time)","1150.0000"
+"INV-SVC-201","شركة المورد الأول","Tue Jul 28 2026 14:04:41 GMT+0300 (Eastern European Summer Time)","230.0000"
+"INV-TEST-P13-01","Alpha Supply Co","Tue Jul 28 2026 14:22:20 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248634619","Alpha Supply Co","Tue Jul 28 2026 14:23:48 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248656971","Alpha Supply Co","Tue Jul 28 2026 14:24:11 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248687448","Alpha Supply Co","Tue Jul 28 2026 14:24:41 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248723814","Alpha Supply Co","Tue Jul 28 2026 14:25:17 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248756437","Alpha Supply Co","Tue Jul 28 2026 14:25:50 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248792124","Alpha Supply Co","Tue Jul 28 2026 14:26:26 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248847869","Alpha Supply Co","Tue Jul 28 2026 14:27:21 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248865274","Alpha Supply Co","Tue Jul 28 2026 14:27:39 GMT+0300 (Eastern European Summer Time)","400.0000"
+"INV-TEST-1785248894426","Alpha Supply Co","Tue Jul 28 2026 14:28:08 GMT+0300 (Eastern European Summer Time)","400.0000"

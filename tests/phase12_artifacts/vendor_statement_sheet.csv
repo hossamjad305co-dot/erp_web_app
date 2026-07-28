@@ -1,5 +1,5 @@
 ﻿supplier_code,supplier_name,opening_balance,total_purchases,total_returns,closing_balance
-"SUP-101","Acme Technology Supplies","0.0000","2300.0000","575.0000","0.0000"
 "SUP-AUDIT-1","Al-Safwa Industrial Supplies","1000.0000","3450.0000","345.0000","3300.0000"
 "SUP-AUDIT-2","Global Hardware Trading Co","500.0000","0","0","1500.0000"
+"VEND-P12-001","شركة المورد الأول","0.0000","1380.0000","460.0000","1150.0000"
 "S1001","مورّد الأغذية العالمي / Al-Watan Foods Co.","0.0000","0","0","0.0000"

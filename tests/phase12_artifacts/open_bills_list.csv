@@ -1,3 +1,4 @@
 ﻿invoice_no,invoice_date,supplier_name,currency,grand_total,paid_amount,remaining_amount,payment_status
-"BILL-2026-001","Mon Jul 27 2026 12:53:25 GMT+0300 (Eastern European Summer Time)","Acme Technology Supplies","SAR","2300.0000","1725.0000","575.0000","Partially Paid"
-"BILL-AUDIT-001","Mon Jul 27 2026 12:56:24 GMT+0300 (Eastern European Summer Time)","Al-Safwa Industrial Supplies","SAR","3450.0000","0.0000","3450.0000","Unpaid"
+"INV-VEND-101","Tue Jul 28 2026 14:44:48 GMT+0300 (Eastern European Summer Time)","شركة المورد الأول","SAR","1150.0000","0.0000","1150.0000","Unpaid"
+"INV-SVC-201","Tue Jul 28 2026 14:44:58 GMT+0300 (Eastern European Summer Time)","شركة المورد الأول","SAR","230.0000","0.0000","230.0000","Unpaid"
+"BILL-AUDIT-001","Tue Jul 28 2026 14:45:35 GMT+0300 (Eastern European Summer Time)","Al-Safwa Industrial Supplies","SAR","3450.0000","0.0000","3450.0000","Unpaid"

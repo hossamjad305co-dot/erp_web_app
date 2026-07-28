@@ -1,0 +1,13 @@
+invoice_no,supplier_name,grand_total,remaining_amount
+"INV-VEND-101","شركة المورد الأول","1150.0000","1150.0000"
+"INV-SVC-201","شركة المورد الأول","230.0000","230.0000"
+"INV-TEST-P13-01","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248634619","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248656971","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248687448","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248723814","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248756437","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248792124","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248847869","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248865274","Alpha Supply Co","1000.0000","400.0000"
+"INV-TEST-1785248894426","Alpha Supply Co","1000.0000","400.0000"
