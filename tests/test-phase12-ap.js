@@ -104,11 +104,15 @@ async function runPhase12Tests() {
 
     DO $$
     BEGIN
-      IF NOT EXISTS (SELECT 1 FROM fiscal_periods WHERE tenant_id = '${tenantId1}' AND period_name = '2026-07') THEN
+      IF NOT EXISTS (SELECT 1 FROM fiscal_periods WHERE tenant_id = '${tenantId1}' AND start_date <= '2026-07-01' AND end_date >= '2026-07-31') THEN
         INSERT INTO fiscal_periods (tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status)
-        VALUES 
-          ('${tenantId1}', ${legalCompanyId1}, ${fiscalYearId1}, 7, '2026-07', '2026-07-01', '2026-07-31', 'Open'),
-          ('${tenantId2}', ${legalCompanyId2}, ${fiscalYearId2}, 7, '2026-07', '2026-07-01', '2026-07-31', 'Open');
+        VALUES ('${tenantId1}', ${legalCompanyId1}, ${fiscalYearId1}, 7, '2026-07', '2026-07-01', '2026-07-31', 'Open')
+        ON CONFLICT DO NOTHING;
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM fiscal_periods WHERE tenant_id = '${tenantId2}' AND start_date <= '2026-07-01' AND end_date >= '2026-07-31') THEN
+        INSERT INTO fiscal_periods (tenant_id, legal_company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status)
+        VALUES ('${tenantId2}', ${legalCompanyId2}, ${fiscalYearId2}, 7, '2026-07', '2026-07-01', '2026-07-31', 'Open')
+        ON CONFLICT DO NOTHING;
       END IF;
     END $$;
 

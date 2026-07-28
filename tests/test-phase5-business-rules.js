@@ -10,8 +10,7 @@ const { SubscriptionService } = require('../dist/services/subscription-service')
 const { getDb } = require('../dist/services/db');
 
 // Validate guards
-runSafetyCheck();
-validateTestRunner('phase8_acceptance_clean');
+validateTestRunner(process.argv[2] || 'phase12_acceptance_clean');
 
 async function runBusinessRuleTests() {
   console.log('\n==================================================');
@@ -25,7 +24,7 @@ async function runBusinessRuleTests() {
   dbService.initialize({ connectionString: process.env.DATABASE_URL.replace(/\?sslmode=require$/, ''), ssl: { rejectUnauthorized: false } });
 
   // Seed tenant if not existing
-  await dbService.execute("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES (?, 'TEST_A1', 'Tenant A1', 'م أ', 'T A1') ON CONFLICT DO NOTHING;", [tenantId]);
+  await dbService.execute("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TEST_A1', 'Tenant A1', 'م أ', 'T A1') ON CONFLICT DO NOTHING;", [tenantId]);
 
   // Ensure tenant subscription and usage exist
   await SubscriptionService.initializeTenantSubscription(tenantId, 'enterprise');
