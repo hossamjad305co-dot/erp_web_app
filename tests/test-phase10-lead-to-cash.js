@@ -42,7 +42,7 @@ async function runLeadToCashTests() {
     const tenantId = tenantRes.rows[0].id;
     const lcRes = await client.query('SELECT id FROM legal_companies WHERE tenant_id = $1 LIMIT 1', [tenantId]);
     const lcId = lcRes.rows[0].id;
-    const userRes = await client.query('SELECT id FROM users LIMIT 1');
+    const userRes = await client.query("SELECT id FROM users WHERE username = 'admin' OR id = 1 ORDER BY id ASC LIMIT 1");
     const userId = userRes.rows[0].id;
 
     // 2. Create Lead

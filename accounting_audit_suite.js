@@ -187,6 +187,7 @@ async function runSuite() {
     // 3. Clean and Reset postgres_test database
     console.log('Resetting postgres_test tables...');
     await db.execute('DELETE FROM salary_payments;');
+    await db.execute("SET session_replication_role = 'replica';");
     await db.execute('DELETE FROM payroll_items;');
     await db.execute('DELETE FROM payroll_runs;');
     await db.execute('DELETE FROM user_access_assignments;');
@@ -196,7 +197,32 @@ async function runSuite() {
     await db.execute('DELETE FROM bom_items;');
     await db.execute('DELETE FROM bom_formulas;');
     await db.execute('DELETE FROM inventory_movements;');
-    await db.execute('TRUNCATE TABLE receipt_allocations, customer_receipts, customer_refunds, bounced_payments, collection_records, collection_notes, promises_to_pay, customer_credit_limits, credit_overrides, crm_activities, crm_contacts, crm_opportunities, crm_leads, journal_entry_lines, journal_entries, sales_invoice_items, sales_invoices, purchase_invoice_items, purchase_invoices, cashbox_transactions CASCADE;');
+    await db.execute('DELETE FROM receipt_allocations;');
+    await db.execute('DELETE FROM bounced_payments;');
+    await db.execute('DELETE FROM customer_receipts;');
+    await db.execute('DELETE FROM customer_refunds;');
+    await db.execute('DELETE FROM promises_to_pay;');
+    await db.execute('DELETE FROM collection_notes;');
+    await db.execute('DELETE FROM collection_records;');
+    await db.execute('DELETE FROM customer_credit_limits;');
+    await db.execute('DELETE FROM credit_overrides;');
+    await db.execute('DELETE FROM crm_activities;');
+    await db.execute('DELETE FROM crm_contacts;');
+    await db.execute('DELETE FROM crm_opportunities;');
+    await db.execute('DELETE FROM crm_leads;');
+    await db.execute('TRUNCATE journal_entries, journal_entry_lines CASCADE;');
+    await db.execute('DELETE FROM sales_invoice_items;');
+    await db.execute('DELETE FROM sales_invoices;');
+    await db.execute('DELETE FROM sales_return_items;');
+    await db.execute('DELETE FROM sales_returns;');
+    await db.execute('DELETE FROM purchase_invoice_items;');
+    await db.execute('DELETE FROM purchase_invoices;');
+    await db.execute('DELETE FROM purchase_return_items;');
+    await db.execute('DELETE FROM purchase_returns;');
+    await db.execute('DELETE FROM purchase_order_items;');
+    await db.execute('DELETE FROM purchase_orders;');
+    await db.execute('DELETE FROM payment_vouchers;');
+    await db.execute('DELETE FROM cashbox_transactions;');
     await db.execute('DELETE FROM products;');
     await db.execute('DELETE FROM customers;');
     await db.execute('DELETE FROM suppliers;');
@@ -208,6 +234,7 @@ async function runSuite() {
     await db.execute('DELETE FROM currencies;');
     await db.execute('DELETE FROM employees;');
     await db.execute('DELETE FROM accounts;');
+    await db.execute("SET session_replication_role = 'origin';");
 
     // Reset account balances to seed values
     await db.execute(`

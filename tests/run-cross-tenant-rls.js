@@ -27,6 +27,68 @@ function report(testId, name, status, details = '') {
   console.log(`[${status}] ${testId}: ${name} ${details ? '- ' + details : ''}`);
 }
 
+const tAId = 'a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1';
+const tBId = 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2';
+const uAId = 1111;
+const uBId = 2222;
+const cAId = 111;
+const cBId = 222;
+
+async function cleanupTestFixtures(c) {
+  await c.query('BEGIN;');
+  await c.query("SET LOCAL app.bypass_rls = 'true';");
+
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='metering_logs') THEN ALTER TABLE metering_logs DISABLE TRIGGER trigger_prevent_metering_modification; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='audit_events') THEN ALTER TABLE audit_events DISABLE TRIGGER trigger_prevent_audit_modification; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='journal_entries') THEN ALTER TABLE journal_entries DISABLE TRIGGER trg_prevent_posted_journal_mutation; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='journal_entry_lines') THEN ALTER TABLE journal_entry_lines DISABLE TRIGGER trg_prevent_posted_journal_line_mutation; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='crm_stage_history') THEN ALTER TABLE crm_stage_history DISABLE TRIGGER trg_prevent_crm_stage_history_mutation; END IF; END $$;");
+
+  await c.query("DELETE FROM document_versions WHERE document_id IN (SELECT id FROM documents WHERE tenant_id IN ($1, $2))", [tAId, tBId]);
+  await c.query("DELETE FROM documents WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM tenant_backup_packages WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+
+  await c.query("DELETE FROM sales_invoice_items WHERE invoice_id IN (SELECT invoice_id FROM sales_invoices WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR legal_company_id IN ($3, $4))", [tAId, tBId, cAId, cBId]);
+  await c.query("DELETE FROM sales_invoices WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR legal_company_id IN ($3, $4) OR salesperson_id IN ($5, $6)", [tAId, tBId, cAId, cBId, uAId, uBId]);
+  await c.query("DELETE FROM sales_order_items WHERE order_id IN (SELECT id FROM sales_orders WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4))", [tAId, tBId, cAId, cBId]);
+  await c.query("DELETE FROM sales_orders WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4) OR salesperson_id IN ($5, $6)", [tAId, tBId, cAId, cBId, uAId, uBId]);
+  await c.query("DELETE FROM quote_items WHERE quote_id IN (SELECT id FROM quotes WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4))", [tAId, tBId, cAId, cBId]);
+  await c.query("DELETE FROM quotes WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4) OR salesperson_id IN ($5, $6)", [tAId, tBId, cAId, cBId, uAId, uBId]);
+
+  await c.query("DELETE FROM crm_stage_history WHERE opportunity_id IN (SELECT id FROM crm_opportunities WHERE tenant_id IN ($1, $2))", [tAId, tBId]);
+  await c.query("DELETE FROM crm_opportunities WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM crm_leads WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM crm_pipelines WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM recurring_invoices WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM customers WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+
+  await c.query("DELETE FROM user_access_assignments WHERE user_id IN ($1, $2) OR user_id IN (SELECT id FROM users WHERE company_id IN ($3, $4))", [uAId, uBId, cAId, cBId]);
+  await c.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2) OR user_id IN ($3, $4) OR user_id IN (SELECT id FROM users WHERE company_id IN ($5, $6))", [tAId, tBId, uAId, uBId, cAId, cBId]);
+  await c.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
+
+  await c.query("DELETE FROM journal_entry_lines WHERE journal_id IN (SELECT journal_id FROM journal_entries WHERE company_id IN ($1, $2) OR company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($3, $4)))", [cAId, cBId, tAId, tBId]);
+  await c.query("DELETE FROM journal_entries WHERE company_id IN ($1, $2) OR company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($3, $4))", [cAId, cBId, tAId, tBId]);
+  await c.query("DELETE FROM accounts WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR account_code IN ('9991', '9992', '9999')", [tAId, tBId, cAId, cBId]);
+
+  await c.query("DELETE FROM fiscal_years WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
+  await c.query("DELETE FROM branches WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
+  await c.query("DELETE FROM legal_companies WHERE tenant_id IN ($1, $2) OR id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
+  await c.query("DELETE FROM companies WHERE id IN ($1, $2)", [cAId, cBId]);
+  await c.query("DELETE FROM metering_logs WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM audit_events WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM tenant_usages WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM tenant_subscriptions WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM tenants WHERE id IN ($1, $2)", [tAId, tBId]);
+
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='metering_logs') THEN ALTER TABLE metering_logs ENABLE TRIGGER trigger_prevent_metering_modification; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='audit_events') THEN ALTER TABLE audit_events ENABLE TRIGGER trigger_prevent_audit_modification; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='journal_entries') THEN ALTER TABLE journal_entries ENABLE TRIGGER trg_prevent_posted_journal_mutation; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='journal_entry_lines') THEN ALTER TABLE journal_entry_lines ENABLE TRIGGER trg_prevent_posted_journal_line_mutation; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='crm_stage_history') THEN ALTER TABLE crm_stage_history ENABLE TRIGGER trg_prevent_crm_stage_history_mutation; END IF; END $$;");
+
+  await c.query('COMMIT;');
+}
+
 async function run() {
   console.log('\n==================================================');
   console.log('STARTING PHASE 3 AUTOMATED CROSS-TENANT RLS TESTS (25 GATES)');
@@ -42,48 +104,11 @@ async function run() {
   const client = await pool.connect();
 
   try {
-    // Setup test tenants, companies, and users
-    const tAId = 'a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1';
-    const tBId = 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2';
-    const uAId = 1111;
-    const uBId = 2222;
-    const cAId = 111;
-    const cBId = 222;
-
     // Reset test data in a bypassed session
+    await cleanupTestFixtures(client);
+
     await client.query('BEGIN;');
     await client.query("SET LOCAL app.bypass_rls = 'true';");
-
-    // Disable triggers for test cleanup
-    await client.query("ALTER TABLE metering_logs DISABLE TRIGGER trigger_prevent_metering_modification;");
-    await client.query("ALTER TABLE audit_events DISABLE TRIGGER trigger_prevent_audit_modification;");
-    await client.query("ALTER TABLE journal_entries DISABLE TRIGGER trg_prevent_posted_journal_mutation;");
-    await client.query("ALTER TABLE journal_entry_lines DISABLE TRIGGER trg_prevent_posted_journal_line_mutation;");
-
-    await client.query("DELETE FROM document_versions WHERE document_id IN (SELECT id FROM documents WHERE tenant_id IN ($1, $2))", [tAId, tBId]);
-    await client.query("DELETE FROM documents WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
-    await client.query("DELETE FROM tenant_backup_packages WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
-    await client.query("DELETE FROM accounts WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR account_code IN ('9991', '9992', '9999')", [tAId, tBId, cAId, cBId]);
-    await client.query("DELETE FROM user_access_assignments WHERE user_id IN ($1, $2) OR user_id IN (SELECT id FROM users WHERE company_id IN ($3, $4))", [uAId, uBId, cAId, cBId]);
-    await client.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2) OR user_id IN ($3, $4) OR user_id IN (SELECT id FROM users WHERE company_id IN ($5, $6))", [tAId, tBId, uAId, uBId, cAId, cBId]);
-    await client.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
-    await client.query("DELETE FROM journal_entry_lines WHERE journal_id IN (SELECT journal_id FROM journal_entries WHERE company_id IN ($1, $2) OR company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($3, $4)))", [cAId, cBId, tAId, tBId]);
-    await client.query("DELETE FROM journal_entries WHERE company_id IN ($1, $2) OR company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ($3, $4))", [cAId, cBId, tAId, tBId]);
-    await client.query("DELETE FROM fiscal_years WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-    await client.query("DELETE FROM branches WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-    await client.query("DELETE FROM legal_companies WHERE tenant_id IN ($1, $2) OR id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-    await client.query("DELETE FROM companies WHERE id IN ($1, $2)", [cAId, cBId]);
-    await client.query("DELETE FROM metering_logs WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
-    await client.query("DELETE FROM audit_events WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
-    await client.query("DELETE FROM tenant_usages WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
-    await client.query("DELETE FROM tenant_subscriptions WHERE tenant_id IN ($1, $2)", [tAId, tBId]);
-    await client.query("DELETE FROM tenants WHERE id IN ($1, $2)", [tAId, tBId]);
-
-    // Re-enable triggers
-    await client.query("ALTER TABLE metering_logs ENABLE TRIGGER trigger_prevent_metering_modification;");
-    await client.query("ALTER TABLE audit_events ENABLE TRIGGER trigger_prevent_audit_modification;");
-    await client.query("ALTER TABLE journal_entries ENABLE TRIGGER trg_prevent_posted_journal_mutation;");
-    await client.query("ALTER TABLE journal_entry_lines ENABLE TRIGGER trg_prevent_posted_journal_line_mutation;");
 
     // Insert test entities
     await client.query("INSERT INTO roles (role, description) VALUES ('User', 'User Role') ON CONFLICT DO NOTHING");
@@ -419,6 +444,23 @@ async function run() {
   } catch (err) {
     console.error('Test execution failed:', err);
   } finally {
+    try {
+      const cleanClient = await pool.connect();
+      try {
+        await cleanupTestFixtures(cleanClient);
+        const checkU = await cleanClient.query("SELECT count(*) FROM users WHERE id IN ($1, $2)", [uAId, uBId]);
+        const checkT = await cleanClient.query("SELECT count(*) FROM tenants WHERE id IN ($1, $2)", [tAId, tBId]);
+        if (parseInt(checkU.rows[0].count, 10) === 0 && parseInt(checkT.rows[0].count, 10) === 0) {
+          console.log('[TEARDOWN VERIFICATION] PASSED: All test fixtures completely removed.');
+        } else {
+          console.error('[TEARDOWN VERIFICATION] FAILED: Leftover test fixtures detected.');
+        }
+      } finally {
+        cleanClient.release();
+      }
+    } catch (e) {
+      console.error('[TEARDOWN ERROR]', e);
+    }
     await pool.end();
   }
 

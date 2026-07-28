@@ -1,0 +1,5 @@
+﻿code,name,phone,address,tax_number,payment_terms,opening_balance,current_balance
+"SUP-101","Acme Technology Supplies","'+966500001111","Riyadh, KSA","310009999900003","Net 30","0.0000","0.0000"
+"SUP-AUDIT-1","Al-Safwa Industrial Supplies","'+96650000991","Riyadh, KSA","310009999900001","Net 30","1000.0000","3300.0000"
+"SUP-AUDIT-2","Global Hardware Trading Co","'+96650000992","Jeddah, KSA","310009999900002","Net 15","500.0000","1500.0000"
+"S1001","مورّد الأغذية العالمي / Al-Watan Foods Co.","059-888-222","Hebron, Palestine","562134","Net 30","0.0000","0.0000"

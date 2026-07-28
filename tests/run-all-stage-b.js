@@ -817,18 +817,22 @@ async function runAllTests() {
       // Setup temporary .env pointing to postgres_phase2
       fs.writeFileSync('.env', `DB_TYPE=postgres\nDATABASE_URL=${isolatedUrl}\nJWT_SECRET=PLACEHOLDER_ROTATED_JWT_SECRET\nNODE_ENV=development\nPORT=3001\nRUNNING_E2E_TESTS=true\nALBARAKA_MAINTENANCE_MODE=off\n`);
 
-      nextProcess = require('child_process').spawn('npx', ['next', 'dev', '-p', '3001'], {
-        shell: true,
+      const nextLogFd = fs.openSync('next_dev_smoke.log', 'w');
+      const nextBin = path.join(process.cwd(), 'node_modules', 'next', 'dist', 'bin', 'next');
+      nextProcess = require('child_process').spawn(process.execPath, [nextBin, 'dev', '-p', '3001'], {
+        detached: true,
+        stdio: ['ignore', nextLogFd, nextLogFd],
         env: { ...process.env, PORT: '3001' }
       });
+      if (nextProcess.unref) nextProcess.unref();
 
-      // Wait for server to respond
+      // Wait for server to respond (up to 150 seconds)
       let ready = false;
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 150; i++) {
         await new Promise(r => setTimeout(r, 1000));
         try {
-          const res = await globalThis.fetch('http://localhost:3001/login');
-          if (res.status === 200) {
+          const res = await globalThis.fetch('http://127.0.0.1:3001/login').catch(() => globalThis.fetch('http://localhost:3001/login'));
+          if (res && res.status === 200) {
             ready = true;
             break;
           }
@@ -839,7 +843,7 @@ async function runAllTests() {
 
       if (ready) {
         console.log('Next.js server is ready. Running Puppeteer smoke test...');
-        execSync('node smoke_test.js http://localhost:3001', { env: process.env, stdio: 'pipe' });
+        execSync('node smoke_test.js http://127.0.0.1:3001', { env: process.env, stdio: 'pipe' });
         smokeSuitePassed = true;
       } else {
         console.error('Next.js server failed to boot on port 3001.');

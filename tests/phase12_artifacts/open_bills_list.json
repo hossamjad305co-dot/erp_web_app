@@ -1,0 +1,41 @@
+{
+  "reportId": "open_bills_list",
+  "titleAr": "قائمة فواتير المشتريات المفتوحة",
+  "titleEn": "Open Bills List",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:56:50.387Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "invoice_no",
+    "invoice_date",
+    "supplier_name",
+    "currency",
+    "grand_total",
+    "paid_amount",
+    "remaining_amount",
+    "payment_status"
+  ],
+  "rows": [
+    {
+      "invoice_no": "BILL-2026-001",
+      "invoice_date": "2026-07-27T09:53:25.911Z",
+      "supplier_name": "Acme Technology Supplies",
+      "currency": "SAR",
+      "grand_total": "2300.0000",
+      "paid_amount": "1725.0000",
+      "remaining_amount": "575.0000",
+      "payment_status": "Partially Paid"
+    },
+    {
+      "invoice_no": "BILL-AUDIT-001",
+      "invoice_date": "2026-07-27T09:56:24.578Z",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "currency": "SAR",
+      "grand_total": "3450.0000",
+      "paid_amount": "0.0000",
+      "remaining_amount": "3450.0000",
+      "payment_status": "Unpaid"
+    }
+  ],
+  "rowCount": 2
+}

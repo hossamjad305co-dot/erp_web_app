@@ -1,0 +1,35 @@
+{
+  "reportId": "purchase_order_summary",
+  "titleAr": "ملخص أوامر المشتريات",
+  "titleEn": "Purchase Order Summary",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:56:51.899Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "po_no",
+    "order_date",
+    "supplier_name",
+    "currency",
+    "grand_total",
+    "status"
+  ],
+  "rows": [
+    {
+      "po_no": "PO-AUDIT-001",
+      "order_date": "2026-07-27T09:56:24.578Z",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "currency": "SAR",
+      "grand_total": "3450.0000",
+      "status": "Approved"
+    },
+    {
+      "po_no": "PO-2026-001",
+      "order_date": "2026-07-27T09:53:24.514Z",
+      "supplier_name": "Acme Technology Supplies",
+      "currency": "SAR",
+      "grand_total": "2300.0000",
+      "status": "Approved"
+    }
+  ],
+  "rowCount": 2
+}

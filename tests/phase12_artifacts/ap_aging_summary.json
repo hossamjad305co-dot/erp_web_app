@@ -1,0 +1,61 @@
+{
+  "reportId": "ap_aging_summary",
+  "titleAr": "ملخص أعمار ديون الموردين",
+  "titleEn": "Accounts Payable Aging Summary",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:56:45.901Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "supplier_code",
+    "supplier_name",
+    "current",
+    "days_1_30",
+    "days_31_60",
+    "days_61_90",
+    "days_90_plus",
+    "total_balance"
+  ],
+  "rows": [
+    {
+      "supplier_code": "SUP-101",
+      "supplier_name": "Acme Technology Supplies",
+      "total_balance": "575.0000",
+      "current": "575.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "SUP-AUDIT-1",
+      "supplier_name": "Al-Safwa Industrial Supplies",
+      "total_balance": "3450.0000",
+      "current": "3450.0000",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "SUP-AUDIT-2",
+      "supplier_name": "Global Hardware Trading Co",
+      "total_balance": "0",
+      "current": "0",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    },
+    {
+      "supplier_code": "S1001",
+      "supplier_name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "total_balance": "0",
+      "current": "0",
+      "days_1_30": "0",
+      "days_31_60": "0",
+      "days_61_90": "0",
+      "days_90_plus": 0
+    }
+  ],
+  "rowCount": 4
+}

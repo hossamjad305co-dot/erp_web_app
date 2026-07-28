@@ -1,0 +1,53 @@
+{
+  "reportId": "purchase_by_product_summary",
+  "titleAr": "ملخص المشتريات حسب المنتج",
+  "titleEn": "Purchases by Product Summary",
+  "categoryKey": "AP",
+  "generatedAt": "2026-07-27T12:57:02.353Z",
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "columns": [
+    "product_code",
+    "product_name",
+    "total_quantity",
+    "total_amount"
+  ],
+  "rows": [
+    {
+      "product_code": "P-AUD-01",
+      "product_name": "مكينات ضغط هيدروليكي",
+      "total_quantity": "4.000000",
+      "total_amount": "6000.0000"
+    },
+    {
+      "product_code": "P-AP-01",
+      "product_name": "وحدة خادم",
+      "total_quantity": "2.000000",
+      "total_amount": "2000.0000"
+    },
+    {
+      "product_code": "P1001",
+      "product_name": "حليب كامل الدسم 1 لتر",
+      "total_quantity": "0",
+      "total_amount": "0"
+    },
+    {
+      "product_code": "P1002",
+      "product_name": "أرز مصري ممتاز 5 كغم",
+      "total_quantity": "0",
+      "total_amount": "0"
+    },
+    {
+      "product_code": "P1003",
+      "product_name": "زيت نباتي سعة 3 لتر",
+      "total_quantity": "0",
+      "total_amount": "0"
+    },
+    {
+      "product_code": "P-AUD-02",
+      "product_name": "صمامات صناعية",
+      "total_quantity": "0",
+      "total_amount": "0"
+    }
+  ],
+  "rowCount": 6
+}
