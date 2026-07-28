@@ -1,0 +1,23 @@
+{
+  "reportId": "unpaid_bills",
+  "titleEn": "Unpaid Bills",
+  "titleAr": "الفواتير غير المدفوعة",
+  "rows": [
+    {
+      "invoice_no": "BILL-EX-2-1785252570951",
+      "invoice_date": "2026-07-23T12:29:25.133Z",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "600.0000",
+      "remaining_amount": "600.0000",
+      "payment_status": "Unpaid"
+    },
+    {
+      "invoice_no": "BILL-EX-1-1785252570657",
+      "invoice_date": "2026-07-28T12:29:24.834Z",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "1000.0000",
+      "payment_status": "Unpaid"
+    }
+  ]
+}

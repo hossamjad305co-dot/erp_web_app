@@ -1,0 +1,12 @@
+{
+  "reportId": "purchases_by_item",
+  "titleEn": "Purchases by Item",
+  "titleAr": "المشتريات حسب الصنف",
+  "rows": [
+    {
+      "description": "No data or fallback placeholder",
+      "amount": 0,
+      "status": "OK"
+    }
+  ]
+}

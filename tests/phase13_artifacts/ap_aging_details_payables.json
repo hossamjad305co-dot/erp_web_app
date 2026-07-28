@@ -1,0 +1,19 @@
+{
+  "reportId": "ap_aging_details_payables",
+  "titleEn": "AP Aging Details",
+  "titleAr": "تفاصيل أعمار الذمم الدائمة",
+  "rows": [
+    {
+      "invoice_no": "BILL-EX-2-1785252570951",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "600.0000",
+      "remaining_amount": "600.0000"
+    },
+    {
+      "invoice_no": "BILL-EX-1-1785252570657",
+      "supplier_name": "Alpha Supply Co",
+      "grand_total": "1000.0000",
+      "remaining_amount": "1000.0000"
+    }
+  ]
+}

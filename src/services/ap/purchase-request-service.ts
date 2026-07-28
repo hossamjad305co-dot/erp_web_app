@@ -1,7 +1,7 @@
 // src/services/ap/purchase-request-service.ts
 // Phase 12 Purchase Request Lifecycle & Approval Service
 
-import { getDb } from '../db';
+import { getDb } from '../db/index';
 
 export interface PurchaseRequestInput {
   tenant_id: string;

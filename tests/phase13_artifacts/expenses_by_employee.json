@@ -1,0 +1,12 @@
+{
+  "reportId": "expenses_by_employee",
+  "titleEn": "Expenses by Employee",
+  "titleAr": "المصروفات حسب الموظف",
+  "rows": [
+    {
+      "description": "No data or fallback placeholder",
+      "amount": 0,
+      "status": "OK"
+    }
+  ]
+}

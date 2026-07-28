@@ -1,0 +1,21 @@
+{
+  "reportId": "transaction_list_by_vendor",
+  "titleEn": "Transaction List by Vendor",
+  "titleAr": "قائمة المعاملات حسب المورد",
+  "rows": [
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "BILL-EX-2-1785252570951",
+      "doc_date": "2026-07-23T12:29:25.133Z",
+      "amount": "600.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "doc_type": "BILL",
+      "doc_no": "BILL-EX-1-1785252570657",
+      "doc_date": "2026-07-28T12:29:24.834Z",
+      "amount": "1000.0000"
+    }
+  ]
+}

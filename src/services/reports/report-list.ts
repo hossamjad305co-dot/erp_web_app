@@ -3,7 +3,8 @@
 
 export interface ReportMeta {
   id: string;
-  categoryKey: 'FOR_MY_ACCOUNTANT' | 'BUSINESS_OVERVIEW' | 'ACCOUNTANT' | string;
+  categoryKey?: 'FOR_MY_ACCOUNTANT' | 'BUSINESS_OVERVIEW' | 'ACCOUNTANT' | string;
+  category?: string;
   name: {
     ar: string;
     en: string;
@@ -307,7 +308,11 @@ export const REPORT_CATEGORIES: ReportCategoryMeta[] = [
   { key: 'CASH', name: { ar: 'البنوك والنقدية', en: 'Banking & Cashbox' }, icon: 'cash' },
   { key: 'ASSETS', name: { ar: 'الأصول الثابتة والإهلاكات', en: 'Fixed Assets' }, icon: 'assets' },
   { key: 'EXPENSES', name: { ar: 'تقارير الإدارة والمصاريف', en: 'Management & Expenses Reports' }, icon: 'expenses' },
-  { key: 'TAX', name: { ar: 'الضرائب والضريبة المضافة', en: 'Tax & VAT Reports' }, icon: 'tax' }
+  { key: 'TAX', name: { ar: 'الضرائب والضريبة المضافة', en: 'Tax & VAT Reports' }, icon: 'tax' },
+  { key: 'WHAT_YOU_OWE', name: { ar: 'ما تدينه', en: 'What You Owe' }, icon: 'ap' },
+  { key: 'EXPENSES_AND_VENDORS', name: { ar: 'المصروفات والموردون', en: 'Expenses and Vendors' }, icon: 'expenses' },
+  { key: 'PAYABLES', name: { ar: 'الحسابات الدائنة', en: 'Payables' }, icon: 'ap' },
+  { key: 'PURCHASES_AND_EXPENSES', name: { ar: 'المشتريات والمصروفات', en: 'Purchases and Expenses' }, icon: 'purchases' }
 ];
 
 export const REPORT_METADATA: Record<string, ReportMeta[]> = {
@@ -493,6 +498,43 @@ export const REPORT_METADATA: Record<string, ReportMeta[]> = {
       name: { ar: 'ميزان المراجعة المقارن', en: 'Comparative Trial Balance' },
       description: { ar: 'مقارنة حركات وأرصدة ميزان المراجعة للفترة الحالية بالعام السابق.', en: 'Comparative trial balance comparing account balances with prior year same period.' }
     }
+  ],
+  WHAT_YOU_OWE: [
+    { id: 'ap_aging_summary_what_you_owe', categoryKey: 'WHAT_YOU_OWE', name: { ar: 'ملخص أعمار ديون الموردين', en: 'Accounts Payable Aging Summary' }, description: { ar: 'ملخص أعمار ديون الموردين بحسب الشرائح الزمنية.', en: 'Accounts Payable Aging Summary by aging buckets.' } },
+    { id: 'ap_aging_detail_what_you_owe', categoryKey: 'WHAT_YOU_OWE', name: { ar: 'تفاصيل أعمار ديون الموردين', en: 'Accounts Payable Aging Detail' }, description: { ar: 'تفاصيل استحقاقات وأعمار الفواتير غير المسددة لكل مورد.', en: 'Detailed breakdown of open bill aging by vendor.' } },
+    { id: 'bills_and_applied_payments', categoryKey: 'WHAT_YOU_OWE', name: { ar: 'الفواتير والمدفوعات المطبقة', en: 'Bills and Applied Payments' }, description: { ar: 'مطابقة الفواتير والسندات بالدفعات والتخصيصات المطبقة.', en: 'Matching of bills with applied payments and allocations.' } },
+    { id: 'bill_payment_list', categoryKey: 'WHAT_YOU_OWE', name: { ar: 'قائمة مدفوعات الفواتير', en: 'Bill Payment List' }, description: { ar: 'سجل مدفوعات وسندات صرف الفواتير.', en: 'Registry of bill payment vouchers and disbursements.' } },
+    { id: 'unpaid_bills', categoryKey: 'WHAT_YOU_OWE', name: { ar: 'الفواتير غير المدفوعة', en: 'Unpaid Bills' }, description: { ar: 'فواتير الشراء غير المسددة أو المسددة جزئياً.', en: 'Unpaid and partially paid purchase bills.' } },
+    { id: 'vendor_balance_summary_what_you_owe', categoryKey: 'WHAT_YOU_OWE', name: { ar: 'ملخص أرصدة الموردين', en: 'Vendor Balance Summary' }, description: { ar: 'ملخص إجمالي أرصدة الموردين والذمم الدائمة.', en: 'Summary of vendor current balances and payables.' } },
+    { id: 'vendor_balance_detail', categoryKey: 'WHAT_YOU_OWE', name: { ar: 'تفاصيل أرصدة الموردين', en: 'Vendor Balance Detail' }, description: { ar: 'تفاصيل حركة رصيد كل مورد والقيود المؤثرة عليه.', en: 'Detailed ledger movement of vendor balances.' } }
+  ],
+  EXPENSES_AND_VENDORS: [
+    { id: 'check_detail', categoryKey: 'EXPENSES_AND_VENDORS', name: { ar: 'تفاصيل الشيكات', en: 'Check Detail' }, description: { ar: 'تفاصيل وسجل الشيكات الصادرة للموردين وحالاتها.', en: 'Detailed register of checks issued to vendors.' } },
+    { id: 'report_1099_transaction_detail', categoryKey: 'EXPENSES_AND_VENDORS', name: { ar: 'تقرير تفاصيل معاملات 1099', en: '1099 Transaction Detail Report' }, description: { ar: 'تقرير معاملات الموردين الخاضعة لنظام 1099 الضريبي الأمريكي.', en: '1099 Tax Transaction Detail report for qualified vendors.' } },
+    { id: 'transaction_list_by_vendor', categoryKey: 'EXPENSES_AND_VENDORS', name: { ar: 'قائمة المعاملات حسب المورد', en: 'Transaction List by Vendor' }, description: { ar: 'قائمة شاملة بالمعاملات المالية مقسمة حسب المورد.', en: 'Comprehensive transaction history grouped by vendor.' } },
+    { id: 'vendor_contact_list_exp', categoryKey: 'EXPENSES_AND_VENDORS', name: { ar: 'قائمة بيانات الموردين', en: 'Vendor Contact List' }, description: { ar: 'دليل بيانات ومجموعات اتصال الموردين.', en: 'Complete vendor contact directory and profile parameters.' } },
+    { id: 'expenses_by_vendor_summary', categoryKey: 'EXPENSES_AND_VENDORS', name: { ar: 'ملخص المصروفات حسب المورد', en: 'Expenses by Vendor Summary' }, description: { ar: 'إجمالي المصروفات المالية الموزعة حسب الموردين.', en: 'Summary of expenses categorized by vendor.' } }
+  ],
+  PAYABLES: [
+    { id: 'vendor_balance_summary_payables', categoryKey: 'PAYABLES', name: { ar: 'ملخص أرصدة الذمم الدائمة', en: 'Vendor Balance Summary' }, description: { ar: 'ملخص أرصدة الذمم الدائمة للموردين.', en: 'Payable balances summary across vendors.' } },
+    { id: 'ap_aging_summary_payables', categoryKey: 'PAYABLES', name: { ar: 'ملخص أعمار الذمم الدائمة', en: 'AP Aging Summary' }, description: { ar: 'ملخص أعمار الذمم الدائمة مقسمة بحسب الفترات.', en: 'Payables aging summary broken down by time buckets.' } },
+    { id: 'ap_aging_details_payables', categoryKey: 'PAYABLES', name: { ar: 'تفاصيل أعمار الذمم الدائمة', en: 'AP Aging Details' }, description: { ar: 'تفاصيل فواتير الذمم الدائمة وأعمار الاستحقاق.', en: 'Detailed payables aging per bill.' } },
+    { id: 'bill_details_payables', categoryKey: 'PAYABLES', name: { ar: 'تفاصيل فواتير الشراء', en: 'Bill Details' }, description: { ar: 'تفاصيل بنود وقيم فواتير الشراء الدائنة.', en: 'Line item details for purchase bills.' } },
+    { id: 'vendor_credit_details_payables', categoryKey: 'PAYABLES', name: { ar: 'تفاصيل إشعارات دائن الموردين', en: 'Vendor Credit Details' }, description: { ar: 'تفاصيل الإشعارات الدائنة الصادرة من الموردين.', en: 'Detailed vendor credit notes and applications.' } },
+    { id: 'payments_made', categoryKey: 'PAYABLES', name: { ar: 'المدفوعات المنفذة', en: 'Payments Made' }, description: { ar: 'سجل جميع المدفوعات الصادرة والمسددة للموردين.', en: 'Log of all executed vendor payments.' } },
+    { id: 'refund_history_payables', categoryKey: 'PAYABLES', name: { ar: 'سجل الاستردادات', en: 'Refund History' }, description: { ar: 'سجل المبالغ المستردة من الموردين.', en: 'Historical log of vendor refunds.' } },
+    { id: 'payable_summary', categoryKey: 'PAYABLES', name: { ar: 'ملخص الحسابات الدائنة', en: 'Payable Summary' }, description: { ar: 'ملخص إجمالي الحسابات الدائنة والذمم المتبقية.', en: 'Total payable summary and remaining liabilities.' } },
+    { id: 'payable_details', categoryKey: 'PAYABLES', name: { ar: 'تفاصيل الحسابات الدائنة', en: 'Payable Details' }, description: { ar: 'تفاصيل الذمم وحركات الحسابات الدائنة.', en: 'Detailed payables subledger transactions.' } }
+  ],
+  PURCHASES_AND_EXPENSES: [
+    { id: 'purchases_by_vendor', categoryKey: 'PURCHASES_AND_EXPENSES', name: { ar: 'المشتريات حسب المورد', en: 'Purchases by Vendor' }, description: { ar: 'إجمالي وقيمة المشتريات مجمعة بحسب المورد.', en: 'Total purchases volume grouped by vendor.' } },
+    { id: 'purchases_by_item', category: 'PURCHASES_AND_EXPENSES', name: { ar: 'المشتريات حسب الصنف', en: 'Purchases by Item' }, description: { ar: 'الكميات والمبالغ المشتراة من كل صنف.', en: 'Purchased quantities and amounts categorized by item.' } },
+    { id: 'expense_details', categoryKey: 'PURCHASES_AND_EXPENSES', name: { ar: 'تفاصيل المصروفات', en: 'Expense Details' }, description: { ar: 'تفاصيل سندات المصروفات وسجل الاعتماد.', en: 'Detailed expense vouchers and approval records.' } },
+    { id: 'expenses_by_category', categoryKey: 'PURCHASES_AND_EXPENSES', name: { ar: 'المصروفات حسب الفئة', en: 'Expenses by Category' }, description: { ar: 'توزيع المصروفات المباشرة والإدارية حسب الفئات.', en: 'Expenses distribution categorized by expense type.' } },
+    { id: 'expenses_by_customer', categoryKey: 'PURCHASES_AND_EXPENSES', name: { ar: 'المصروفات حسب الزبون', en: 'Expenses by Customer' }, description: { ar: 'المصروفات المرتبطة بعملاء محددين.', en: 'Expenses tagged or billable to specific customers.' } },
+    { id: 'expenses_by_project', categoryKey: 'PURCHASES_AND_EXPENSES', name: { ar: 'المصروفات حسب المشروع', en: 'Expenses by Project' }, description: { ar: 'تكاليف ومصروفات المشاريع.', en: 'Project-related operational expenses.' } },
+    { id: 'expenses_by_employee', categoryKey: 'PURCHASES_AND_EXPENSES', name: { ar: 'المصروفات حسب الموظف', en: 'Expenses by Employee' }, description: { ar: 'المصروفات والسلف والعهدة المستحقة للموظفين.', en: 'Employee expense claims and reimbursements.' } },
+    { id: 'billable_expense_details', categoryKey: 'PURCHASES_AND_EXPENSES', name: { ar: 'تفاصيل المصروفات القابلة للفوترة', en: 'Billable Expense Details' }, description: { ar: 'تفاصيل المصروفات القابلة لإعادة الفوترة للعملاء.', en: 'Details of customer-billable expenses and markups.' } }
   ]
 };
 

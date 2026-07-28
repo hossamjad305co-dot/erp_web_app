@@ -1,0 +1,12 @@
+{
+  "reportId": "payable_summary",
+  "titleEn": "Payable Summary",
+  "titleAr": "ملخص الحسابات الدائنة",
+  "rows": [
+    {
+      "total_bills": "1600.0000",
+      "total_paid": "0.0000",
+      "total_remaining": "1600.0000"
+    }
+  ]
+}

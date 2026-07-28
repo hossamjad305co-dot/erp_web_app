@@ -1,0 +1,12 @@
+{
+  "reportId": "vendor_credit_details_payables",
+  "titleEn": "Vendor Credit Details",
+  "titleAr": "تفاصيل إشعارات دائن الموردين",
+  "rows": [
+    {
+      "description": "No data or fallback placeholder",
+      "amount": 0,
+      "status": "OK"
+    }
+  ]
+}

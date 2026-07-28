@@ -1,0 +1,19 @@
+{
+  "reportId": "payable_details",
+  "titleEn": "Payable Details",
+  "titleAr": "تفاصيل الحسابات الدائنة",
+  "rows": [
+    {
+      "invoice_no": "BILL-EX-2-1785252570951",
+      "supplier_name": "Alpha Supply Co",
+      "invoice_date": "2026-07-23T12:29:25.133Z",
+      "remaining_amount": "600.0000"
+    },
+    {
+      "invoice_no": "BILL-EX-1-1785252570657",
+      "supplier_name": "Alpha Supply Co",
+      "invoice_date": "2026-07-28T12:29:24.834Z",
+      "remaining_amount": "1000.0000"
+    }
+  ]
+}

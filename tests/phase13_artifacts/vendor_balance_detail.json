@@ -1,0 +1,25 @@
+{
+  "reportId": "vendor_balance_detail",
+  "titleEn": "Vendor Balance Detail",
+  "titleAr": "تفاصيل أرصدة الموردين",
+  "rows": [
+    {
+      "supplier_name": "Alpha Supply Co",
+      "transaction_type": "BILL",
+      "doc_no": "BILL-EX-2-1785252570951",
+      "doc_date": "2026-07-23T12:29:25.133Z",
+      "debit": 0,
+      "credit": "600.0000",
+      "running_balance": "600.0000"
+    },
+    {
+      "supplier_name": "Alpha Supply Co",
+      "transaction_type": "BILL",
+      "doc_no": "BILL-EX-1-1785252570657",
+      "doc_date": "2026-07-28T12:29:24.834Z",
+      "debit": 0,
+      "credit": "1000.0000",
+      "running_balance": "1000.0000"
+    }
+  ]
+}

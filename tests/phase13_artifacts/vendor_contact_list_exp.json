@@ -1,0 +1,191 @@
+{
+  "reportId": "vendor_contact_list_exp",
+  "titleEn": "Vendor Contact List",
+  "titleAr": "قائمة بيانات الموردين",
+  "rows": [
+    {
+      "code": "VEND-EXP-1785252567083",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": "TAX-998877",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248756291",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248791936",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248847705",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248865123",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248894299",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-EXP-1785252501934",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": "TAX-998877",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248723624",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-EXP-1785252291111",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": "TAX-998877",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-EXP-1785252360948",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": "TAX-998877",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-EXP-1785252381922",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": "TAX-998877",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-EXP-1785252429450",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": "TAX-998877",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-P13",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248425140",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248460667",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248545322",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248611882",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248634468",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248656770",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-TEST-1785248687222",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-EXP-1785252446934",
+      "name": "Alpha Supply Co",
+      "phone": null,
+      "address": null,
+      "tax_number": "TAX-998877",
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "VEND-P12-001",
+      "name": "شركة المورد الأول",
+      "phone": null,
+      "address": null,
+      "tax_number": null,
+      "current_balance": "0.0000"
+    },
+    {
+      "code": "S1001",
+      "name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "phone": "059-888-222",
+      "address": "Hebron, Palestine",
+      "tax_number": "562134",
+      "current_balance": "0.0000"
+    }
+  ]
+}

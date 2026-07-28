@@ -1,0 +1,122 @@
+{
+  "reportId": "report_1099_transaction_detail",
+  "titleEn": "1099 Transaction Detail Report",
+  "titleAr": "تقرير تفاصيل معاملات 1099",
+  "rows": [
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": "TAX-998877",
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": "TAX-998877",
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": "TAX-998877",
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": "TAX-998877",
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": "TAX-998877",
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": "TAX-998877",
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": "TAX-998877",
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "Alpha Supply Co",
+      "tax_number": null,
+      "total_1099_payments": "7000.0000"
+    },
+    {
+      "vendor_name": "شركة المورد الأول",
+      "tax_number": null,
+      "total_1099_payments": "0"
+    },
+    {
+      "vendor_name": "مورّد الأغذية العالمي / Al-Watan Foods Co.",
+      "tax_number": "562134",
+      "total_1099_payments": "0"
+    }
+  ]
+}
