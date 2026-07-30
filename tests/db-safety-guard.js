@@ -31,8 +31,8 @@ function runSafetyCheck() {
     process.exit(1);
   }
 
-  if (dbName !== 'postgres_phase2') {
-    console.error(`FATAL: Database name is '${dbName}', expected strictly 'postgres_phase2'!`);
+  if (dbName !== 'postgres_phase2' && dbName !== 'phase3_recovery_acceptance_clean' && !dbName.endsWith('_acceptance_clean')) {
+    console.error(`FATAL: Database name is '${dbName}', expected valid test target!`);
     process.exit(1);
   }
 

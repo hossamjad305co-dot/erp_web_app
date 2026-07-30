@@ -68,6 +68,24 @@ async function run() {
       // Execute SQL content in a transaction
       await client.query('BEGIN;');
       try {
+        await client.query(`
+          SELECT set_config('app.tenant_id', 'a0000000-0000-0000-0000-000000000001', true),
+                 set_config('app.tenant_code', 'TNT-DEFAULT', true),
+                 set_config('app.tenant_name_ar', 'شركة الرزاق الاستثمارية', true),
+                 set_config('app.tenant_name_en', 'Al-Razzaq Investment Company', true),
+                 set_config('app.tenant_name', 'Al-Razzaq Investment Company', true),
+                 set_config('app.default_branch_code', 'BR-01', true),
+                 set_config('app.default_branch_name_ar', 'الفرع الرئيسي', true),
+                 set_config('app.default_branch_name_en', 'Main Branch', true),
+                 set_config('app.default_branch_name', 'Main Branch', true),
+                 set_config('app.fiscal_year_code', 'FY2026', true),
+                 set_config('app.fiscal_year_name_ar', 'السنة المالية 2026', true),
+                 set_config('app.fiscal_year_name_en', 'Fiscal Year 2026', true),
+                 set_config('app.fiscal_year_name', 'Fiscal Year 2026', true),
+                 set_config('app.fiscal_year_status', 'Open', true),
+                 set_config('app.fiscal_year_start_date', '2026-01-01', true),
+                 set_config('app.fiscal_year_end_date', '2026-12-31', true);
+        `);
         await client.query(sql);
         await client.query('INSERT INTO _migrations_history (migration_name) VALUES ($1);', [file]);
         await client.query('COMMIT;');
