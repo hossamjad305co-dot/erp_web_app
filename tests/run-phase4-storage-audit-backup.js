@@ -51,11 +51,11 @@ async function cleanupTestFixtures(c) {
   await c.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
 
   await c.query("DELETE FROM accounts WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR account_code IN ('9991', '9992', '9999')", [tAId, tBId, cAId, cBId]);
-  await c.query("DELETE FROM fiscal_years WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-  await c.query("DELETE FROM branches WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-  await c.query("DELETE FROM legal_companies WHERE tenant_id IN ($1, $2) OR id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='companies') THEN DELETE FROM companies WHERE id IN (111, 222); END IF; END $$;");
-  await c.query("DELETE FROM tenants WHERE id IN ($1, $2)", [tAId, tBId]);
+  await c.query("DELETE FROM fiscal_years WHERE tenant_id = $1 OR legal_company_id = $2", [tBId, cBId]);
+  await c.query("DELETE FROM branches WHERE tenant_id = $1 OR legal_company_id = $2", [tBId, cBId]);
+  await c.query("DELETE FROM legal_companies WHERE tenant_id = $1 OR id = $2", [tBId, cBId]);
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='companies') THEN DELETE FROM companies WHERE id = 222; END IF; END $$;");
+  await c.query("DELETE FROM tenants WHERE id = $1", [tBId]);
 
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trigger_prevent_security_audit_modification') THEN ALTER TABLE security_audit_events ENABLE TRIGGER trigger_prevent_security_audit_modification; END IF; END $$;");
 
@@ -85,20 +85,20 @@ async function run() {
     await client.query("SET LOCAL app.bypass_rls = 'true';");
 
     await client.query("INSERT INTO roles (role, description) VALUES ('User', 'User Role') ON CONFLICT DO NOTHING");
-    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة أ', 'Company A')", [cAId]);
-    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة ب', 'Company B')", [cBId]);
+    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة أ', 'Company A') ON CONFLICT (id) DO NOTHING", [cAId]);
+    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة ب', 'Company B') ON CONFLICT (id) DO NOTHING", [cBId]);
 
-    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_A', 'Tenant A', 'مستأجر أ', 'Tenant A')", [tAId]);
-    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_B', 'Tenant B', 'مستأجر ب', 'Tenant B')", [tBId]);
+    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_A', 'Tenant A', 'مستأجر أ', 'Tenant A') ON CONFLICT (id) DO NOTHING", [tAId]);
+    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_B', 'Tenant B', 'مستأجر ب', 'Tenant B') ON CONFLICT (id) DO NOTHING", [tBId]);
 
-    await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_a', 'User Alpha', 'User', 'Active', 'dummy')", [uAId, cAId]);
-    await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_b', 'User Beta', 'User', 'Active', 'dummy')", [uBId, cBId]);
+    await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_a', 'User Alpha', 'User', 'Active', 'dummy') ON CONFLICT (id) DO NOTHING", [uAId, cAId]);
+    await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_b', 'User Beta', 'User', 'Active', 'dummy') ON CONFLICT (id) DO NOTHING", [uBId, cBId]);
 
-    await client.query("INSERT INTO tenant_memberships (tenant_id, user_id, role, status) VALUES ($1, $2, 'Member', 'Active')", [tAId, uAId]);
-    await client.query("INSERT INTO tenant_memberships (tenant_id, user_id, role, status) VALUES ($1, $2, 'Member', 'Active')", [tBId, uBId]);
+    await client.query("INSERT INTO tenant_memberships (tenant_id, user_id, role, status) VALUES ($1, $2, 'Member', 'Active') ON CONFLICT (user_id, tenant_id) DO NOTHING", [tAId, uAId]);
+    await client.query("INSERT INTO tenant_memberships (tenant_id, user_id, role, status) VALUES ($1, $2, 'Member', 'Active') ON CONFLICT (user_id, tenant_id) DO NOTHING", [tBId, uBId]);
 
-    await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة أ', 'Company A')", [cAId, tAId, cAId]);
-    await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة ب', 'Company B')", [cBId, tBId, cBId]);
+    await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة أ', 'Company A') ON CONFLICT (tenant_id, legacy_company_id) DO NOTHING", [cAId, tAId, cAId]);
+    await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة ب', 'Company B') ON CONFLICT (tenant_id, legacy_company_id) DO NOTHING", [cBId, tBId, cBId]);
 
     await client.query('COMMIT;');
     client.release();

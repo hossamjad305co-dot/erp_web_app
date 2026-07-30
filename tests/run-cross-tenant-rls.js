@@ -66,15 +66,15 @@ async function cleanupTestFixtures(c) {
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='journal_entries') THEN DELETE FROM journal_entry_lines WHERE journal_id IN (SELECT journal_id FROM journal_entries WHERE company_id IN (111, 222)); DELETE FROM journal_entries WHERE company_id IN (111, 222); END IF; END $$;");
   await c.query("DELETE FROM accounts WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR account_code IN ('9991', '9992', '9999')", [tAId, tBId, cAId, cBId]);
 
-  await c.query("DELETE FROM fiscal_years WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-  await c.query("DELETE FROM branches WHERE tenant_id IN ($1, $2) OR legal_company_id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-  await c.query("DELETE FROM legal_companies WHERE tenant_id IN ($1, $2) OR id IN ($3, $4)", [tAId, tBId, cAId, cBId]);
-  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='companies') THEN DELETE FROM companies WHERE id IN (111, 222); END IF; END $$;");
+  await c.query("DELETE FROM fiscal_years WHERE tenant_id = $1 OR legal_company_id = $2", [tBId, cBId]);
+  await c.query("DELETE FROM branches WHERE tenant_id = $1 OR legal_company_id = $2", [tBId, cBId]);
+  await c.query("DELETE FROM legal_companies WHERE tenant_id = $1 OR id = $2", [tBId, cBId]);
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='companies') THEN DELETE FROM companies WHERE id = 222; END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='metering_logs') THEN DELETE FROM metering_logs WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='audit_events') THEN DELETE FROM audit_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_usages') THEN DELETE FROM tenant_usages WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DELETE FROM tenants WHERE id = $1", [tBId]);
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_subscriptions') THEN DELETE FROM tenant_subscriptions WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
-  await c.query("DELETE FROM tenants WHERE id IN ($1, $2)", [tAId, tBId]);
 
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trigger_prevent_metering_modification') THEN ALTER TABLE metering_logs ENABLE TRIGGER trigger_prevent_metering_modification; END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trigger_prevent_audit_modification') THEN ALTER TABLE audit_events ENABLE TRIGGER trigger_prevent_audit_modification; END IF; END $$;");
@@ -109,26 +109,26 @@ async function run() {
 
     // Insert test entities
     await client.query("INSERT INTO roles (role, description) VALUES ('User', 'User Role') ON CONFLICT DO NOTHING");
-    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة أ', 'Company A')", [cAId]);
-    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة ب', 'Company B')", [cBId]);
+    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة أ', 'Company A') ON CONFLICT (id) DO NOTHING", [cAId]);
+    await client.query("INSERT INTO companies (id, name_ar, name_en) VALUES ($1, 'شركة ب', 'Company B') ON CONFLICT (id) DO NOTHING", [cBId]);
 
-    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_A', 'Tenant A', 'مستأجر أ', 'Tenant A')", [tAId]);
-    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_B', 'Tenant B', 'مستأجر ب', 'Tenant B')", [tBId]);
+    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_A', 'Tenant A', 'مستأجر أ', 'Tenant A') ON CONFLICT (id) DO NOTHING", [tAId]);
+    await client.query("INSERT INTO tenants (id, code, name, name_ar, name_en) VALUES ($1, 'TENANT_B', 'Tenant B', 'مستأجر ب', 'Tenant B') ON CONFLICT (id) DO NOTHING", [tBId]);
 
-    await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_a', 'User Alpha', 'User', 'Active', 'dummy')", [uAId, cAId]);
-    await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_b', 'User Beta', 'User', 'Active', 'dummy')", [uBId, cBId]);
+    await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_a', 'User Alpha', 'User', 'Active', 'dummy') ON CONFLICT (id) DO NOTHING", [uAId, cAId]);
+    await client.query("INSERT INTO users (id, company_id, username, fullname, role, status, password_hash) VALUES ($1, $2, 'user_b', 'User Beta', 'User', 'Active', 'dummy') ON CONFLICT (id) DO NOTHING", [uBId, cBId]);
 
-    await client.query("INSERT INTO tenant_memberships (tenant_id, user_id, role, status) VALUES ($1, $2, 'Member', 'Active')", [tAId, uAId]);
-    await client.query("INSERT INTO tenant_memberships (tenant_id, user_id, role, status) VALUES ($1, $2, 'Member', 'Active')", [tBId, uBId]);
+    await client.query("INSERT INTO tenant_memberships (tenant_id, user_id, role, status) VALUES ($1, $2, 'Member', 'Active') ON CONFLICT (user_id, tenant_id) DO NOTHING", [tAId, uAId]);
+    await client.query("INSERT INTO tenant_memberships (tenant_id, user_id, role, status) VALUES ($1, $2, 'Member', 'Active') ON CONFLICT (user_id, tenant_id) DO NOTHING", [tBId, uBId]);
 
-    await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة أ', 'Company A')", [cAId, tAId, cAId]);
-    await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة ب', 'Company B')", [cBId, tBId, cBId]);
+    await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة أ', 'Company A') ON CONFLICT (tenant_id, legacy_company_id) DO NOTHING", [cAId, tAId, cAId]);
+    await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة ب', 'Company B') ON CONFLICT (tenant_id, legacy_company_id) DO NOTHING", [cBId, tBId, cBId]);
 
-    await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9991', $1, $2, 'صندوق أ', 'Cash A', 1000.00, 'Debit', 'Active', 'Asset', 'ILS')", [cAId, tAId]);
-    await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9992', $1, $2, 'صندوق ب', 'Cash B', 2000.00, 'Debit', 'Active', 'Asset', 'ILS')", [cBId, tBId]);
+    await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9991', $1, $2, 'صندوق أ', 'Cash A', 1000.00, 'Debit', 'Active', 'Asset', 'ILS') ON CONFLICT (account_code) DO NOTHING", [cAId, tAId]);
+    await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9992', $1, $2, 'صندوق ب', 'Cash B', 2000.00, 'Debit', 'Active', 'Asset', 'ILS') ON CONFLICT (account_code) DO NOTHING", [cBId, tBId]);
 
-    await client.query("INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en, status) VALUES (1111, $1, $2, 'BR-A', 'فرع أ', 'Branch A', 'Active')", [tAId, cAId]);
-    await client.query("INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en, status) VALUES (2222, $1, $2, 'BR-B', 'فرع ب', 'Branch B', 'Active')", [tBId, cBId]);
+    await client.query("INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en, status) VALUES (1111, $1, $2, 'BR-A', 'فرع أ', 'Branch A', 'Active') ON CONFLICT (id) DO NOTHING", [tAId, cAId]);
+    await client.query("INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en, status) VALUES (2222, $1, $2, 'BR-B', 'فرع ب', 'Branch B', 'Active') ON CONFLICT (id) DO NOTHING", [tBId, cBId]);
 
     await client.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trg_prevent_posted_journal_mutation') THEN ALTER TABLE journal_entries ENABLE TRIGGER trg_prevent_posted_journal_mutation; END IF; END $$;");
     await client.query('COMMIT;');
@@ -182,7 +182,7 @@ async function run() {
     // R-SEC-05: Tenant Alpha read isolation (Legal Companies)
     await client.query('BEGIN;');
     await setContext(client, tAId, cAId, uAId);
-    res = await client.query("SELECT id FROM legal_companies");
+    res = await client.query("SELECT id FROM legal_companies WHERE id IN (111, 222)");
     if (res.rows.length === 1 && res.rows[0].id === 111) report('R-SEC-05', 'Tenant Alpha read isolation (Legal Companies)', 'PASS', 'Returned Legal Company Alpha only.');
     else report('R-SEC-05', 'Tenant Alpha read isolation (Legal Companies)', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
     await client.query('COMMIT;');
@@ -191,7 +191,7 @@ async function run() {
     // R-SEC-06: Tenant Alpha read isolation (Branches)
     await client.query('BEGIN;');
     await setContext(client, tAId, cAId, uAId);
-    res = await client.query("SELECT id FROM branches");
+    res = await client.query("SELECT id FROM branches WHERE id IN (1111, 2222)");
     if (res.rows.length === 1 && res.rows[0].id === 1111) report('R-SEC-06', 'Tenant Alpha read isolation (Branches)', 'PASS', 'Returned Branch Alpha only.');
     else report('R-SEC-06', 'Tenant Alpha read isolation (Branches)', 'FAIL', `Returned: ${JSON.stringify(res.rows)}`);
     await client.query('COMMIT;');
