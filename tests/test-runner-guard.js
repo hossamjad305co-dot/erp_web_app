@@ -49,6 +49,7 @@ function validateTestRunner(dbName = '') {
 
   const authorizedBranches = [
     'recovery/phase3-rls-server-authorization',
+    'recovery/phase4-private-storage-audit-backup',
     'phase5/subscriptions-entitlements',
     'phase6/tenant-onboarding-admin',
     'phase7/accounting-foundation-coa',

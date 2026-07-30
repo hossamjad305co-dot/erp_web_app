@@ -28,6 +28,13 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+private_storage/
+dist/
+scratch/
+next_dev_smoke.log
+tests/phase10_artifacts/
+tests/phase11_artifacts/
+database/scripts/reset-phase4-db.js
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
