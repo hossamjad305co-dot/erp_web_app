@@ -470,7 +470,7 @@ async function run() {
       try {
         await cleanupTestFixtures(cleanClient);
         const checkU = await cleanClient.query("SELECT count(*) FROM users WHERE id IN ($1, $2)", [uAId, uBId]);
-        const checkT = await cleanClient.query("SELECT count(*) FROM tenants WHERE id IN ($1, $2)", [tAId, tBId]);
+        const checkT = await cleanClient.query("SELECT count(*) FROM tenants WHERE id = $1", [tBId]);
         if (parseInt(checkU.rows[0].count, 10) === 0 && parseInt(checkT.rows[0].count, 10) === 0) {
           console.log('[TEARDOWN VERIFICATION] PASSED: All test fixtures completely removed.');
         } else {

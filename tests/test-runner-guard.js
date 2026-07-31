@@ -51,6 +51,8 @@ function validateTestRunner(dbName = '') {
     'recovery/phase3-rls-server-authorization',
     'recovery/phase4-private-storage-audit-backup',
     'recovery/phase5-subscriptions-entitlements-quotas',
+    'recovery/phase6-onboarding-platform-admin-support',
+    'recovery/phase7-accounting-foundation',
     'phase5/subscriptions-entitlements',
     'phase6/tenant-onboarding-admin',
     'phase7/accounting-foundation-coa',
