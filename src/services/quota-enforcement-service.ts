@@ -1,5 +1,5 @@
 // src/services/quota-enforcement-service.ts
-import { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
 export interface QuotaCheckResult {
   allowed: boolean;
@@ -10,54 +10,85 @@ export interface QuotaCheckResult {
 
 export class QuotaEnforcementService {
   private getSpecificErrorCode(quotaCode: string): string {
-    switch (quotaCode) {
-      case 'active_users': return 'USER_LIMIT_EXCEEDED';
-      case 'legal_companies': return 'COMPANY_LIMIT_EXCEEDED';
-      case 'accounting_clients': return 'CLIENT_LIMIT_EXCEEDED';
-      case 'branches': return 'BRANCH_LIMIT_EXCEEDED';
-      case 'warehouses': return 'WAREHOUSE_LIMIT_EXCEEDED';
-      case 'storage_bytes': return 'STORAGE_QUOTA_EXCEEDED';
-      case 'max_file_size': return 'FILE_SIZE_LIMIT_EXCEEDED';
-      case 'api_requests': return 'API_USAGE_LIMIT_EXCEEDED';
-      default: return 'QUOTA_EXCEEDED';
-    }
+    const code = quotaCode.toLowerCase();
+    if (code.includes('user')) return 'USER_LIMIT_EXCEEDED';
+    if (code.includes('company') || code.includes('companies')) return 'COMPANY_LIMIT_EXCEEDED';
+    if (code.includes('accounting_client') || code.includes('client')) return 'CLIENT_LIMIT_EXCEEDED';
+    if (code.includes('sales_customer') || code.includes('customer')) return 'CUSTOMER_LIMIT_EXCEEDED';
+    if (code.includes('branch')) return 'BRANCH_LIMIT_EXCEEDED';
+    if (code.includes('warehouse')) return 'WAREHOUSE_LIMIT_EXCEEDED';
+    if (code.includes('storage')) return 'STORAGE_QUOTA_EXCEEDED';
+    if (code.includes('file_size')) return 'FILE_SIZE_LIMIT_EXCEEDED';
+    if (code.includes('api')) return 'API_USAGE_LIMIT_EXCEEDED';
+    return 'QUOTA_EXCEEDED';
   }
 
   private async getCurrentUsage(client: PoolClient, tenantId: string, quotaCode: string): Promise<number> {
-    switch (quotaCode) {
-      case 'active_users': {
-        const res = await client.query('SELECT COUNT(*)::bigint as count FROM tenant_memberships WHERE tenant_id = $1 AND status = \'Active\'', [tenantId]);
-        return parseInt(res.rows[0].count, 10);
-      }
-      case 'legal_companies': {
-        const res = await client.query('SELECT COUNT(*)::bigint as count FROM legal_companies WHERE tenant_id = $1', [tenantId]);
-        return parseInt(res.rows[0].count, 10);
-      }
-      case 'accounting_clients': {
-        const res = await client.query('SELECT COUNT(*)::bigint as count FROM customers WHERE tenant_id = $1', [tenantId]);
-        return parseInt(res.rows[0].count, 10);
-      }
-      case 'branches': {
-        const res = await client.query('SELECT COUNT(*)::bigint as count FROM branches WHERE tenant_id = $1', [tenantId]);
-        return parseInt(res.rows[0].count, 10);
-      }
-      case 'warehouses': {
-        const res = await client.query('SELECT COUNT(*)::bigint as count FROM warehouses WHERE tenant_id = $1', [tenantId]);
-        return parseInt(res.rows[0].count, 10);
-      }
-      case 'storage_bytes': {
-        const res = await client.query('SELECT COALESCE(SUM(file_size), 0)::bigint as sum FROM documents WHERE tenant_id = $1 AND status != \'Deleted\'', [tenantId]);
-        return parseInt(res.rows[0].sum, 10);
-      }
-      default: {
-        const res = await client.query('SELECT current_usage FROM usage_counters WHERE tenant_id = $1 AND metric_code = $2 ORDER BY period_start DESC LIMIT 1', [tenantId, quotaCode]);
-        return res.rows.length > 0 ? parseFloat(res.rows[0].current_usage) : 0;
-      }
+    const code = quotaCode.toLowerCase();
+
+    if (code === 'active_users' || code === 'max_users') {
+      const res = await client.query("SELECT COUNT(*)::bigint as count FROM tenant_memberships WHERE tenant_id = $1 AND status = 'Active'", [tenantId]);
+      return parseInt(res.rows[0].count, 10);
     }
+    
+    if (code === 'legal_companies' || code === 'max_companies') {
+      const res = await client.query('SELECT COUNT(*)::bigint as count FROM legal_companies WHERE tenant_id = $1', [tenantId]);
+      return parseInt(res.rows[0].count, 10);
+    }
+
+    if (code === 'accounting_clients' || code === 'max_accounting_clients' || code === 'max_clients') {
+      const colCheck = await client.query("SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'accounting_clients') as exists");
+      if (colCheck.rows[0].exists) {
+        const res = await client.query("SELECT COUNT(*)::bigint as count FROM accounting_clients WHERE tenant_id = $1 AND status != 'Deleted'", [tenantId]);
+        return parseInt(res.rows[0].count, 10);
+      }
+      const res = await client.query("SELECT COUNT(*)::bigint as count FROM customers WHERE tenant_id = $1 AND status != 'Deleted'", [tenantId]);
+      return parseInt(res.rows[0].count, 10);
+    }
+
+    if (code === 'sales_customers' || code === 'max_sales_customers') {
+      const res = await client.query("SELECT COUNT(*)::bigint as count FROM customers WHERE tenant_id = $1 AND status != 'Deleted'", [tenantId]);
+      return parseInt(res.rows[0].count, 10);
+    }
+
+    if (code === 'branches' || code === 'max_branches') {
+      const res = await client.query('SELECT COUNT(*)::bigint as count FROM branches WHERE tenant_id = $1', [tenantId]);
+      return parseInt(res.rows[0].count, 10);
+    }
+
+    if (code === 'warehouses' || code === 'max_warehouses') {
+      const res = await client.query('SELECT COUNT(*)::bigint as count FROM warehouses WHERE tenant_id = $1', [tenantId]);
+      return parseInt(res.rows[0].count, 10);
+    }
+
+    if (code === 'storage_bytes' || code === 'max_storage_bytes' || code === 'max_storage_mb') {
+      const res = await client.query("SELECT COALESCE(SUM(file_size), 0)::bigint as sum FROM documents WHERE tenant_id = $1 AND status != 'Deleted'", [tenantId]);
+      return parseInt(res.rows[0].sum, 10);
+    }
+
+    const res = await client.query('SELECT current_usage FROM usage_counters WHERE tenant_id = $1 AND metric_code = $2 ORDER BY period_start DESC LIMIT 1', [tenantId, quotaCode]);
+    return res.rows.length > 0 ? parseFloat(res.rows[0].current_usage) : 0;
   }
 
-  public async checkAndReserveQuota(pool: Pool, tenantId: string, quotaCode: string, increment: number = 1): Promise<QuotaCheckResult> {
-    const client = await pool.connect();
+  public async checkAndReserveQuota(poolOrClient: Pool | PoolClient, tenantId: string, quotaCode: string, increment: number = 1): Promise<QuotaCheckResult> {
+    const isPool = Boolean(poolOrClient && typeof (poolOrClient as any).totalCount !== 'undefined');
+    let client: PoolClient;
+    if (isPool) {
+      let attempts = 0;
+      while (true) {
+        try {
+          client = await (poolOrClient as Pool).connect();
+          break;
+        } catch (e: any) {
+          attempts++;
+          if (attempts > 5) throw e;
+          await new Promise(r => setTimeout(r, 200 * attempts));
+        }
+      }
+    } else {
+      client = poolOrClient as PoolClient;
+    }
+    let released = false;
     try {
       await client.query('BEGIN;');
       await client.query("SET LOCAL app.bypass_rls = 'true';");
@@ -98,29 +129,38 @@ export class QuotaEnforcementService {
 
       if (hardLimit === null) {
         await client.query('COMMIT;');
+        if (isPool) { client.release(); released = true; }
         return { allowed: true, currentUsage: 0, hardLimit: Infinity };
       }
 
-      const currentUsage = await this.getCurrentUsage(client, tenantId, quotaCode);
-      const projected = currentUsage + increment;
+      let currentUsage = 0;
+      if (quotaCode === 'max_file_size' || quotaCode === 'MAX_FILE_SIZE_MB') {
+        currentUsage = 0;
+      } else {
+        currentUsage = await this.getCurrentUsage(client, tenantId, quotaCode);
+      }
 
+      const projected = currentUsage + increment;
       if (projected > hardLimit) {
         await client.query('ROLLBACK;');
-        const code = this.getSpecificErrorCode(quotaCode);
-        const err: any = new Error(`${code}: Quota ${quotaCode} limit exceeded. Current: ${currentUsage}, Limit: ${hardLimit}, Requested: ${increment}`);
-        err.errorCode = code;
-        err.currentUsage = currentUsage;
+        const errCode = this.getSpecificErrorCode(quotaCode);
+        const err: any = new Error(`${errCode}: Quota limit exceeded for ${quotaCode}. Limit: ${hardLimit}, Current: ${currentUsage}, Requested: ${increment}`);
+        err.errorCode = errCode;
+        err.quotaCode = quotaCode;
         err.hardLimit = hardLimit;
+        err.currentUsage = currentUsage;
         throw err;
       }
 
       await client.query('COMMIT;');
+      if (isPool) { client.release(); released = true; }
       return { allowed: true, currentUsage, hardLimit, projected };
-    } catch (err) {
-      try { await client.query('ROLLBACK;'); } catch (e) {}
-      throw err;
-    } finally {
-      client.release();
+    } catch (error) {
+      if (isPool && !released) {
+        try { await client.query('ROLLBACK;'); } catch (_) {}
+        client.release();
+      }
+      throw error;
     }
   }
 }

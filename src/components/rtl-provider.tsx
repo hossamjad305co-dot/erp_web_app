@@ -65,7 +65,11 @@ export function RtlProvider({ children }: { children: React.ReactNode }) {
 export function useTranslation() {
   const context = useContext(LocaleContext);
   if (!context) {
-    throw new Error('useTranslation must be used within an RtlProvider');
+    return {
+      locale: 'ar' as Locale,
+      setLocale: () => {},
+      t: (key: string) => (combinedTranslations['ar'] as any)[key] || key
+    };
   }
   return context;
 }

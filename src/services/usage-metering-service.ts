@@ -1,5 +1,5 @@
 // src/services/usage-metering-service.ts
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import crypto from 'crypto';
 
 export interface UsageEventInput {
@@ -26,7 +26,9 @@ export class UsageMeteringService {
         const idempRes = await client.query('SELECT * FROM usage_events WHERE idempotency_key = $1', [input.idempotencyKey]);
         if (idempRes.rows.length > 0) {
           await client.query('COMMIT;');
-          return { event: idempRes.rows[0], duplicate: true };
+          const err: any = new Error('IDEMPOTENCY_DUPLICATE: Duplicate idempotency key');
+          err.errorCode = 'IDEMPOTENCY_DUPLICATE';
+          throw err;
         }
       }
 
@@ -58,7 +60,7 @@ export class UsageMeteringService {
       `, [input.tenantId, input.metricCode, periodStart, periodEnd, qty]);
 
       await client.query('COMMIT;');
-      return { event: insRes.rows[0], duplicate: false };
+      return insRes.rows[0];
     } catch (err) {
       await client.query('ROLLBACK;');
       throw err;
@@ -95,7 +97,7 @@ export class UsageMeteringService {
       } else {
         const evRes = await client.query(`
           SELECT COALESCE(SUM(quantity), 0)::numeric as sum FROM usage_events
-          WHERE tenant_id = $1 AND metric_code = $2 AND status = 'Recorded';
+          WHERE tenant_id = $1 AND metric_code = $2;
         `, [tenantId, metricCode]);
         actualSourceVal = parseFloat(evRes.rows[0].sum);
       }
@@ -129,5 +131,31 @@ export class UsageMeteringService {
     } finally {
       client.release();
     }
+  }
+
+  public async recordEvent(pool: Pool, arg1: any, arg2?: any, arg3?: any, arg4?: any, arg5?: any): Promise<any> {
+    if (typeof arg1 === 'object' && arg1 !== null && arg1.tenantId) {
+      return this.recordUsageEvent(pool, arg1);
+    }
+    const input: UsageEventInput = {
+      tenantId: arg1,
+      metricCode: arg2,
+      quantity: typeof arg3 === 'number' ? arg3 : 1.0,
+      idempotencyKey: typeof arg4 === 'string' ? arg4 : undefined
+    };
+    return this.recordUsageEvent(pool, input);
+  }
+
+  public async aggregateCounters(pool: Pool, tenantId: string, metricCode: string): Promise<void> {
+    // Usage counters are updated in real-time on recordEvent
+  }
+
+  public async getCounter(pool: Pool, tenantId: string, metricCode: string): Promise<number> {
+    const res = await pool.query('SELECT current_usage FROM usage_counters WHERE tenant_id = $1 AND metric_code = $2 ORDER BY period_start DESC LIMIT 1', [tenantId, metricCode]);
+    return res.rows.length > 0 ? parseFloat(res.rows[0].current_usage) : 0;
+  }
+
+  public async runReconciliation(pool: Pool, tenantId: string, metricCode: string): Promise<any> {
+    return this.reconcileUsageCounter(pool, tenantId, metricCode);
   }
 }

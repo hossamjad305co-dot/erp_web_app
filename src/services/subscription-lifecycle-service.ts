@@ -1,10 +1,11 @@
 // src/services/subscription-lifecycle-service.ts
-import { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import crypto from 'crypto';
 
-export interface CreateSubInput {
+export interface CreateSubscriptionInput {
   tenantId: string;
-  planCode?: string;
+  planCode: string;
+  planVersionId?: string;
   performedByUserId?: number;
 }
 
@@ -21,11 +22,22 @@ export class SubscriptionLifecycleService {
     Expired: ['Active', 'Trial']
   };
 
-  public async createTenantSubscription(pool: Pool, input: CreateSubInput): Promise<any> {
+  public async createTenantSubscription(pool: Pool, input: CreateSubscriptionInput): Promise<any> {
     const client = await pool.connect();
     try {
       await client.query('BEGIN;');
       await client.query("SET LOCAL app.bypass_rls = 'true';");
+
+      const existingSub = await client.query('SELECT status FROM tenant_subscriptions WHERE tenant_id = $1', [input.tenantId]);
+      const initialStatus = input.planCode === 'TRIAL' ? 'Trial' : 'Active';
+
+      if (existingSub.rows.length > 0) {
+        const fromState = existingSub.rows[0].status;
+        const allowed = SubscriptionLifecycleService.VALID_TRANSITIONS[fromState] || [];
+        if (!allowed.includes(initialStatus)) {
+          throw new Error(`INVALID_TRANSITION: Cannot transition subscription from ${fromState} to ${initialStatus}.`);
+        }
+      }
 
       const planRes = await client.query(`
         SELECT p.id as plan_id, v.id as plan_version_id, v.trial_period_days
@@ -39,11 +51,11 @@ export class SubscriptionLifecycleService {
       }
 
       const plan = planRes.rows[0];
+      const versionId = input.planVersionId || plan.plan_version_id;
       const now = new Date();
       const trialEnd = new Date(now.getTime() + (plan.trial_period_days || 14) * 24 * 60 * 60 * 1000);
 
       const subId = crypto.randomUUID();
-      const initialStatus = input.planCode === 'TRIAL' ? 'Trial' : 'Active';
 
       const insSub = await client.query(`
         INSERT INTO tenant_subscriptions (
@@ -61,7 +73,7 @@ export class SubscriptionLifecycleService {
           updated_at = NOW()
         RETURNING *;
       `, [
-        subId, input.tenantId, plan.plan_id, plan.plan_version_id, initialStatus,
+        subId, input.tenantId, plan.plan_id, versionId, initialStatus,
         now, trialEnd, now, trialEnd
       ]);
 
@@ -151,5 +163,33 @@ export class SubscriptionLifecycleService {
       return { ...sub, isSuspended: true, effectiveStatus: 'Suspended' };
     }
     return { ...sub, isExpired: false, effectiveStatus: sub.status };
+  }
+
+  public async startTrial(pool: Pool, tenantId: string, versionId?: string): Promise<any> {
+    return this.createTenantSubscription(pool, { tenantId, planCode: 'TRIAL', planVersionId: versionId });
+  }
+
+  public async activateSubscription(pool: Pool, tenantId: string): Promise<any> {
+    return this.transitionSubscriptionState(pool, tenantId, 'Active', 'Subscription activation');
+  }
+
+  public async enterGracePeriod(pool: Pool, tenantId: string): Promise<any> {
+    return this.transitionSubscriptionState(pool, tenantId, 'GracePeriod', 'Entering grace period');
+  }
+
+  public async suspendSubscription(pool: Pool, tenantId: string, reason?: string): Promise<any> {
+    return this.transitionSubscriptionState(pool, tenantId, 'Suspended', reason || 'Administrative suspension');
+  }
+
+  public async reactivateSubscription(pool: Pool, tenantId: string): Promise<any> {
+    return this.transitionSubscriptionState(pool, tenantId, 'Active', 'Reactivation');
+  }
+
+  public async cancelSubscription(pool: Pool, tenantId: string, reason?: string): Promise<any> {
+    return this.transitionSubscriptionState(pool, tenantId, 'Cancelled', reason || 'User cancellation');
+  }
+
+  public async getTenantSubscription(pool: Pool, tenantId: string): Promise<any> {
+    return this.getSubscriptionStatus(pool, tenantId);
   }
 }

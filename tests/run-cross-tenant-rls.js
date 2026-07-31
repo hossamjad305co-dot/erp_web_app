@@ -59,6 +59,14 @@ async function cleanupTestFixtures(c) {
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='recurring_invoices') THEN DELETE FROM recurring_invoices WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='customers') THEN DELETE FROM customers WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
 
+  await c.query(`DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='entitlement_overrides') THEN DELETE FROM entitlement_overrides WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR authorized_by_user_id IN (${uAId}, ${uBId}); END IF; END $$;`);
+  await c.query(`DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='subscription_history') THEN DELETE FROM subscription_history WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR performed_by IN (${uAId}, ${uBId}); END IF; END $$;`);
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='billing_events') THEN DELETE FROM billing_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='usage_events') THEN DELETE FROM usage_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='usage_counters') THEN DELETE FROM usage_counters WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='usage_reconciliation_runs') THEN DELETE FROM usage_reconciliation_runs WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_subscriptions') THEN DELETE FROM tenant_subscriptions WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+
   await c.query("DELETE FROM user_access_assignments WHERE user_id IN ($1, $2) OR user_id IN (SELECT id FROM users WHERE company_id IN ($3, $4))", [uAId, uBId, cAId, cBId]);
   await c.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2) OR user_id IN ($3, $4) OR user_id IN (SELECT id FROM users WHERE company_id IN ($5, $6))", [tAId, tBId, uAId, uBId, cAId, cBId]);
   await c.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
@@ -91,14 +99,30 @@ async function run() {
   console.log('STARTING PHASE 3 AUTOMATED CROSS-TENANT RLS TESTS (25 GATES)');
   console.log('==================================================\n');
 
-  const cleanUrlStr = dbUrl.replace(/\?sslmode=require$/, '');
+  let cleanUrlStr = dbUrl.replace(/\?sslmode=require$/, '');
+  try {
+    const u = new URL(cleanUrlStr);
+    if (targetDbName) u.pathname = `/${targetDbName}`;
+    cleanUrlStr = u.toString();
+  } catch (_) {}
+
   const pool = new Pool({
     connectionString: cleanUrlStr,
     ssl: { rejectUnauthorized: false },
-    max: 5
+    max: 3,
+    idleTimeoutMillis: 2000
   });
 
-  const client = await pool.connect();
+  let client;
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    try {
+      client = await pool.connect();
+      break;
+    } catch (err) {
+      if (attempt === 10) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  }
 
   try {
     // Reset test data in a bypassed session

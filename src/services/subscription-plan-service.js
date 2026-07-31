@@ -96,7 +96,22 @@ class SubscriptionPlanService {
       JOIN subscription_plan_versions v ON p.id = v.plan_id
       WHERE p.code = $1 ORDER BY v.version_number DESC LIMIT 1;
     `, [planCode]);
-    return res.rows[0] || null;
+    if (!res.rows[0]) return null;
+    return {
+      ...res.rows[0],
+      activeVersion: {
+        id: res.rows[0].active_version_id,
+        version_number: res.rows[0].version_number,
+        billing_interval: res.rows[0].billing_interval,
+        trial_period_days: res.rows[0].trial_period_days,
+        grace_period_days: res.rows[0].grace_period_days
+      }
+    };
+  }
+
+  async getAllPlans(pool) {
+    const res = await pool.query('SELECT * FROM subscription_plans ORDER BY created_at ASC');
+    return res.rows;
   }
 }
 

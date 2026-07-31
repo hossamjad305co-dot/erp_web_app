@@ -2,7 +2,15 @@
 require('dotenv').config();
 const { Client } = require('pg');
 
-const connectionString = process.env.DATABASE_URL || 'postgresql://postgres@127.0.0.1:5433/erp';
+const targetDbName = process.argv[2] || process.env.EXPECTED_MIGRATION_DATABASE || process.env.TARGET_DATABASE;
+let connectionString = process.env.DATABASE_URL || 'postgresql://postgres@127.0.0.1:5433/erp';
+if (targetDbName) {
+  try {
+    const u = new URL(connectionString);
+    u.pathname = `/${targetDbName}`;
+    connectionString = u.toString();
+  } catch (_) {}
+}
 
 const expectedTables = [
   'companies', 'roles', 'users', 'permissions', 'currencies', 'accounts',
@@ -91,12 +99,7 @@ async function main() {
   if (hasSslParam) {
     connStr = connStr.replace(/([?&])(sslmode|sslcert|sslkey|sslrootcert)=[^&]*/g, '').replace(/\?&/g, '?').replace(/\?$/g, '');
   }
-  const client = new Client({
-    connectionString: connStr,
-    ssl: (shouldUseSsl(connectionString) || hasSslParam) ? { rejectUnauthorized: false } : undefined
-  });
   const failures = [];
-
   const fail = (message) => {
     failures.push(message);
     console.error(`[FAIL] ${message}`);
@@ -106,8 +109,24 @@ async function main() {
   console.log('=== ERP Database Verification ===');
   console.log(`Database: ${maskConnectionString(connectionString)}`);
 
+  let client;
   try {
-    await client.connect();
+    let connected = false;
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      try {
+        client = new Client({
+          connectionString: connStr,
+          ssl: (shouldUseSsl(connectionString) || hasSslParam) ? { rejectUnauthorized: false } : undefined
+        });
+        await client.connect();
+        connected = true;
+        break;
+      } catch (e) {
+        if (client) await client.end().catch(() => {});
+        if (attempt === 5) throw e;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+    }
     pass('PostgreSQL connection established');
 
     const tablesRes = await client.query(`
