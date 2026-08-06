@@ -43,39 +43,33 @@ async function cleanupTestFixtures(c) {
   await c.query("SET LOCAL app.bypass_rls = 'true';");
   await c.query("SET LOCAL session_replication_role = 'replica';");
   
-  await c.query("DELETE FROM billing_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM usage_reconciliation_runs WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM usage_counters WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM usage_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM entitlement_overrides WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM subscription_history WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM tenant_subscriptions WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='billing_events') THEN DELETE FROM billing_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='usage_reconciliation_runs') THEN DELETE FROM usage_reconciliation_runs WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='usage_counters') THEN DELETE FROM usage_counters WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='usage_events') THEN DELETE FROM usage_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='entitlement_overrides') THEN DELETE FROM entitlement_overrides WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='subscription_history') THEN DELETE FROM subscription_history WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_subscriptions') THEN DELETE FROM tenant_subscriptions WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
 
-  const hasUaa = await c.query("SELECT to_regclass('public.user_access_assignments') as rel;");
-  if (hasUaa.rows[0].rel) {
-    await c.query("DELETE FROM user_access_assignments WHERE user_id IN (1111, 2222) OR branch_id IN (SELECT id FROM branches WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))");
-  }
-  const hasTm = await c.query("SELECT to_regclass('public.tenant_memberships') as rel;");
-  if (hasTm.rows[0].rel) {
-    await c.query("DELETE FROM tenant_memberships WHERE user_id IN (1111, 2222)");
-  }
-  await c.query("DELETE FROM accounts WHERE company_id IN (111, 222) OR tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM users WHERE id IN (1111, 2222)");
-  await c.query("DELETE FROM inventory_movements WHERE warehouse_id IN (SELECT id FROM warehouses WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))");
-  await c.query("DELETE FROM customers WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM suppliers WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR company_id IN (111, 222)");
-  await c.query("DELETE FROM documents WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM warehouses WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DELETE FROM branches WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
-  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='fiscal_years') THEN DELETE FROM fiscal_years WHERE legal_company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')) OR legal_company_id IN (111, 222); END IF; END $$;");
-  await c.query("DELETE FROM products WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR company_id IN (111, 222) OR legal_company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))");
-  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='currencies') THEN DELETE FROM currencies WHERE legal_company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')) OR company_id IN (111, 222); END IF; END $$;");
-  await c.query("DELETE FROM legal_companies WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='user_access_assignments') THEN DELETE FROM user_access_assignments WHERE user_id IN (1111, 2222) OR (EXISTS (SELECT 1 FROM pg_tables WHERE tablename='branches') AND branch_id IN (SELECT id FROM branches WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_memberships') THEN DELETE FROM tenant_memberships WHERE user_id IN (1111, 2222); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='accounts') THEN DELETE FROM accounts WHERE company_id IN (111, 222) OR tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='users') THEN DELETE FROM users WHERE id IN (1111, 2222); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='inventory_movements') THEN DELETE FROM inventory_movements WHERE EXISTS (SELECT 1 FROM pg_tables WHERE tablename='warehouses') AND warehouse_id IN (SELECT id FROM warehouses WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='customers') THEN DELETE FROM customers WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='suppliers') THEN DELETE FROM suppliers WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR company_id IN (111, 222); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='documents') THEN DELETE FROM documents WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='warehouses') THEN DELETE FROM warehouses WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='branches') THEN DELETE FROM branches WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='fiscal_years') THEN DELETE FROM fiscal_years WHERE (EXISTS (SELECT 1 FROM pg_tables WHERE tablename='legal_companies') AND legal_company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))) OR legal_company_id IN (111, 222); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='products') THEN DELETE FROM products WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR company_id IN (111, 222); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='currencies') THEN DELETE FROM currencies WHERE (EXISTS (SELECT 1 FROM pg_tables WHERE tablename='legal_companies') AND legal_company_id IN (SELECT id FROM legal_companies WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))) OR company_id IN (111, 222); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='legal_companies') THEN DELETE FROM legal_companies WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='companies') THEN DELETE FROM companies WHERE id IN (111, 222); END IF; END $$;");
-  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_role_permissions') THEN DELETE FROM tenant_role_permissions WHERE tenant_role_id IN (SELECT id FROM tenant_roles WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_role_permissions') THEN DELETE FROM tenant_role_permissions WHERE EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_roles') AND tenant_role_id IN (SELECT id FROM tenant_roles WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_roles') THEN DELETE FROM tenant_roles WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='security_audit_events') THEN DELETE FROM security_audit_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
-  await c.query("DELETE FROM tenants WHERE id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenants') THEN DELETE FROM tenants WHERE id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
 
   await c.query('COMMIT;');
 }

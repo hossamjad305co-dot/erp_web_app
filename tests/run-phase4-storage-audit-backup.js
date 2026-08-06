@@ -46,16 +46,15 @@ async function cleanupTestFixtures(c) {
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_backup_packages') THEN DELETE FROM tenant_backup_packages WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='security_audit_events') THEN DELETE FROM security_audit_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
 
-  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='user_access_assignments') THEN DELETE FROM user_access_assignments WHERE user_id IN (11111, 22222) OR user_id IN (SELECT id FROM users WHERE company_id IN (111, 222)); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='user_access_assignments') THEN DELETE FROM user_access_assignments WHERE user_id IN (11111, 22222) OR (EXISTS (SELECT 1 FROM pg_tables WHERE tablename='users') AND user_id IN (SELECT id FROM users WHERE company_id IN (111, 222))); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_memberships') THEN DELETE FROM tenant_memberships WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR user_id IN (11111, 22222); END IF; END $$;");
-  await c.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
-
-  await c.query("DELETE FROM accounts WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR account_code IN ('9991', '9992', '9999')", [tAId, tBId, cAId, cBId]);
-  await c.query("DELETE FROM fiscal_years WHERE tenant_id = $1 OR legal_company_id = $2", [tBId, cBId]);
-  await c.query("DELETE FROM branches WHERE tenant_id = $1 OR legal_company_id = $2", [tBId, cBId]);
-  await c.query("DELETE FROM legal_companies WHERE tenant_id = $1 OR id = $2", [tBId, cBId]);
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='users') THEN DELETE FROM users WHERE id IN (11111, 22222) OR company_id IN (111, 222); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='accounts') THEN DELETE FROM accounts WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR company_id IN (111, 222) OR account_code IN ('9991', '9992', '9999'); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='fiscal_years') THEN DELETE FROM fiscal_years WHERE tenant_id = 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2' OR legal_company_id = 222; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='branches') THEN DELETE FROM branches WHERE tenant_id = 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2' OR legal_company_id = 222; END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='legal_companies') THEN DELETE FROM legal_companies WHERE tenant_id = 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2' OR id = 222; END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='companies') THEN DELETE FROM companies WHERE id = 222; END IF; END $$;");
-  await c.query("DELETE FROM tenants WHERE id = $1", [tBId]);
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenants') THEN DELETE FROM tenants WHERE id = 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'; END IF; END $$;");
 
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='trigger_prevent_security_audit_modification') THEN ALTER TABLE security_audit_events ENABLE TRIGGER trigger_prevent_security_audit_modification; END IF; END $$;");
 
