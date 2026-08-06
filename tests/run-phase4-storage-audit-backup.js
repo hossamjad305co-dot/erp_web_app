@@ -46,8 +46,8 @@ async function cleanupTestFixtures(c) {
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_backup_packages') THEN DELETE FROM tenant_backup_packages WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='security_audit_events') THEN DELETE FROM security_audit_events WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
 
-  await c.query("DELETE FROM user_access_assignments WHERE user_id IN ($1, $2) OR user_id IN (SELECT id FROM users WHERE company_id IN ($3, $4))", [uAId, uBId, cAId, cBId]);
-  await c.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2) OR user_id IN ($3, $4) OR user_id IN (SELECT id FROM users WHERE company_id IN ($5, $6))", [tAId, tBId, uAId, uBId, cAId, cBId]);
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='user_access_assignments') THEN DELETE FROM user_access_assignments WHERE user_id IN (11111, 22222) OR user_id IN (SELECT id FROM users WHERE company_id IN (111, 222)); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_memberships') THEN DELETE FROM tenant_memberships WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR user_id IN (11111, 22222); END IF; END $$;");
   await c.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
 
   await c.query("DELETE FROM accounts WHERE tenant_id IN ($1, $2) OR company_id IN ($3, $4) OR account_code IN ('9991', '9992', '9999')", [tAId, tBId, cAId, cBId]);
