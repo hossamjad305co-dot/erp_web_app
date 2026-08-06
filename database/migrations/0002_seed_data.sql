@@ -122,7 +122,7 @@ INSERT INTO accounts (account_code, company_id, name_ar, name_en, parent_code, a
 ('5109', 1, 'مصروف استهلاك أصول ثابتة', 'Depreciation Expense', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'Depreciation expense'),
 ('5110', 1, 'خسائر وتلف المخزون', 'Inventory Loss Expense', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'Inventory loss/waste expense'),
 ('5111', 1, 'خسائر بيع أصول ثابتة', 'Loss on Fixed Asset Disposal', '5100', 'Expense', 'Debit', 'ILS', 0, 0, 'Active', 'Loss on asset disposal')
-ON CONFLICT (account_code) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 -- 7. Seed Default Settings
 INSERT INTO settings (name, company_id, value, description) VALUES

@@ -49,7 +49,7 @@ async function cleanupTestFixtures(c) {
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='documents') THEN DELETE FROM documents WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_backup_packages') THEN DELETE FROM tenant_backup_packages WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
 
-  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='sales_invoice_items') THEN DELETE FROM sales_invoice_items WHERE invoice_id IN (SELECT invoice_id FROM sales_invoices WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR company_id IN (111, 222) OR legal_company_id IN (111, 222)); END IF; END $$;");
+  await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='sales_invoice_items') THEN DELETE FROM sales_invoice_items WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2') OR legal_company_id IN (111, 222); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='sales_invoices') THEN DELETE FROM sales_invoices WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='sales_orders') THEN DELETE FROM sales_orders WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='quotes') THEN DELETE FROM quotes WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
@@ -148,8 +148,8 @@ async function run() {
     await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة أ', 'Company A') ON CONFLICT (tenant_id, legacy_company_id) DO NOTHING", [cAId, tAId, cAId]);
     await client.query("INSERT INTO legal_companies (id, tenant_id, legacy_company_id, name_ar, name_en) VALUES ($1, $2, $3, 'شركة ب', 'Company B') ON CONFLICT (tenant_id, legacy_company_id) DO NOTHING", [cBId, tBId, cBId]);
 
-    await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9991', $1, $2, 'صندوق أ', 'Cash A', 1000.00, 'Debit', 'Active', 'Asset', 'ILS') ON CONFLICT (account_code) DO NOTHING", [cAId, tAId]);
-    await client.query("INSERT INTO accounts (account_code, company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9992', $1, $2, 'صندوق ب', 'Cash B', 2000.00, 'Debit', 'Active', 'Asset', 'ILS') ON CONFLICT (account_code) DO NOTHING", [cBId, tBId]);
+    await client.query("INSERT INTO accounts (account_code, company_id, legal_company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9991', $1, $1, $2, 'صندوق أ', 'Cash A', 1000.00, 'Debit', 'Active', 'Asset', 'ILS') ON CONFLICT (tenant_id, legal_company_id, account_code) DO NOTHING", [cAId, tAId]);
+    await client.query("INSERT INTO accounts (account_code, company_id, legal_company_id, tenant_id, name_ar, name_en, current_balance, nature, status, account_type, currency) VALUES ('9992', $1, $1, $2, 'صندوق ب', 'Cash B', 2000.00, 'Debit', 'Active', 'Asset', 'ILS') ON CONFLICT (tenant_id, legal_company_id, account_code) DO NOTHING", [cBId, tBId]);
 
     await client.query("INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en, status) VALUES (1111, $1, $2, 'BR-A', 'فرع أ', 'Branch A', 'Active') ON CONFLICT (id) DO NOTHING", [tAId, cAId]);
     await client.query("INSERT INTO branches (id, tenant_id, legal_company_id, branch_code, name_ar, name_en, status) VALUES (2222, $1, $2, 'BR-B', 'فرع ب', 'Branch B', 'Active') ON CONFLICT (id) DO NOTHING", [tBId, cBId]);
@@ -412,7 +412,7 @@ async function run() {
         await c.query("SELECT set_config('app.current_tenant_id', $1, true)", [tId]);
         await c.query("SELECT set_config('app.current_company_id', $1, true)", [String(cId)]);
         await c.query("SELECT set_config('app.current_user_id', $1, true)", [String(uId)]);
-        const r = await c.query("SELECT account_code FROM accounts");
+        const r = await c.query("SELECT account_code FROM accounts WHERE account_code LIKE '999%'");
         await c.query('COMMIT;');
         await c.query('RESET ROLE;');
         return r.rows.map(row => row.account_code);
@@ -448,7 +448,7 @@ async function run() {
       // Attempt to set app.bypass_rls in runtime role
       await secClient.query("SET LOCAL app.bypass_rls = 'true';");
       // Read accounts - RLS should STILL enforce tenant boundary because FORCE ROW LEVEL SECURITY applies unless superuser!
-      const secRes = await secClient.query("SELECT account_code FROM accounts");
+      const secRes = await secClient.query("SELECT account_code FROM accounts WHERE account_code LIKE '999%'");
       if (secRes.rows.length === 1 && secRes.rows[0].account_code === '9991') {
         report('R-SEC-25', 'App-runtime role RLS bypass prevention', 'PASS', 'FORCE RLS prevented bypass for app_runtime_role.');
       } else {

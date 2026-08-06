@@ -123,7 +123,12 @@ async function run() {
       INSERT INTO users (id, company_id, username, password_hash, fullname, role, status)
       VALUES (3333, 1, 'superadmin_user', 'hash', 'Super Admin User', 'Administrator', 'Active'),
              (4444, 1, 'invited_user', 'hash', 'Invited User', 'Administrator', 'Active'),
-             (5555, 1, 'suspended_user', 'hash', 'Suspended User', 'Administrator', 'Suspended');
+             (5555, 1, 'suspended_user', 'hash', 'Suspended User', 'Administrator', 'Suspended')
+      ON CONFLICT (id) DO NOTHING;
+
+      INSERT INTO subscription_plans (code, name_ar, name_en)
+      VALUES ('BASIC', 'الباقة الأساسية', 'Basic Plan')
+      ON CONFLICT (code) DO NOTHING;
     `);
 
     // ==================================================
