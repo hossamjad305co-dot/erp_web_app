@@ -57,7 +57,10 @@ async function cleanupFixtures(c) {
   await c.query("DELETE FROM fiscal_years WHERE id = 999 OR tenant_id IN ('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 'd4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4')");
   await c.query("DELETE FROM legal_companies WHERE id IN (333, 444) OR tenant_id IN ('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 'd4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4')");
   await c.query("DELETE FROM platform_super_admins WHERE user_id IN (3333, 4444, 5555)");
-  await c.query("DELETE FROM tenant_memberships WHERE user_id IN (3333, 4444, 5555)");
+  const hasTm = await c.query("SELECT to_regclass('public.tenant_memberships') as rel;");
+  if (hasTm.rows[0].rel) {
+    await c.query("DELETE FROM tenant_memberships WHERE user_id IN (3333, 4444, 5555)");
+  }
   await c.query("DELETE FROM users WHERE id IN (3333, 4444, 5555)");
   await c.query("DELETE FROM tenants WHERE id IN ('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3', 'd4d4d4d4-d4d4-d4d4-d4d4-d4d4d4d4d4d4')");
 

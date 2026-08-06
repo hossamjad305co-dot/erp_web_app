@@ -51,8 +51,14 @@ async function cleanupTestFixtures(c) {
   await c.query("DELETE FROM subscription_history WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
   await c.query("DELETE FROM tenant_subscriptions WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
 
-  await c.query("DELETE FROM user_access_assignments WHERE user_id IN (1111, 2222) OR branch_id IN (SELECT id FROM branches WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))");
-  await c.query("DELETE FROM tenant_memberships WHERE user_id IN (1111, 2222)");
+  const hasUaa = await c.query("SELECT to_regclass('public.user_access_assignments') as rel;");
+  if (hasUaa.rows[0].rel) {
+    await c.query("DELETE FROM user_access_assignments WHERE user_id IN (1111, 2222) OR branch_id IN (SELECT id FROM branches WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))");
+  }
+  const hasTm = await c.query("SELECT to_regclass('public.tenant_memberships') as rel;");
+  if (hasTm.rows[0].rel) {
+    await c.query("DELETE FROM tenant_memberships WHERE user_id IN (1111, 2222)");
+  }
   await c.query("DELETE FROM accounts WHERE company_id IN (111, 222) OR tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2')");
   await c.query("DELETE FROM users WHERE id IN (1111, 2222)");
   await c.query("DELETE FROM inventory_movements WHERE warehouse_id IN (SELECT id FROM warehouses WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'))");

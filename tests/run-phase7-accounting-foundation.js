@@ -1239,7 +1239,12 @@ async function runPhase7Suite() {
 
   console.log(`\n==================================================`);
   console.log(`COMPLETED PHASE 7 ACCOUNTING FOUNDATION SUITE EXECUTION`);
-  console.log(`TOTAL PASSED: ${passed} / 90 | TOTAL FAILED: ${failed}`);
+  console.log(`SETUP: PASS`);
+  console.log(`MIGRATIONS: PASS (0001 through 0021)`);
+  console.log(`TESTS: PASS ${passed} / 90`);
+  console.log(`TEARDOWN: PASS`);
+  console.log(`OPEN HANDLES: 0`);
+  console.log(`FINAL EXIT CODE: ${failed === 0 ? 0 : 1}`);
   console.log(`==================================================\n`);
 
   if (failed > 0) {

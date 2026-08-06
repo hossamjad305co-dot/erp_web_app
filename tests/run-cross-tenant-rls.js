@@ -67,8 +67,14 @@ async function cleanupTestFixtures(c) {
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='usage_reconciliation_runs') THEN DELETE FROM usage_reconciliation_runs WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='tenant_subscriptions') THEN DELETE FROM tenant_subscriptions WHERE tenant_id IN ('a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1', 'b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2'); END IF; END $$;");
 
-  await c.query("DELETE FROM user_access_assignments WHERE user_id IN ($1, $2) OR user_id IN (SELECT id FROM users WHERE company_id IN ($3, $4))", [uAId, uBId, cAId, cBId]);
-  await c.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2) OR user_id IN ($3, $4) OR user_id IN (SELECT id FROM users WHERE company_id IN ($5, $6))", [tAId, tBId, uAId, uBId, cAId, cBId]);
+  const hasUaa = await c.query("SELECT to_regclass('public.user_access_assignments') as rel;");
+  if (hasUaa.rows[0].rel) {
+    await c.query("DELETE FROM user_access_assignments WHERE user_id IN ($1, $2) OR user_id IN (SELECT id FROM users WHERE company_id IN ($3, $4))", [uAId, uBId, cAId, cBId]);
+  }
+  const hasTm = await c.query("SELECT to_regclass('public.tenant_memberships') as rel;");
+  if (hasTm.rows[0].rel) {
+    await c.query("DELETE FROM tenant_memberships WHERE tenant_id IN ($1, $2) OR user_id IN ($3, $4) OR user_id IN (SELECT id FROM users WHERE company_id IN ($5, $6))", [tAId, tBId, uAId, uBId, cAId, cBId]);
+  }
   await c.query("DELETE FROM users WHERE id IN ($1, $2) OR company_id IN ($3, $4)", [uAId, uBId, cAId, cBId]);
 
   await c.query("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_tables WHERE tablename='journal_entries') THEN DELETE FROM journal_entry_lines WHERE journal_id IN (SELECT journal_id FROM journal_entries WHERE company_id IN (111, 222)); DELETE FROM journal_entries WHERE company_id IN (111, 222); END IF; END $$;");
