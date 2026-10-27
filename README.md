@@ -1,36 +1,103 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Al-Barakah ERP | Professional Accounting & Inventory Web Platform
 
-## Getting Started   https://erp-web-app-8jyb.vercel.app/
+[![Live Demo](https://img.shields.io/badge/Demo-Live_on_Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://erp-web-app-8jyb.vercel.app/)
+[![Next.js](https://img.shields.io/badge/Next.js-16_(App_Router)-black?style=flat-square&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Database](https://img.shields.io/badge/Database-SQLite_%7C_PostgreSQL-336791?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-First, run the development server:
+A full-fledged, double-entry accounting and warehouse inventory enterprise web application built for businesses and financial operations. Designed with modern aesthetics, Arabic RTL native support (Cairo typography), dual-currency operations, and high-performance financial ledger mechanics.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+🌐 **Live Deployment**: [https://erp-web-app-8jyb.vercel.app/](https://erp-web-app-8jyb.vercel.app/)
+
+---
+
+## ⚡ Default Demo Credentials
+
+| Role | Username | Password | Access Level |
+| :--- | :---: | :---: | :--- |
+| **Super Admin** | `admin` | `admin123` | Full access across all companies, ledgers & system settings |
+
+---
+
+## 🚀 Key Features & Modules
+
+### 1. General Ledger & Double-Entry Accounting
+* **Interactive Chart of Accounts (COA)**: Hierarchical account tree with real-time balance calculations.
+* **Balanced Journal Entries**: Multi-line split debit and credit entries with strict mathematical equality enforcement.
+* **Receipt & Payment Vouchers**: Direct cashbox and bank movement tracking.
+* **Operational Expenses**: Granular categorization (Salaries, Rent, Utilities, Maintenance).
+
+### 2. Warehouse & Inventory Management
+* **Smart Product Catalog**: Barcode management, unit conversions (Carton / Box / Piece), and low-stock reorder alerts.
+* **Invoicing System**: Automated cost & profit calculations for Sales and Purchase Invoices.
+* **Inventory Movements Audit**: Complete audit trail of all warehouse additions, deductions, and transfers.
+
+### 3. Financial Reporting Engine (15+ Statements)
+* Comprehensive real-time generation of:
+  * **Balance Sheet (قائمة المركز المالي)**
+  * **Income Statement / P&L (قائمة الأرباح والخسائر)**
+  * **Trial Balance (ميزان المراجعة)**
+  * **Customer & Vendor Aging Statements (أعمار الديون والذمم)**
+  * **Tax / VAT Declarations (إقرارات ضريبة القيمة المضافة)**
+* Server-side PDF export and printing engine powered by Puppeteer.
+
+### 4. Enterprise Architecture & Flexibility
+* **Swappable Database Layer**: Standard contract interface (`db-interface.ts`) seamlessly switching between **SQLite** (local development/offline) and **PostgreSQL / Supabase** (cloud production).
+* **Multi-Currency Engine**: Dual ILS (₪ Israeli Shekel) and USD ($) support with configurable conversion rates.
+* **Multi-Company Support**: Complete company-level data isolation and role-based permissions matrix.
+
+---
+
+## 🛠️ Database Schema Summary (21 Tables)
+
+The system automatically initializes and seeds all required structures upon first launch:
+
+```text
+├── Organization & Security: companies, users, roles, permissions, user_dashboard_settings
+├── Accounting & Finance:   currencies, accounts, journal_entries, journal_entry_lines, cashbox_transactions, expenses
+├── Catalog & Inventory:    products, inventory_movements, attachments
+├── Commercial Operations:  customers, suppliers, sales_invoices, sales_invoice_items, purchase_invoices, purchase_invoice_items
+└── System & Config:        settings
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 💻 Local Development Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Prerequisites
+* **Node.js**: 20+ & npm
 
-## Learn More
+### Installation & Run
+```bash
+# 1. Clone the repository
+git clone https://github.com/hossamjad305co-dot/erp_web_app.git
+cd erp_web_app
 
-To learn more about Next.js, take a look at the following resources:
+# 2. Install dependencies
+npm install
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# 3. Start local development server
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open your browser and navigate to `http://localhost:3000`.
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 🌐 Production Deployment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The project is pre-configured for seamless zero-config deployment on **Vercel** (`vercel.json`) with automated PostgreSQL connection pooling.
+
+```bash
+# Production build
+npm run build
+```
+
+---
+
+## 📄 Documentation
+
+* [README_AR.md](README_AR.md) - الدليل الكامل والتوثيق المفصل باللغة العربية.
+* [README_EN.md](README_EN.md) - Extended technical reference in English.
